@@ -2,7 +2,7 @@ import { apply, type Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { outcome, type Outcome } from "@laris/game/progress";
-import { expire, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
+import { expire, isOver, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
 import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
@@ -21,9 +21,11 @@ import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
 import { createClock, createDeadline } from "./clock";
+import { Countdown } from "./Countdown";
 import { answerLine, helpFor } from "./help";
 import { layoutFor, SMALLEST, type Rect } from "./layout";
 import { beforeTap, hudOf, isStocked, observe, type Moments } from "./moments";
+import { PauseDialog } from "./PauseDialog";
 import { createScene, tiles } from "./scene";
 import "./shift.css";
 
@@ -56,6 +58,9 @@ export function ShiftScreen(props: {
   speed?: number;
   // Called once, when the shift is over and everyone has gone home.
   onEnd: (outcome: Outcome) => void;
+  // From the pause dialog. Neither one ends the shift with a result.
+  onRestart: () => void;
+  onMap: () => void;
 }) {
   // Read once: a new shift needs a new screen.
   const { stage, seed, speed = 1 } = props;
@@ -82,6 +87,8 @@ export function ShiftScreen(props: {
   const [view, setView] = createSignal(initial);
   const [layout, setLayout] = createSignal(shape);
   const [blind, setBlind] = createSignal(false);
+  // The game clock stands whenever this is not "no", and the handlers ask the clock.
+  const [halt, setHalt] = createSignal<"no" | "paused" | "counting">("no");
   let root!: HTMLDivElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
@@ -132,15 +139,69 @@ export function ShiftScreen(props: {
     },
   );
 
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    props.onEnd(outcome(state.shift));
+  };
   createEffect(
     () => view().hud.resultDue,
     (due) => {
-      if (due) props.onEnd(outcome(state.shift));
+      if (due) end();
     },
   );
 
+  // The CSS transitions that a pause holds still.
+  let held: Animation[] = [];
+  // A shift that is over has only its goodbye left. A pause there would offer to throw away a
+  // result that is already decided, so there is none.
+  const pause = () => {
+    const due = expire(state.shift, clock.now()).shift;
+    if (due !== state.shift) update({ shift: due });
+    if (isOver(state.shift)) return;
+    clock.stop();
+    // Brings the screen up to this moment, so no later frame starts a transition. Also takes the
+    // timer away.
+    update({});
+    // Not with `transition: none` in CSS, which would jump to the end.
+    for (const animation of fit.getAnimations({ subtree: true })) {
+      if (animation instanceof CSSTransition && animation.playState === "running") {
+        animation.pause();
+        // pause() alone takes hold only at the next frame, a step further on.
+        const { currentTime } = animation;
+        animation.currentTime = currentTime;
+        held.push(animation);
+      }
+    }
+    setHalt("paused");
+  };
+  const count = () => {
+    setHalt("counting");
+    // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
+    // the dialog's button.
+    if (!fit.contains(document.activeElement)) {
+      root.querySelector<HTMLElement>(".lm-pause")?.focus();
+    }
+  };
+  const go = () => {
+    clock.go();
+    deadline.set(state.shift);
+    // One that was replaced or cancelled meanwhile is not paused, and must not start again.
+    for (const animation of held) if (animation.playState === "paused") animation.play();
+    held = [];
+    setHalt("no");
+  };
+  const onVisibility = () => {
+    if (document.visibilityState !== "hidden") return;
+    pause();
+    // A hidden page may be closed for good, so a finished shift gives its result now.
+    if (isOver(state.shift)) end();
+  };
+
   // The one way to the rules. A rejected action changes nothing.
   const act = (seat: Seat, action: Action) => {
+    if (clock.stopped()) return;
     const now = clock.now();
     const due = beforeTap(state.shift, now);
     if (due.shift !== state.shift) update({ shift: due.shift });
@@ -178,6 +239,7 @@ export function ShiftScreen(props: {
     now.shift.customer.items.every((item) => item.revealed);
 
   const press = (key: PadKey) => {
+    if (clock.stopped()) return;
     if (key === "ok") {
       if (canCheck(state)) act("money", { kind: "enterTotal", amount: money(Number(state.typed)) });
       return;
@@ -190,11 +252,16 @@ export function ShiftScreen(props: {
   };
 
   onSettled(() => {
+    document.addEventListener("visibilitychange", onVisibility);
+    const unwatch = () => document.removeEventListener("visibilitychange", onVisibility);
     deadline.set(state.shift);
     const renderer = createRenderer(canvas, [tiles]);
     if (!renderer) {
       setBlind(true);
-      return deadline.stop;
+      return () => {
+        unwatch();
+        deadline.stop();
+      };
     }
     let toGame: ReturnType<typeof createToGame>;
     const paint = (time: number) =>
@@ -248,6 +315,7 @@ export function ShiftScreen(props: {
     });
 
     return () => {
+      unwatch();
       deadline.stop();
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);
@@ -297,7 +365,7 @@ export function ShiftScreen(props: {
   };
 
   return (
-    <div class="shift" ref={(element) => (root = element)}>
+    <div class={["shift", { "shift-still": halt() !== "no" }]} ref={(element) => (root = element)}>
       <div class="shift-fit" ref={(element) => (fit = element)}>
         <canvas ref={(element) => (canvas = element)} />
         <div
@@ -310,7 +378,12 @@ export function ShiftScreen(props: {
         >
           <div class="lm-scene">
             <div class="lm-top">
-              <PauseButton onClick={() => play("tap")} />
+              <PauseButton
+                onClick={() => {
+                  play("tap");
+                  pause();
+                }}
+              />
               <StageSign>{m.stage_warung({ stage })}</StageSign>
               <div style={{ flex: "1" }} />
               <StatusPill
@@ -451,8 +524,23 @@ export function ShiftScreen(props: {
             />
             <NumberPad canCheck={canCheck(view())} onKey={press} />
           </div>
+          <Show when={halt() === "counting"}>
+            <Countdown onDone={go} />
+          </Show>
         </div>
       </div>
+      {/* Always there, so a screen reader hears it: once for each countdown, without numbers. */}
+      <p class="lm-heard" aria-live="polite">
+        {halt() === "counting" ? m.countdown_ready() : ""}
+      </p>
+      <Show when={halt() === "paused"}>
+        <PauseDialog
+          scale={layout().scale}
+          onContinue={count}
+          onRestart={() => props.onRestart()}
+          onMap={() => props.onMap()}
+        />
+      </Show>
       <Show when={blind()}>
         <p class="lm shift-problem" role="alert">
           {m.no_graphics()}

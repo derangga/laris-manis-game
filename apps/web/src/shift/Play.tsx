@@ -45,6 +45,8 @@ export function Play(props: {
             seed={shift.seed}
             speed={props.speed ?? 1}
             onEnd={end}
+            onRestart={retry}
+            onMap={() => props.onMap()}
           />
         )}
       </Show>

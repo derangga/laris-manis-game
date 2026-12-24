@@ -1,0 +1,63 @@
+/* While the game clock stands, so do the animations of the shift, except the countdown's own.
+   ShiftScreen holds the transitions. Its buttons do not answer either, apart from the pause button. */
+.shift-still .shift-fit *:not(.shift-countdown, .shift-countdown *),
+.shift-still .shift-fit *::before,
+.shift-still .shift-fit *::after {
+  animation-play-state: paused !important;
+}
+.shift-still .shift-fit button:not(.lm-pause) {
+  pointer-events: none;
+}
+
+/* The left half of the PauseDialog design, wide enough for its title. */
+.lm.shift-pause {
+  width: 272px;
+  padding: 20px 24px 22px;
+}
+.shift-pause .lm-dialog-title {
+  margin: 0 0 14px;
+  padding-top: 2px;
+}
+.shift-pause .lm-pause-actions {
+  width: auto;
+  gap: var(--space-14);
+}
+
+/* Taps go through it, so the pause button under it still works. */
+.shift-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  background: var(--shade-countdown);
+  pointer-events: none;
+}
+.shift-count {
+  width: 150px;
+  height: 150px;
+  box-sizing: border-box;
+  padding-top: 14px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  display: grid;
+  place-items: center;
+  font-size: 104px;
+  line-height: 104px;
+  font-weight: 900;
+}
+.shift-ready {
+  box-sizing: border-box;
+  height: 42px;
+  padding: 8px 18px 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: 21px;
+  background: var(--cream);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 900;
+}
