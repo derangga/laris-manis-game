@@ -3,6 +3,7 @@ import { render } from "@solidjs/web";
 import { App } from "./App";
 import "./ui/tokens.css";
 import "./ui/parts.css";
+import "./ui/game.css";
 
 // iOS Safari applies :active only when the page listens for touches.
 document.addEventListener("touchstart", () => {}, { passive: true });
@@ -40,5 +41,8 @@ const devPages = import.meta.env.DEV || import.meta.env.MODE === "phone-test";
 if (devPages && location.pathname.startsWith("/dev/")) {
   void loadDevPage(location.pathname, root);
 } else {
+  root.classList.add("game");
+  // No menu at a right click or a long press.
+  root.addEventListener("contextmenu", (event) => event.preventDefault());
   render(() => <App />, root);
 }

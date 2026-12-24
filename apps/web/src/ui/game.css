@@ -1,0 +1,15 @@
+/* The browser's own gestures are off inside the game, and only there: main.tsx gives the game root
+   this class. Dev pages and other pages keep them. Pinch zoom stays, except during a shift. */
+html:has(.game),
+html:has(.game) body {
+  /* No pull to refresh and no bounce. Only the scrolling element can say so. */
+  overscroll-behavior: none;
+}
+.game {
+  /* No double tap zoom. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}

@@ -41,6 +41,7 @@ import {
 import { PauseDialog } from "./PauseDialog";
 import { createScene, tiles } from "./scene";
 import "./shift.css";
+import { createWakeLock } from "./wake-lock";
 
 // The longest total that fits the answer box.
 const DIGITS = 3;
@@ -78,6 +79,8 @@ export function ShiftScreen(props: {
   // Read once: a new shift needs a new screen.
   const { stage, seed, speed = 1 } = props;
   const clock = createClock(speed);
+  // Held from the start and from "continue", its countdown too, until a pause or the end.
+  const wake = createWakeLock(navigator.wakeLock);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const startedAt = clock.now();
   const moments: Moments = { pressed: new Map(), arrivedAt: startedAt };
@@ -158,6 +161,7 @@ export function ShiftScreen(props: {
   const end = () => {
     if (ended) return;
     ended = true;
+    wake.release();
     props.onEnd(outcome(state.shift));
   };
   createEffect(
@@ -176,6 +180,7 @@ export function ShiftScreen(props: {
     if (due !== state.shift) update({ shift: due });
     if (isOver(state.shift)) return;
     clock.stop();
+    wake.release();
     // Brings the screen up to this moment, so no later frame starts a transition. Also takes the
     // timer away.
     update({});
@@ -191,8 +196,13 @@ export function ShiftScreen(props: {
     }
     setHalt("paused");
   };
+  // Without graphics there is no shift to look at.
+  const keepAwake = () => {
+    if (!blind()) wake.hold();
+  };
   const count = () => {
     setHalt("counting");
+    keepAwake();
     // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
     // the dialog's button.
     if (!fit.contains(document.activeElement)) {
@@ -208,7 +218,11 @@ export function ShiftScreen(props: {
     setHalt("no");
   };
   const onVisibility = () => {
-    if (document.visibilityState !== "hidden") return;
+    if (document.visibilityState !== "hidden") {
+      // A shift that came up on a hidden page was refused its lock, and runs without a pause.
+      if (!ended && !clock.stopped()) keepAwake();
+      return;
+    }
     pause();
     // A hidden page may be closed for good, so a finished shift gives its result now.
     if (isOver(state.shift)) end();
@@ -288,9 +302,11 @@ export function ShiftScreen(props: {
       setBlind(true);
       return () => {
         unwatch();
+        wake.release();
         deadline.stop();
       };
     }
+    wake.hold();
     let toGame: ReturnType<typeof createToGame>;
     const paint = (time: number) =>
       renderer.draw(scene.frame(state.shift, moments, time, reducedMotion.matches));
@@ -349,6 +365,7 @@ export function ShiftScreen(props: {
 
     return () => {
       unwatch();
+      wake.release();
       deadline.stop();
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);
