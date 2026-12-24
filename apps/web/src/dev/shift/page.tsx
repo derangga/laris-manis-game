@@ -14,6 +14,7 @@ export default function ShiftPage() {
   const seed = query.get("seed") ?? "";
   const timer = query.get("timer");
   const speed = Number(query.get("speed") ?? 1);
+  const guide = query.get("guide");
   const result = query.get("result");
   const problem = !isStageId(stage)
     ? `Unknown stage "${stage}". Use one of: ${Object.keys(STAGES).join(", ")}.`
@@ -23,9 +24,11 @@ export default function ShiftPage() {
         ? `Unknown speed "${query.get("speed")}". Use a number above 0, up to 20, such as 4.`
         : timer !== null && timer !== "off"
           ? `Unknown timer "${timer}". Use timer=off, or leave it out.`
-          : result !== null && !RESULTS.includes(result)
-            ? `Unknown result "${result}". Use one of: ${RESULTS.join(", ")}, or leave it out.`
-            : undefined;
+          : guide !== null && guide !== "on"
+            ? `Unknown guide "${guide}". Use guide=on, or leave it out.`
+            : result !== null && !RESULTS.includes(result)
+              ? `Unknown result "${result}". Use one of: ${RESULTS.join(", ")}, or leave it out.`
+              : undefined;
 
   if (problem !== undefined || !isStageId(stage)) {
     return (
@@ -39,7 +42,7 @@ export default function ShiftPage() {
     players: "solo",
     timer: timer !== "off",
     patient: false,
-    guided: false,
+    guided: guide === "on",
   } as const;
   // The map comes with #21: here it is this page without the result.
   const toMap = () => {

@@ -111,7 +111,8 @@ export function App() {
               players: "solo",
               timer: data().settings.timer,
               patient: false,
-              guided: false,
+              // The one stage of World 1 that teaches something new, until it has a star.
+              guided: stage === "1-1" && !data().progress[stage],
             }}
             saved={worldStars(data().progress)}
             onFinish={(outcome) => save.finishShift(stage, outcome)}

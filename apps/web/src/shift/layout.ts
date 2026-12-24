@@ -59,6 +59,14 @@ export function layoutFor(width: number, height: number, count: number) {
   // Nenek's bubble ends this far from the right edge of the scene.
   const hintRight = 8 + (wide ? 96 : 86);
 
+  // Where the middle of the tip of the tap hand goes: just below what it points at.
+  const tips = {
+    items: items.map((item): Point => ({ x: item.x + item.width / 2 + 14, y: item.y + 44 })),
+    answer: { x: view.width - 47, y: 79 },
+    // Right of the word on the key, so the palm may leave the screen.
+    ok: { x: view.width - 20, y: view.height - 21 },
+  };
+
   return {
     wide,
     scale,
@@ -92,6 +100,13 @@ export function layoutFor(width: number, height: number, count: number) {
       bottom: wide ? 190 + counter : undefined,
       maxWidth: scene - hintRight - left - front - (wide ? 6 : 2),
     },
+    // Nenek's bubble while she guides: beside her face, and narrow on a small phone.
+    guide: {
+      right: wide ? 111 : 99,
+      bottom: (wide ? 232 : 208) + counter,
+      maxWidth: wide ? 232 : 157,
+    },
+    tips,
     oyen,
     // Its left edge and bottom, waiting in front of Oyen and then with the customer.
     bag: {

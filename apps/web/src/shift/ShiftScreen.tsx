@@ -3,11 +3,13 @@ import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { outcome, type Outcome } from "@laris/game/progress";
 import { expire, isOver, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
+import { tapHand } from "@laris/art/icons";
 import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
+import { Art } from "../art/Art";
 import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { play } from "../sound/sound";
@@ -23,6 +25,7 @@ import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
+import { guideFor } from "./guide";
 import { answerLine, helpFor } from "./help";
 import { layoutFor, SMALLEST, type Rect } from "./layout";
 import { beforeTap, hudOf, isStocked, observe, type Moments } from "./moments";
@@ -364,6 +367,20 @@ export function ShiftScreen(props: {
     const help = helpFor(customer());
     return help.kind === "hint" || help.kind === "blocks" ? help : null;
   };
+  const guide = () => guideFor(view().shift, view().typed, layout().wide);
+  // Not on top of help: the customer and then Nenek have something else to say.
+  const guideLine = () => (helpFor(customer()).kind === "none" ? guide()?.line : undefined);
+  // The hand on the money is drawn on the canvas, for every customer.
+  const tip = () => {
+    const target = guide()?.target;
+    if (!view().hud.stocked || target === undefined || target === "money") return undefined;
+    const { tips } = layout();
+    return typeof target === "number" ? tips.items[target] : tips[target];
+  };
+  const guideBox = () => {
+    const { right, bottom } = layout().guide;
+    return { right: `${right}px`, bottom: `${bottom}px`, "z-index": "var(--layer-ui)" };
+  };
   const hintBox = () => {
     const { right, top, bottom } = layout().hint;
     return {
@@ -423,16 +440,29 @@ export function ShiftScreen(props: {
                 <Show
                   when={nenekSays()}
                   fallback={
-                    <div
-                      class="lm-abs"
-                      style={{
-                        left: `${bubbleLeft()}px`,
-                        top: `${layout().bubble.y}px`,
-                        "z-index": "var(--layer-ui)",
-                      }}
+                    <Show
+                      when={guideLine()}
+                      fallback={
+                        <div
+                          class="lm-abs"
+                          style={{
+                            left: `${bubbleLeft()}px`,
+                            top: `${layout().bubble.y}px`,
+                            "z-index": "var(--layer-ui)",
+                          }}
+                        >
+                          <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
+                        </div>
+                      }
                     >
-                      <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
-                    </div>
+                      {(line) => (
+                        <div class="lm-abs shift-hint" style={guideBox()}>
+                          <SpeechBubble speaker="nenek" maxWidth={layout().guide.maxWidth}>
+                            {line()}
+                          </SpeechBubble>
+                        </div>
+                      )}
+                    </Show>
                   }
                 >
                   {(help) => {
@@ -538,6 +568,13 @@ export function ShiftScreen(props: {
             />
             <NumberPad canCheck={canCheck(view())} onKey={press} />
           </div>
+          <Show when={tip()}>
+            {(at) => (
+              <span class="shift-hand" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
+                <Art drawings={[tapHand]} class="lm-point" />
+              </span>
+            )}
+          </Show>
           <Show when={halt() === "counting"}>
             <Countdown onDone={go} />
           </Show>

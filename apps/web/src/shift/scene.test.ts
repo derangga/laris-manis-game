@@ -40,6 +40,12 @@ const seen = (people: ReturnType<typeof peopleOf>) =>
   people.map(({ index, x, hands }) => [index, x, hands]);
 
 describe("peopleOf", () => {
+  test("has nobody waiting while Nenek guides the first customer", () => {
+    const shift = start("1-1", { ...options, guided: true }, 42, 0);
+    const moments: Moments = { pressed: new Map(), arrivedAt: 0 };
+    expect(peopleOf(layout, shift, moments, WALK_MS, false)).toHaveLength(1);
+  });
+
   test("has one at the station and two waiting, who cannot be served yet", () => {
     const { people } = game("1-1");
     expect(seen(people(WALK_MS))).toEqual([

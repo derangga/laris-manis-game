@@ -79,6 +79,17 @@ body {
     transition: none;
   }
 }
+/* The guide's tap hand. Its box is moved so the tip of the finger lands on the given point, and
+   a tap goes through to the thing under it. */
+.shift-hand {
+  position: absolute;
+  z-index: var(--layer-top);
+  margin: -3px 0 0 -14.5px;
+  pointer-events: none;
+}
+.shift-hand svg {
+  display: block;
+}
 .shift-problem {
   position: fixed;
   inset: 0;

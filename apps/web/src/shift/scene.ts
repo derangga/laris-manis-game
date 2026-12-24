@@ -21,6 +21,7 @@ import type { ItemKind } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
+import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE, type Layout, type Rect } from "./layout";
 import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS, type Moments } from "./moments";
@@ -78,6 +79,9 @@ const NENEK_MS = 300;
 const progress = (time: number, at: number, duration: number) =>
   Math.min(1, Math.max(0, (time - at) / duration));
 
+// She helps after wrong totals, and guides the first customer.
+const isNenekThere = (shift: Shift) => isHelping(shift.customer) || isGuiding(shift);
+
 export type Person = {
   // Which customer of the shift, counted from 0.
   readonly index: number;
@@ -110,7 +114,7 @@ export function peopleOf(
 
   // Nenek takes the place of the queue. In no-timer mode the shift has a last customer, so the
   // queue gets shorter.
-  const waiting = isHelping(customer)
+  const waiting = isNenekThere(shift)
     ? 0
     : closedAt !== undefined
       ? 2
@@ -317,9 +321,10 @@ export function createScene(layout: Layout) {
     const sprites = [...behind];
     for (const { parts } of people) worldSprites(parts.back, sprites);
     sprites.push(...shop, { ...hanging, rotation: sway });
-    if (isHelping(shift.customer)) {
-      // In from the right edge. She breathes like the others.
-      const come = still ? 1 : fastStart(progress(time, moments.helpAt ?? 0, NENEK_MS));
+    if (isNenekThere(shift)) {
+      // In from the right edge. A guide is there from the start. She breathes like the others.
+      const come =
+        still || isGuiding(shift) ? 1 : fastStart(progress(time, moments.helpAt ?? 0, NENEK_MS));
       const x = width + 50 + (layout.nenek.x - width - 50) * come;
       const breath = still ? 1 : 1 + 0.014 * inOut(thereAndBack(seconds / 3.2 + 0.5));
       sprites.push(place(nenek, x - 50, layout.nenek.y - 130 * breath, 1, breath));
