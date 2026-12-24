@@ -14,13 +14,14 @@ import {
   snacks,
 } from "@laris/art/scene";
 import { toTile } from "@laris/art/tile";
-import type { Regular } from "@laris/game/customer";
+import { customerAt, type Regular } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import type { ItemKind } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
-import type { Layout, Rect } from "./layout";
+import { QUEUE_SIZE, type Layout, type Rect } from "./layout";
+import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS, type Moments } from "./moments";
 
 const cache = new Map<Drawing, Tile>();
 // The renderer finds a tile by identity, so each drawing has exactly one.
@@ -67,21 +68,87 @@ export const tiles: readonly Tile[] = [
   ...Object.values(regulars).flatMap((parts) => Object.values(parts)),
 ].map(tileOf);
 
-// How long the customer waves before walking off, and how long the walk takes. In milliseconds.
-export const GOODBYE_MS = 2000;
-const WALK_MS = 600;
-
-// When things happened, on the frame clock. The shift itself holds no animation.
-export type Moments = {
-  // Item position to the end of its press.
-  readonly pressed: Map<number, number>;
-  payingAt?: number;
-  takenAt?: number;
-};
-
 // From 0 to 1, `duration` after `at`. A frame's time can be a little before the tap's.
 const progress = (time: number, at: number, duration: number) =>
   Math.min(1, Math.max(0, (time - at) / duration));
+
+export type Person = {
+  // Which customer of the shift, counted from 0.
+  readonly index: number;
+  // The middle of their feet.
+  readonly x: number;
+  // 1 at the station, smaller in the queue.
+  readonly size: number;
+  readonly mood: "calm" | "sad" | "happy";
+  readonly hands: "none" | "rest" | "pay" | "wave";
+  // Arms in front of the counter.
+  readonly front: boolean;
+};
+
+// Who is on screen, back to front.
+export function peopleOf(
+  layout: Layout,
+  shift: Shift,
+  moments: Moments,
+  time: number,
+  still: boolean,
+): Person[] {
+  const { index, clock, customer } = shift;
+  const { departure, arrivedAt, closedAt } = moments;
+  const { feet, front, queue, offstage } = layout;
+  // How far a walk that starts at `at` is. With reduced motion it is over at once.
+  const walk = (at: number) => (still ? Number(time >= at) : inOut(progress(time, at, WALK_MS)));
+  const arrival = arrivedAt === undefined ? 1 : walk(arrivedAt);
+  const between = (from: number, to: number, t: number) => from + (to - from) * t;
+  const people: Person[] = [];
+
+  // In no-timer mode the shift has a last customer, so the queue gets shorter.
+  const waiting =
+    closedAt !== undefined
+      ? 2
+      : clock.kind === "off"
+        ? Math.max(0, Math.min(2, clock.limit - index - 1))
+        : 2;
+  const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
+  const places = [queue[0], queue[1], offstage] as const;
+  for (let place = waiting; place > 0 && home < 1; place--) {
+    people.push({
+      index: index + place,
+      x: between(places[place]!, places[place - 1]!, arrival) + (offstage - queue[0]) * home,
+      size: QUEUE_SIZE,
+      mood: "calm",
+      hands: closedAt === undefined ? "none" : "wave",
+      front: false,
+    });
+  }
+
+  if (departure) {
+    const walked = walk(departure.at + departure.hold);
+    if (walked < 1) {
+      people.push({
+        index: departure.index,
+        // Far enough left to take the raised hand off the screen too.
+        x: feet.x - (feet.x + front) * walked,
+        size: 1,
+        mood: departure.served ? "happy" : "sad",
+        hands: departure.served ? "wave" : walked > 0 ? "none" : "rest",
+        front: true,
+      });
+    }
+  }
+
+  if (departure?.index !== index) {
+    people.push({
+      index,
+      x: between(queue[0], feet.x, arrival),
+      size: between(QUEUE_SIZE, 1, arrival),
+      mood: customer.phase !== "asking" ? "happy" : customer.misses > 0 ? "sad" : "calm",
+      hands: arrival < 1 ? "none" : customer.phase === "asking" ? "rest" : "pay",
+      front: true,
+    });
+  }
+  return people;
+}
 
 // Puts the drawing's own coordinate (0, 0) at (left, top).
 const place = (
@@ -105,6 +172,12 @@ const target = ({ x, y, width, height }: Rect): Sprite => ({
 });
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
+
+// How open the eyes are.
+function lidsAt(seconds: number, still: boolean) {
+  const blink = (((seconds / 4.6) % 1) + 1) % 1;
+  return still || blink < 0.95 ? 1 : 1 - 0.9 * thereAndBack((blink - 0.95) / 0.05);
+}
 
 function puppet(regular: Regular) {
   const art = regulars[regular];
@@ -144,24 +217,26 @@ function puppet(regular: Regular) {
     body,
     eyes: open,
     faces,
+    restLeft,
     restRight,
     waveUpper,
     forearm,
     payArm,
+    payRest: payArm.y,
     // The back is drawn behind the counter, the arms in front of it.
     back: [root, body, head, open, faces.calm, faces.sad, faces.happy, cover],
     arms: [restLeft, restRight, waveUpper, forearm, payArm, money, thumb],
   };
 }
 
-export function createScene(layout: Layout, regular: Regular) {
-  const { scene: width, view, counter: extra, feet, front, oyen, bag: bagAt } = layout;
+export function createScene(layout: Layout) {
+  const { scene: width, view, counter: extra, feet, oyen, bag: bagAt } = layout;
   const height = view.height;
   const floor = height - 144 - extra;
   const cover = Math.max(1, width / 612);
-  const customer = puppet(regular);
-  const restY = customer.payArm.y;
-  const unit = front / 160;
+  // One puppet for each customer on screen, by their number.
+  const puppets = new Map<number, ReturnType<typeof puppet>>();
+  const unit = layout.front / 160;
   const behind: Sprite[] = [
     place(sky, 0, 0, width / 8, height / 8),
     place(backdrop, width / 2 - 306 * cover, floor - 250 * cover, cover),
@@ -181,48 +256,73 @@ export function createScene(layout: Layout, regular: Regular) {
   );
   const [pool, tail, body, catEyes] = cat as [Sprite, Sprite, Sprite, Sprite];
 
+  const puppetOf = ({ stage, seed }: Shift, index: number) => {
+    let found = puppets.get(index);
+    if (!found) puppets.set(index, (found = puppet(customerAt(stage, seed, index).regular)));
+    return found;
+  };
+
+  const pose = (
+    shift: Shift,
+    person: Person,
+    moments: Moments,
+    seconds: number,
+    still: boolean,
+  ) => {
+    const customer = puppetOf(shift, person.index);
+    const { root, faces, payArm } = customer;
+    root.x = person.x;
+    root.y = feet.y;
+    root.scaleX = root.scaleY = unit * person.size;
+    // Each one starts at a different moment, so they do not move together.
+    const breath = (seconds + person.index * 1.3) / 3.2;
+    customer.body.scaleY = still ? 1 : 1 + 0.014 * inOut(thereAndBack(breath));
+    customer.eyes.scaleY = lidsAt(seconds + person.index * 1.7, still);
+    for (const [name, face] of Object.entries(faces)) face.hidden = name !== person.mood;
+    const { hands } = person;
+    customer.restLeft.hidden = hands === "none" || !person.front;
+    customer.restRight.hidden = hands !== "rest";
+    payArm.hidden = hands !== "pay";
+    customer.waveUpper.hidden = customer.forearm.hidden = hands !== "wave";
+    customer.forearm.rotation = still ? 0 : radians(-7 + 19 * inOut(thereAndBack(seconds / 0.7)));
+    // Held out from 26px higher.
+    const held = still ? 1 : fastStart(progress(seconds * 1000, moments.payingAt ?? 0, 300));
+    payArm.y = customer.payRest - (26 * (1 - held)) / unit;
+    return customer;
+  };
+
   // `shift` gives what is there, `moments` and `time` how far each movement is.
   const frame = (shift: Shift, moments: Moments, time: number, still: boolean): Sprite[] => {
     const seconds = time / 1000;
-    const { phase, items, misses } = shift.customer;
+    const { phase, items } = shift.customer;
     const asking = phase === "asking";
-    const since = moments.takenAt === undefined ? 0 : time - moments.takenAt;
-    const walked = since < GOODBYE_MS ? 0 : still ? 1 : progress(since, GOODBYE_MS, WALK_MS);
-    const gone = walked >= 1;
-
-    const { root, faces } = customer;
-    // Far enough left to take the raised hand off the screen too.
-    root.x = feet.x - (feet.x + front) * inOut(walked);
-    root.y = feet.y;
-    root.scaleX = root.scaleY = unit;
-    root.hidden = gone;
-    customer.body.scaleY = still ? 1 : 1 + 0.014 * inOut(thereAndBack(seconds / 3.2));
-    const blink = (seconds / 4.6) % 1;
-    const lids = still || blink < 0.95 ? 1 : 1 - 0.9 * thereAndBack((blink - 0.95) / 0.05);
-    customer.eyes.scaleY = lids;
-    const mood = asking ? (misses > 0 ? "sad" : "calm") : "happy";
-    for (const [name, face] of Object.entries(faces)) face.hidden = name !== mood;
-    customer.restRight.hidden = !asking;
-    customer.payArm.hidden = phase !== "paying";
-    customer.waveUpper.hidden = customer.forearm.hidden = phase !== "leaving";
-    customer.forearm.rotation = still ? 0 : radians(-7 + 19 * inOut(thereAndBack(seconds / 0.7)));
-    // Held out from 26px higher.
-    const held = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 300));
-    customer.payArm.y = restY - (26 * (1 - held)) / unit;
+    const lids = lidsAt(seconds, still);
+    for (const index of puppets.keys()) if (index < shift.index - 1) puppets.delete(index);
+    const people = peopleOf(layout, shift, moments, time, still).map((person) => ({
+      person,
+      parts: pose(shift, person, moments, seconds, still),
+    }));
 
     const sway = still ? 0 : radians(1.6 * (2 * inOut(thereAndBack(seconds / 4)) - 1));
     const wag = still ? 0 : radians(-5 + 14 * inOut(thereAndBack(seconds / 2.4)));
 
     const sprites = [...behind];
-    worldSprites(customer.back, sprites);
-    sprites.push(...shop, { ...hanging, rotation: sway }, table);
-    worldSprites(customer.arms, sprites);
+    for (const { parts } of people) worldSprites(parts.back, sprites);
+    sprites.push(...shop, { ...hanging, rotation: sway });
+    // The queue waves from behind the counter, and the hand shows in front of the post.
+    for (const { person, parts } of people) {
+      if (!person.front) worldSprites(parts.arms, sprites);
+    }
+    sprites.push(table);
+    for (const { person, parts } of people) {
+      if (person.front) worldSprites(parts.arms, sprites);
+    }
     sprites.push(...roof, pool, { ...tail, rotation: wag }, body, {
       ...catEyes,
       scaleY: catEyes.scaleY! * lids,
     });
 
-    if (asking) {
+    if (asking && isStocked(moments, time)) {
       for (const [i, item] of items.entries()) {
         const rect = layout.items[i]!;
         const scale = layout.artWidth / 78;
@@ -236,20 +336,30 @@ export function createScene(layout: Layout, regular: Regular) {
       }
     }
 
-    if (!gone) {
-      // Oyen pushes it across once the total is right.
-      const pushed = asking ? 0 : still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
-      const { waiting, given } = bagAt;
-      const scale = oyen.width / 118;
-      // The bag's own box starts at (0, 56) and is 60 high. It leaves with the customer.
-      const x = waiting.x + (given.x - waiting.x) * pushed + (root.x - feet.x);
+    const scale = oyen.width / 118;
+    const { waiting, given } = bagAt;
+    // Oyen pushes it across once the total is right. The bag's own box starts at (0, 56) and is
+    // 60 high.
+    const drawBag = (pushed: number, shifted: number) => {
+      const x = waiting.x + (given.x - waiting.x) * pushed + shifted;
       const y = waiting.y + (given.y - waiting.y) * pushed - 116 * scale;
       sprites.push(place(bagPool, x, y, scale), place(bag, x, y, scale));
+    };
+
+    const { departure } = moments;
+    // It leaves with the customer who paid.
+    const leaver = people.find(({ person }) => person.index === departure?.index);
+    if (departure?.served && leaver) drawBag(1, leaver.person.x - feet.x);
+    // The bag for the customer at the station.
+    if (departure?.index !== shift.index || !departure.served) {
+      const pushed = asking || phase === "gaveUp" ? 0 : 1;
+      const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
+      drawBag(pushed * slide, 0);
     }
 
-    if (phase === "leaving" && since < GOODBYE_MS) {
+    if (departure && isPaidShown(moments, time)) {
       // Slides from where the customer held it: 80px across and 34px down.
-      const left = still ? 0 : 1 - fastStart(progress(since, 0, 350));
+      const left = still ? 0 : 1 - fastStart(progress(time, departure.at, 350));
       const x = layout.pile.x - 80 * left;
       const y = layout.pile.y - 34 * left;
       sprites.push(place(moneyPool, x, y), place(pile, x, y));

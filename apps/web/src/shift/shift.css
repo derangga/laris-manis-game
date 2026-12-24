@@ -61,6 +61,23 @@ body {
   position: absolute;
   inset: -4px;
 }
+/* Plain until the result screens (#20). */
+.shift-result {
+  position: absolute;
+  z-index: var(--layer-top);
+  left: var(--space-12);
+  right: var(--space-12);
+  top: 45%;
+  text-align: center;
+  pointer-events: none;
+}
+.shift-result p {
+  margin: 0;
+  padding: var(--space-12);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-hint);
+  background: var(--cream);
+}
 .shift-problem {
   position: fixed;
   inset: 0;

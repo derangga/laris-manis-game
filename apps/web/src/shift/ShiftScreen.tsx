@@ -1,24 +1,28 @@
 import { apply, type Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
-import { start, type Seat, type ShiftOptions } from "@laris/game/shift";
+import { outcome } from "@laris/game/progress";
+import { expire, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
 import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
-import { createSignal, flush, For, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { play } from "../sound/sound";
 import { NumberPad, type PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
+import { PatienceBar } from "../ui/PatienceBar";
 import { PauseButton } from "../ui/PauseButton";
 import { PriceTag } from "../ui/PriceTag";
 import { Receipt } from "../ui/Receipt";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
+import { createClock, createDeadline } from "./clock";
 import { layoutFor, SMALLEST, type Rect } from "./layout";
-import { createScene, GOODBYE_MS, tiles, type Moments } from "./scene";
+import { beforeTap, hudOf, isStocked, observe, type Moments } from "./moments";
+import { createScene, tiles } from "./scene";
 import "./shift.css";
 
 // The longest total that fits the answer box.
@@ -41,39 +45,93 @@ const box = ({ x, y, width, height }: Rect) => ({
 });
 
 // The game loop reads `state`, not the signal: a signal read lags its write.
-export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed: number }) {
+export function ShiftScreen(props: {
+  stage: StageId;
+  // `timer` may turn false in the middle of a shift.
+  options: ShiftOptions;
+  seed: number;
+  // Runs the game clock faster or slower, for dev.
+  speed?: number;
+}) {
   // Read once: a new shift needs a new screen.
-  const { stage, options, seed } = props;
+  const { stage, seed, speed = 1 } = props;
+  const clock = createClock(speed);
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const moments: Moments = { pressed: new Map() };
+  const first = start(
+    stage,
+    // A copy, because start() reads the fields outside untrack().
+    untrack(() => ({ ...props.options })),
+    seed,
+    clock.now(),
+  );
   const initial = {
-    shift: start(stage, options, seed, performance.now()),
+    shift: first,
     typed: "",
-    // The customer has walked off.
-    gone: false,
+    hud: hudOf(first, moments, clock.now(), reducedMotion.matches),
   };
   let state = initial;
-  const count = initial.shift.customer.items.length;
-  const moments: Moments = { pressed: new Map() };
+  let shape = layoutFor(innerWidth, innerHeight, first.customer.items.length);
+  let scene = createScene(shape);
 
   const [view, setView] = createSignal(initial);
-  const [layout, setLayout] = createSignal(layoutFor(innerWidth, innerHeight, count));
+  const [layout, setLayout] = createSignal(shape);
   const [blind, setBlind] = createSignal(false);
   let root!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   // Draws the current state now. Set once the renderer is there.
   let draw = () => {};
 
-  const update = (changes: Partial<typeof initial>) => {
-    state = { ...state, ...changes };
+  const relayout = () => {
+    const { length } = state.shift.customer.items;
+    shape = layoutFor(root.clientWidth, root.clientHeight, length);
+    scene = createScene(shape);
+    setLayout(shape);
+  };
+
+  // Every change of the state goes through here.
+  const commit = (changes: Partial<typeof initial>) => {
+    const before = state.shift;
+    const shift = changes.shift ?? before;
+    const now = clock.now();
+    observe(moments, before, shift, now);
+    state = {
+      ...state,
+      ...changes,
+      ...(shift.index !== before.index && { typed: "" }),
+      hud: hudOf(shift, moments, now, reducedMotion.matches),
+    };
+    if (shift.customer.items.length !== before.customer.items.length) relayout();
+    deadline.set(shift);
     setView(state);
+  };
+  const update = (changes: Partial<typeof initial>) => {
+    commit(changes);
     // Both the DOM and the canvas show it in this frame.
     flush();
     draw();
   };
+  const deadline = createDeadline(clock, () =>
+    update({ shift: expire(state.shift, clock.now()).shift }),
+  );
+
+  createEffect(
+    () => props.options.timer,
+    (timer) => {
+      if (timer) return;
+      // No flush() in an effect.
+      commit({ shift: stopTimer(state.shift, clock.now()) });
+      draw();
+    },
+  );
 
   // The one way to the rules. A rejected action changes nothing.
   const act = (seat: Seat, action: Action) => {
+    const now = clock.now();
+    const due = beforeTap(state.shift, now);
+    if (due.shift !== state.shift) update({ shift: due.shift });
+    if (due.stale || (action.kind === "reveal" && !isStocked(moments, now))) return;
     const before = state.shift.customer;
-    const now = performance.now();
     const result = apply(state.shift, seat, action, now);
     if (!result.ok) return;
     const { shift } = result.value;
@@ -91,7 +149,6 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
         break;
       }
       case "takeMoney":
-        moments.takenAt = now;
         play("money");
         update({ shift });
         break;
@@ -119,26 +176,23 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
   };
 
   onSettled(() => {
+    deadline.set(state.shift);
     const renderer = createRenderer(canvas, [tiles]);
     if (!renderer) {
       setBlind(true);
-      return;
+      return deadline.stop;
     }
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    let scene: ReturnType<typeof createScene>;
     let toGame: ReturnType<typeof createToGame>;
     const paint = (time: number) =>
       renderer.draw(scene.frame(state.shift, moments, time, reducedMotion.matches));
-    draw = () => paint(performance.now());
+    draw = () => paint(clock.now());
 
     const resize = () => {
-      const next = layoutFor(root.clientWidth, root.clientHeight, count);
-      setLayout(next);
+      relayout();
       // Set here, not in the JSX: the renderer measures it now, and flush() is not allowed here.
-      canvas.style.width = `${next.scene * next.scale}px`;
-      const size = { width: next.scene, height: next.view.height };
+      canvas.style.width = `${shape.scene * shape.scale}px`;
+      const size = { width: shape.scene, height: shape.view.height };
       renderer.resize(size.width, size.height);
-      scene = createScene(next, state.shift.customer.regular);
       toGame = createToGame(
         { width: canvas.clientWidth, height: canvas.clientHeight },
         false,
@@ -157,7 +211,7 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
       if (event.button !== 0) return;
       const corner = canvas.getBoundingClientRect();
       const { x, y } = toGame(event.clientX - corner.left, event.clientY - corner.top);
-      const smallest = SMALLEST / layout().scale;
+      const smallest = SMALLEST / shape.scale;
       const { phase } = state.shift.customer;
       if (phase === "asking") {
         const item = hit(scene.targets.items, x, y, smallest);
@@ -168,14 +222,20 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
     };
     root.addEventListener("pointerdown", onPointerDown);
 
-    let request = requestAnimationFrame(function frame(time) {
+    // Only draws. The rules advance with the timer and the player.
+    let request = requestAnimationFrame(function frame(frameTime) {
       request = requestAnimationFrame(frame);
-      const { takenAt = Infinity } = moments;
-      if (!state.gone && time - takenAt >= GOODBYE_MS) update({ gone: true });
+      const time = clock.at(frameTime);
+      const hud = hudOf(state.shift, moments, time, reducedMotion.matches);
+      if (JSON.stringify(hud) !== JSON.stringify(state.hud)) {
+        state = { ...state, hud };
+        setView(state);
+      }
       paint(time);
     });
 
     return () => {
+      deadline.stop();
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);
       observer.disconnect();
@@ -185,11 +245,19 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
 
   const customer = () => view().shift.customer;
   const asking = () => customer().phase === "asking";
-  const items = () => (asking() ? customer().items : []);
+  const items = () => (asking() && view().hud.stocked ? customer().items : []);
   const total = () => totalOf(customer().items);
+  // The right total is in: they pay, or they paid.
+  const settled = () => customer().phase === "paying" || customer().phase === "leaving";
+  const result = () => outcome(view().shift);
   const say = () => {
     const { phase, misses } = customer();
-    if (phase === "asking") return misses > 0 ? m.customer_again() : m.customer_hello();
+    if (phase === "asking") {
+      if (misses > 0) return m.customer_again();
+      // The boss buys for the whole family, and says so.
+      return stage === "1-4" ? m.customer_hello_bulk() : m.customer_hello();
+    }
+    if (phase === "gaveUp") return m.customer_sorry();
     return phase === "paying" ? m.customer_pay() : m.customer_thanks();
   };
   const bubbleLeft = () => {
@@ -228,8 +296,15 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
               >
                 {view().shift.served}/{STAGES[stage].target}
               </StatusPill>
+              <Show when={view().hud.clock}>
+                {(time) => (
+                  <StatusPill icon="clock" label={m.time_label({ clock: time() })}>
+                    {time()}
+                  </StatusPill>
+                )}
+              </Show>
             </div>
-            <Show when={!view().gone}>
+            <Show when={view().hud.talking}>
               <div
                 class="lm-abs"
                 style={{
@@ -274,25 +349,56 @@ export function ShiftScreen(props: { stage: StageId; options: ShiftOptions; seed
                 onClick={onClick(take)}
               />
             </Show>
-            <Show when={customer().phase === "leaving" && !view().gone}>
+            <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"
                 style={{
-                  left: `${layout().amount.x}px`,
-                  top: `${layout().amount.y}px`,
+                  left: `${layout().meter.x}px`,
+                  top: `${layout().meter.y}px`,
                   "z-index": "var(--layer-ui)",
                 }}
               >
-                <PaidAmount amount={total()} />
+                <PatienceBar value={view().hud.patience ?? 0} small={!layout().wide} />
               </div>
             </Show>
+            <Show when={view().hud.paid}>
+              {(paid) => (
+                <div
+                  class="lm-abs"
+                  style={{
+                    left: `${layout().amount.x}px`,
+                    top: `${layout().amount.y}px`,
+                    "z-index": "var(--layer-ui)",
+                  }}
+                >
+                  <PaidAmount amount={paid()} />
+                </div>
+              )}
+            </Show>
+            {/* Always there, so a screen reader hears the result arrive. #20 replaces it. */}
+            <div class="shift-result" role="status">
+              <Show when={view().hud.resultDue}>
+                <p>
+                  {m.shift_result({
+                    served: result().served,
+                    target: STAGES[stage].target,
+                    stars: result().stars,
+                    retries: result().wrongFirstTries,
+                  })}
+                </p>
+              </Show>
+            </div>
           </div>
           <div class="lm lm-panel">
             <Receipt
               prices={customer().items.map((item) => (item.revealed ? item.price : null))}
-              typed={asking() ? view().typed : String(total())}
+              typed={settled() ? String(total()) : view().typed}
               state={
-                !asking() ? "right" : customer().misses > 0 && !view().typed ? "wrong" : "typing"
+                settled()
+                  ? "right"
+                  : asking() && customer().misses > 0 && !view().typed
+                    ? "wrong"
+                    : "typing"
               }
             />
             <NumberPad canCheck={canCheck(view())} onKey={press} />

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { layoutFor, PANEL_WIDTH, SMALLEST } from "./layout";
+import { layoutFor, PANEL_WIDTH, QUEUE_SIZE, SMALLEST } from "./layout";
 
 const SIZES = [
   [640, 360],
@@ -41,6 +41,21 @@ describe("layoutFor", () => {
     const tablet = layoutFor(1024, 768, 3);
     expect(tablet).toMatchObject({ wide: false, scale: 1.6, counter: 20 });
     expect(tablet.view).toEqual({ width: 640, height: 480 });
+  });
+
+  test.each(SIZES)("fits five items and the queue at %i x %i", (w, h) => {
+    const { scene, scale, items, bag, queue, feet, front, meter } = layoutFor(w, h, 5);
+    for (const [i, item] of items.entries()) {
+      expect(item.width * scale).toBeGreaterThanOrEqual(SMALLEST);
+      expect(item.x + item.width).toBeLessThanOrEqual(items[i + 1]?.x ?? bag.waiting.x);
+    }
+    // Behind and to the right of the served customer, and on screen.
+    const half = (front * QUEUE_SIZE) / 2;
+    expect(queue[0] - half).toBeGreaterThan(feet.x + front / 2);
+    expect(queue[1]).toBeGreaterThan(queue[0]);
+    // The mockup lets the last one touch the right post.
+    expect(queue[1] + half).toBeLessThanOrEqual(scene + 2);
+    expect(meter.x).toBeGreaterThan(0);
   });
 
   test.each(SIZES)("keeps everything on screen and big enough to tap at %i x %i", (w, h) => {

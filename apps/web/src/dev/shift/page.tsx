@@ -1,18 +1,21 @@
 import { isStageId, STAGES } from "@laris/game/stages";
 import { ShiftScreen } from "../../shift/ShiftScreen";
 
-// #16 adds the clock, patience and the next customers.
-const OPTIONS = { players: "solo", timer: false, patient: false, guided: false } as const;
-
 export default function ShiftPage() {
   const query = new URLSearchParams(location.search);
   const stage = query.get("stage") ?? "";
   const seed = query.get("seed") ?? "";
+  const timer = query.get("timer");
+  const speed = Number(query.get("speed") ?? 1);
   const problem = !isStageId(stage)
     ? `Unknown stage "${stage}". Use one of: ${Object.keys(STAGES).join(", ")}.`
     : !/^\d+$/.test(seed) || !Number.isSafeInteger(Number(seed))
       ? `Unknown seed "${seed}". Use a whole number, such as 42.`
-      : undefined;
+      : !(speed > 0 && speed <= 20)
+        ? `Unknown speed "${query.get("speed")}". Use a number above 0, up to 20, such as 4.`
+        : timer !== null && timer !== "off"
+          ? `Unknown timer "${timer}". Use timer=off, or leave it out.`
+          : undefined;
 
   if (problem !== undefined || !isStageId(stage)) {
     return (
@@ -22,5 +25,11 @@ export default function ShiftPage() {
       </main>
     );
   }
-  return <ShiftScreen stage={stage} options={OPTIONS} seed={Number(seed)} />;
+  const options = {
+    players: "solo",
+    timer: timer !== "off",
+    patient: false,
+    guided: false,
+  } as const;
+  return <ShiftScreen stage={stage} options={options} seed={Number(seed)} speed={speed} />;
 }

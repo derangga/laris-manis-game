@@ -5,6 +5,9 @@ export const PANEL_WIDTH = 232;
 // The smallest thing a player taps, in CSS pixels (rules: Layout).
 export const SMALLEST = 48;
 
+// Waiting customers are this much of the served one (rules: Layout).
+export const QUEUE_SIZE = 0.68;
+
 const NARROW = { width: 640, height: 360 };
 const WIDE = { width: 844, height: 390 };
 
@@ -36,6 +39,14 @@ export function layoutFor(width: number, height: number, count: number) {
   // The middle of the note they hold out.
   const pay = { x: left + (front * 151) / 160, y: up(146 + counter - (46 * front) / 160) };
 
+  // The middles of the two who wait, and where one comes in from or goes home to.
+  const waiting = front * QUEUE_SIZE;
+  const queue = [scene - waiting * 1.5 + 6, scene - waiting / 2 + 2] as const;
+  const offstage = scene + waiting;
+  // PatienceBar, in front of the customer at the edge of the counter.
+  const meterWidth = wide ? 90 : 72;
+  const meter = { x: feet.x - meterWidth / 2, y: up(137 + counter + 26) };
+
   const many = count > 3;
   const small = many && !wide;
   const itemWidth = many ? (wide ? 86 : 56) : wide ? 96 : 86;
@@ -63,6 +74,9 @@ export function layoutFor(width: number, height: number, count: number) {
     front,
     feet,
     pay,
+    queue,
+    offstage,
+    meter,
     small,
     items,
     artWidth,
