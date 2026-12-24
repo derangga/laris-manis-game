@@ -692,6 +692,23 @@ button.lm-gate.lm {
   transform: translateY(3px);
 }
 
+/* The gate to a world that is not built yet */
+.lm button.lm-soon-gate {
+  position: relative;
+  height: var(--size-touch);
+  padding: 3px var(--space-16) 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-button);
+  background: var(--cream);
+  box-shadow: inset 0 -4px 0 var(--fence-shade);
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm button.lm-soon-gate:active {
+  transform: translateY(3px);
+}
+
 /* The way back, on the screens around the shift */
 .lm .lm-back {
   position: absolute;
@@ -946,7 +963,8 @@ button.lm.lm-player-face {
   .lm-item:active .lm-art,
   .lm-quiet:active,
   .lm-spot:active,
-  .lm-gate:active {
+  .lm-gate:active,
+  .lm button.lm-soon-gate:active {
     transform: none;
   }
   .lm-breathe,

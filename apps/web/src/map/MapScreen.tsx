@@ -1,7 +1,6 @@
 // World 1 as a road from the warung to the market, as MapScreen of the mockup.
-import { iconLock } from "@laris/art/screen-icons";
 import { star } from "@laris/art/stars";
-import { worldStars, type Progress } from "@laris/game/progress";
+import { gate, worldStars, type Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
@@ -17,6 +16,7 @@ import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
 import { BOX, childLayer, handLayer, scenery, SPOTS } from "./art";
+import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
 import { StageCard } from "./StageCard";
@@ -35,16 +35,6 @@ function placing({ view, base }: Screen) {
     y: (y: number) => Math.round(top + y * scale),
   };
 }
-
-// The lock is ink, and the gate's sign is dark.
-const PALE_LOCK = {
-  ...iconLock,
-  paths: iconLock.paths.map((path) => ({
-    ...path,
-    ...(path.fill && { fill: "paper" as const }),
-    ...(path.stroke && { stroke: { ...path.stroke, color: "paper" as const } }),
-  })),
-};
 
 export function MapScreen(props: {
   progress: Progress;
@@ -112,22 +102,7 @@ export function MapScreen(props: {
                 />
               )}
             </For>
-            {/* #31 opens it. */}
-            <div
-              class="map-gate"
-              style={{ left: `${place().x(692) - 58}px`, top: `${place().y(70)}px` }}
-              role="img"
-              aria-label={m.gate_market_label()}
-            >
-              <div class="lm-gate-locked">
-                <Art drawings={[PALE_LOCK]} style={{ width: "18px", height: "18px" }} />
-                <span>{m.gate_market()}</span>
-              </div>
-              <div class="lm-gate-note lm-gate-stars">
-                <Art drawings={[star(22)]} style={{ width: "22px", height: "22px" }} />
-                <span>6</span>
-              </div>
-            </div>
+            <MapGate state={gate(props.progress)} place={place()} wide={screen().wide} />
             <div class="map-over">
               <Layers layers={[child()]} />
               <Show when={map().stages[map().current]!.state === "next"}>

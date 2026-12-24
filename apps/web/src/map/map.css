@@ -68,6 +68,51 @@
   gap: var(--space-4);
   width: 116px;
 }
+.map-soon {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  width: 146px;
+}
+/* Nenek comes over the stages, and her words grow from her. */
+.map-nenek,
+.map-says {
+  position: absolute;
+  z-index: var(--layer-ui);
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.map-nenek {
+  bottom: 0;
+  width: 104px;
+  height: 135px;
+}
+.map-nenek-art {
+  position: relative;
+  height: 100%;
+}
+.map-says {
+  bottom: 26px;
+  width: 262px;
+  transform-origin: 0 100%;
+}
+/* She stands left of her bubble, so the tail turns to her. */
+.lm .map-says .lm-hint .lm-tail {
+  left: -16px;
+  right: auto;
+  transform: scaleX(-1);
+}
+@starting-style {
+  .map-nenek {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .map-says {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
 /* The child and the tap hand lie over the stages and never take a tap. */
 .map-over {
   position: absolute;
@@ -127,7 +172,8 @@
 }
 /* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
 .map-face::after,
-.map-card-close::after {
+.map-card-close::after,
+.map-soon button::after {
   content: "";
   position: absolute;
   inset: -6px;
