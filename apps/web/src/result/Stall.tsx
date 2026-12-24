@@ -8,8 +8,8 @@ import type { StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled, Show, type Element } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
-import { play } from "../sound/sound";
 import { Button } from "../ui/Button";
+import { tapGuard } from "../ui/guard";
 import { at, Layers } from "../ui/layers";
 import { Oyen } from "../ui/Oyen";
 import { QuietButton } from "../ui/QuietButton";
@@ -20,8 +20,6 @@ import { StageSign } from "../ui/StageSign";
 import { SavingsJar } from "./SavingsJar";
 import "./result.css";
 
-// A tap that was meant for the shift may land this soon after it ends.
-const GUARD_MS = 600;
 const TOP = "xMidYMin slice";
 
 export function Stall(props: {
@@ -44,14 +42,8 @@ export function Stall(props: {
 }) {
   const titleId = createUniqueId();
   const lineId = createUniqueId();
-  const shownAt = performance.now();
+  const press = tapGuard();
   let board!: HTMLElement;
-
-  const press = (action: () => void) => () => {
-    if (performance.now() - shownAt < GUARD_MS) return;
-    play("tap");
-    action();
-  };
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
   onSettled(() => board.focus({ preventScroll: true }));

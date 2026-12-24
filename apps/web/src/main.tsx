@@ -1,14 +1,11 @@
 import { type Component } from "solid-js";
 import { render } from "@solidjs/web";
+import { App } from "./App";
 import "./ui/tokens.css";
 import "./ui/parts.css";
 
 // iOS Safari applies :active only when the page listens for touches.
 document.addEventListener("touchstart", () => {}, { passive: true });
-
-function App() {
-  return null;
-}
 
 async function loadDevPage(path: string, root: HTMLElement) {
   const pages = import.meta.glob<{ default: Component }>("./dev/*/page.tsx");

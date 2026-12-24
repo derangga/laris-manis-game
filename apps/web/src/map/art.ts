@@ -1,0 +1,63 @@
+// The art of the map, placed as MapScreen and MapStage of the mockup. The dev art page uses it too.
+import { bimo, tala } from "@laris/art/cousins";
+import { tapHand } from "@laris/art/icons";
+import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
+import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
+import { star, starEmpty, starGold } from "@laris/art/stars";
+import { at, type Layer } from "../ui/layers";
+import type { MapSpot, StageState } from "./stages";
+
+// The circle of each stage, in the 844 x 390 drawing.
+export const SPOTS = [
+  [200, 306],
+  [326, 214],
+  [466, 304],
+  [586, 206],
+] as const;
+
+// Where a stage's 84 x 96 box starts, from its circle.
+export const BOX = { left: -42, top: -52 };
+
+const STAGE_ART = { played: stagePlayed, next: stageNext, locked: stageLocked } satisfies Record<
+  StageState,
+  unknown
+>;
+
+// Blue dots up to the current stage and cream dots after it.
+export const scenery = (current: number) => [
+  mapBack,
+  ...mapWalked.slice(0, current + 1),
+  ...mapAhead.slice(current + 1),
+  marketGate,
+  mapFront,
+];
+
+// One stage without its number. `left` and `top` are of its box.
+export function stageLayers(
+  { state, stars, gold }: Omit<MapSpot, "stage">,
+  left = 0,
+  top = 0,
+): Layer[] {
+  return [
+    at([STAGE_ART[state]], left, top),
+    ...(state === "locked" ? [] : [0, 1, 2]).map((i) =>
+      at(
+        [(i < stars ? star : starEmpty)(26.5)],
+        left + 1 + i * 27.5,
+        top + 60 + (i === 1 ? 5 : 0),
+        0.265,
+      ),
+    ),
+    ...(gold ? [at([starGold], left + 53, top - 8, 0.38)] : []),
+  ];
+}
+
+// The child, to the left of the stage whose box starts at (left, top).
+export const childLayer = (player: "bimo" | "tala", left: number, top: number) =>
+  at([(player === "tala" ? tala : bimo).map], left - 50, top - 20 + (24 * 50) / 160, 50 / 160);
+
+// Right of the next stage, pointing at it.
+export const handLayer = (left: number, top: number): Layer => ({
+  ...at([tapHand], left + 72, top + 30),
+  class: "lm-point",
+});

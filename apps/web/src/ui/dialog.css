@@ -1,0 +1,22 @@
+.lm.dialog {
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  border: var(--outline-dialog) solid var(--ink);
+  border-radius: var(--radius-dialog);
+  background: var(--cream);
+  color: var(--ink);
+  transition:
+    opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1),
+    scale 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@starting-style {
+  .lm.dialog {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+/* --shade-scrim. Older browsers give ::backdrop no custom properties. */
+.dialog::backdrop {
+  background: rgba(9, 48, 51, 0.78);
+}

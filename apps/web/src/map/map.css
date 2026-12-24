@@ -1,0 +1,126 @@
+/* The values are the mockup's: MapScreen, MapStage and StageCard in design/bundle.js. */
+.map {
+  position: absolute;
+  inset: 0;
+  background: var(--sky-top);
+}
+.map-sign {
+  position: absolute;
+  left: 64px;
+  top: 11px;
+  margin: 0;
+}
+/* Room at the right for the face and the settings buttons. */
+.lm .map-stars {
+  position: absolute;
+  right: 120px;
+  top: 11px;
+  padding: 0 var(--space-12) 0 var(--space-8);
+}
+
+.lm .map-stage {
+  position: absolute;
+  width: 84px;
+  height: 96px;
+  border: 0;
+  border-radius: var(--radius-dialog);
+  background: none;
+  color: var(--paper);
+}
+.map-stage-number {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  padding-top: var(--nudge-3);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 900;
+}
+.map-stage-next .map-stage-number {
+  font-size: 27px;
+}
+/* Under the lock. */
+.lm .map-stage-locked {
+  color: var(--key-off-ink);
+}
+.map-stage-locked .map-stage-number {
+  top: 43px;
+  height: auto;
+  font-size: 18px;
+}
+
+.map-gate {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: 116px;
+}
+/* The child and the tap hand lie over the stages and never take a tap. */
+.map-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lm.map-card {
+  width: 520px;
+  padding: 18px var(--space-24) 20px;
+}
+.map-card-title {
+  margin: 0;
+  padding-top: var(--space-4);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 900;
+}
+.map-card-about {
+  margin: var(--space-2) 0 var(--space-10);
+  font-size: 18px;
+  line-height: 22px;
+}
+.map-card-lines {
+  margin: 0 0 var(--space-14);
+  padding: 0;
+  list-style: none;
+}
+.map-card-lines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: 30px;
+}
+.map-card-stars {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1px;
+  width: 78px;
+}
+.map-card-line {
+  flex: 1;
+  padding-top: var(--nudge-3);
+  font-size: 17px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.map-card > .lm-button {
+  display: block;
+  margin: 0 auto;
+}
+.lm .map-card-close {
+  position: absolute;
+  right: var(--space-12);
+  top: var(--space-12);
+}
+/* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.map-card-close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}

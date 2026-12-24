@@ -20,7 +20,7 @@ export type Progress = Readonly<Partial<Record<StageId, Best>>>;
 export type Gate = "locked" | "bossNotPassed" | "open";
 
 // In the order they open.
-const WORLD_1 = ["1-1", "1-2", "1-3", "1-4"] as const satisfies readonly StageId[];
+export const WORLD_1 = ["1-1", "1-2", "1-3", "1-4"] as const satisfies readonly StageId[];
 
 const BOSS: StageId = "1-4";
 

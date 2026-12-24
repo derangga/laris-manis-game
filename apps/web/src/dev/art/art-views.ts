@@ -5,7 +5,6 @@ import { avatar, bimo, tala } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
 import { egg } from "@laris/art/goods";
 import { logo } from "@laris/art/logo";
-import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { nenek, nenekCheer } from "@laris/art/nenek";
 import {
   apron,
@@ -21,9 +20,9 @@ import {
 import { farQueue, road } from "@laris/art/opening-road";
 import { eyes, faceCalm, faceSad, regulars } from "@laris/art/regulars";
 import * as screenIcons from "@laris/art/screen-icons";
-import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
+import { BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
 import { jarDrawings as jar } from "../../result/SavingsJar";
 import { at, fill, type Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
@@ -202,46 +201,28 @@ function opening(picture: 1 | 2 | 3 | 4, width: number, height: number): ArtView
   };
 }
 
-const SPOTS = [
-  { x: 200, y: 306, stage: stagePlayed, stars: 3 },
-  { x: 326, y: 214, stage: stagePlayed, stars: 2 },
-  { x: 466, y: 304, stage: stageNext, stars: 0 },
-  { x: 586, y: 206, stage: stageLocked, stars: -1 },
-];
+const SPOTS_SHOWN = [
+  { state: "played", stars: 3, gold: true },
+  { state: "played", stars: 2, gold: false },
+  { state: "next", stars: 0, gold: false },
+  { state: "locked", stars: 0, gold: false },
+] as const;
 
 // MapScreen without its words. The mockup crops its 844 x 390 drawing to fill the screen.
 function mapScreen(width: number, height: number): ArtView {
   const scale = Math.max(width / 844, height / 390);
   const px = (x: number) => Math.round((width - 844 * scale) / 2 + x * scale);
   const py = (y: number) => Math.round((height - 390 * scale) / 2 + y * scale);
+  const corner = (i: number) => [px(SPOTS[i]![0]) + BOX.left, py(SPOTS[i]![1]) + BOX.top] as const;
   return {
     label: `map ${width} x ${height}`,
     width,
     height,
     layers: [
-      fill(
-        [mapBack, ...mapWalked.slice(0, 3), ...mapAhead.slice(3), marketGate, mapFront],
-        [0, 0, width, height],
-        "xMidYMid slice",
-      ),
+      fill(scenery(2), [0, 0, width, height], "xMidYMid slice"),
       at([badge], px(142) - 29, py(96), 58 / 200),
-      ...SPOTS.flatMap(({ x, y, stage, stars }) => {
-        const left = px(x) - 42;
-        const top = py(y) - 52;
-        return [
-          at([stage], left, top),
-          ...(stars < 0 ? [] : [0, 1, 2]).map((i) =>
-            at(
-              [(i < stars ? star : starEmpty)(26.5)],
-              left + 1 + i * 27.5,
-              top + 60 + (i === 1 ? 5 : 0),
-              0.265,
-            ),
-          ),
-          ...(stars === 3 ? [at([starGold], left + 53, top - 8, 0.38)] : []),
-        ];
-      }),
-      at([bimo.map], px(466) - 92, py(304) - 72 + (24 * 50) / 160, 50 / 160),
+      ...SPOTS_SHOWN.flatMap((spot, i) => stageLayers(spot, ...corner(i))),
+      childLayer("bimo", ...corner(2)),
       at([screenIcons.iconBack], 19, 17, 26 / 24),
       at(avatar("bimo"), width - 104 - 22 * (48 / 144), 6 + 8 * (48 / 144), 48 / 144),
       at([screenIcons.iconSettings], width - 41, 17, 26 / 24),
