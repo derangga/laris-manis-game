@@ -19,7 +19,8 @@ async function loadDevPage(path: string, root: HTMLElement) {
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");
 
-if (import.meta.env.DEV && location.pathname.startsWith("/dev/")) {
+const devPages = import.meta.env.DEV || import.meta.env.MODE === "phone-test";
+if (devPages && location.pathname.startsWith("/dev/")) {
   void loadDevPage(location.pathname, root);
 } else {
   render(() => <App />, root);

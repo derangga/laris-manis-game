@@ -1,4 +1,5 @@
 node_modules
 dist
+dist-phone-test
 .env
 .alchemy

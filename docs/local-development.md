@@ -162,6 +162,8 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 
 Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
 
+For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then connect the phone as below and open `/dev/renderer`. It serves a minified build on port 5173, so the load time means something. It already serves your Wi-Fi network, so skip `dev:lan` in the table. The `dev` server does not minify, so its load time says nothing about the game.
+
 | Phone | How | Good to know |
 |---|---|---|
 | Android, by USB | Run `adb reverse tcp:5173 tcp:5173`, then open `http://localhost:5173` on the phone | The best option. The phone treats `localhost` as secure, so wake lock works. |
@@ -170,7 +172,7 @@ Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
 
 ## 8. Commands
 
-Today only `dev`, `dev:solo`, `dev:lan`, `build`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
+Today only `dev`, `dev:solo`, `dev:lan`, `build`, `phone-test`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
 
 | Command | Does |
 |---|---|
@@ -178,6 +180,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `size`, `test`, `typecheck`, `
 | `bun run dev` | Starts the whole game |
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
 | `bun run build` | Builds the client for production |
+| `bun run phone-test` | Builds and serves a minified client with the dev pages, for the phone test |
 | `bun run size` | After `build`, fails if the first JavaScript is above 100 KB gzipped |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
@@ -219,9 +222,9 @@ Never write a `fetch` call or a response type by hand.
 
 - [x] Repo with Nix, Bun, Vite, lint and type checks
 - [x] `bun run dev:solo` and `bun run dev:lan`
-- [ ] `/dev/renderer` with placeholder shapes
-- [ ] Frames per second display
-- [ ] Drawing sideways, with `toGame()` for touches
+- [x] `/dev/renderer` with placeholder shapes
+- [x] Frames per second display
+- [x] Drawing sideways, with `toGame()` for touches
 
 Finished when a new clone reaches the renderer page with only the steps in section 3.
 

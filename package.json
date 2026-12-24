@@ -11,6 +11,7 @@
     "dev:solo": "bun run --cwd apps/web dev",
     "dev:lan": "bun run --cwd apps/web dev --host",
     "build": "bun run --cwd apps/web build",
+    "phone-test": "bun run --cwd apps/web phone-test",
     "size": "bun scripts/size.ts",
     "lint": "oxlint --deny-warnings && oxfmt --check",
     "format": "oxfmt",
