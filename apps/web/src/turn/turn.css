@@ -1,0 +1,76 @@
+/* The portrait screen. The numbers are the mockup's, in design/bundle.js. */
+dialog.turn {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--shop-wall);
+  color: var(--ink);
+  overflow: hidden;
+}
+.turn-fit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.turn-view {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  overflow: clip;
+  transform-origin: 0 0;
+}
+.turn-sign {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 300px;
+  margin-left: -150px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+}
+.turn-rope {
+  width: 5px;
+  height: 58px;
+  margin: 0 48px;
+  background: var(--shop-string);
+}
+.turn-tall .turn-rope {
+  height: 84px;
+}
+.turn-sign h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 20px 16px 12px;
+  border: 4px solid var(--ink);
+  border-radius: var(--radius-dialog);
+  background: var(--cream);
+  text-align: center;
+  text-wrap: balance;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 900;
+}
+.turn-play {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  display: flex;
+  justify-content: center;
+}
+.turn-tall .turn-play {
+  bottom: 34px;
+}
+.turn .lm button.lm-button-big,
+.turn button.lm-button-big.lm {
+  width: 240px;
+}

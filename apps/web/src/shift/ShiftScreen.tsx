@@ -13,6 +13,7 @@ import { Art } from "../art/Art";
 import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { play } from "../sound/sound";
+import { portrait } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad, type PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
@@ -105,7 +106,15 @@ export function ShiftScreen(props: {
   const [layout, setLayout] = createSignal(shape);
   const [blind, setBlind] = createSignal(false);
   // The game clock stands whenever this is not "no", and the handlers ask the clock.
-  const [halt, setHalt] = createSignal<"no" | "paused" | "counting">("no");
+  // "waiting" stands without a dialog, until the page can be seen in landscape.
+  type Halt = "no" | "paused" | "counting" | "waiting";
+  const [halt, setHalt] = createSignal<Halt>("no");
+  // The same, read by the handlers: a signal read lags its write.
+  let halted: Halt = "no";
+  const stand = (next: Halt) => {
+    halted = next;
+    setHalt(next);
+  };
   let root!: HTMLDivElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
@@ -175,7 +184,7 @@ export function ShiftScreen(props: {
   let held: Animation[] = [];
   // A shift that is over has only its goodbye left. A pause there would offer to throw away a
   // result that is already decided, so there is none.
-  const pause = () => {
+  const pause = (to: "paused" | "waiting" = "paused") => {
     const due = expire(state.shift, clock.now()).shift;
     if (due !== state.shift) update({ shift: due });
     if (isOver(state.shift)) return;
@@ -194,14 +203,17 @@ export function ShiftScreen(props: {
         held.push(animation);
       }
     }
-    setHalt("paused");
+    // A shift that stands already keeps the way it stands.
+    if (halted === "no" || halted === "counting") stand(to);
   };
   // Without graphics there is no shift to look at.
   const keepAwake = () => {
     if (!blind()) wake.hold();
   };
   const count = () => {
-    setHalt("counting");
+    // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
+    if (document.visibilityState === "hidden" || portrait.matches) return stand("waiting");
+    stand("counting");
     keepAwake();
     // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
     // the dialog's button.
@@ -215,17 +227,22 @@ export function ShiftScreen(props: {
     // One that was replaced or cancelled meanwhile is not paused, and must not start again.
     for (const animation of held) if (animation.playState === "paused") animation.play();
     held = [];
-    setHalt("no");
+    stand("no");
   };
   const onVisibility = () => {
     if (document.visibilityState !== "hidden") {
+      if (halted === "waiting") count();
       // A shift that came up on a hidden page was refused its lock, and runs without a pause.
-      if (!ended && !clock.stopped()) keepAwake();
+      else if (!ended && !clock.stopped()) keepAwake();
       return;
     }
     pause();
     // A hidden page may be closed for good, so a finished shift gives its result now.
     if (isOver(state.shift)) end();
+  };
+  const onTurn = () => {
+    if (portrait.matches) pause("waiting");
+    else if (halted === "waiting") count();
   };
 
   // The one way to the rules. A rejected action changes nothing.
@@ -295,7 +312,13 @@ export function ShiftScreen(props: {
 
   onSettled(() => {
     document.addEventListener("visibilitychange", onVisibility);
-    const unwatch = () => document.removeEventListener("visibilitychange", onVisibility);
+    portrait.addEventListener("change", onTurn);
+    const unwatch = () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      portrait.removeEventListener("change", onTurn);
+    };
+    // The phone may have turned while the shift was downloading. Later, because pause() flushes.
+    if (portrait.matches) queueMicrotask(onTurn);
     deadline.set(state.shift);
     const renderer = createRenderer(canvas, [tiles]);
     if (!renderer) {

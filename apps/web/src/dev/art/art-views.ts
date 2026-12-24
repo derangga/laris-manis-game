@@ -10,7 +10,6 @@ import { apron, candy, nenekGive, nenekTired } from "@laris/art/opening";
 import { farQueue, road } from "@laris/art/opening-road";
 import * as screenIcons from "@laris/art/screen-icons";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
-import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
 import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
 import {
   backdrop,
@@ -23,6 +22,7 @@ import {
   type Text,
 } from "../../opening/art";
 import { jarDrawings as jar } from "../../result/SavingsJar";
+import { turnLayers } from "../../turn/art";
 import { at, fill, type Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
@@ -139,21 +139,11 @@ function closedScreen(width: number, height: number): ArtView {
 }
 
 function turnPhone(width: number, height: number): ArtView {
-  const tall = height > 740;
-  const oyenWidth = tall ? 306 : 212;
-  const phoneWidth = tall ? 372 : 270;
-  const scale = phoneWidth / 320;
-  const x = width / 2;
-  const y = height - (tall ? 119 : 126) - 110 * scale;
   return {
     label: `turn the phone ${width} x ${height}`,
     width,
     height,
-    layers: [
-      ...shop(width, height, (tall ? 262 : 236) - 6, false),
-      ...oyenLayers(x - oyenWidth * 0.63, height - (tall ? 240 : 212) - oyenWidth, oyenWidth),
-      at([phoneGuide, phone, phonePaws, phoneArrow], x, y, scale),
-    ],
+    layers: turnLayers(width, height, height > 740),
   };
 }
 
