@@ -74,7 +74,7 @@ The art is SVG paths in `packages/art`, so you need no art program to run the ga
 | Name | Local value | What it does |
 |---|---|---|
 | `DEV_AUTH` | `true` | Turns on dev sign-in. It works only in local dev. |
-| `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker accepts. Separate several with commas. |
+| `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker accepts. Separate several with commas. The web build uses the first `https` one for the link preview. |
 | `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
 | `RECONNECT_SECONDS` | `30` | How long a paused room waits. Lower it to test Oyen faster. |

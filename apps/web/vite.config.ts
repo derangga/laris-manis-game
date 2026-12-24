@@ -2,6 +2,7 @@ import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import solid from "@solidjs/vite-plugin";
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
+import { linkPreview } from "./link-preview";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
 const allowedHosts = [".trycloudflare.com"];
@@ -26,6 +27,7 @@ export default defineConfig({
       emitTsDeclarations: true,
     }),
     solid(),
+    linkPreview(),
   ],
   server: { port: 5173, strictPort: true, allowedHosts },
   preview: { port: 5173, strictPort: true, allowedHosts },

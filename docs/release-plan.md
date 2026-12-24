@@ -61,6 +61,7 @@ We watch the server, not the children.
 - Choose and buy the domain before step 1 is public. The Google sign-in, the cookie and every invite link depend on it. Check the name for trademarks first.
 - Icons: 192 and 512 pixels, one maskable, and 180 pixels for iPhone.
 - Link preview: 1200 x 630, the logo, Nenek, Bimo and Tala, and the text "Bantu Nenek jaga warung sambil belajar berhitung."
+- The files are `apps/web/public/icons/` and `apps/web/public/link-preview.png`, Chromium screenshots of `design/parts/AppIcon` and `design/parts/LinkPreview`, reduced to 256 colors. `apps/web/public/screenshots/` is for the install screen of Chrome, which warns without them. The preview's address comes from `APP_ORIGIN` at build time.
 
 ## 6. Before each release to the public
 
