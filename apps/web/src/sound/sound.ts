@@ -1,7 +1,7 @@
-import { EFFECT_IDS, playbackRate, renderEffect, type EffectId } from "./effects";
+import { EFFECT_IDS, playbackRate, renderEffect, type EffectId, type Variant } from "./effects";
 import { SAMPLE_RATE } from "./zzfx";
 
-export { EFFECT_IDS, type EffectId };
+export { EFFECT_IDS, type EffectId, type Variant };
 
 type Audio = { context: AudioContext; effects: GainNode; music: GainNode };
 
@@ -16,14 +16,14 @@ const buffers = new Map<EffectId, AudioBuffer>();
 let waiting: AudioBufferSourceNode | undefined;
 
 /** Call it from a tap: the first call opens the audio. Never throws. */
-export function play(id: EffectId): void {
+export function play(id: EffectId, variant?: Variant): void {
   if (!enabled.effects) return;
   try {
     const open = openAudio();
     if (!open) return;
     const source = open.context.createBufferSource();
     source.buffer = bufferFor(open.context, id);
-    source.playbackRate.value = playbackRate(id);
+    source.playbackRate.value = playbackRate(id, variant);
     source.connect(open.effects);
     source.start();
     if (open.context.state !== "running") {

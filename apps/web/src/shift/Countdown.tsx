@@ -1,5 +1,6 @@
 import { createSignal, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
+import { play } from "../sound/sound";
 import "./pause.css";
 
 // Real time, whatever the speed of the game clock.
@@ -10,8 +11,12 @@ export function Countdown(props: { onDone: () => void }) {
   const [count, setCount] = createSignal(3);
   onSettled(() => {
     let left = 3;
+    // One knock with each number, so a pause stops the rest.
+    play("count", 0);
     const interval = setInterval(() => {
       left -= 1;
+      // 3 is the higher knock, for go.
+      play("count", 3 - left);
       if (left > 0) return setCount(left);
       clearInterval(interval);
       props.onDone();

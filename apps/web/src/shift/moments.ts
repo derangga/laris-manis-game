@@ -2,6 +2,8 @@
 import { totalOf, type Customer } from "@laris/game/customer";
 import { expire, isOver, patienceLeft, shiftLeft, type Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
+import type { EffectId, Variant } from "../sound/effects";
+import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 
 // How long a goodbye wave takes when nobody is waiting to step up, and how long a walk takes.
@@ -31,10 +33,14 @@ export type Moments = {
 
 const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveUp";
 
+// The customer at the station paid and went, or ran out of patience. The next one may be there already.
+const wentAway = (before: Shift, after: Shift) =>
+  !hasLeft(before.customer) && (after.index > before.index || hasLeft(after.customer));
+
 // Notes what changed. `after` may be several deadlines later than `before`.
 export function observe(moments: Moments, before: Shift, after: Shift, now: number): void {
   const arrived = after.index > before.index;
-  if (!hasLeft(before.customer) && (arrived || hasLeft(after.customer))) {
+  if (wentAway(before, after)) {
     moments.departure = {
       index: before.index,
       at: now,
@@ -51,6 +57,64 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
     moments.pressed.clear();
   }
   if (before.clock.kind !== "closing" && after.clock.kind === "closing") moments.closedAt = now;
+}
+
+// A sound still to come, on the game clock, so it waits through a pause like the drawing does.
+export type Cue = { readonly id: EffectId; readonly variant?: Variant; readonly at: number };
+
+// A cue this much behind its time is dropped, so nothing comes late in a heap.
+const LATE_MS = 500;
+// The next customer says hello once they are there, after the last one's goodbye.
+const HELLO_MS = WALK_MS + 150;
+
+export const helloCue = ({ customer }: Shift, now: number): Cue => ({
+  id: "hello",
+  variant: customer.regular,
+  at: now + HELLO_MS,
+});
+
+// The cues still to come after a change of the shift. The answers to a tap (`right`, `again`,
+// `money`) play with the tap itself.
+export function cuesAfter(
+  pending: readonly Cue[],
+  before: Shift,
+  after: Shift,
+  now: number,
+): Cue[] {
+  const arrived = after.index > before.index;
+  const left = wentAway(before, after);
+  const paid = before.customer.phase === "asking" && after.customer.phase === "paying";
+  // What was to come for a customer who has paid or gone is no longer said.
+  const cues = left || paid ? pending.filter(({ id }) => id === "close") : [...pending];
+  const cue = (id: EffectId, delay: number, variant?: Variant) =>
+    cues.push({ id, at: now + delay, ...(variant !== undefined && { variant }) });
+
+  // One after the other: the answer, the bag that Oyen pushes, the note that is held out.
+  if (paid) {
+    cue("bag", 200);
+    cue("coin", 450);
+    // Now and then only. The regulars come in threes, so every fourth is not always the same one.
+    if (before.index % 4 === 2) cue("meow", 700);
+  }
+  if (left) {
+    // Only a customer who paid can leave happy. The goodbye follows the money.
+    if (before.customer.phase === "paying") cue("bye", 400, before.customer.regular);
+    else cue("leave", 0);
+  }
+  if (arrived) cues.push(helloCue(after, now));
+  // The guide of the first customer is there already, so she does not come in.
+  if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after)) {
+    cue("nenek", 400);
+  }
+  if (before.clock.kind !== "closing" && after.clock.kind === "closing") cue("close", 0);
+  return cues;
+}
+
+export function dueCues(cues: readonly Cue[], time: number) {
+  return {
+    due: cues.filter(({ at }) => at <= time && time - at < LATE_MS),
+    pending: cues.filter(({ at }) => at > time),
+  };
 }
 
 // A tap can come before a late timer. It was meant for the customer on screen, so it is stale

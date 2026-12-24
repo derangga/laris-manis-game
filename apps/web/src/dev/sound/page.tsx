@@ -1,5 +1,20 @@
 import { For } from "solid-js";
-import { EFFECT_IDS, play, setEffects, setMusic } from "../../sound/sound";
+import {
+  EFFECT_IDS,
+  play,
+  setEffects,
+  setMusic,
+  type EffectId,
+  type Variant,
+} from "../../sound/sound";
+
+const REGULARS = ["ibu", "kid", "bapak"] as const;
+const VARIANTS: Partial<Record<EffectId, readonly Variant[]>> = {
+  hello: REGULARS,
+  bye: REGULARS,
+  star: [0, 1, 2],
+  count: [0, 3],
+};
 
 const CSS = `
   main { font: 18px system-ui, sans-serif; padding: 16px; }
@@ -21,9 +36,13 @@ export default function SoundPage() {
       <div class="row">
         <For each={EFFECT_IDS}>
           {(id) => (
-            <button type="button" onClick={() => play(id)}>
-              {id}
-            </button>
+            <For each={VARIANTS[id] ?? [undefined]}>
+              {(variant) => (
+                <button type="button" onClick={() => play(id, variant)}>
+                  {id} {variant}
+                </button>
+              )}
+            </For>
           )}
         </For>
       </div>

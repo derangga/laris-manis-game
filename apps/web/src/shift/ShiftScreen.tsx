@@ -28,7 +28,16 @@ import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
 import { answerLine, helpFor } from "./help";
 import { layoutFor, SMALLEST, type Rect } from "./layout";
-import { beforeTap, hudOf, isStocked, observe, type Moments } from "./moments";
+import {
+  beforeTap,
+  cuesAfter,
+  dueCues,
+  helloCue,
+  hudOf,
+  isStocked,
+  observe,
+  type Moments,
+} from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { createScene, tiles } from "./scene";
 import "./shift.css";
@@ -85,6 +94,7 @@ export function ShiftScreen(props: {
     hud: hudOf(first, moments, startedAt, reducedMotion.matches),
   };
   let state = initial;
+  let cues = [helloCue(first, startedAt)];
   let shape = layoutFor(innerWidth, innerHeight, first.customer.items.length);
   let scene = createScene(shape);
 
@@ -113,6 +123,7 @@ export function ShiftScreen(props: {
     const shift = changes.shift ?? before;
     const now = clock.now();
     observe(moments, before, shift, now);
+    cues = cuesAfter(cues, before, shift, now);
     state = {
       ...state,
       ...changes,
@@ -329,6 +340,11 @@ export function ShiftScreen(props: {
         setView(state);
       }
       paint(time);
+      // Not while the clock stands: a paused shift starts nothing.
+      if (clock.stopped()) return;
+      const sounds = dueCues(cues, time);
+      cues = sounds.pending;
+      for (const { id, variant } of sounds.due) play(id, variant);
     });
 
     return () => {

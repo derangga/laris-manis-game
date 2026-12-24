@@ -2,9 +2,10 @@ import { bagMissing, bagServed } from "@laris/art/closed";
 import { iconMap } from "@laris/art/screen-icons";
 import type { Outcome } from "@laris/game/progress";
 import { STAGES, type StageId } from "@laris/game/stages";
-import { createUniqueId } from "solid-js";
+import { createUniqueId, onSettled } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import { play } from "../sound/sound";
 import { Stall } from "./Stall";
 
 const BOARD_TOP = [58, 66] as const;
@@ -22,6 +23,9 @@ export function ClosedScreen(props: {
   const textId = createUniqueId();
   const minimum = () => STAGES[props.stage].minimum;
   const needed = () => minimum() - props.outcome.served;
+  onSettled(() => {
+    if (!document.hidden) play("fail");
+  });
 
   return (
     <Stall

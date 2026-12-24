@@ -4,17 +4,28 @@ import { iconAgain } from "@laris/art/screen-icons";
 import { star, starEmpty, starGold } from "@laris/art/stars";
 import type { Outcome } from "@laris/game/progress";
 import { STAGES, type StageId } from "@laris/game/stages";
-import { createUniqueId, Show } from "solid-js";
+import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import { play } from "../sound/sound";
 import { Stall } from "./Stall";
 
 const BOARD_TOP = [84, 84] as const;
 
 // A star pops in after the one before it (rules: Motion).
-function PopStar(props: { drawing: Drawing; size: number; turn: number; order: number }) {
+function PopStar(props: {
+  drawing: Drawing;
+  size: number;
+  turn: number;
+  order: number;
+  onPop: () => void;
+}) {
   return (
-    <div class="result-star" style={{ "animation-delay": `${props.order * 0.22}s` }}>
+    <div
+      class="result-star"
+      style={{ "animation-delay": `${props.order * 0.22}s` }}
+      onAnimationStart={() => props.onPop()}
+    >
       <Art
         drawings={[props.drawing]}
         style={{
@@ -43,6 +54,27 @@ export function ResultScreen(props: {
   const stars = () => props.outcome.stars;
   const title = () =>
     stars() === 3 ? m.result_title_3() : stars() === 2 ? m.result_title_2() : m.result_title_1();
+  // Cleared by a hidden page, so no chime comes late.
+  let chiming = !document.hidden;
+  // A turned or resized phone may pop a star again.
+  const chimed = new Set<number>();
+  const chime = (order: number) => {
+    if (!chiming || chimed.has(order)) return;
+    chimed.add(order);
+    if (order === 3) play("gold");
+    else if (order < stars()) play("star", order);
+  };
+  onSettled(() => {
+    const hush = () => {
+      if (document.hidden) chiming = false;
+    };
+    document.addEventListener("visibilitychange", hush);
+    // With reduced motion no star pops, so one sound stands for them all.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      chime(untrack(() => (props.outcome.gold ? 3 : stars() - 1)));
+    }
+    return () => document.removeEventListener("visibilitychange", hush);
+  });
   const line = () => {
     if (props.outcome.gold) return m.nenek_gold();
     if (stars() === 3) return m.nenek_three();
@@ -82,6 +114,7 @@ export function ResultScreen(props: {
                   size={size()}
                   turn={(i - 1) * 10}
                   order={i}
+                  onPop={() => chime(i)}
                 />
               );
             })}
@@ -113,7 +146,13 @@ export function ResultScreen(props: {
                 top: `${wide() ? -36 : -42}px`,
               }}
             >
-              <PopStar drawing={starGold} size={wide() ? 112 : 88} turn={9} order={3} />
+              <PopStar
+                drawing={starGold}
+                size={wide() ? 112 : 88}
+                turn={9}
+                order={3}
+                onPop={() => chime(3)}
+              />
             </div>
           </Show>
         </>
