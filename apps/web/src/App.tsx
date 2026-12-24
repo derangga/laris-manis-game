@@ -2,6 +2,7 @@ import { earnsBadge, worldStars, type Outcome } from "@laris/game/progress";
 import { isStageId, type StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
+import { Messages } from "./message/Messages";
 import { save } from "./save/app";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -46,15 +47,21 @@ export function App() {
     if (!(event.target as Element).closest?.(".turn")) taps++;
   };
 
+  // Screens on their way.
+  const [loading, setLoading] = createSignal(0);
+
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
   const open = <T,>(lazy: LazyScreen<T>, next: Screen) => {
     const asked = taps;
-    void fetchScreen(lazy).then(
-      () => {
-        if (taps === asked) setScreen(next);
-      },
-      () => {},
-    );
+    setLoading((count) => count + 1);
+    void fetchScreen(lazy)
+      .then(
+        () => {
+          if (taps === asked) setScreen(next);
+        },
+        () => {},
+      )
+      .finally(() => setLoading((count) => count - 1));
   };
   const tell = () => open(openingScreen, "opening");
   const choose = () => open(choosingScreen, "choosing");
@@ -182,6 +189,7 @@ export function App() {
           }}
         </Match>
       </Switch>
+      <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
       {/* After the screen, so that the screen takes the focus first and gets it back. */}
       <Show when={upright()}>
         <TurnPhoneScreen onPlay={() => enterLandscape()} />

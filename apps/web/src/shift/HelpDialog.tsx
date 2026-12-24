@@ -1,13 +1,13 @@
 import type { Drawing } from "@laris/art/format";
 import { nenek } from "@laris/art/nenek";
 import { iconNoTimer, iconSmile } from "@laris/art/screen-icons";
-import { createSignal, createUniqueId, onSettled } from "solid-js";
+import { createUniqueId } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
 import { QuietButton } from "../ui/QuietButton";
-import { screenFor } from "../ui/screen";
+import { createScreenScale } from "../ui/screen-scale";
 import "./help-dialog.css";
 
 // Nenek offers help after two fails in a row. Every answer is fine, so none is red.
@@ -20,15 +20,7 @@ export function HelpDialog(props: {
 }) {
   const press = tapGuard();
   const titleId = createUniqueId();
-  // The box of the screen under it, inside the safe areas, so both have the same scale.
-  const under = document.querySelector(".screen-fit")!;
-  const measure = () => screenFor(under.clientWidth, under.clientHeight).scale;
-  const [scale, setScale] = createSignal(measure());
-  onSettled(() => {
-    const observer = new ResizeObserver(() => setScale(measure()));
-    observer.observe(under);
-    return () => observer.disconnect();
-  });
+  const scale = createScreenScale();
 
   const row = (icon: Drawing, name: string, note: string, choose: () => void) => (
     <button type="button" class="lm lm-quiet help-row" onClick={press(choose)}>
