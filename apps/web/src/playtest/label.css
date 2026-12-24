@@ -1,8 +1,8 @@
 /* In the bottom left corner, where these screens have no button. It never takes a tap. */
 .playtest-label {
   position: fixed;
-  left: calc(env(safe-area-inset-left) + var(--space-4));
-  bottom: env(safe-area-inset-bottom);
+  left: calc(var(--safe-left) + var(--space-4));
+  bottom: var(--safe-bottom);
   z-index: var(--layer-dialog);
   margin: 0;
   padding: 2px var(--space-8) 0;
@@ -19,5 +19,7 @@
    The min() is the panel's width on the 640 x 360 layout, and a little more on the wide one. */
 .game:has(.shift) .playtest-label {
   left: auto;
-  right: calc(env(safe-area-inset-right) + min(36.25vw, 64.5vh) + var(--space-4));
+  right: calc(
+    var(--safe-right) + min(var(--game-width) * 0.3625, var(--game-height) * 0.645) + var(--space-4)
+  );
 }

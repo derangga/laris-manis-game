@@ -1,8 +1,7 @@
 .shift {
   position: fixed;
   inset: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--panel);
   overflow: hidden;
   /* More than ui/game.css: a resting thumb and a tap must not zoom or move a running shift. */

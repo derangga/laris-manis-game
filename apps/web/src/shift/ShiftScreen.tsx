@@ -22,7 +22,7 @@ import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { record } from "../playtest/playtest";
 import { duckMusic, play, playMusic } from "../sound/sound";
-import { portrait } from "../turn/portrait";
+import { blocked, gameSize, turned, watchTurn } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad, type PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
@@ -116,7 +116,8 @@ export function ShiftScreen(props: {
   };
   let state = initial;
   let cues = [helloCue(first, startedAt)];
-  let shape = layoutFor(innerWidth, innerHeight, first.customer.items.length);
+  const size = gameSize();
+  let shape = layoutFor(size.width, size.height, first.customer.items.length);
   let scene = createScene(shape);
 
   const [view, setView] = createSignal(initial);
@@ -234,7 +235,7 @@ export function ShiftScreen(props: {
   };
   const count = () => {
     // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
-    if (document.visibilityState === "hidden" || portrait.matches) return stand("waiting");
+    if (document.visibilityState === "hidden" || blocked()) return stand("waiting");
     stand("counting");
     keepAwake();
     // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
@@ -263,7 +264,7 @@ export function ShiftScreen(props: {
     if (isOver(state.shift)) end();
   };
   const onTurn = () => {
-    if (portrait.matches) pause("waiting");
+    if (blocked()) pause("waiting");
     else if (halted === "waiting") count();
   };
 
@@ -341,13 +342,13 @@ export function ShiftScreen(props: {
 
   onSettled(() => {
     document.addEventListener("visibilitychange", onVisibility);
-    portrait.addEventListener("change", onTurn);
+    const unwatchTurn = watchTurn(onTurn);
     const unwatch = () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      portrait.removeEventListener("change", onTurn);
+      unwatchTurn();
     };
     // The phone may have turned while the shift was downloading. Later, because pause() flushes.
-    if (portrait.matches) queueMicrotask(onTurn);
+    if (blocked()) queueMicrotask(onTurn);
     deadline.set(state.shift);
     const renderer = createRenderer(canvas, [tiles]);
     if (!renderer) {
@@ -359,7 +360,6 @@ export function ShiftScreen(props: {
       };
     }
     wake.hold();
-    let toGame: ReturnType<typeof createToGame>;
     const paint = (time: number) =>
       renderer.draw(scene.frame(state.shift, moments, time, reducedMotion.matches));
     draw = () => paint(clock.now());
@@ -368,13 +368,7 @@ export function ShiftScreen(props: {
       relayout();
       // Set here, not in the JSX: the renderer measures it now, and flush() is not allowed here.
       canvas.style.width = `${shape.scene * shape.scale}px`;
-      const size = { width: shape.scene, height: shape.view.height };
-      renderer.resize(size.width, size.height);
-      toGame = createToGame(
-        { width: canvas.clientWidth, height: canvas.clientHeight },
-        false,
-        size,
-      );
+      renderer.resize(shape.scene, shape.view.height);
       // Resizing cleared the canvas.
       draw();
     };
@@ -385,6 +379,13 @@ export function ShiftScreen(props: {
     const onPointerDown = (event: PointerEvent) => {
       // Any finger, so a thumb resting on the screen blocks nothing.
       if (event.button !== 0) return;
+      // Read at the tap: the window may have turned with no change of size.
+      const toGame = createToGame(
+        { width: canvas.clientWidth, height: canvas.clientHeight },
+        turned(),
+        { width: shape.scene, height: shape.view.height },
+      );
+      // In the window's directions, also when the canvas is turned.
       const corner = canvas.getBoundingClientRect();
       const { x, y } = toGame(event.clientX - corner.left, event.clientY - corner.top);
       const smallest = SMALLEST / shape.scale;

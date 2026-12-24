@@ -16,6 +16,14 @@
     scale: 0.95;
   }
 }
+/* A modal dialog is in the top layer, which the turned game root does not turn. */
+@media (orientation: portrait) {
+  .game.sideways .lm.dialog {
+    /* Far outside the window on every side, so `margin: auto` centers a card wider than it too. */
+    inset: -100%;
+    rotate: 90deg;
+  }
+}
 /* --shade-scrim. Older browsers give ::backdrop no custom properties. */
 .dialog::backdrop {
   background: rgba(9, 48, 51, 0.78);

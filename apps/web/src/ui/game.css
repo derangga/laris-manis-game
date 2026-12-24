@@ -1,3 +1,31 @@
+/* The safe areas and the size of the box the game is drawn in. They turn with the game. */
+:root {
+  --safe-top: env(safe-area-inset-top);
+  --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom);
+  --safe-left: env(safe-area-inset-left);
+  --game-width: 100vw;
+  --game-height: 100vh;
+}
+/* A portrait window that cannot be locked: the root turns 90 degrees clockwise, as toGame() expects,
+   and everything fixed inside it is placed in the turned box. */
+@media (orientation: portrait) {
+  .game.sideways {
+    --safe-top: env(safe-area-inset-right);
+    --safe-right: env(safe-area-inset-bottom);
+    --safe-bottom: env(safe-area-inset-left);
+    --safe-left: env(safe-area-inset-top);
+    --game-width: 100dvh;
+    --game-height: 100dvw;
+    position: fixed;
+    top: 0;
+    left: 100%;
+    width: var(--game-width);
+    height: var(--game-height);
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+  }
+}
 /* The browser's own gestures are off inside the game, and only there: main.tsx gives the game root
    this class. Dev pages and other pages keep them. Pinch zoom stays, except during a shift. */
 html:has(.game),

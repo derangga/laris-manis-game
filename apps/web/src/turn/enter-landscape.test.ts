@@ -30,3 +30,24 @@ test("both are asked inside the tap, and the lock again in fullscreen", async ()
   await settle();
   expect(asked).toEqual(["full", "lock", "lock"]);
 });
+
+test("it says whether the browser can lock landscape", async () => {
+  const no = () => Promise.reject(new Error("no"));
+  const yes = () => Promise.resolve();
+  expect(await enterLandscape({}, {})).toBe(false);
+  expect(await enterLandscape({ requestFullscreen: yes }, { lock: no })).toBe(false);
+  // Refused outside fullscreen, as on Android, and granted in it.
+  let asks = 0;
+  const second = () => (asks++ ? yes() : no());
+  expect(await enterLandscape({ requestFullscreen: yes }, { lock: second })).toBe(true);
+  expect(await enterLandscape({ requestFullscreen: no }, { lock: yes })).toBe(true);
+});
+
+test("a second tap decides, because it aborts the lock of the first", async () => {
+  const abort: (() => void)[] = [];
+  const pending = () => new Promise<void>((_, reject) => void abort.push(() => reject()));
+  const first = enterLandscape({}, { lock: pending });
+  const second = enterLandscape({}, { lock: () => Promise.resolve() });
+  abort[0]!();
+  expect([await first, await second]).toEqual([true, true]);
+});

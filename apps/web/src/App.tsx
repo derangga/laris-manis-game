@@ -9,7 +9,7 @@ import { save } from "./save/app";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
-import { portrait } from "./turn/portrait";
+import { blocked, drawSideways, watchTurn } from "./turn/portrait";
 import { TurnPhoneScreen } from "./turn/TurnPhoneScreen";
 
 // A screen downloaded on its own, and kept here once it is in.
@@ -37,7 +37,7 @@ type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
   const data = () => save.state().data;
-  const [upright, setUpright] = createSignal(portrait.matches);
+  const [upright, setUpright] = createSignal(blocked());
   const stage = () => {
     const shown = screen();
     return isStageId(shown) ? shown : undefined;
@@ -116,8 +116,7 @@ export function App() {
     void choosingScreen.load().catch(() => {});
     void playScreen.load().catch(() => {});
     if (!data().player) void openingScreen.load().catch(() => {});
-    const turned = () => setUpright(portrait.matches);
-    portrait.addEventListener("change", turned);
+    const unwatch = watchTurn(() => setUpright(blocked()));
     // Capture runs before the button's own handler, so the tap that asks is already counted.
     addEventListener("click", count, true);
     // Escape and Android Back close a card without a click. `close` does not bubble.
@@ -125,7 +124,7 @@ export function App() {
     return () => {
       removeEventListener("click", count, true);
       removeEventListener("close", count, true);
-      portrait.removeEventListener("change", turned);
+      unwatch();
     };
   });
 
@@ -136,7 +135,7 @@ export function App() {
           <TitleScreen
             onPlay={() => {
               // A phone already in landscape never sees the other Main.
-              enterLandscape();
+              void enterLandscape();
               if (data().player) setScreen("map");
               else tell();
             }}
@@ -206,7 +205,13 @@ export function App() {
       {(playtest || import.meta.env.VITE_PREVIEW === "true") && <TestLabel />}
       {/* After the screen, so that the screen takes the focus first and gets it back. */}
       <Show when={upright()}>
-        <TurnPhoneScreen onPlay={() => enterLandscape()} />
+        <TurnPhoneScreen
+          onPlay={() =>
+            void enterLandscape().then((locked) => {
+              if (!locked) drawSideways();
+            })
+          }
+        />
       </Show>
     </>
   );

@@ -1,12 +1,14 @@
 import type { Element } from "solid-js";
 import { createSignal, onSettled } from "solid-js";
+import { gameSize } from "../turn/portrait";
 import { screenFor, type Screen as Size } from "./screen";
 import "./scaled-screen.css";
 
 // A whole screen of DOM and SVG: one of the two approved phones, scaled to fit inside the safe
 // areas. The children get its size in design units, and it may change.
 export function ScaledScreen(props: { children: (screen: () => Size) => Element }) {
-  const [screen, setScreen] = createSignal(screenFor(innerWidth, innerHeight));
+  const size = gameSize();
+  const [screen, setScreen] = createSignal(screenFor(size.width, size.height));
   let fit!: HTMLDivElement;
 
   onSettled(() => {

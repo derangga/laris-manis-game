@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { Layers } from "../ui/layers";
 import { turnLayers } from "./art";
-import { portrait } from "./portrait";
+import { blocked } from "./portrait";
 import "./turn.css";
 
 // A modal dialog, so that it lies over an open dialog too, and nothing under it can be reached.
@@ -63,7 +63,7 @@ export function TurnPhoneScreen(props: { onPlay: () => void }) {
       // The browser may close it on Escape or Android Back all the same, so it opens again.
       onKeyDown={(event) => event.key === "Escape" && event.preventDefault()}
       onCancel={(event) => event.preventDefault()}
-      onClose={() => portrait.matches && dialog.showModal()}
+      onClose={() => blocked() && dialog.showModal()}
     >
       <div class="turn-fit" ref={(element) => (fit = element)}>
         <div

@@ -1,6 +1,6 @@
 .playtest-save {
   position: fixed;
-  right: calc(env(safe-area-inset-right) + var(--space-8));
-  bottom: calc(env(safe-area-inset-bottom) + var(--space-8));
+  right: calc(var(--safe-right) + var(--space-8));
+  bottom: calc(var(--safe-bottom) + var(--space-8));
   z-index: var(--layer-ui);
 }
