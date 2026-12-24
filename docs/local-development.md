@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 6, 24 December 2026. Only the empty client exists so far, so most of this is still the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
+Draft 6, 24 December 2026. Step 0 is built: an empty client with the renderer and sound test pages. The rest is still the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
 
 ## 1. The goal
 
