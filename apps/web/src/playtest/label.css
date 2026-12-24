@@ -1,0 +1,23 @@
+/* In the bottom left corner, where these screens have no button. It never takes a tap. */
+.playtest-label {
+  position: fixed;
+  left: calc(env(safe-area-inset-left) + var(--space-4));
+  bottom: env(safe-area-inset-bottom);
+  z-index: var(--layer-dialog);
+  margin: 0;
+  padding: 2px var(--space-8) 0;
+  border: var(--outline) solid var(--ink);
+  border-bottom: 0;
+  border-radius: var(--radius-tag) var(--radius-tag) 0 0;
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* A shift has price tags on the left, so it goes under Oyen, just left of the number panel.
+   The min() is the panel's width on the 640 x 360 layout, and a little more on the wide one. */
+.game:has(.shift) .playtest-label {
+  left: auto;
+  right: calc(env(safe-area-inset-right) + min(36.25vw, 64.5vh) + var(--space-4));
+}

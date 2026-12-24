@@ -3,6 +3,8 @@ import { isStageId, type StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
 import { Messages } from "./message/Messages";
+import { playtest } from "./playtest/playtest";
+import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -21,6 +23,7 @@ const choosingScreen = lazyScreen(() => import("./title/ChoosePlayerScreen"));
 // A shift, its results and the renderer.
 const playScreen = lazyScreen(() => import("./shift/Play"));
 const badgeScreen = lazyScreen(() => import("./badge/BadgeScreen"));
+const saveLog = lazyScreen(() => import("./playtest/SaveLog"));
 
 // Keeps the module for the screen that shows it.
 const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
@@ -86,6 +89,12 @@ export function App() {
     setScreen("map");
     if (due) open(badgeScreen, "badge");
   };
+
+  // The tester's button, only in a playtest. A failed download is tried again at the next map.
+  const [saving, setSaving] = createSignal<typeof import("./playtest/SaveLog")>();
+  createEffect(screen, (shown) => {
+    if (playtest && shown === "map") void fetchScreen(saveLog).then(setSaving, () => {});
+  });
 
   // The sound graph follows the save, from the first moment on.
   createEffect(
@@ -190,6 +199,11 @@ export function App() {
         </Match>
       </Switch>
       <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
+      <Show when={screen() === "map" && saving()} keyed>
+        {(loaded: NonNullable<typeof saveLog.module>) => <loaded.SaveLog />}
+      </Show>
+      {/* A preview deploy says so too, though it records nothing by itself. */}
+      {(playtest || import.meta.env.VITE_PREVIEW === "true") && <TestLabel />}
       {/* After the screen, so that the screen takes the focus first and gets it back. */}
       <Show when={upright()}>
         <TurnPhoneScreen onPlay={() => enterLandscape()} />

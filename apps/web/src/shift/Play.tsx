@@ -1,9 +1,10 @@
 // One stage: a shift, its result, and another shift.
 import type { Outcome } from "@laris/game/progress";
 import type { ShiftOptions } from "@laris/game/shift";
-import type { StageId } from "@laris/game/stages";
+import { STAGES, type StageId } from "@laris/game/stages";
 import { createEffect, createSignal, flush, onSettled, Show, untrack } from "solid-js";
 import { offer } from "../dev/panel/hooks";
+import { record } from "../playtest/playtest";
 import { ShiftScreen } from "./ShiftScreen";
 
 // getRandomValues also works over plain HTTP, as in the phone test.
@@ -55,7 +56,10 @@ export function Play(props: {
     begin(help);
   };
   // A shift left in the pause has no result yet, so its help stays.
-  const restart = () => begin(round().help);
+  const restart = () => {
+    record({ event: "ulangi" });
+    begin(round().help);
+  };
   // Coba lagi. Without a timer already, there is nothing to offer.
   const tryAgain = () => {
     if (props.fails >= 2 && props.options.timer) setAsking(true);
@@ -64,6 +68,7 @@ export function Play(props: {
   const end = (result: Outcome) => {
     if (finished) return;
     finished = true;
+    record({ event: "end", ...result, target: STAGES[props.stage].target });
     badgeEarned = props.onFinish(result);
     setOutcome(result);
   };
@@ -117,17 +122,33 @@ export function Play(props: {
   return (
     <>
       <Show when={!(ready() && outcome()) && round()} keyed>
-        {(shift: Round) => (
-          <ShiftScreen
-            stage={props.stage}
-            options={helped(props.options, shift.help)}
-            seed={shift.seed}
-            speed={props.speed ?? 1}
-            onEnd={end}
-            onRestart={restart}
-            onMap={() => props.onMap()}
-          />
-        )}
+        {(shift: Round) => {
+          // Before the screen, which records its first sum.
+          untrack(() =>
+            record({
+              event: "start",
+              stage: props.stage,
+              seed: shift.seed,
+              timer: helped(props.options, shift.help).timer,
+              guided: !!props.options.guided,
+              help: shift.help,
+            }),
+          );
+          return (
+            <ShiftScreen
+              stage={props.stage}
+              options={helped(props.options, shift.help)}
+              seed={shift.seed}
+              speed={props.speed ?? 1}
+              onEnd={end}
+              onRestart={restart}
+              onMap={() => {
+                record({ event: "peta" });
+                props.onMap();
+              }}
+            />
+          );
+        }}
       </Show>
       <Show when={ready()} keyed>
         {({ ClosedScreen, ResultScreen, HelpDialog }) => (

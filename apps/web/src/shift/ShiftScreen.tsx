@@ -2,7 +2,15 @@ import { apply, type Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { outcome, type Outcome } from "@laris/game/progress";
-import { expire, isOver, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
+import {
+  expire,
+  isOver,
+  start,
+  stopTimer,
+  type Seat,
+  type Shift,
+  type ShiftOptions,
+} from "@laris/game/shift";
 import { tapHand } from "@laris/art/icons";
 import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
@@ -12,6 +20,7 @@ import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from
 import { Art } from "../art/Art";
 import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
+import { record } from "../playtest/playtest";
 import { duckMusic, play, playMusic } from "../sound/sound";
 import { portrait } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
@@ -63,6 +72,13 @@ const box = ({ x, y, width, height }: Rect) => ({
   height: `${height}px`,
 });
 
+// The sum at the counter, for the playtest log.
+const sumOf = ({ index, customer }: Shift) => ({
+  customer: index + 1,
+  prices: customer.items.map((item) => item.price),
+  total: totalOf(customer.items),
+});
+
 // The game loop reads `state`, not the signal: a signal read lags its write.
 export function ShiftScreen(props: {
   stage: StageId;
@@ -92,6 +108,7 @@ export function ShiftScreen(props: {
     seed,
     startedAt,
   );
+  record({ event: "sum", ...sumOf(first) });
   const initial = {
     shift: first,
     typed: "",
@@ -134,6 +151,7 @@ export function ShiftScreen(props: {
     const before = state.shift;
     const shift = changes.shift ?? before;
     const now = clock.now();
+    if (shift.index !== before.index) record({ event: "sum", ...sumOf(shift) });
     observe(moments, before, shift, now);
     cues = cuesAfter(cues, before, shift, now);
     state = {
@@ -160,6 +178,7 @@ export function ShiftScreen(props: {
     () => props.options.timer,
     (timer) => {
       if (timer) return;
+      if (state.shift.clock.kind !== "off") record({ event: "timerOff" });
       // No flush() in an effect.
       commit({ shift: stopTimer(state.shift, clock.now()) });
       draw();
@@ -268,6 +287,13 @@ export function ShiftScreen(props: {
       case "enterTotal": {
         const right = shift.customer.phase === "paying";
         if (right) moments.payingAt = now;
+        record({
+          event: "answer",
+          ...sumOf(state.shift),
+          answer: action.amount,
+          try: before.misses + 1,
+          right,
+        });
         play(right ? "right" : "again");
         update({ shift, typed: right ? state.typed : "" });
         break;

@@ -43,6 +43,7 @@ The game stores no answers or mistakes, and that must stay true for players. For
 - It keeps a list in memory: stage, seed, each sum, each answer, the time, and how each shift ended. No name, no profile, nothing about the device.
 - The map gets a button that saves the list as a file on that device. Nothing is sent anywhere.
 - Closing the page deletes the list.
+- The file is a table (CSV) with one row for each event. To count first tries that were right, take the rows with `event` = `answer` and `try` = 1, and add up `right` for each `shift`. When `guided` is 1, leave out customer 1, because the game helps them.
 - Name the file with a number, such as `anak-3`. Keep names of children only on paper, and delete the files after the test.
 
 ## The co-op test
