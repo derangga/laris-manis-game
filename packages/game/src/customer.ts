@@ -4,10 +4,18 @@ import { STAGES, type ItemKind, type Stage, type StageId } from "./stages";
 
 export type Regular = "ibu" | "kid" | "bapak";
 
-export type Item = { readonly kind: ItemKind; readonly price: Money };
+// The price is hidden from the players until the item is revealed.
+export type Item = { readonly kind: ItemKind; readonly price: Money; readonly revealed: boolean };
 
 // World 1 pays the exact total, so there is no payment to store.
-export type Customer = { readonly regular: Regular; readonly items: readonly Item[] };
+export type Customer = {
+  readonly regular: Regular;
+  readonly items: readonly Item[];
+  // asking: patience runs. paying: the total was right. leaving: the money was taken.
+  readonly phase: "asking" | "paying" | "leaving";
+  // Wrong totals. It keeps counting after the answer is shown.
+  readonly misses: number;
+};
 
 const TURNS = ["ibu", "kid", "bapak"] as const satisfies readonly Regular[];
 
@@ -16,17 +24,25 @@ const KINDS = ["egg", "noodles", "soap", "soySauce"] as const satisfies readonly
 export const totalOf = (items: readonly Item[]): Money =>
   money(items.reduce((sum, item) => sum + item.price, 0));
 
+// From the third miss on, and the customer no longer counts as served.
+export const isAnswerShown = (customer: Customer): boolean => customer.misses >= 3;
+
 // The customer number `index` of a shift, counted from 0. A shift has no fixed number of them.
 export function customerAt(stage: StageId, seed: number, index: number): Customer {
   const random = createRandom(seed, index);
-  return { regular: TURNS[index % 3]!, items: pickOrder(STAGES[stage], random) };
+  const items = pickOrder(STAGES[stage], random);
+  return { regular: TURNS[index % 3]!, items, phase: "asking", misses: 0 };
 }
 
 function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Item[] {
   const [minTotal, maxTotal] = stage.total;
   for (;;) {
     // One price for each kind, so two of a kind cost the same.
-    const offers = KINDS.map((kind) => ({ kind, price: money(random(stage.prices[kind])) }));
+    const offers = KINDS.map((kind) => ({
+      kind,
+      price: money(random(stage.prices[kind])),
+      revealed: false,
+    }));
     const items: Item[] = [];
     const count = random(stage.items);
     while (items.length < count) {

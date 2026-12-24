@@ -21,6 +21,9 @@ export type Shift = {
   // The customer being served is customerAt(stage, seed, index). Those after it are waiting.
   readonly index: number;
   readonly customer: Customer;
+  readonly served: number;
+  // Customers whose first total was wrong. 0 also means no wrong try at all.
+  readonly wrongFirstTries: number;
 };
 
 export function start(stage: StageId, options: ShiftOptions, seed: number, now: number): Shift {
@@ -31,5 +34,7 @@ export function start(stage: StageId, options: ShiftOptions, seed: number, now: 
     startedAt: now,
     index: 0,
     customer: customerAt(stage, seed, 0),
+    served: 0,
+    wrongFirstTries: 0,
   };
 }
