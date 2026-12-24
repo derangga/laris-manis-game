@@ -7,7 +7,7 @@ const TORN = `M0 0H208${Array.from({ length: 52 }, (_, i) => `L${204 - i * 4} ${
 
 export function Receipt(props: {
   /** null is a price that is not checked yet. */
-  prices: readonly (number | null)[];
+  prices: ReadonlyArray<number | null>;
   typed?: string;
   state?: ReceiptState;
 }) {

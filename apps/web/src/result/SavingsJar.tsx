@@ -4,7 +4,7 @@ import { star } from "@laris/art/stars";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 
-export const jarDrawings = (coins: number): Drawing[] => [
+export const jarDrawings = (coins: number): Array<Drawing> => [
   jarPool,
   jarBack,
   ...jarCoins.slice(0, coins),

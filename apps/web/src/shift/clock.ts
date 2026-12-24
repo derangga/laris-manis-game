@@ -1,4 +1,5 @@
-import { nextDeadline, type Shift } from "@laris/game/shift";
+import { nextDeadline } from "@laris/game/shift";
+import type { Shift } from "@laris/game/shift";
 
 // The one game clock, for the rules and for every animation. All times are in milliseconds.
 // The solo game stops it instead of calling pause() on the shift, because that holds the animations too.
@@ -18,7 +19,9 @@ export function createClock(speed: number) {
       stoppedAt ??= performance.now();
     },
     go() {
-      if (stoppedAt === undefined) return;
+      if (stoppedAt === undefined) {
+        return;
+      }
       wentAt = performance.now();
       stood += wentAt - stoppedAt;
       stoppedAt = undefined;
@@ -39,7 +42,9 @@ export function createDeadline(
     set(shift: Shift) {
       stop();
       const at = nextDeadline(shift);
-      if (at === null || clock.stopped()) return;
+      if (at === null || clock.stopped()) {
+        return;
+      }
       timeout = setTimeout(onDeadline, Math.ceil(Math.max(0, at - clock.now()) / clock.speed));
     },
   };

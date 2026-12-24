@@ -1,11 +1,13 @@
 import { createSignal, For } from "solid-js";
 import { AnswerBlocks } from "../../ui/AnswerBlocks";
 import { Button } from "../../ui/Button";
-import { NumberPad, type PadKey } from "../../ui/NumberPad";
+import { NumberPad } from "../../ui/NumberPad";
+import type { PadKey } from "../../ui/NumberPad";
 import { PatienceBar } from "../../ui/PatienceBar";
 import { PauseButton } from "../../ui/PauseButton";
 import { PriceTag } from "../../ui/PriceTag";
-import { Receipt, type ReceiptState } from "../../ui/Receipt";
+import { Receipt } from "../../ui/Receipt";
+import type { ReceiptState } from "../../ui/Receipt";
 import { SpeechBubble } from "../../ui/SpeechBubble";
 import { StageSign } from "../../ui/StageSign";
 import { StatusPill } from "../../ui/StatusPill";
@@ -33,7 +35,9 @@ function Panel() {
     if (key === "ok") {
       const right = typed() === "12";
       setState(right ? "right" : "wrong");
-      if (!right) setTyped("");
+      if (!right) {
+        setTyped("");
+      }
       return;
     }
     setState("typing");

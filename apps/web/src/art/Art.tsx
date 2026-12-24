@@ -7,7 +7,7 @@ type Shape = ReturnType<typeof toTile>["shapes"][number];
 type Box = Drawing["box"];
 
 // The smallest box that holds all of them.
-function union(drawings: readonly Drawing[]): Box {
+function union(drawings: ReadonlyArray<Drawing>): Box {
   const left = Math.min(...drawings.map(({ box }) => box[0]));
   const top = Math.min(...drawings.map(({ box }) => box[1]));
   const right = Math.max(...drawings.map(({ box }) => box[0] + box[2]));
@@ -123,7 +123,7 @@ function Layer(props: { drawing: Drawing }) {
 // Drawings in one inline SVG, the first at the back. Its view is the box around them, and shapes may
 // reach outside it. Without a CSS size it is as large as its drawing units.
 export function Art(props: {
-  drawings: readonly Drawing[];
+  drawings: ReadonlyArray<Drawing>;
   /** Spoken. Without it the art is decoration. */
   label?: string;
   class?: string;

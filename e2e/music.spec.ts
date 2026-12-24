@@ -1,18 +1,21 @@
 // Which music is on, told from the notes the sequencer places: nothing listens.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
 
-type Heard = { at: number; shake: boolean }[];
+type Heard = Array<{ at: number; shake: boolean }>;
 type Spy = { notes: Heard; duck: number; now: () => number };
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
     const warned = message.type() === "warning" && message.text().includes("AudioContext");
-    if (message.type() === "error" || warned) errors.push(message.text());
+    if (message.type() === "error" || warned) {
+      errors.push(message.text());
+    }
   });
   await page.addInitScript(() => {
     let context: BaseAudioContext | undefined;
@@ -22,14 +25,19 @@ test.beforeEach(async ({ page }) => {
     AudioBufferSourceNode.prototype.start = function (when) {
       context = this.context;
       // Only the sequencer gives a time: an effect starts at once.
-      if (when !== undefined) spy.notes.push({ at: when, shake: this.buffer!.duration < 0.2 });
+      if (when !== undefined) {
+        spy.notes.push({ at: when, shake: this.buffer!.duration < 0.2 });
+      }
       start.call(this, when);
     };
     // The only ramps to 0.4 and back are the ones that lower the music for Nenek.
     const ramp = AudioParam.prototype.linearRampToValueAtTime;
     AudioParam.prototype.linearRampToValueAtTime = function (value, end) {
-      if (Math.abs(value - 0.4) < 0.001) spy.duck = 0.4;
-      else if (value === 1 && spy.duck !== 1 && end - spy.now() < 0.6) spy.duck = 1;
+      if (Math.abs(value - 0.4) < 0.001) {
+        spy.duck = 0.4;
+      } else if (value === 1 && spy.duck !== 1 && end - spy.now() < 0.6) {
+        spy.duck = 1;
+      }
       return ramp.call(this, value, end);
     };
   });
@@ -52,9 +60,13 @@ const heard = (page: Page) =>
     const time = now();
     const recent = notes.filter(({ at }) => at > time - 2.8 && at <= time);
     // A second without a note is silence: no track leaves such a hole.
-    if (!recent.some(({ at }) => at > time - 1)) return "none";
+    if (!recent.some(({ at }) => at > time - 1)) {
+      return "none";
+    }
     const shakes = recent.filter((note) => note.shake).map((note) => note.at);
-    if (!shakes.length) return recent.length >= 3 ? "night" : "?";
+    if (!shakes.length) {
+      return recent.length >= 3 ? "night" : "?";
+    }
     const gaps = shakes.slice(1).map((at, i) => at - shakes[i]!);
     const gap = Math.min(...gaps);
     return gap < 0.8 ? "warung" : gap < 2 ? "map" : "?";
@@ -117,7 +129,7 @@ test("each screen has its music, and a pause and a hidden page have none", async
   await page.locator(".lm-pause").tap();
   await hears(page, "none");
   await tap(page, "Lanjut");
-  await page.clock.runFor(2_500);
+  await page.clock.runFor(2500);
   await hears(page, "warung");
 
   await setHidden(page, true);
@@ -126,7 +138,7 @@ test("each screen has its music, and a pause and a hidden page have none", async
   // A hidden page paused the shift.
   await hears(page, "none");
   await tap(page, "Lanjut");
-  await page.clock.runFor(2_500);
+  await page.clock.runFor(2500);
   await hears(page, "warung");
 
   // Left in the middle of Nenek's help.
@@ -145,13 +157,13 @@ test("each screen has its music, and a pause and a hidden page have none", async
   await serveCustomer(page);
   await endShift(page);
   await expect(page.getByRole("heading", { name: "Besok kita coba lagi!" })).toBeVisible();
-  await page.clock.runFor(1_500);
+  await page.clock.runFor(1500);
   await hears(page, "night");
   await tap(page, "Coba lagi");
   await hears(page, "warung");
   await serveCustomer(page);
   await endShift(page);
-  await page.clock.runFor(1_500);
+  await page.clock.runFor(1500);
   await tap(page, "Peta");
   await hears(page, "map");
 });

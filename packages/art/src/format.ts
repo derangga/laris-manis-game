@@ -4,7 +4,7 @@ import type { ColorName } from "./colors";
 export type Color = ColorName | readonly [name: ColorName, opacity: number];
 
 type Point = readonly [x: number, y: number];
-type Stops = readonly (readonly [offset: number, color: Color])[];
+type Stops = ReadonlyArray<readonly [offset: number, color: Color]>;
 
 export type Gradient =
   | { readonly kind: "linear"; readonly from: Point; readonly to: Point; readonly stops: Stops }
@@ -30,7 +30,7 @@ export type Path = {
     readonly cap?: "round";
     readonly join?: "round";
     // Only <Art> draws dashes. The renderer paints a solid line.
-    readonly dash?: readonly number[];
+    readonly dash?: ReadonlyArray<number>;
   };
 };
 
@@ -39,7 +39,7 @@ export type Drawing = {
   readonly box: readonly [x: number, y: number, width: number, height: number];
   // The point the drawing is placed by, and turns and scales around.
   readonly pivot: Point;
-  readonly paths: readonly Path[];
+  readonly paths: ReadonlyArray<Path>;
   // Only <Art> applies these two, so a drawing of the shift cannot use them.
   // A path that everything outside is cut off.
   readonly clip?: string;

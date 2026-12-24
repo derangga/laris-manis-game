@@ -1,9 +1,10 @@
 // The cat, who sits on the counter of the screens around the shift.
 import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
-import { at, Layers, type Layer } from "./layers";
+import { at, Layers } from "./layers";
+import type { Layer } from "./layers";
 
 // His 118 x 118 box at (left, top), `width` wide. parts.css wags the tail and blinks the eyes.
-export function oyenLayers(left: number, top: number, width: number): Layer[] {
+export function oyenLayers(left: number, top: number, width: number): Array<Layer> {
   const scale = width / 118;
   const [x, y] = oyenTail.box;
   return [

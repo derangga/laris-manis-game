@@ -10,9 +10,19 @@ export function nextMessage(now: {
   // The save messages already closed in this visit.
   told: ReadonlySet<Message>;
 }): Message | undefined {
-  if (now.screen !== "title" && now.screen !== "map") return;
-  if (now.damaged && !now.told.has("damaged")) return "damaged";
-  if (now.screen !== "map") return;
-  if (now.cannotSave && !now.told.has("cannotSave")) return "cannotSave";
-  if (now.restDue) return "rest";
+  if (now.screen !== "title" && now.screen !== "map") {
+    return;
+  }
+  if (now.damaged && !now.told.has("damaged")) {
+    return "damaged";
+  }
+  if (now.screen !== "map") {
+    return;
+  }
+  if (now.cannotSave && !now.told.has("cannotSave")) {
+    return "cannotSave";
+  }
+  if (now.restDue) {
+    return "rest";
+  }
 }

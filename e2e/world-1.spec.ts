@@ -1,13 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
   });
   // One clock for performance.now, animation frames and timers, so no test waits for a shift.
   await page.clock.install();
@@ -60,7 +63,7 @@ test("a new child passes 1-1, and the save is kept", async ({ page }) => {
 test("a shift that runs out of time can be played again", async ({ page }) => {
   await newPlayer(page, () => tap(page, "Lewati"));
   // One customer is too few to pass. The clock starts when the guided one has left.
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(5000);
   await expect(page.getByLabel("Sisa waktu 2:00")).toBeVisible();
   await serveCustomer(page, { slip: true });
   await endShift(page);

@@ -2,7 +2,9 @@ import { COLORS } from "./colors";
 import type { Color, Drawing, Gradient, Path } from "./format";
 
 function css(color: Color) {
-  if (typeof color === "string") return COLORS[color];
+  if (typeof color === "string") {
+    return COLORS[color];
+  }
   const [name, opacity] = color;
   const value = COLORS[name];
   // A token is either #rrggbb or rgba().
@@ -16,7 +18,9 @@ function css(color: Color) {
 }
 
 function paint(fill: Color | Gradient) {
-  if (typeof fill !== "object" || !("kind" in fill)) return css(fill);
+  if (typeof fill !== "object" || !("kind" in fill)) {
+    return css(fill);
+  }
   return { ...fill, stops: fill.stops.map(([offset, color]) => [offset, css(color)] as const) };
 }
 

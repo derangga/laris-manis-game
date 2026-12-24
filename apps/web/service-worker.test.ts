@@ -15,16 +15,18 @@ test("a cached file and the game page are answered", () => {
 });
 
 test("the server, other origins and other methods are left alone", () => {
-  for (const path of ["/api/me", "/api", "/auth/google/start", "/ws", "/ws?room=ABC234"])
+  for (const path of ["/api/me", "/api", "/auth/google/start", "/ws", "/ws?room=ABC234"]) {
     for (const mode of ["cors", "navigate"]) expect(ask(path, mode)).toBeUndefined();
+  }
   expect(ask("https://other.test/assets/index-abc.js")).toBeUndefined();
   expect(ask("/", "cors", "POST")).toBeUndefined();
   expect(ask("/assets/index-abc.js", "cors", "HEAD")).toBeUndefined();
 });
 
 test("another page is not the game", () => {
-  for (const path of ["/privasi", "/gabung/ABC234", "/manifest.webmanifest"])
+  for (const path of ["/privasi", "/gabung/ABC234", "/manifest.webmanifest"]) {
     expect(ask(path, "navigate")).toBeUndefined();
+  }
   expect(ask("/assets/index-old.js")).toBeUndefined();
 });
 

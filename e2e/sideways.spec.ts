@@ -1,6 +1,7 @@
 // A phone that cannot lock landscape, as iPhone Safari: the game is drawn sideways in a portrait
 // window. Set SHOTS to a folder to keep a picture of every screen.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
 
 const PHONE = { width: 390, height: 844 };
@@ -8,13 +9,15 @@ const LANDSCAPE = { width: 844, height: 390 };
 // Safari with its bars.
 const SIZES = [PHONE, { width: 375, height: 553 }];
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
   });
   await page.setViewportSize(PHONE);
   await page.clock.install();
@@ -56,11 +59,13 @@ async function complete(
 ) {
   await expect(scope).toBeVisible();
   // The opening animations of screens and cards.
-  await page.clock.runFor(1_000);
+  await page.clock.runFor(1000);
   await expect(async () => {
     const bad = await scope.evaluate((element, inset) => {
       const found = [...element.querySelectorAll("button, a")].filter((b) => b.checkVisibility());
-      if (!found.length) return ["no button"];
+      if (!found.length) {
+        return ["no button"];
+      }
       return found.flatMap((b) => {
         const r = b.getBoundingClientRect();
         const inside =
@@ -69,7 +74,9 @@ async function complete(
           r.right <= innerWidth - inset.right + 1 &&
           r.bottom <= innerHeight - inset.bottom + 1;
         const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        if (inside && b.contains(at)) return [];
+        if (inside && b.contains(at)) {
+          return [];
+        }
         const label = b.getAttribute("aria-label") ?? b.textContent;
         return [`${label}: ${JSON.stringify(r)}`];
       });
@@ -120,19 +127,19 @@ for (const size of SIZES) {
     await complete(page, dialog(page), "stage-card");
     await tap(page, "Mulai");
     // The guided customer has no clock. It starts when they have left.
-    await page.clock.runFor(5_000);
+    await page.clock.runFor(5000);
     await complete(page, game(page), "shift");
     await page.locator(".lm-pause").tap();
     await complete(page, dialog(page), "pause");
     await tap(page, "Lanjut");
-    await page.clock.runFor(3_000);
+    await page.clock.runFor(3000);
 
     // Two shifts lost bring Nenek's help.
     await serveCustomer(page);
     await endShift(page);
     await complete(page, game(page), "result-failed");
     await tap(page, "Coba lagi");
-    await page.clock.runFor(5_000);
+    await page.clock.runFor(5000);
     await serveCustomer(page);
     await endShift(page);
     await tap(page, "Coba lagi");
@@ -180,13 +187,15 @@ test("a turn to landscape keeps the shift, and a turn back asks nothing", async 
   await tap(page, "Lewati");
   await chooseTala(page);
   await startShift(page);
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(5000);
   await serveCustomer(page);
 
   // A canvas tap reveals the item, and the digits are typed by real taps.
   const hidden = page.getByRole("button", { name: /^Lihat harga / });
   await expect(hidden.first()).toBeVisible();
-  for (let left = await hidden.count(); left > 0; left--) await hidden.first().tap();
+  for (let left = await hidden.count(); left > 0; left--) {
+    await hidden.first().tap();
+  }
   await tap(page, "7");
 
   const look = async () => ({
@@ -204,7 +213,7 @@ test("a turn to landscape keeps the shift, and a turn back asks nothing", async 
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".shift-count")).toHaveCount(0);
     const from = await seconds();
-    await page.clock.runFor(3_000);
+    await page.clock.runFor(3000);
     expect(from - (await seconds())).toBeGreaterThanOrEqual(2);
   };
 
@@ -252,7 +261,7 @@ test("a shift paused by portrait goes on with 3, 2, 1 when the game turns", asyn
   await tapWhenReady(page, turnScreen(page).getByRole("button", { name: "Main" }));
   await expect(turnScreen(page)).toHaveCount(0);
   await expect(page.locator(".shift-count")).toHaveText("3");
-  await page.clock.runFor(2_500);
+  await page.clock.runFor(2500);
   await expect(page.locator(".shift-count")).toHaveCount(0);
   await serveCustomer(page);
 });
@@ -263,13 +272,13 @@ test("a lock refused late turns nothing in a landscape window", async ({ page })
   await page.evaluate(() => {
     Object.defineProperty(ScreenOrientation.prototype, "lock", {
       configurable: true,
-      value: () => new Promise((_, reject) => setTimeout(reject, 5_000)),
+      value: () => new Promise((_, reject) => setTimeout(reject, 5000)),
     });
   });
   await tapWhenReady(page, turnScreen(page).getByRole("button", { name: "Main" }));
   await page.setViewportSize(LANDSCAPE);
   await expect(game(page)).not.toHaveClass(/sideways/);
-  await page.clock.runFor(6_000);
+  await page.clock.runFor(6000);
   await expect(game(page)).toHaveClass(/sideways/);
   await expect(game(page)).toHaveCSS("transform", "none");
 });
@@ -283,7 +292,7 @@ test("where the lock works, portrait still blocks", async ({ page }) => {
     });
   });
   await tapWhenReady(page, turnScreen(page).getByRole("button", { name: "Main" }));
-  await page.clock.runFor(1_000);
+  await page.clock.runFor(1000);
   await expect(turnScreen(page)).toBeVisible();
   await expect(game(page)).not.toHaveClass(/sideways/);
 });
@@ -316,6 +325,6 @@ test("nothing tappable is under the notch, in both directions", async ({ page })
   await chooseTala(page);
   await clear("map", game(page));
   await startShift(page);
-  await page.clock.runFor(1_000);
+  await page.clock.runFor(1000);
   await clear("shift", game(page));
 });

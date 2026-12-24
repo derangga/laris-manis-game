@@ -43,7 +43,9 @@ export function BadgeScreen(props: { onDone: () => void }) {
   onSettled(() => {
     // A screen reader hears what was earned, and Tab goes on to the button.
     board.focus({ preventScroll: true });
-    if (!document.hidden) play("badge");
+    if (!document.hidden) {
+      play("badge");
+    }
   });
 
   return (

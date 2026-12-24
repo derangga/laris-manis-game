@@ -1,7 +1,8 @@
 import { bagMissing, bagServed } from "@laris/art/closed";
 import { iconMap } from "@laris/art/screen-icons";
 import type { Outcome } from "@laris/game/progress";
-import { STAGES, type StageId } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
@@ -10,7 +11,7 @@ import { Stall } from "./Stall";
 
 const BOARD_TOP = [58, 66] as const;
 // The night music fades in under the end of the `fail` effect, which lasts about 2 seconds.
-const NIGHT_AFTER_MS = 1_200;
+const NIGHT_AFTER_MS = 1200;
 
 // The end of a shift with too few customers. Nenek closes for the day.
 export function ClosedScreen(props: {
@@ -27,7 +28,9 @@ export function ClosedScreen(props: {
   const needed = () => minimum() - props.outcome.served;
   onSettled(() => {
     playMusic(null);
-    if (!document.hidden) play("fail");
+    if (!document.hidden) {
+      play("fail");
+    }
     const night = setTimeout(() => playMusic("night"), NIGHT_AFTER_MS);
     return () => clearTimeout(night);
   });

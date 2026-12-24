@@ -3,8 +3,10 @@ import { toTile } from "@laris/art/tile";
 import { paintAtlas } from "@laris/renderer/paint";
 import type { Tile } from "@laris/renderer/sprite";
 import { Layers } from "../../ui/layers";
-import { artGroups, type ArtGroup } from "./art-views";
-import { groups, type View } from "./views";
+import { artGroups } from "./art-views";
+import type { ArtGroup } from "./art-views";
+import { groups } from "./views";
+import type { View } from "./views";
 
 const BACKGROUNDS = {
   sky: "linear-gradient(#6fd0da, #ddf5ea)",
@@ -66,7 +68,9 @@ function ArtSection(props: ArtGroup) {
 const tiles = new Map<Drawing, Tile>();
 function tileOf(drawing: Drawing) {
   let tile = tiles.get(drawing);
-  if (!tile) tiles.set(drawing, (tile = toTile(drawing)));
+  if (!tile) {
+    tiles.set(drawing, (tile = toTile(drawing)));
+  }
   return tile;
 }
 

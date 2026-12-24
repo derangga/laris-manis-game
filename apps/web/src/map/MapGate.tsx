@@ -93,7 +93,9 @@ function NenekSays(props: { wide: boolean; onHide: () => void }) {
       hide();
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") props.onHide();
+      if (event.key === "Escape") {
+        props.onHide();
+      }
     };
     addEventListener("click", tap, true);
     addEventListener("keydown", key);

@@ -4,7 +4,7 @@ import { money } from "@laris/game/money";
 import { answerLine, helpFor } from "./help";
 
 const customer = (
-  prices: number[],
+  prices: Array<number>,
   misses: number,
   phase: Customer["phase"] = "asking",
 ): Customer => ({

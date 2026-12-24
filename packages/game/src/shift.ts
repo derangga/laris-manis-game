@@ -1,5 +1,7 @@
-import { customerAt, type Customer } from "./customer";
-import { STAGES, type StageId } from "./stages";
+import { customerAt } from "./customer";
+import type { Customer } from "./customer";
+import { STAGES } from "./stages";
+import type { StageId } from "./stages";
 
 export type Seat = "items" | "money";
 
@@ -53,13 +55,13 @@ export type Shift = {
 export type Step = { readonly shift: Shift };
 
 // A customer leaves this long after the meter looks empty, so a slightly late tap still counts.
-const GRACE = 1_000;
+const GRACE = 1000;
 
 const NONE: Wait = { kind: "none" };
 
 // Patience and shift length of this shift. Nenek's help rounds up to whole seconds.
 const lengthened = (options: ShiftOptions, ms: number): number =>
-  options.patient ? Math.ceil((ms * 1.5) / 1_000) * 1_000 : ms;
+  options.patient ? Math.ceil((ms * 1.5) / 1000) * 1000 : ms;
 
 const patienceOf = ({ stage, options }: Shift): number =>
   lengthened(options, STAGES[stage].patience);
@@ -82,7 +84,9 @@ export function start(stage: StageId, options: ShiftOptions, seed: number, now: 
     wait: NONE,
     pausedAt: null,
   };
-  if (!options.timer) return shift;
+  if (!options.timer) {
+    return shift;
+  }
   const patience = patienceOf(shift);
   if (options.guided && options.players === "solo") {
     return { ...shift, clock: { kind: "still" }, wait: { kind: "stopped", left: patience } };
@@ -111,16 +115,26 @@ export function leave(shift: Shift, phase: "leaving" | "gaveUp", at: number): Sh
 // The wait after a right total: the meter keeps what is left.
 export function stopPatience(shift: Shift, now: number): Wait {
   const { wait } = shift;
-  if (wait.kind !== "patience") return wait;
+  if (wait.kind !== "patience") {
+    return wait;
+  }
   return { kind: "stopped", left: Math.max(0, wait.endsAt - GRACE - now) };
 }
 
 export function nextDeadline({ clock, wait, pausedAt }: Shift): number | null {
-  if (pausedAt !== null) return null;
-  const times: number[] = [];
-  if (clock.kind === "running") times.push(clock.endsAt);
-  if (wait.kind === "patience") times.push(wait.endsAt);
-  if (wait.kind === "arrival") times.push(wait.at);
+  if (pausedAt !== null) {
+    return null;
+  }
+  const times: Array<number> = [];
+  if (clock.kind === "running") {
+    times.push(clock.endsAt);
+  }
+  if (wait.kind === "patience") {
+    times.push(wait.endsAt);
+  }
+  if (wait.kind === "arrival") {
+    times.push(wait.at);
+  }
   return times.length > 0 ? Math.min(...times) : null;
 }
 
@@ -130,7 +144,9 @@ function passDeadline(shift: Shift, at: number): Shift {
   if (clock.kind === "running" && clock.endsAt === at) {
     return { ...shift, clock: { kind: "closing" }, wait: wait.kind === "arrival" ? NONE : wait };
   }
-  if (wait.kind === "patience") return leave(shift, "gaveUp", at);
+  if (wait.kind === "patience") {
+    return leave(shift, "gaveUp", at);
+  }
   const index = shift.index + 1;
   return {
     ...shift,
@@ -151,13 +167,17 @@ export function expire(shift: Shift, now: number): Step {
 }
 
 export function pause(shift: Shift, now: number): Shift {
-  if (shift.pausedAt !== null) return shift;
+  if (shift.pausedAt !== null) {
+    return shift;
+  }
   return { ...expire(shift, now).shift, pausedAt: now };
 }
 
 export function resume(shift: Shift, now: number): Shift {
   const { clock, wait, pausedAt } = shift;
-  if (pausedAt === null) return shift;
+  if (pausedAt === null) {
+    return shift;
+  }
   const length = now - pausedAt;
   return {
     ...shift,
@@ -176,7 +196,9 @@ export function resume(shift: Shift, now: number): Shift {
 export function stopTimer(shift: Shift, now: number): Shift {
   const current = expire(shift, now).shift;
   const { clock, index } = current;
-  if (clock.kind === "off" || isOver(current)) return current;
+  if (clock.kind === "off" || isOver(current)) {
+    return current;
+  }
   // After 0:00 the customer being served is the last one.
   const limit = clock.kind === "closing" ? index + 1 : STAGES[current.stage].target + 2;
   const coming = current.wait.kind === "arrival" && index + 1 < limit;
@@ -205,10 +227,18 @@ export function shiftLeft(shift: Shift, now: number): number | null {
 // From 1 (full) to 0 (empty), or null when there is no meter to draw.
 export function patienceLeft(shift: Shift, now: number): number | null {
   const { wait } = shift;
-  if (shift.clock.kind === "off") return null;
-  if (shift.customer.phase === "gaveUp") return 0;
-  if (wait.kind === "stopped") return wait.left / patienceOf(shift);
-  if (wait.kind !== "patience") return null;
+  if (shift.clock.kind === "off") {
+    return null;
+  }
+  if (shift.customer.phase === "gaveUp") {
+    return 0;
+  }
+  if (wait.kind === "stopped") {
+    return wait.left / patienceOf(shift);
+  }
+  if (wait.kind !== "patience") {
+    return null;
+  }
   const left = wait.endsAt - GRACE - (shift.pausedAt ?? now);
   return Math.min(1, Math.max(0, left / patienceOf(shift)));
 }

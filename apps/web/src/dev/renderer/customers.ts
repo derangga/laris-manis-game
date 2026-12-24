@@ -1,7 +1,9 @@
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
-import { createPart, worldSprites, type Part } from "@laris/renderer/puppet";
+import { createPart, worldSprites } from "@laris/renderer/puppet";
+import type { Part } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
-import { createTrack, moveTo, valueAt, type Track } from "@laris/renderer/timeline";
+import { createTrack, moveTo, valueAt } from "@laris/renderer/timeline";
+import type { Track } from "@laris/renderer/timeline";
 import type { Layout } from "./scene";
 import { ellipse, rect, tile } from "./shapes";
 
@@ -9,7 +11,7 @@ type Look = {
   skin: string;
   skinShade: string;
   shirt: string;
-  cover: readonly { d: string; fill: string }[];
+  cover: ReadonlyArray<{ d: string; fill: string }>;
 };
 
 const ink = (alpha: number) => `rgba(18, 54, 58, ${alpha})`;
@@ -197,7 +199,7 @@ const LOOKS = [
   }),
 ];
 
-export const customerTiles: readonly Tile[] = [
+export const customerTiles: ReadonlyArray<Tile> = [
   ...LOOKS.flatMap((look) => Object.values(look)),
   note,
 ];
@@ -206,7 +208,7 @@ type Hands = "none" | "rest" | "pay" | "wave";
 type Step = { seconds: number; hands: Hands; taken: 0 | 1; move?: "leave" | "up" };
 
 // The script for the customer at the counter. It repeats with the next one.
-export const STEPS: readonly Step[] = [
+export const STEPS: ReadonlyArray<Step> = [
   { seconds: 2.2, hands: "rest", taken: 0 },
   { seconds: 2.2, hands: "pay", taken: 0 },
   { seconds: 0.35, hands: "pay", taken: 1 },
@@ -224,9 +226,13 @@ function stepAt(time: number) {
   let served = Math.floor(time / CYCLE_SECONDS);
   let since = served * CYCLE_SECONDS;
   let i = 0;
-  while (i < STEPS.length - 1 && time >= since + STEPS[i]!.seconds) since += STEPS[i++]!.seconds;
+  while (i < STEPS.length - 1 && time >= since + STEPS[i]!.seconds) {
+    since += STEPS[i++]!.seconds;
+  }
   const step = STEPS[i]!;
-  if (step.move === "up") served++;
+  if (step.move === "up") {
+    served++;
+  }
   return { step, since, served };
 }
 
@@ -247,8 +253,8 @@ function customer(look: (typeof LOOKS)[number], breath: number, blink: number) {
     blink,
     parts: { root, body, eyes, left, right, upper, forearm, pay, money },
     // The body is drawn behind the counter, the arms in front of it.
-    torso: [root, body, head, eyes] satisfies Part[],
-    arms: [left, right, upper, forearm, pay, money, thumb] satisfies Part[],
+    torso: [root, body, head, eyes] satisfies Array<Part>,
+    arms: [left, right, upper, forearm, pay, money, thumb] satisfies Array<Part>,
     hands: "none" as Hands,
     // 0 is the counter, 1 and 2 the waiting places, -1 gone to the left, 3 not yet in from the right.
     place: createTrack(0, fastStart),
@@ -259,7 +265,9 @@ function customer(look: (typeof LOOKS)[number], breath: number, blink: number) {
 }
 
 function follow(track: Track, to: number, since: number, seconds: number) {
-  if (seconds === 0 || to !== track.to) moveTo(track, to, since, seconds);
+  if (seconds === 0 || to !== track.to) {
+    moveTo(track, to, since, seconds);
+  }
 }
 
 // `behind` is drawn before the counter and `front` after it. Both lists are reused by the next call.
@@ -269,8 +277,8 @@ export function createCustomers(reducedMotion: () => boolean) {
     customer(LOOKS[1]!, 0.37, 0.31),
     customer(LOOKS[2]!, 0.71, 0.63),
   ];
-  const behind: Sprite[] = [];
-  const front: Sprite[] = [];
+  const behind: Array<Sprite> = [];
+  const front: Array<Sprite> = [];
   let last = -Infinity;
 
   function pose({ step, since, served }: ReturnType<typeof stepAt>, instant: boolean) {
@@ -278,7 +286,9 @@ export function createCustomers(reducedMotion: () => boolean) {
       const role = mod(i - served, 3);
       const place = role === 0 && step.move === "leave" ? -1 : role;
       // The one who left comes back as the newcomer, swapped while off screen.
-      if (place - person.place.to > 1) moveTo(person.place, place + 1, since, 0);
+      if (place - person.place.to > 1) {
+        moveTo(person.place, place + 1, since, 0);
+      }
       follow(person.place, place, since, instant ? 0 : 0.6);
       person.hands = role === 0 ? step.hands : "none";
       const paying = person.hands === "pay";
@@ -294,7 +304,9 @@ export function createCustomers(reducedMotion: () => boolean) {
     const still = reducedMotion();
     const now = stepAt(time);
     // First frame, or a hidden tab came back: stand as the step before left everyone, then go on.
-    if (time < last || time - last > 0.3) pose(stepAt(now.since - 0.001), true);
+    if (time < last || time - last > 0.3) {
+      pose(stepAt(now.since - 0.001), true);
+    }
     last = time;
     pose(now, still);
 

@@ -1,17 +1,20 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { endShift, serveCustomer, tapWhenReady } from "./play";
 
 const CANNOT_SAVE = /^Bintangmu belum bisa disimpan/;
 const DAMAGED = /^Catatan bintangnya rusak/;
 const REST = /^Warungnya istirahat dulu/;
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
   });
   await page.clock.install();
 });
@@ -41,7 +44,7 @@ async function startShift(page: Page) {
 
 // The first 1-1 is guided, and its clock starts only when the first customer has left.
 async function loseShift(page: Page) {
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(5000);
   await serveCustomer(page);
   await endShift(page);
 }
@@ -68,7 +71,7 @@ test("with storage blocked, it says once on the map that stars cannot be saved",
   await loseShift(page);
   await tap(page, "Peta");
   await expect(button(page, stage)).toBeVisible();
-  await page.clock.runFor(2_000);
+  await page.clock.runFor(2000);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

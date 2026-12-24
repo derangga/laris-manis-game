@@ -2,10 +2,10 @@
 export type TrackName = "warung" | "map" | "night";
 export type Instrument = "marimba" | "pluck" | "shaker";
 export type Note = { beat: number; instrument: Instrument; midi: number };
-export type Track = { bpm: number; beats: number; notes: readonly Note[] };
+export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
 
 // Bass, then three chord tones, as MIDI numbers.
-const CHORDS: Record<string, readonly number[]> = {
+const CHORDS: Record<string, ReadonlyArray<number>> = {
   C: [48, 60, 64, 67],
   Am: [45, 57, 60, 64],
   F: [41, 57, 60, 65],
@@ -31,11 +31,11 @@ type Score = {
   shaker?: string;
   // The strings play the melody an octave down.
   lead: "marimba" | "pluck";
-  bars: readonly string[];
+  bars: ReadonlyArray<string>;
 };
 
 function track({ bpm, strings, shaker, lead, bars }: Score): Track {
-  const notes: Note[] = [];
+  const notes: Array<Note> = [];
   bars.forEach((bar, b) => {
     const [name, melody] = bar.split(" ") as [string, string];
     const [bass, ...tones] = CHORDS[name]!;
@@ -44,16 +44,26 @@ function track({ bpm, strings, shaker, lead, bars }: Score): Track {
       const add = (instrument: Instrument, midi: number, late = 0) =>
         notes.push({ beat: beat + late, instrument, midi });
       const sign = melody[step]!;
-      if (sign !== ".") add(lead, SCALE[MELODY.indexOf(sign)]! - (lead === "pluck" ? 12 : 0));
+      if (sign !== ".") {
+        add(lead, SCALE[MELODY.indexOf(sign)]! - (lead === "pluck" ? 12 : 0));
+      }
       const string = strings[step]!;
-      if (string === "0") add("pluck", bass!);
-      else if (string === "5") add("pluck", bass! + 7);
+      if (string === "0") {
+        add("pluck", bass!);
+      } else if (string === "5") {
+        add("pluck", bass! + 7);
+      }
       // A little apart, like a strum.
-      else if (string === "c") tones.forEach((midi, i) => add("pluck", midi, i * 0.03));
-      else if (string !== ".") add("pluck", tones[Number(string) - 1]!);
+      else if (string === "c") {
+        tones.forEach((midi, i) => add("pluck", midi, i * 0.03));
+      } else if (string !== ".") {
+        add("pluck", tones[Number(string) - 1]!);
+      }
       const shake = shaker?.[step];
       // A lighter shake is the same sound, played higher and so shorter.
-      if (shake === "x" || shake === "o") add("shaker", shake === "x" ? 60 : 65);
+      if (shake === "x" || shake === "o") {
+        add("shaker", shake === "x" ? 60 : 65);
+      }
     }
   });
   return { bpm, beats: bars.length * 4, notes };

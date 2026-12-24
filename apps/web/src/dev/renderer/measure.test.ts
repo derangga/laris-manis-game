@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
 import { createMeasure, reportText } from "./measure";
 
-function measured(times: readonly number[]) {
+function measured(times: ReadonlyArray<number>) {
   const measure = createMeasure();
-  for (const time of times) measure.add(time);
+  for (const time of times) {
+    measure.add(time);
+  }
   return measure.summary();
 }
 

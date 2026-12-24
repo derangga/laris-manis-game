@@ -5,7 +5,8 @@ import { tapHand } from "@laris/art/icons";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { star, starEmpty, starGold } from "@laris/art/stars";
-import { at, type Layer } from "../ui/layers";
+import { at } from "../ui/layers";
+import type { Layer } from "../ui/layers";
 import type { MapSpot, StageState } from "./stages";
 
 // The circle of each stage, in the 844 x 390 drawing.
@@ -38,7 +39,7 @@ export function stageLayers(
   { state, stars, gold }: Omit<MapSpot, "stage">,
   left = 0,
   top = 0,
-): Layer[] {
+): Array<Layer> {
   return [
     at([STAGE_ART[state]], left, top),
     ...(state === "locked" ? [] : [0, 1, 2]).map((i) =>

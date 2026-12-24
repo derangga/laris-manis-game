@@ -2,10 +2,12 @@ import { nenek } from "@laris/art/nenek";
 import { toTile } from "@laris/art/tile";
 import { describe, expect, test } from "bun:test";
 import { apply } from "@laris/game/apply";
-import { expire, start, stopTimer, type Shift } from "@laris/game/shift";
+import { expire, start, stopTimer } from "@laris/game/shift";
+import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { layoutFor, QUEUE_SIZE } from "./layout";
-import { beforeTap, GOODBYE_MS, hudOf, observe, WALK_MS, type Moments } from "./moments";
+import { beforeTap, GOODBYE_MS, hudOf, observe, WALK_MS } from "./moments";
+import type { Moments } from "./moments";
 import { createScene, peopleOf, tiles } from "./scene";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
@@ -29,7 +31,9 @@ function game(stage: StageId, timer = true) {
     serve(now: number) {
       to({ ...shift, customer: { ...shift.customer, phase: "paying" } }, now);
       const result = apply(shift, "money", { kind: "takeMoney" }, now);
-      if (!result.ok) throw new Error(result.error);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
       to(result.value.shift, now);
     },
     people: (now: number, still = false) => peopleOf(layout, shift, moments, now, still),

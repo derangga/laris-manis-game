@@ -29,7 +29,8 @@ test.each([
 });
 
 // The coin is the only 30 x 20 tile.
-const coinsOf = (sprites: readonly Sprite[]) => sprites.filter(({ tile }) => tile.box[2] === 30);
+const coinsOf = (sprites: ReadonlyArray<Sprite>) =>
+  sprites.filter(({ tile }) => tile.box[2] === 30);
 
 test("some coin is always hopping, and lies still with reduced motion", () => {
   const scene = createScene(viewSize(640, 360));
@@ -88,8 +89,9 @@ test("a tablet draws the 640 layout larger", () => {
 
 test("every sprite's tile is in the atlas", () => {
   const tiles = new Set([...sceneTiles, ...customerTiles]);
-  for (const sprite of createScene(viewSize(640, 360)).frame(0))
+  for (const sprite of createScene(viewSize(640, 360)).frame(0)) {
     expect(tiles.has(sprite.tile)).toBe(true);
+  }
 });
 
 test("a tapped item is marked, up for 0.12s, and stays marked in a new view", () => {

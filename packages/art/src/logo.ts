@@ -18,7 +18,7 @@ const MANIS = [
 
 // The ink under a letter: its face, 5 lower. Every letter has only absolute x y pairs.
 const under = (d: string): Path => ({
-  d: d.replace(
+  d: d.replaceAll(
     /([\d.]+) ([\d.]+)/g,
     (_, x: string, y: string) => `${x} ${Math.round((Number(y) + 5) * 100) / 100}`,
   ),

@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { customerAt, totalOf } from "./customer";
-import { start, type ShiftOptions } from "./shift";
-import { isStageId, STAGES, type ItemKind } from "./stages";
+import { start } from "./shift";
+import type { ShiftOptions } from "./shift";
+import { isStageId, STAGES } from "./stages";
+import type { ItemKind } from "./stages";
 
 const options: ShiftOptions = { players: "solo", timer: true, patient: false, guided: false };
 
@@ -22,7 +24,7 @@ const ORDERS = [
 
 for (const { stage, counts, maxPerKind, min, max } of ORDERS) {
   test(`${stage}: 10,000 seeds stay inside the tables`, () => {
-    const bad: unknown[] = [];
+    const bad: Array<unknown> = [];
     for (let seed = 0; seed < 10_000; seed++) {
       // The first customer, and a later one of the same shift.
       for (const { items } of [
@@ -31,7 +33,7 @@ for (const { stage, counts, maxPerKind, min, max } of ORDERS) {
       ]) {
         const total = totalOf(items);
         const fine =
-          (counts as readonly number[]).includes(items.length) &&
+          (counts as ReadonlyArray<number>).includes(items.length) &&
           total >= min &&
           total <= max &&
           items.every(({ kind, price }) => {
@@ -44,7 +46,9 @@ for (const { stage, counts, maxPerKind, min, max } of ORDERS) {
               same.every((item) => item.price === price)
             );
           });
-        if (!fine) bad.push({ seed, items });
+        if (!fine) {
+          bad.push({ seed, items });
+        }
       }
     }
     expect(bad).toEqual([]);
@@ -71,6 +75,6 @@ test("the shift length and the solo targets", () => {
     [120_000, 35_000, 3, 5],
     [120_000, 75_000, 2, 3],
   ]);
-  expect(Object.values(STAGES).map((s) => s.gap)).toEqual([2_000, 2_000, 0, 2_000]);
+  expect(Object.values(STAGES).map((s) => s.gap)).toEqual([2000, 2000, 0, 2000]);
   expect(["1-1", "1-4", "2-1", "toString"].map(isStageId)).toEqual([true, true, false, false]);
 });

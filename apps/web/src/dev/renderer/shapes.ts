@@ -9,7 +9,11 @@ export function rect(x: number, y: number, width: number, height: number): strin
   return `M${x} ${y}h${width}v${height}h${-width}Z`;
 }
 
-export const tile = (box: Tile["box"], pivot: Tile["pivot"], shapes: readonly Shape[]): Tile => ({
+export const tile = (
+  box: Tile["box"],
+  pivot: Tile["pivot"],
+  shapes: ReadonlyArray<Shape>,
+): Tile => ({
   box,
   pivot,
   shapes,

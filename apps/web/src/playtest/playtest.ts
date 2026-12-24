@@ -17,13 +17,13 @@ export type PlaytestEvent =
   | {
       readonly event: "sum";
       readonly customer: number;
-      readonly prices: readonly number[];
+      readonly prices: ReadonlyArray<number>;
       readonly total: number;
     }
   | {
       readonly event: "answer";
       readonly customer: number;
-      readonly prices: readonly number[];
+      readonly prices: ReadonlyArray<number>;
       readonly total: number;
       readonly answer: number;
       readonly try: number;
@@ -38,8 +38,10 @@ export type Row = PlaytestEvent & { readonly time: number };
 
 export const playtest = new URLSearchParams(location.search).get("playtest") === "1";
 
-export const events: Row[] = [];
+export const events: Array<Row> = [];
 
 export function record(event: PlaytestEvent) {
-  if (playtest) events.push({ ...event, time: performance.now() / 1_000 });
+  if (playtest) {
+    events.push({ ...event, time: performance.now() / 1_000 });
+  }
 }

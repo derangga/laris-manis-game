@@ -18,8 +18,11 @@ export function createWakeLock(api: Pick<WakeLock, "request"> | undefined) {
       const call = calls;
       api?.request("screen").then(
         (lock) => {
-          if (call === calls) held = lock;
-          else drop(lock);
+          if (call === calls) {
+            held = lock;
+          } else {
+            drop(lock);
+          }
         },
         () => {},
       );

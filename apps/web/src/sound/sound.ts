@@ -1,4 +1,5 @@
-import { EFFECT_IDS, playbackRate, renderEffect, type EffectId, type Variant } from "./effects";
+import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
+import type { EffectId, Variant } from "./effects";
 import type { TrackName } from "./tracks";
 import { SAMPLE_RATE } from "./zzfx";
 
@@ -6,7 +7,7 @@ export { EFFECT_IDS, type EffectId, type TrackName, type Variant };
 
 type Audio = { context: AudioContext; effects: GainNode; music: GainNode };
 
-const FIRST_BATCH: readonly EffectId[] = ["tap", "key"];
+const FIRST_BATCH: ReadonlyArray<EffectId> = ["tap", "key"];
 const FADE_SECONDS = 0.01;
 
 // undefined: not opened yet. null: no audio on this device, for good.
@@ -25,10 +26,14 @@ let loading: Promise<void> | undefined;
 
 /** Call it from a tap: the first call opens the audio. Never throws. */
 export function play(id: EffectId, variant?: Variant): void {
-  if (!enabled.effects) return;
+  if (!enabled.effects) {
+    return;
+  }
   try {
     const open = openAudio();
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const source = open.context.createBufferSource();
     source.buffer = bufferFor(open.context, id);
     source.playbackRate.value = playbackRate(id, variant);
@@ -47,7 +52,9 @@ export function play(id: EffectId, variant?: Variant): void {
 /** The track of this screen, or null for none. It starts at the first tap. Never throws. */
 export function playMusic(next: TrackName | null): void {
   // A new track starts at its own tempo.
-  if (next !== track) tempo = undefined;
+  if (next !== track) {
+    tempo = undefined;
+  }
   track = next;
   // Each tap tries again: the first one opens the audio, a later one wakes it after a call.
   addEventListener("pointerup", syncMusic, true);
@@ -96,7 +103,9 @@ function syncMusic(tap?: Event) {
 
 function setSwitch(side: "effects" | "music", on: boolean) {
   enabled[side] = on;
-  if (!audio) return;
+  if (!audio) {
+    return;
+  }
   const { gain } = audio[side];
   const now = audio.context.currentTime;
   gain.cancelScheduledValues(now);
@@ -115,7 +124,9 @@ function openAudio(): Audio | null {
         return node;
       };
       audio = { context, effects: gainFor(enabled.effects), music: gainFor(enabled.music) };
-      for (const id of FIRST_BATCH) bufferFor(context, id);
+      for (const id of FIRST_BATCH) {
+        bufferFor(context, id);
+      }
       buildLater(
         context,
         EFFECT_IDS.filter((id) => !FIRST_BATCH.includes(id)),
@@ -147,13 +158,18 @@ function bufferFor(context: AudioContext, id: EffectId) {
   return buffer;
 }
 
-function buildLater(context: AudioContext, [id, ...rest]: EffectId[]) {
-  if (!id) return;
+function buildLater(context: AudioContext, [id, ...rest]: Array<EffectId>) {
+  if (!id) {
+    return;
+  }
   const build = () => {
     bufferFor(context, id);
     buildLater(context, rest);
   };
   // Many Safari versions have no requestIdleCallback.
-  if (typeof requestIdleCallback === "function") requestIdleCallback(build);
-  else setTimeout(build, 50);
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(build);
+  } else {
+    setTimeout(build, 50);
+  }
 }

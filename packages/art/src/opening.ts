@@ -6,14 +6,18 @@ import { nenek } from "./nenek";
 function noApron(drawing: Drawing): Drawing {
   const start = drawing.paths.findIndex(({ stroke }) => stroke?.color === "red");
   let end = drawing.paths.findIndex(({ fill }) => fill === "house-a-wall");
-  if (drawing.paths[end + 1]?.stroke?.color === "red") end++;
+  if (drawing.paths[end + 1]?.stroke?.color === "red") {
+    end++;
+  }
   return { ...drawing, paths: drawing.paths.toSpliced(start, end - start + 1) };
 }
 
 // The `map` pose walks to the warung smiling, so its brows and mouth are the happy ones.
 function smiling(drawing: Drawing, [brows, mouth]: readonly [Path, Path]): Drawing {
   const paths = drawing.paths.map((path) => {
-    if (path.stroke?.color === "face-brow") return brows;
+    if (path.stroke?.color === "face-brow") {
+      return brows;
+    }
     return path.stroke?.color === "face-mouth" ? mouth : path;
   });
   return { ...drawing, paths };

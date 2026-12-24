@@ -15,6 +15,7 @@ test("the first https origin of a list counts", () => {
 });
 
 test("without an https origin the tags are left out", () => {
-  for (const origin of [undefined, "", "example.com", "/", "http://localhost:5173"])
+  for (const origin of [undefined, "", "example.com", "/", "http://localhost:5173"]) {
     expect(addressTags(origin)).toEqual([]);
+  }
 });

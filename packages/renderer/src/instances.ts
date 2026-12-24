@@ -6,13 +6,15 @@ export const FLOATS = 17;
 
 export function regionOf(regions: ReadonlyMap<Tile, Region>, sprite: Sprite): Region {
   const found = regions.get(sprite.tile);
-  if (!found) throw new Error("A sprite uses a tile that is in no atlas");
+  if (!found) {
+    throw new Error("A sprite uses a tile that is in no atlas");
+  }
   return found;
 }
 
 export function writeInstances(
   data: Float32Array,
-  sprites: readonly Sprite[],
+  sprites: ReadonlyArray<Sprite>,
   regions: ReadonlyMap<Tile, Region>,
 ): void {
   let at = 0;

@@ -76,7 +76,7 @@ const counter = tile(
 );
 
 // Placeholder items in a 64 x 64 box, told apart by shape and color.
-const ITEMS: readonly (readonly [fill: string, d: string])[] = [
+const ITEMS: ReadonlyArray<readonly [fill: string, d: string]> = [
   ["#f3d2b0", ellipse(32, 32, 22, 28)],
   ["#d3322b", "M10 8L16 4L22 8L28 4L34 8L40 4L46 8L54 4V60H10Z"],
   ["#3b2313", "M26 4H38V18C46 22 48 28 48 34V60H16V34C16 28 18 22 26 18Z"],
@@ -89,7 +89,7 @@ const ITEMS: readonly (readonly [fill: string, d: string])[] = [
   // A ring: the inner circle runs the other way round, so it stays empty.
   ["#ffffff", `${ellipse(32, 32, 28, 28)}M20 32a12 12 0 1 1 24 0a12 12 0 1 1-24 0Z`],
 ];
-const items: readonly Tile[] = ITEMS.map(([fill, d]) =>
+const items: ReadonlyArray<Tile> = ITEMS.map(([fill, d]) =>
   tile(
     [0, 0, 64, 64],
     [32, 32],
@@ -109,7 +109,7 @@ const coin = tile(
     { d: ellipse(15, 7, 8, 3), fill: "#e0a100" },
   ],
 );
-export const sceneTiles: readonly Tile[] = [
+export const sceneTiles: ReadonlyArray<Tile> = [
   sky,
   panel,
   panelEdge,
@@ -143,7 +143,7 @@ export function createScene(view: View, taps = new Map<number, number>()) {
     scaleY: h / piece.box[3],
   });
   const cover = Math.max(1, width / 612);
-  const background: Sprite[] = [
+  const background: Array<Sprite> = [
     stretch(sky, 0, width, height),
     { tile: backdrop, x: width / 2, y: height - 144, scaleX: cover, scaleY: cover },
   ];
@@ -171,10 +171,10 @@ export function createScene(view: View, taps = new Map<number, number>()) {
     stretch(panel, width, view.width - width, height),
     stretch(panelEdge, width, 5, height),
   ];
-  const sprites: Sprite[] = [];
+  const sprites: Array<Sprite> = [];
 
   // The list is reused, so read it before the next call.
-  const frame = (time: number, still = false): readonly Sprite[] => {
+  const frame = (time: number, still = false): ReadonlyArray<Sprite> => {
     const people = customers(time, layout);
     sprites.length = 0;
     sprites.push(
@@ -184,7 +184,9 @@ export function createScene(view: View, taps = new Map<number, number>()) {
       ...people.front,
       ...goods.map((item, i): Sprite => {
         const until = taps.get(i);
-        if (until === undefined) return item;
+        if (until === undefined) {
+          return item;
+        }
         return { ...item, y: item.y - (time < until ? 5 : 0), tint: MARK };
       }),
       // The last three lie on top of their stacks, so they are the ones that hop.

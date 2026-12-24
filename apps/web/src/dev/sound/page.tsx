@@ -7,20 +7,18 @@ import {
   setEffects,
   setMusic,
   setTempo,
-  type EffectId,
-  type TrackName,
-  type Variant,
 } from "../../sound/sound";
+import type { EffectId, TrackName, Variant } from "../../sound/sound";
 
 const REGULARS = ["ibu", "kid", "bapak"] as const;
-const VARIANTS: Partial<Record<EffectId, readonly Variant[]>> = {
+const VARIANTS: Partial<Record<EffectId, ReadonlyArray<Variant>>> = {
   hello: REGULARS,
   bye: REGULARS,
   star: [0, 1, 2],
   count: [0, 3],
 };
 
-const TRACKS: readonly TrackName[] = ["warung", "map", "night"];
+const TRACKS: ReadonlyArray<TrackName> = ["warung", "map", "night"];
 const TEMPOS = [66, 88, 100, 112];
 
 const CSS = `

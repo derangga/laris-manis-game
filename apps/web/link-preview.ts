@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { loadEnv, type HtmlTagDescriptor, type Plugin } from "vite";
+import { loadEnv } from "vite";
+import type { HtmlTagDescriptor, Plugin } from "vite";
 
 // The .env of the whole repo, not of apps/web.
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -19,13 +20,15 @@ export function linkPreview(): Plugin {
 }
 
 // `origins` is one address, or several with commas.
-export function addressTags(origins = ""): HtmlTagDescriptor[] {
+export function addressTags(origins = ""): Array<HtmlTagDescriptor> {
   const origin = origins
     .split(",")
     .map((address) => address.trim())
     .find((address) => URL.canParse(address) && new URL(address).protocol === "https:");
   // A chat app cannot fetch a relative or http address, so no tag is better than a broken one.
-  if (!origin) return [];
+  if (!origin) {
+    return [];
+  }
   const picture = new URL("/link-preview.png", origin).href;
   return [
     { property: "og:url", content: new URL("/", origin).href },

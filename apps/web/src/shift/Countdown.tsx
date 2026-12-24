@@ -17,7 +17,9 @@ export function Countdown(props: { onDone: () => void }) {
       left -= 1;
       // 3 is the higher knock, for go.
       play("count", 3 - left);
-      if (left > 0) return setCount(left);
+      if (left > 0) {
+        return setCount(left);
+      }
       clearInterval(interval);
       props.onDone();
     }, NUMBER_MS);

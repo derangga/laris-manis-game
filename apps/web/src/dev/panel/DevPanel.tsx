@@ -23,7 +23,9 @@ function Panel() {
     let request = requestAnimationFrame(function frame(time) {
       request = requestAnimationFrame(frame);
       frames++;
-      if (time - since < 500) return;
+      if (time - since < 500) {
+        return;
+      }
       setFps(Math.round((frames * 1000) / (time - since)));
       frames = 0;
       since = time;
@@ -97,7 +99,9 @@ function openPanel() {
   // Everything outside a modal <dialog> is inert, so the panel moves into the one that is open.
   const place = () => {
     const parent = document.querySelector("dialog:modal") ?? document.body;
-    if (host.parentElement === parent) return;
+    if (host.parentElement === parent) {
+      return;
+    }
     parent.append(host);
     host.showPopover();
   };
@@ -118,10 +122,14 @@ function openPanel() {
 export function mountDevPanel() {
   let close: (() => void) | undefined;
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "`" || event.repeat) return;
+    if (event.key !== "`" || event.repeat) {
+      return;
+    }
     if (close) {
       close();
       close = undefined;
-    } else close = openPanel();
+    } else {
+      close = openPanel();
+    }
   });
 }

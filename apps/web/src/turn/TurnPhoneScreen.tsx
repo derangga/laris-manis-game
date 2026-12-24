@@ -21,7 +21,9 @@ export function TurnPhoneScreen(props: { onPlay: () => void }) {
     let before: HTMLElement | null = null;
     // After the screen under it took the focus: WebKit drops the focus when that happens later.
     queueMicrotask(() => {
-      if (!dialog.isConnected) return;
+      if (!dialog.isConnected) {
+        return;
+      }
       before = document.activeElement as HTMLElement | null;
       dialog.showModal();
     });
@@ -30,7 +32,9 @@ export function TurnPhoneScreen(props: { onPlay: () => void }) {
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (fit.clientWidth) setBox({ width: fit.clientWidth, height: fit.clientHeight });
+        if (fit.clientWidth) {
+          setBox({ width: fit.clientWidth, height: fit.clientHeight });
+        }
       });
     });
     observer.observe(fit);

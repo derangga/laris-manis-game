@@ -1,30 +1,28 @@
-import { apply, type Action } from "@laris/game/apply";
+import { apply } from "@laris/game/apply";
+import type { Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
-import { outcome, type Outcome } from "@laris/game/progress";
-import {
-  expire,
-  isOver,
-  start,
-  stopTimer,
-  type Seat,
-  type Shift,
-  type ShiftOptions,
-} from "@laris/game/shift";
+import { outcome } from "@laris/game/progress";
+import type { Outcome } from "@laris/game/progress";
+import { expire, isOver, start, stopTimer } from "@laris/game/shift";
+import type { Seat, Shift, ShiftOptions } from "@laris/game/shift";
 import { tapHand } from "@laris/art/icons";
-import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { ItemKind, StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
-import { offer, type Offers } from "../dev/panel/hooks";
+import { offer } from "../dev/panel/hooks";
+import type { Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { record } from "../playtest/playtest";
 import { duckMusic, play, playMusic } from "../sound/sound";
 import { blocked, gameSize, turned, watchTurn } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
-import { NumberPad, type PadKey } from "../ui/NumberPad";
+import { NumberPad } from "../ui/NumberPad";
+import type { PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
 import { PatienceBar } from "../ui/PatienceBar";
 import { PauseButton } from "../ui/PauseButton";
@@ -37,17 +35,10 @@ import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
 import { answerLine, helpFor } from "./help";
-import { layoutFor, SMALLEST, type Rect } from "./layout";
-import {
-  beforeTap,
-  cuesAfter,
-  dueCues,
-  helloCue,
-  hudOf,
-  isStocked,
-  observe,
-  type Moments,
-} from "./moments";
+import { layoutFor, SMALLEST } from "./layout";
+import type { Rect } from "./layout";
+import { beforeTap, cuesAfter, dueCues, helloCue, hudOf, isStocked, observe } from "./moments";
+import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { createScene, tiles } from "./scene";
 import "./shift.css";
@@ -152,7 +143,9 @@ export function ShiftScreen(props: {
     const before = state.shift;
     const shift = changes.shift ?? before;
     const now = clock.now();
-    if (shift.index !== before.index) record({ event: "sum", ...sumOf(shift) });
+    if (shift.index !== before.index) {
+      record({ event: "sum", ...sumOf(shift) });
+    }
     observe(moments, before, shift, now);
     cues = cuesAfter(cues, before, shift, now);
     state = {
@@ -161,7 +154,9 @@ export function ShiftScreen(props: {
       ...(shift.index !== before.index && { typed: "" }),
       hud: hudOf(shift, moments, now, reducedMotion.matches),
     };
-    if (shift.customer.items.length !== before.customer.items.length) relayout();
+    if (shift.customer.items.length !== before.customer.items.length) {
+      relayout();
+    }
     deadline.set(shift);
     setView(state);
   };
@@ -178,8 +173,12 @@ export function ShiftScreen(props: {
   createEffect(
     () => props.options.timer,
     (timer) => {
-      if (timer) return;
-      if (state.shift.clock.kind !== "off") record({ event: "timerOff" });
+      if (timer) {
+        return;
+      }
+      if (state.shift.clock.kind !== "off") {
+        record({ event: "timerOff" });
+      }
       // No flush() in an effect.
       commit({ shift: stopTimer(state.shift, clock.now()) });
       draw();
@@ -191,7 +190,9 @@ export function ShiftScreen(props: {
 
   let ended = false;
   const end = () => {
-    if (ended) return;
+    if (ended) {
+      return;
+    }
     ended = true;
     wake.release();
     props.onEnd(outcome(state.shift));
@@ -199,18 +200,24 @@ export function ShiftScreen(props: {
   createEffect(
     () => view().hud.resultDue,
     (due) => {
-      if (due) end();
+      if (due) {
+        end();
+      }
     },
   );
 
   // The CSS transitions that a pause holds still.
-  let held: Animation[] = [];
+  let held: Array<Animation> = [];
   // A shift that is over has only its goodbye left. A pause there would offer to throw away a
   // result that is already decided, so there is none.
   const pause = (to: "paused" | "waiting" = "paused") => {
     const due = expire(state.shift, clock.now()).shift;
-    if (due !== state.shift) update({ shift: due });
-    if (isOver(state.shift)) return;
+    if (due !== state.shift) {
+      update({ shift: due });
+    }
+    if (isOver(state.shift)) {
+      return;
+    }
     clock.stop();
     wake.release();
     // Brings the screen up to this moment, so no later frame starts a transition. Also takes the
@@ -227,15 +234,21 @@ export function ShiftScreen(props: {
       }
     }
     // A shift that stands already keeps the way it stands.
-    if (halted === "no" || halted === "counting") stand(to);
+    if (halted === "no" || halted === "counting") {
+      stand(to);
+    }
   };
   // Without graphics there is no shift to look at.
   const keepAwake = () => {
-    if (!blind()) wake.hold();
+    if (!blind()) {
+      wake.hold();
+    }
   };
   const count = () => {
     // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
-    if (document.visibilityState === "hidden" || blocked()) return stand("waiting");
+    if (document.visibilityState === "hidden" || blocked()) {
+      return stand("waiting");
+    }
     stand("counting");
     keepAwake();
     // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
@@ -248,36 +261,55 @@ export function ShiftScreen(props: {
     clock.go();
     deadline.set(state.shift);
     // One that was replaced or cancelled meanwhile is not paused, and must not start again.
-    for (const animation of held) if (animation.playState === "paused") animation.play();
+    for (const animation of held) {
+      if (animation.playState === "paused") animation.play();
+    }
     held = [];
     stand("no");
   };
   const onVisibility = () => {
     if (document.visibilityState !== "hidden") {
-      if (halted === "waiting") count();
+      if (halted === "waiting") {
+        count();
+      }
       // A shift that came up on a hidden page was refused its lock, and runs without a pause.
-      else if (!ended && !clock.stopped()) keepAwake();
+      else if (!ended && !clock.stopped()) {
+        keepAwake();
+      }
       return;
     }
     pause();
     // A hidden page may be closed for good, so a finished shift gives its result now.
-    if (isOver(state.shift)) end();
+    if (isOver(state.shift)) {
+      end();
+    }
   };
   const onTurn = () => {
-    if (blocked()) pause("waiting");
-    else if (halted === "waiting") count();
+    if (blocked()) {
+      pause("waiting");
+    } else if (halted === "waiting") {
+      count();
+    }
   };
 
   // The one way to the rules. A rejected action changes nothing.
   const act = (seat: Seat, action: Action) => {
-    if (clock.stopped()) return;
+    if (clock.stopped()) {
+      return;
+    }
     const now = clock.now();
     const due = beforeTap(state.shift, now);
-    if (due.shift !== state.shift) update({ shift: due.shift });
-    if (due.stale || (action.kind === "reveal" && !isStocked(moments, now))) return;
+    if (due.shift !== state.shift) {
+      update({ shift: due.shift });
+    }
+    if (due.stale || (action.kind === "reveal" && !isStocked(moments, now))) {
+      return;
+    }
     const before = state.shift.customer;
     const result = apply(state.shift, seat, action, now);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     const { shift } = result.value;
     switch (action.kind) {
       case "reveal":
@@ -287,7 +319,9 @@ export function ShiftScreen(props: {
         break;
       case "enterTotal": {
         const right = shift.customer.phase === "paying";
-        if (right) moments.payingAt = now;
+        if (right) {
+          moments.payingAt = now;
+        }
         record({
           event: "answer",
           ...sumOf(state.shift),
@@ -315,30 +349,48 @@ export function ShiftScreen(props: {
     now.shift.customer.items.every((item) => item.revealed);
 
   const press = (key: PadKey) => {
-    if (clock.stopped()) return;
+    if (clock.stopped()) {
+      return;
+    }
     if (key === "ok") {
-      if (canCheck(state)) act("money", { kind: "enterTotal", amount: money(Number(state.typed)) });
+      if (canCheck(state)) {
+        act("money", { kind: "enterTotal", amount: money(Number(state.typed)) });
+      }
       return;
     }
     play(key === "del" ? "tap" : "key");
-    if (state.shift.customer.phase !== "asking") return;
+    if (state.shift.customer.phase !== "asking") {
+      return;
+    }
     const typed =
       key === "del" ? state.typed.slice(0, -1) : (state.typed === "0" ? "" : state.typed) + key;
-    if (typed.length <= DIGITS) update({ typed });
+    if (typed.length <= DIGITS) {
+      update({ typed });
+    }
   };
 
   // The dev panel plays through the same calls as a finger, so the rules stay in charge.
   const fill: NonNullable<Offers["fill"]> = (answer) => {
     state.shift.customer.items.forEach((item, i) => {
-      if (!item.revealed) reveal(i);
+      if (!item.revealed) {
+        reveal(i);
+      }
     });
     const { phase, items } = state.shift.customer;
     // A reveal was refused, so digits typed now could belong to nobody.
-    if (phase !== "asking" || !items.every((item) => item.revealed)) return;
-    for (const _ of state.typed) press("del");
-    for (const digit of String(answer(totalOf(items)))) press(digit as PadKey);
+    if (phase !== "asking" || !items.every((item) => item.revealed)) {
+      return;
+    }
+    for (const _ of state.typed) {
+      press("del");
+    }
+    for (const digit of String(answer(totalOf(items)))) {
+      press(digit as PadKey);
+    }
   };
-  if (import.meta.env.DEV) onSettled(() => offer({ fill }));
+  if (import.meta.env.DEV) {
+    onSettled(() => offer({ fill }));
+  }
 
   onSettled(() => {
     document.addEventListener("visibilitychange", onVisibility);
@@ -348,7 +400,9 @@ export function ShiftScreen(props: {
       unwatchTurn();
     };
     // The phone may have turned while the shift was downloading. Later, because pause() flushes.
-    if (blocked()) queueMicrotask(onTurn);
+    if (blocked()) {
+      queueMicrotask(onTurn);
+    }
     deadline.set(state.shift);
     const renderer = createRenderer(canvas, [tiles]);
     if (!renderer) {
@@ -378,7 +432,9 @@ export function ShiftScreen(props: {
 
     const onPointerDown = (event: PointerEvent) => {
       // Any finger, so a thumb resting on the screen blocks nothing.
-      if (event.button !== 0) return;
+      if (event.button !== 0) {
+        return;
+      }
       // Read at the tap: the window may have turned with no change of size.
       const toGame = createToGame(
         { width: canvas.clientWidth, height: canvas.clientHeight },
@@ -392,7 +448,9 @@ export function ShiftScreen(props: {
       const { phase } = state.shift.customer;
       if (phase === "asking") {
         const item = hit(scene.targets.items, x, y, smallest);
-        if (item >= 0) reveal(item);
+        if (item >= 0) {
+          reveal(item);
+        }
       } else if (phase === "paying" && hit([scene.targets.money], x, y, smallest) === 0) {
         take();
       }
@@ -410,10 +468,14 @@ export function ShiftScreen(props: {
       }
       paint(time);
       // Not while the clock stands: a paused shift starts nothing.
-      if (clock.stopped()) return;
+      if (clock.stopped()) {
+        return;
+      }
       const sounds = dueCues(cues, time);
       cues = sounds.pending;
-      for (const { id, variant } of sounds.due) play(id, variant);
+      for (const { id, variant } of sounds.due) {
+        play(id, variant);
+      }
     });
 
     return () => {
@@ -436,11 +498,15 @@ export function ShiftScreen(props: {
   const say = () => {
     const { phase, misses } = customer();
     if (phase === "asking") {
-      if (misses > 0) return m.customer_again();
+      if (misses > 0) {
+        return m.customer_again();
+      }
       // The boss buys for the whole family, and says so.
       return stage === "1-4" ? m.customer_hello_bulk() : m.customer_hello();
     }
-    if (phase === "gaveUp") return m.customer_sorry();
+    if (phase === "gaveUp") {
+      return m.customer_sorry();
+    }
     return phase === "paying" ? m.customer_pay() : m.customer_thanks();
   };
   const bubbleLeft = () => {
@@ -467,7 +533,9 @@ export function ShiftScreen(props: {
   // The hand on the money is drawn on the canvas, for every customer.
   const tip = () => {
     const target = guide()?.target;
-    if (!view().hud.stocked || target === undefined || target === "money") return undefined;
+    if (!view().hud.stocked || target === undefined || target === "money") {
+      return undefined;
+    }
     const { tips } = layout();
     return typeof target === "number" ? tips.items[target] : tips[target];
   };
@@ -486,7 +554,9 @@ export function ShiftScreen(props: {
   };
   // A tap is handled on pointerdown. A keyboard or a screen reader only clicks, with no count.
   const onClick = (action: () => void) => (event: MouseEvent) => {
-    if (event.detail === 0) action();
+    if (event.detail === 0) {
+      action();
+    }
   };
 
   return (

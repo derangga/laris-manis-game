@@ -3,7 +3,7 @@ import { createWakeLock } from "./wake-lock";
 
 // A browser whose requests are answered by hand.
 function fake() {
-  const answers: { grant: () => void; refuse: () => void }[] = [];
+  const answers: Array<{ grant: () => void; refuse: () => void }> = [];
   let requests = 0;
   let live = 0;
   const api = {
@@ -16,7 +16,9 @@ function fake() {
             live++;
             resolve({
               release: async () => {
-                if (!released) live--;
+                if (!released) {
+                  live--;
+                }
                 released = true;
               },
             } as WakeLockSentinel);
@@ -62,28 +64,37 @@ test("a late answer leaves no lock behind", async () => {
 test("in any order, a lock is held only after a hold", async () => {
   // A fixed pseudo random order, so a failure comes back.
   let seed = 1;
-  const random = (below: number) => (seed = (seed * 48271) % 2147483647) % below;
+  const random = (below: number) => (seed = (seed * 48_271) % 2_147_483_647) % below;
   for (let run = 0; run < 300; run++) {
     const browser = fake();
     const wake = createWakeLock(browser.api);
     let running = false;
     const answer = () => {
       const [next] = browser.answers.splice(random(browser.answers.length), 1);
-      if (random(4) === 0) next?.refuse();
-      else next?.grant();
+      if (random(4) === 0) {
+        next?.refuse();
+      } else {
+        next?.grant();
+      }
     };
     for (let step = 0; step < 20; step++) {
       const move = random(3);
-      if (move === 2) answer();
-      else {
+      if (move === 2) {
+        answer();
+      } else {
         running = move === 0;
-        if (running) wake.hold();
-        else wake.release();
+        if (running) {
+          wake.hold();
+        } else {
+          wake.release();
+        }
       }
       await browser.settle();
       expect(browser.live()).toBeLessThanOrEqual(running ? 1 : 0);
     }
-    while (browser.answers.length) answer();
+    while (browser.answers.length) {
+      answer();
+    }
     await browser.settle();
     expect(browser.live()).toBeLessThanOrEqual(running ? 1 : 0);
   }

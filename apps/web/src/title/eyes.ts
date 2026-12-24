@@ -1,5 +1,6 @@
 import type { Drawing } from "@laris/art/format";
-import { at, type Layer } from "../ui/layers";
+import { at } from "../ui/layers";
+import type { Layer } from "../ui/layers";
 import "./eyes.css";
 
 // Eyes alone, in a box around them, so a blink closes them where they are. The person's 160 x 200

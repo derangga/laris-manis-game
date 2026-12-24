@@ -758,7 +758,7 @@ export const tala = {
 } satisfies Record<string, Drawing>;
 
 // The round face, `size` pixels wide. The outline stays 3px at every size.
-export function avatar(who: "bimo" | "tala", size = 48): readonly Drawing[] {
+export function avatar(who: "bimo" | "tala", size = 48): ReadonlyArray<Drawing> {
   // Where the 138 wide view of the face starts, inside the outline.
   const [x, y] = who === "bimo" ? [22, -8] : [4, 4];
   const line = (3 * 138) / (size - 6);

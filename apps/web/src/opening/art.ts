@@ -16,7 +16,8 @@ import {
 import { farQueue, road } from "@laris/art/opening-road";
 import { eyes, faceCalm, faceSad, regulars } from "@laris/art/regulars";
 import { eyeLayer } from "../title/eyes";
-import { at, fill, type Layer } from "../ui/layers";
+import { at, fill } from "../ui/layers";
+import type { Layer } from "../ui/layers";
 import { NARROW, WIDE } from "../ui/screen";
 import { shop } from "../ui/shop";
 
@@ -65,7 +66,11 @@ export const PLAIN = { bimo: bimoPlain, tala: talaPlain };
 export const calculator = [calculatorPool, calculatorOff];
 
 // Nenek's sum with its bubble's top left at (left, top), as ThoughtBubble of the mockup.
-export function sum(left: number, top: number, small: boolean): { layers: Layer[]; texts: Text[] } {
+export function sum(
+  left: number,
+  top: number,
+  small: boolean,
+): { layers: Array<Layer>; texts: Array<Text> } {
   const [icon, size] = small ? [28, 24] : [34, 30];
   const [eggX, eggY, candyX, candyY, ...centers] = small
     ? [16, 15, 90, 20, 55, 75.7, 129, 149.3, 175.6]
@@ -100,8 +105,10 @@ export function backdrop(
   { width, height, wide }: { width: number; height: number; wide: boolean },
   lift = 0,
   design = height,
-): Layer[] {
-  if (picture !== 1) return shop(width, height, 90 + lift, false);
+): Array<Layer> {
+  if (picture !== 1) {
+    return shop(width, height, 90 + lift, false);
+  }
   const crop = wide ? "xMidYMax slice" : "xMaxYMax slice";
   return [fill([road], [0, height - design, width, design], crop)];
 }
@@ -114,12 +121,12 @@ const breathing = (layer: Layer, beat: number): Layer => ({
 
 // A person who breathes and blinks, from back to front, with their 0, 0 at (x, y).
 function alive(
-  under: readonly Drawing[],
+  under: ReadonlyArray<Drawing>,
   eyesOfThem: Drawing,
-  over: readonly Drawing[],
+  over: ReadonlyArray<Drawing>,
   [x, y, scale]: readonly [number, number, number],
   beat: number,
-): Layer[] {
+): Array<Layer> {
   return [
     breathing(at(under, x, y, scale), beat),
     { ...eyeLayer(eyesOfThem, x, y, scale), class: `blink eyes-breathe opening-beat-${beat}` },
@@ -128,7 +135,7 @@ function alive(
 }
 
 // The `map` pose is one drawing, so its two eyes and their two glints are taken out of it.
-function blinking(map: Drawing, x: number, y: number, scale: number): Layer[] {
+function blinking(map: Drawing, x: number, y: number, scale: number): Array<Layer> {
   const first = map.paths.findIndex(({ fill }) => fill === "face-eye");
   const slice = (from: number, to?: number) => ({ ...map, paths: map.paths.slice(from, to) });
   return [
@@ -139,7 +146,10 @@ function blinking(map: Drawing, x: number, y: number, scale: number): Layer[] {
 }
 
 // Who and what is in the picture, on the approved phone of its width.
-export function figures(picture: Picture, wide: boolean): { layers: Layer[]; texts: Text[] } {
+export function figures(
+  picture: Picture,
+  wide: boolean,
+): { layers: Array<Layer>; texts: Array<Text> } {
   const { height } = wide ? WIDE : NARROW;
   // `bottom` is the distance from the screen's bottom, as the mockup places its parts.
   const child = (who: Who, left: number, size: number, beat: number, cheering = false) => {

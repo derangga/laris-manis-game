@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { nextMessage, type Message } from "./due";
+import { nextMessage } from "./due";
+import type { Message } from "./due";
 
 const all = { damaged: true, cannotSave: true, restDue: true, told: new Set<Message>() };
-const told = (...messages: Message[]) => ({ ...all, told: new Set(messages) });
+const told = (...messages: Array<Message>) => ({ ...all, told: new Set(messages) });
 
 test("on the map they come one by one: damaged, cannot save, rest", () => {
   expect(nextMessage({ screen: "map", ...all })).toBe("damaged");

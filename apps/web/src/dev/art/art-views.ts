@@ -11,19 +11,12 @@ import { farQueue, road } from "@laris/art/opening-road";
 import * as screenIcons from "@laris/art/screen-icons";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
-import {
-  backdrop,
-  calculator,
-  cousin,
-  figures,
-  PLAIN,
-  sum,
-  type Picture,
-  type Text,
-} from "../../opening/art";
+import { backdrop, calculator, cousin, figures, PLAIN, sum } from "../../opening/art";
+import type { Picture, Text } from "../../opening/art";
 import { jarDrawings as jar } from "../../result/SavingsJar";
 import { turnLayers } from "../../turn/art";
-import { at, fill, type Layer } from "../../ui/layers";
+import { at, fill } from "../../ui/layers";
+import type { Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
 
@@ -31,8 +24,8 @@ export type ArtView = {
   readonly label: string;
   readonly width: number;
   readonly height: number;
-  readonly layers: readonly Layer[];
-  readonly texts?: readonly Text[];
+  readonly layers: ReadonlyArray<Layer>;
+  readonly texts?: ReadonlyArray<Text>;
   // A screen cuts off what reaches past its edges. A part alone shows all of it.
   readonly whole?: boolean;
 };
@@ -40,10 +33,10 @@ export type ArtView = {
 export type ArtGroup = {
   readonly title: string;
   readonly background: "sky" | "wood" | "wall" | "cream";
-  readonly views: readonly ArtView[];
+  readonly views: ReadonlyArray<ArtView>;
 };
 
-function alone(label: string, drawings: readonly Drawing[], width: number): ArtView {
+function alone(label: string, drawings: ReadonlyArray<Drawing>, width: number): ArtView {
   const { width: units, height } = at(drawings, 0, 0);
   const scale = width / units;
   const layer = at(drawings, 0, 0, scale);
@@ -150,7 +143,7 @@ function turnPhone(width: number, height: number): ArtView {
 const WHO = ["bimo", "tala"] as const;
 const MOODS = ["calm", "determined"] as const;
 
-export const artGroups: readonly ArtGroup[] = [
+export const artGroups: ReadonlyArray<ArtGroup> = [
   { title: "Map", background: "sky", views: [mapScreen(844, 390), mapScreen(640, 360)] },
   { title: "Logo", background: "sky", views: [alone("logo 400", [logo], 400)] },
   {

@@ -32,7 +32,7 @@ export const jarBack: Drawing = {
 };
 
 // Bottom row first. Each pivot is the middle of its coin, for the drop.
-export const jarCoins: readonly Drawing[] = [
+export const jarCoins: ReadonlyArray<Drawing> = [
   {
     box: [0, 0, 84, 100],
     pivot: [22.0, 85.0],

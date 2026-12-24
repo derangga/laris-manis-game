@@ -25,7 +25,7 @@ import * as opening from "./opening";
 import * as road from "./opening-road";
 import { toTile } from "./tile";
 
-const drawings: Drawing[] = [
+const drawings: Array<Drawing> = [
   ...[goods, icons, money, nenek, oyen, scene].flatMap((group) => Object.values(group)),
   eyes,
   faceCalm,
@@ -73,7 +73,7 @@ const resolve = (value: string): string =>
 const names = (color: Color) => (typeof color === "string" ? color : color[0]);
 
 test("every color name in the art is a token", () => {
-  for (const { paths } of drawings)
+  for (const { paths } of drawings) {
     for (const { fill, stroke } of paths) {
       const used: Color[] = [];
       if (stroke) used.push(stroke.color);
@@ -81,6 +81,7 @@ test("every color name in the art is a token", () => {
       else if (fill) used.push(fill);
       for (const name of used.map(names)) expect(values.has(name)).toBe(true);
     }
+  }
 });
 
 test("the color map matches the tokens", () => {
@@ -108,9 +109,10 @@ test("toTile resolves names and multiplies opacity, also into an rgba token", ()
 });
 
 test("Bimo and Tala have no apron in the opening", () => {
-  for (const parts of [opening.bimoPlain, opening.talaPlain])
+  for (const parts of [opening.bimoPlain, opening.talaPlain]) {
     for (const { paths } of [parts.body, parts.map])
       expect(
         paths.filter(({ fill, stroke }) => fill === "house-a-wall" || stroke?.color === "red"),
       ).toEqual([]);
+  }
 });

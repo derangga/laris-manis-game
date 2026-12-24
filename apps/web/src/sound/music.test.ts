@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { createMusic, notesBetween } from "./music";
 import { duckMusic, playMusic, setMusic, setTempo } from "./sound";
-import { TRACKS, type TrackName } from "./tracks";
+import { TRACKS } from "./tracks";
+import type { TrackName } from "./tracks";
 
-const NAMES = Object.keys(TRACKS) as TrackName[];
+const NAMES = Object.keys(TRACKS) as Array<TrackName>;
 
 // Only what the sequencer calls, with a clock the test moves.
 function fakeContext() {
-  const starts: { time: number; rate: number }[] = [];
+  const starts: Array<{ time: number; rate: number }> = [];
   const context = {
     currentTime: 0,
     createGain: () => ({
@@ -80,7 +81,9 @@ test.each(NAMES)("ten minutes of %s have no hole and no double note", (name) => 
   for (let loop = 0; loop * loopSeconds < end; loop++) {
     for (const note of track.notes) {
       const time = first + loop * loopSeconds + (note.beat * 60) / track.bpm;
-      if (time < end) expected.push(time);
+      if (time < end) {
+        expected.push(time);
+      }
     }
   }
   expected.sort((a, b) => a - b);
@@ -113,7 +116,9 @@ test("no track: nothing is placed past the short fade", () => {
   music.set("warung");
   music.set(null);
   starts.length = 0;
-  for (context.currentTime = 0.2; context.currentTime < 3; context.currentTime += 0.1) music.tick();
+  for (context.currentTime = 0.2; context.currentTime < 3; context.currentTime += 0.1) {
+    music.tick();
+  }
   expect(starts.every((s) => s.time < 0.4)).toBe(true);
 });
 

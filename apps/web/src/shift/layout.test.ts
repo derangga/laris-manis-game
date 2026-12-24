@@ -94,7 +94,10 @@ describe("layoutFor", () => {
     // Ten narrow blocks, their number and the bubble's edges need 130.
     expect(hint.maxWidth).toBeGreaterThanOrEqual(130);
     // Below the clock, or beside her.
-    if (wide) expect(view.height - hint.bottom!).toBeGreaterThan(0);
-    else expect(hint.top).toBeGreaterThanOrEqual(60);
+    if (wide) {
+      expect(view.height - hint.bottom!).toBeGreaterThan(0);
+    } else {
+      expect(hint.top).toBeGreaterThanOrEqual(60);
+    }
   });
 });

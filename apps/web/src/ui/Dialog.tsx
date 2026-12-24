@@ -1,4 +1,5 @@
-import { onSettled, type Element } from "solid-js";
+import { onSettled } from "solid-js";
+import type { Element } from "solid-js";
 import "./dialog.css";
 
 // A card over a screen. It is a modal <dialog>, so the browser keeps the focus in it, closes it on

@@ -22,8 +22,12 @@ const VOICES: Record<Regular, number> = { ibu: 1.08, kid: 1.4, bapak: 0.76 };
 const STAR_STEPS = [1, 1.26, 1.5];
 
 function pitchOf(id: EffectId, variant: Variant | undefined) {
-  if (typeof variant === "string") return id === "hello" || id === "bye" ? VOICES[variant] : 1;
-  if (id === "star") return STAR_STEPS[variant ?? 0] ?? 1;
+  if (typeof variant === "string") {
+    return id === "hello" || id === "bye" ? VOICES[variant] : 1;
+  }
+  if (id === "star") {
+    return STAR_STEPS[variant ?? 0] ?? 1;
+  }
   return id === "count" && variant === 3 ? 1.5 : 1;
 }
 
@@ -86,7 +90,7 @@ const RENDER: Record<EffectId, () => Float32Array> = {
   },
   badge: () => {
     // C E G E, G, then a long C.
-    const tune: [at: number, frequency: number][] = [
+    const tune: Array<[at: number, frequency: number]> = [
       [0, 523],
       [0.2, 659],
       [0.4, 784],
@@ -122,7 +126,7 @@ function rustle(frequency: number, release: number) {
 
 type Part = [at: number, samples: Float32Array];
 
-function mix(...parts: Part[]) {
+function mix(...parts: Array<Part>) {
   const offset = (at: number) => Math.round(at * SAMPLE_RATE);
   const length = Math.max(...parts.map(([at, samples]) => offset(at) + samples.length));
   const out = new Float32Array(length);

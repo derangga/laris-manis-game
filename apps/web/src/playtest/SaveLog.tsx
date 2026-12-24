@@ -8,7 +8,9 @@ import "./save-log.css";
 
 function saveLog() {
   const name = fileName(prompt(m.playtest_number()));
-  if (!name) return;
+  if (!name) {
+    return;
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([toCsv(events)], { type: "text/csv" }));
   link.download = name;

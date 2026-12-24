@@ -1,9 +1,10 @@
-import { For, Repeat, Show, type Element } from "solid-js";
+import { For, Repeat, Show } from "solid-js";
+import type { Element } from "solid-js";
 import { m } from "../paraglide/messages.js";
 
 /** Every price as a row of blocks, to count to the answer. The children are the last line. */
 export function AnswerBlocks(props: {
-  prices: readonly number[];
+  prices: ReadonlyArray<number>;
   /** Narrower blocks, for a small phone with a price above 6. */
   compact?: boolean;
   children: Element;

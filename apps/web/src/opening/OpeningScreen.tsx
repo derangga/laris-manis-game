@@ -6,7 +6,8 @@ import { Layers } from "../ui/layers";
 import { QuietButton } from "../ui/QuietButton";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import { SpeechBubble } from "../ui/SpeechBubble";
-import { backdrop, figures, type Picture } from "./art";
+import { backdrop, figures } from "./art";
+import type { Picture } from "./art";
 import "./opening.css";
 
 const PICTURES = [1, 2, 3, 4] as const;
@@ -15,13 +16,13 @@ const WORDS = { 1: m.opening_1, 2: m.opening_2, 3: m.opening_3, 4: m.opening_4 }
 
 // Which words start a new line in the mockup, on a wide and on a small phone.
 // The numbers are word positions, so a changed opening_* text needs new ones.
-const BREAKS: Record<Picture, readonly [readonly number[], readonly number[]]> = {
+const BREAKS: Record<Picture, readonly [ReadonlyArray<number>, ReadonlyArray<number>]> = {
   1: [[2], [2, 6]],
   2: [[3], [3]],
   3: [[4], [3, 7]],
   4: [[4], [2, 5]],
 };
-const broken = (text: string, starts: readonly number[]) =>
+const broken = (text: string, starts: ReadonlyArray<number>) =>
   text
     .split(" ")
     .map((word, i) => (i === 0 ? "" : starts.includes(i) ? "\n" : " ") + word)
@@ -52,7 +53,9 @@ export function OpeningScreen(props: { onDone: () => void }) {
   let guard = tapGuard();
   const next = () => {
     const after = NEXT[picture()];
-    if (!after) return props.onDone();
+    if (!after) {
+      return props.onDone();
+    }
     guard = tapGuard();
     setPicture(after);
   };

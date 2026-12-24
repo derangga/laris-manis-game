@@ -1,7 +1,8 @@
 // The warung without the number panel, as ShopScene of the mockup.
 import type * as Evening from "@laris/art/closed";
 import { awning, awningShade, backdrop, counter, postLeft, postRight } from "@laris/art/scene";
-import { at, fill, type Layer } from "./layers";
+import { at, fill } from "./layers";
+import type { Layer } from "./layers";
 
 // `sill` is the height of the counter's top above the bottom, less 6. `closing` is the evening, whose
 // drawings only the closed screen downloads.
@@ -10,7 +11,7 @@ export function shop(
   height: number,
   sill: number,
   closing: typeof Evening | false,
-): Layer[] {
+): Array<Layer> {
   const sky = height - sill;
   const view = "xMidYMax slice";
   const shutter = Math.round((height - sill - 6) * 0.3);

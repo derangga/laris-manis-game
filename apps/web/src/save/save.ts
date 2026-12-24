@@ -1,15 +1,9 @@
-import { merge, type Outcome } from "@laris/game/progress";
+import { merge } from "@laris/game/progress";
+import type { Outcome } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal } from "solid-js";
-import {
-  fresh,
-  parse,
-  VERSION,
-  type Player,
-  type SaveData,
-  type Settings,
-  type Upgrades,
-} from "./check";
+import { fresh, parse, VERSION } from "./check";
+import type { Player, SaveData, Settings, Upgrades } from "./check";
 
 export type { Player, SaveData, Settings };
 
@@ -31,14 +25,16 @@ type Change = (data: SaveData) => SaveData;
 // `open` is a function because reading `localStorage` itself can throw.
 export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
   // Changes made before the stored save was ever read, to apply on top of it. Then undefined.
-  let unread: Change[] | undefined = [];
+  let unread: Array<Change> | undefined = [];
   let current: SaveState = { data: fresh(), cannotSave: false, damaged: false };
 
   // Throws when storage cannot be used, so nothing is written over a save we did not see.
   function load(): SaveData | undefined {
     const storage = open();
     const text = storage.getItem(KEY);
-    if (text === null) return undefined;
+    if (text === null) {
+      return undefined;
+    }
     try {
       return parse(text, upgrades);
     } catch {

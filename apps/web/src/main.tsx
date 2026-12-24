@@ -1,4 +1,4 @@
-import { type Component } from "solid-js";
+import type { Component } from "solid-js";
 import { render } from "@solidjs/web";
 import { App } from "./App";
 import "./ui/tokens.css";
@@ -10,7 +10,9 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 
 // After load, so that the download of the files does not slow the first screen.
 function registerServiceWorker() {
-  if (import.meta.env.MODE !== "production") return;
+  if (import.meta.env.MODE !== "production") {
+    return;
+  }
   // Missing on plain http, and refused when storage is blocked. The game then needs internet.
   addEventListener("load", () => {
     void navigator.serviceWorker?.register("/sw.js").catch(() => {});
@@ -29,7 +31,9 @@ async function loadDevPage(path: string, root: HTMLElement) {
 }
 
 const root = document.getElementById("root");
-if (!root) throw new Error("index.html has no #root");
+if (!root) {
+  throw new Error("index.html has no #root");
+}
 
 if (import.meta.env.DEV) {
   void import("./dev/panel/DevPanel").then(({ mountDevPanel }) => mountDevPanel());

@@ -1,7 +1,7 @@
 // Built into /sw.js. No skipWaiting and no clients.claim: an open page keeps its own version.
 import { answerFor } from "./answer";
 
-declare const __FILES__: [path: string, integrity: string][];
+declare const __FILES__: Array<[path: string, integrity: string]>;
 declare const __CACHE__: string;
 declare const __PREFIX__: string;
 declare const registration: ServiceWorkerRegistration;
@@ -25,7 +25,9 @@ addEventListener("activate", (event) => {
   (event as Waits).waitUntil(
     caches.keys().then((names) => {
       // A newer worker may be filling its own cache right now. It cleans up when it takes over.
-      if (registration.installing) return;
+      if (registration.installing) {
+        return;
+      }
       const old = names.filter((name) => name.startsWith(__PREFIX__) && name !== __CACHE__);
       return Promise.all(old.map((name) => caches.delete(name)));
     }),
@@ -35,7 +37,9 @@ addEventListener("activate", (event) => {
 addEventListener("fetch", (event) => {
   const { request, respondWith } = event as Fetches;
   const path = answerFor(request, location.origin, files);
-  if (!path) return;
+  if (!path) {
+    return;
+  }
   respondWith.call(
     event,
     caches

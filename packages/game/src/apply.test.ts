@@ -1,21 +1,27 @@
 import { expect, test } from "bun:test";
-import { apply, type Action, type Rejected } from "./apply";
+import { apply } from "./apply";
+import type { Action, Rejected } from "./apply";
 import { isAnswerShown, totalOf } from "./customer";
 import { money } from "./money";
-import { start, type Seat, type Shift } from "./shift";
+import { start } from "./shift";
+import type { Seat, Shift } from "./shift";
 
 const fresh = () =>
   start("1-4", { players: "solo", timer: true, patient: false, guided: false }, 42, 0);
 
 function freeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null) Object.values(value).forEach(freeze);
+  if (typeof value === "object" && value !== null) {
+    Object.values(value).forEach(freeze);
+  }
   return Object.freeze(value);
 }
 
 // Every input is frozen, so a mutation inside apply() throws.
 function send(shift: Shift, seat: Seat, action: Action): Shift {
   const result = apply(freeze(shift), seat, action, 0);
-  if (!result.ok) throw new Error(`rejected: ${result.error}`);
+  if (!result.ok) {
+    throw new Error(`rejected: ${result.error}`);
+  }
   return result.value.shift;
 }
 

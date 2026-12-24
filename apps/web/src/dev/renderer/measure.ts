@@ -9,11 +9,14 @@ export function createMeasure() {
   return {
     // `time` is a frame's timestamp. Returns the milliseconds measured so far.
     add(time: number) {
-      if (first === undefined) first = time;
-      else {
+      if (first === undefined) {
+        first = time;
+      } else {
         const interval = time - last;
         frames++;
-        if (interval < 20) quick++;
+        if (interval < 20) {
+          quick++;
+        }
         slowest = Math.max(slowest, interval);
       }
       last = time;

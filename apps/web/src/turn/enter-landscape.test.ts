@@ -9,7 +9,7 @@ test("a browser with neither function is left alone", () => {
 });
 
 test("a refusal of either is swallowed", async () => {
-  const asked: string[] = [];
+  const asked: Array<string> = [];
   const refuse = (what: string) => () => {
     asked.push(what);
     return Promise.reject(new Error(what));
@@ -20,7 +20,7 @@ test("a refusal of either is swallowed", async () => {
 });
 
 test("both are asked inside the tap, and the lock again in fullscreen", async () => {
-  const asked: string[] = [];
+  const asked: Array<string> = [];
   const grant = (what: string) => () => {
     asked.push(what);
     return Promise.resolve();
@@ -44,7 +44,7 @@ test("it says whether the browser can lock landscape", async () => {
 });
 
 test("a second tap decides, because it aborts the lock of the first", async () => {
-  const abort: (() => void)[] = [];
+  const abort: Array<() => void> = [];
   const pending = () => new Promise<void>((_, reject) => void abort.push(() => reject()));
   const first = enterLandscape({}, { lock: pending });
   const second = enterLandscape({}, { lock: () => Promise.resolve() });

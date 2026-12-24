@@ -7,7 +7,7 @@ export interface Renderer {
   // Matches the canvas to its layout size, and sets how many design units it shows.
   resize(viewWidth: number, viewHeight: number): void;
   // Draws in list order. Each run of sprites from one atlas is one draw call.
-  draw(sprites: readonly Sprite[]): void;
+  draw(sprites: ReadonlyArray<Sprite>): void;
   dispose(): void;
 }
 
@@ -54,10 +54,12 @@ const ATTRIBUTES = [
 // Returns undefined when the browser has no WebGL2.
 export function createRenderer(
   canvas: HTMLCanvasElement,
-  atlases: readonly (readonly Tile[])[],
+  atlases: ReadonlyArray<readonly Tile[]>,
 ): Renderer | undefined {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
-  if (!gl) return undefined;
+  if (!gl) {
+    return undefined;
+  }
 
   // shortcut: painted once at the device pixel ratio, so a view scaled up (tablet) is soft; repaint at ratio x scale when tablets ship.
   const sheets = atlases.map((tiles, atlas) => paintAtlas(atlas, tiles, devicePixelRatio));
@@ -81,7 +83,9 @@ export function createRenderer(
   function build() {
     const program = gl!.createProgram();
     const shaders = [compile(gl!.VERTEX_SHADER, VERTEX), compile(gl!.FRAGMENT_SHADER, FRAGMENT)];
-    for (const shader of shaders) gl!.attachShader(program, shader);
+    for (const shader of shaders) {
+      gl!.attachShader(program, shader);
+    }
     gl!.linkProgram(program);
     if (!gl!.getProgramParameter(program, gl!.LINK_STATUS) && !gl!.isContextLost()) {
       const logs = [program, ...shaders].map((item) =>
@@ -89,7 +93,9 @@ export function createRenderer(
       );
       throw new Error(`Sprite shader failed: ${logs.join("\n")}`);
     }
-    for (const shader of shaders) gl!.deleteShader(shader);
+    for (const shader of shaders) {
+      gl!.deleteShader(shader);
+    }
     gl!.useProgram(program);
 
     const vao = gl!.createVertexArray();
@@ -149,12 +155,18 @@ export function createRenderer(
       // Setting a canvas size clears it, even to the same value.
       const backingWidth = Math.round(canvas.clientWidth * devicePixelRatio);
       const backingHeight = Math.round(canvas.clientHeight * devicePixelRatio);
-      if (canvas.width !== backingWidth) canvas.width = backingWidth;
-      if (canvas.height !== backingHeight) canvas.height = backingHeight;
+      if (canvas.width !== backingWidth) {
+        canvas.width = backingWidth;
+      }
+      if (canvas.height !== backingHeight) {
+        canvas.height = backingHeight;
+      }
     },
 
     draw(sprites) {
-      if (!gpu) return;
+      if (!gpu) {
+        return;
+      }
       // The instance buffer is bound since build(), and nothing else binds another.
       if (sprites.length * FLOATS > data.length) {
         data = new Float32Array(sprites.length * 2 * FLOATS);
@@ -169,7 +181,9 @@ export function createRenderer(
       let start = 0;
       for (let end = 1; end <= sprites.length; end++) {
         const { atlas } = regionOf(regions, sprites[start]!);
-        if (end < sprites.length && regionOf(regions, sprites[end]!).atlas === atlas) continue;
+        if (end < sprites.length && regionOf(regions, sprites[end]!).atlas === atlas) {
+          continue;
+        }
         // WebGL2 has no base instance, so the pointers move to the run's first sprite.
         for (const [location, size, offset] of ATTRIBUTES) {
           const at = (start * FLOATS + offset) * 4;
@@ -184,8 +198,12 @@ export function createRenderer(
     dispose() {
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
-      if (!gpu) return;
-      for (const texture of gpu.textures) gl.deleteTexture(texture);
+      if (!gpu) {
+        return;
+      }
+      for (const texture of gpu.textures) {
+        gl.deleteTexture(texture);
+      }
       gl.deleteBuffer(gpu.quad);
       gl.deleteBuffer(gpu.instances);
       gl.deleteVertexArray(gpu.vao);

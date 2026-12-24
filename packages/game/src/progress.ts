@@ -1,5 +1,6 @@
 import type { Shift } from "./shift";
-import { isStageId, STAGES, type StageId } from "./stages";
+import { isStageId, STAGES } from "./stages";
+import type { StageId } from "./stages";
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -20,7 +21,7 @@ export type Progress = Readonly<Partial<Record<StageId, Best>>>;
 export type Gate = "locked" | "bossNotPassed" | "open";
 
 // In the order they open.
-export const WORLD_1 = ["1-1", "1-2", "1-3", "1-4"] as const satisfies readonly StageId[];
+export const WORLD_1 = ["1-1", "1-2", "1-3", "1-4"] as const satisfies ReadonlyArray<StageId>;
 
 const BOSS: StageId = "1-4";
 
@@ -44,7 +45,9 @@ export const worldStars = (progress: Progress): number =>
   openStages(progress).reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
 
 export function gate(progress: Progress): Gate {
-  if (worldStars(progress) < GATE_STARS) return "locked";
+  if (worldStars(progress) < GATE_STARS) {
+    return "locked";
+  }
   return openStages(progress).includes(BOSS) && progress[BOSS] ? "open" : "bossNotPassed";
 }
 
@@ -60,7 +63,9 @@ export function merge(a: Progress, b: Progress): Progress {
   const merged: Partial<Record<StageId, Best>> = { ...a };
   for (const id of Object.keys(b).filter(isStageId)) {
     const theirs = b[id];
-    if (!theirs) continue;
+    if (!theirs) {
+      continue;
+    }
     const ours = merged[id] ?? theirs;
     merged[id] = {
       stars: ours.stars > theirs.stars ? ours.stars : theirs.stars,

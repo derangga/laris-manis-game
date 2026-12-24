@@ -24,7 +24,7 @@ const COLUMNS = [
 ] as const;
 
 // The values of a shift's start repeat on each of its rows, so that a filter needs one row only.
-export function toCsv(events: readonly Row[]): string {
+export function toCsv(events: ReadonlyArray<Row>): string {
   let shift: Record<string, unknown> = { shift: 0 };
   const rows = events.map((event) => {
     if (event.event === "start") {
@@ -37,7 +37,9 @@ export function toCsv(events: readonly Row[]): string {
     // Numbers, names of the game and yes or no only, so nothing needs quotes.
     return COLUMNS.map((column) => {
       const value = row[column];
-      if (typeof value === "boolean") return value ? 1 : 0;
+      if (typeof value === "boolean") {
+        return value ? 1 : 0;
+      }
       return Array.isArray(value) ? value.join(" ") : (value ?? "");
     }).join(",");
   });

@@ -29,15 +29,20 @@ interface Node {
 const isNode = (value: unknown): value is Node =>
   typeof value === "object" && value !== null && "type" in value;
 
-const childNodes = (node: Node): Node[] => Object.values(node).flat().filter(isNode);
+const childNodes = (node: Node): Array<Node> => Object.values(node).flat().filter(isNode);
 
 /** The strings an expression can put on screen. */
-function rendered(node: Node): string[] {
+function rendered(node: Node): Array<string> {
   // These strings are compared or passed on, never shown. Nested JSX is checked by visit().
-  if (/^(BinaryExpression|CallExpression|MemberExpression|JSX)/.test(node.type)) return [];
-  if (node.type === "ConditionalExpression")
+  if (/^(BinaryExpression|CallExpression|MemberExpression|JSX)/.test(node.type)) {
+    return [];
+  }
+  if (node.type === "ConditionalExpression") {
     return [node.consequent, node.alternate].filter(isNode).flatMap(rendered);
-  if (node.type === "Literal") return typeof node.value === "string" ? [node.value] : [];
+  }
+  if (node.type === "Literal") {
+    return typeof node.value === "string" ? [node.value] : [];
+  }
   if (node.type === "TemplateElement") {
     const { raw } = node.value as { raw: string };
     return [raw];
@@ -45,36 +50,49 @@ function rendered(node: Node): string[] {
   return childNodes(node).flatMap(rendered);
 }
 
-function visit(node: Node): string[] {
-  const found: string[] = [];
-  if (node.type === "JSXText") found.push(String(node.value));
-  if (node.type === "JSXOpeningElement") found.push(...attributeText(node));
-  if (node.type === "JSXElement" || node.type === "JSXFragment")
+function visit(node: Node): Array<string> {
+  const found: Array<string> = [];
+  if (node.type === "JSXText") {
+    found.push(String(node.value));
+  }
+  if (node.type === "JSXOpeningElement") {
+    found.push(...attributeText(node));
+  }
+  if (node.type === "JSXElement" || node.type === "JSXFragment") {
     for (const child of childNodes(node))
       if (child.type === "JSXExpressionContainer") found.push(...rendered(contents(child)));
+  }
   return [...found, ...childNodes(node).flatMap(visit)];
 }
 
 const contents = (container: Node) => container.expression as Node;
 
-function attributeText(element: Node): string[] {
+function attributeText(element: Node): Array<string> {
   // A capital or a dot makes the tag a component: <Dialog>, <Menu.Item>.
   const tag = element.name as Node;
   const component = tag.type === "JSXMemberExpression" || /^\p{Lu}/u.test(String(tag.name));
-  return (element.attributes as Node[]).flatMap((attribute) => {
+  return (element.attributes as Array<Node>).flatMap((attribute) => {
     const { value } = attribute;
-    if (attribute.type !== "JSXAttribute" || !isNode(value)) return [];
+    if (attribute.type !== "JSXAttribute" || !isNode(value)) {
+      return [];
+    }
     const name = String((attribute.name as Node).name);
     const strings = rendered(value.type === "Literal" ? value : contents(value));
-    if (TEXT_ATTRIBUTES.has(name)) return strings;
-    if (!component || STYLE_ATTRIBUTES.has(name)) return [];
+    if (TEXT_ATTRIBUTES.has(name)) {
+      return strings;
+    }
+    if (!component || STYLE_ATTRIBUTES.has(name)) {
+      return [];
+    }
     return strings.filter((text) => READS_AS_TEXT.test(text));
   });
 }
 
-function playerText(filename: string, code: string): string[] {
+function playerText(filename: string, code: string): Array<string> {
   const { program, errors } = parseSync(filename, code);
-  if (errors.length > 0) throw new Error(`Cannot parse ${filename}: ${errors[0]?.message}`);
+  if (errors.length > 0) {
+    throw new Error(`Cannot parse ${filename}: ${errors[0]?.message}`);
+  }
   return visit(program as unknown as Node)
     .map((text) => text.trim())
     .filter((text) => HAS_LETTER.test(text));
@@ -84,8 +102,9 @@ test("no message calls a child wrong", async () => {
   const messages = `${import.meta.dir}/../messages`;
   const files = [...new Bun.Glob("*.json").scanSync(messages)];
   expect(files.length).toBeGreaterThan(0);
-  for (const file of files)
+  for (const file of files) {
     expect(await Bun.file(`${messages}/${file}`).text()).not.toMatch(/salah|gagal/i);
+  }
 });
 
 describe("player text", () => {
@@ -120,11 +139,12 @@ describe("player text", () => {
   });
 
   test("no component outside src/dev has text for players", async () => {
-    const found: string[] = [];
+    const found: Array<string> = [];
     let files = 0;
     for await (const file of new Bun.Glob("**/*.tsx").scan(import.meta.dir)) {
-      if (file.startsWith("dev/") || file.startsWith("paraglide/") || file.includes(".test."))
+      if (file.startsWith("dev/") || file.startsWith("paraglide/") || file.includes(".test.")) {
         continue;
+      }
       files++;
       const code = await Bun.file(`${import.meta.dir}/${file}`).text();
       found.push(...playerText(file, code).map((text) => `${file}: ${text}`));

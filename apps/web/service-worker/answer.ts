@@ -5,9 +5,12 @@ export function answerFor(
   files: ReadonlySet<string>,
 ): string | undefined {
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== origin) return;
+  if (request.method !== "GET" || url.origin !== origin) {
+    return;
+  }
   // Only the game has a page here. /api, /auth, /ws and every other address go to the network.
-  if (request.mode === "navigate")
+  if (request.mode === "navigate") {
     return url.pathname === "/" || url.pathname === "/index.html" ? "/" : undefined;
+  }
   return files.has(url.pathname) ? url.pathname : undefined;
 }

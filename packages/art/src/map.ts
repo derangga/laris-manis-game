@@ -147,7 +147,7 @@ const STRETCHES = [
   "M592 208C636 202 676 196 690 168",
 ] as const;
 
-const dots = (color: ColorName, width: number): readonly Drawing[] =>
+const dots = (color: ColorName, width: number): ReadonlyArray<Drawing> =>
   STRETCHES.map((d) => ({
     box: [0, 0, 844, 390],
     pivot: [0, 0],

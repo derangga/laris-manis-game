@@ -1,4 +1,5 @@
-import { packAtlas, region, type Region } from "./atlas";
+import { packAtlas, region } from "./atlas";
+import type { Region } from "./atlas";
 import type { Gradient, Shape, Tile } from "./sprite";
 
 function fillPath(context: CanvasRenderingContext2D, path: Path2D, fill: string | Gradient) {
@@ -20,10 +21,15 @@ function fillPath(context: CanvasRenderingContext2D, path: Path2D, fill: string 
     context.scale(1, ry / rx);
     gradient = context.createRadialGradient(0, 0, 0, 0, 0, rx);
   }
-  for (const stop of fill.stops) gradient.addColorStop(...stop);
+  for (const stop of fill.stops) {
+    gradient.addColorStop(...stop);
+  }
   context.fillStyle = gradient;
-  if (fill.kind === "linear") context.fill(path);
-  else context.fillRect(-fill.radius[0], -fill.radius[0], fill.radius[0] * 2, fill.radius[0] * 2);
+  if (fill.kind === "linear") {
+    context.fill(path);
+  } else {
+    context.fillRect(-fill.radius[0], -fill.radius[0], fill.radius[0] * 2, fill.radius[0] * 2);
+  }
   context.restore();
 }
 
@@ -67,7 +73,9 @@ export function paintShape(context: CanvasRenderingContext2D, { d, fill, stroke,
   } else if (fill) {
     fillPath(context, path, fill);
   }
-  if (!stroke) return;
+  if (!stroke) {
+    return;
+  }
   if (blur) {
     paintSoft(context, stroke.color, blur, () => strokePath(context, path, stroke));
   } else {
@@ -76,7 +84,7 @@ export function paintShape(context: CanvasRenderingContext2D, { d, fill, stroke,
   }
 }
 
-export function paintAtlas(atlas: number, tiles: readonly Tile[], pixelRatio: number) {
+export function paintAtlas(atlas: number, tiles: ReadonlyArray<Tile>, pixelRatio: number) {
   const sizes = tiles.map((tile) => ({
     width: Math.ceil(tile.box[2] * pixelRatio),
     height: Math.ceil(tile.box[3] * pixelRatio),
@@ -86,7 +94,9 @@ export function paintAtlas(atlas: number, tiles: readonly Tile[], pixelRatio: nu
   canvas.width = sheet.width;
   canvas.height = sheet.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("No 2D canvas to paint the atlas on");
+  if (!context) {
+    throw new Error("No 2D canvas to paint the atlas on");
+  }
   const regions = new Map<Tile, Region>();
   for (const [index, tile] of tiles.entries()) {
     const pixels = { ...sizes[index]!, ...sheet.places[index]! };
@@ -98,7 +108,9 @@ export function paintAtlas(atlas: number, tiles: readonly Tile[], pixelRatio: nu
     context.beginPath();
     context.rect(left, top, width, height);
     context.clip();
-    for (const shape of tile.shapes) paintShape(context, shape);
+    for (const shape of tile.shapes) {
+      paintShape(context, shape);
+    }
     context.restore();
     regions.set(tile, region(atlas, tile, pixels, sheet));
   }

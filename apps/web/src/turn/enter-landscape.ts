@@ -10,7 +10,9 @@ export function enterLandscape(
 ): Promise<boolean> {
   const tap = ++newest;
   const lock = async () => {
-    if (!orientation?.lock) return false;
+    if (!orientation?.lock) {
+      return false;
+    }
     return orientation.lock("landscape").then(
       () => true,
       () => false,

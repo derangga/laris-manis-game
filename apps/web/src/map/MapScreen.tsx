@@ -1,6 +1,7 @@
 // World 1 as a road from the warung to the market, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, hasBadge, worldStars, type Progress } from "@laris/game/progress";
+import { gate, hasBadge, worldStars } from "@laris/game/progress";
+import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
@@ -50,7 +51,9 @@ export function MapScreen(props: {
     import.meta.env.DEV && offers().allOpen
       ? everyStageOpen(props.progress)
       : stagesOf(props.progress);
-  if (import.meta.env.DEV) onSettled(() => offer({ mapShown: true }));
+  if (import.meta.env.DEV) {
+    onSettled(() => offer({ mapShown: true }));
+  }
   const stars = () => worldStars(props.progress);
   const nameId = createUniqueId();
   let world!: HTMLElement;

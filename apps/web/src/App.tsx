@@ -1,5 +1,7 @@
-import { earnsBadge, worldStars, type Outcome } from "@laris/game/progress";
-import { isStageId, type StageId } from "@laris/game/stages";
+import { earnsBadge, worldStars } from "@laris/game/progress";
+import type { Outcome } from "@laris/game/progress";
+import { isStageId } from "@laris/game/stages";
+import type { StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
 import { Messages } from "./message/Messages";
@@ -47,7 +49,9 @@ export function App() {
   let taps = 0;
   // Not the turn-phone screen's: turning the phone takes back nothing that was asked for.
   const count = (event: Event) => {
-    if (!(event.target as Element).closest?.(".turn")) taps++;
+    if (!(event.target as Element).closest?.(".turn")) {
+      taps++;
+    }
   };
 
   // Screens on their way.
@@ -60,7 +64,9 @@ export function App() {
     void fetchScreen(lazy)
       .then(
         () => {
-          if (taps === asked) setScreen(next);
+          if (taps === asked) {
+            setScreen(next);
+          }
         },
         () => {},
       )
@@ -84,16 +90,22 @@ export function App() {
   const leaveShift = () => {
     const due = badgeDue;
     badgeDue = false;
-    if (due && badgeScreen.module) return void setScreen("badge");
+    if (due && badgeScreen.module) {
+      return void setScreen("badge");
+    }
     // A badge that is slow or fails to download leaves the child on the map, never on the result.
     setScreen("map");
-    if (due) open(badgeScreen, "badge");
+    if (due) {
+      open(badgeScreen, "badge");
+    }
   };
 
   // The tester's button, only in a playtest. A failed download is tried again at the next map.
   const [saving, setSaving] = createSignal<typeof import("./playtest/SaveLog")>();
   createEffect(screen, (shown) => {
-    if (playtest && shown === "map") void fetchScreen(saveLog).then(setSaving, () => {});
+    if (playtest && shown === "map") {
+      void fetchScreen(saveLog).then(setSaving, () => {});
+    }
   });
 
   // The sound graph follows the save, from the first moment on.
@@ -107,15 +119,20 @@ export function App() {
 
   // A shift decides its own music.
   createEffect(screen, (shown) => {
-    if (shown === "badge") playMusic(null);
-    else if (!isStageId(shown)) playMusic("map");
+    if (shown === "badge") {
+      playMusic(null);
+    } else if (!isStageId(shown)) {
+      playMusic("map");
+    }
   });
 
   onSettled(() => {
     // Fetched before they are asked for, so that nobody waits for them.
     void choosingScreen.load().catch(() => {});
     void playScreen.load().catch(() => {});
-    if (!data().player) void openingScreen.load().catch(() => {});
+    if (!data().player) {
+      void openingScreen.load().catch(() => {});
+    }
     const unwatch = watchTurn(() => setUpright(blocked()));
     // Capture runs before the button's own handler, so the tap that asks is already counted.
     addEventListener("click", count, true);
@@ -136,8 +153,11 @@ export function App() {
             onPlay={() => {
               // A phone already in landscape never sees the other Main.
               void enterLandscape();
-              if (data().player) setScreen("map");
-              else tell();
+              if (data().player) {
+                setScreen("map");
+              } else {
+                tell();
+              }
             }}
           />
         </Match>
@@ -208,7 +228,9 @@ export function App() {
         <TurnPhoneScreen
           onPlay={() =>
             void enterLandscape().then((locked) => {
-              if (!locked) drawSideways();
+              if (!locked) {
+                drawSideways();
+              }
             })
           }
         />

@@ -4,7 +4,8 @@ import { iconCheck } from "@laris/art/screen-icons";
 import { Show } from "solid-js";
 import { Art } from "../art/Art";
 import type { Player } from "../save/check";
-import { at, Layers, type Layer } from "../ui/layers";
+import { at, Layers } from "../ui/layers";
+import type { Layer } from "../ui/layers";
 import { NAMES } from "../ui/names";
 import { eyeLayer } from "./eyes";
 
@@ -14,7 +15,7 @@ const HILLS = [
 ] as const;
 
 // The child, `width` wide. The chosen one cheers, with arms behind the body and in front of it.
-function childLayers(who: Player, chosen: boolean, width: number): Layer[] {
+function childLayers(who: Player, chosen: boolean, width: number): Array<Layer> {
   const parts = who === "bimo" ? bimo : tala;
   const behind = who === "bimo" ? [bimo.cheerLeft, bimo.cheerRight] : [tala.cheerRight];
   const face = [parts.cover, chosen ? parts.happy : parts.calm];

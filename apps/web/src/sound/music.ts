@@ -1,5 +1,6 @@
 // Our own sequencer. Its own chunk: sound.ts loads it once the audio is open.
-import { TRACKS, type Instrument, type Note, type Track, type TrackName } from "./tracks";
+import { TRACKS } from "./tracks";
+import type { Instrument, Note, Track, TrackName } from "./tracks";
 import { SAMPLE_RATE } from "./zzfx";
 
 // Notes are placed this far ahead on the audio clock, so a busy page leaves no gap.
@@ -24,12 +25,14 @@ type Player = {
 };
 
 /** The notes in [from, to), in beats that count on through every repeat of the loop. */
-export function notesBetween({ notes, beats }: Track, from: number, to: number): Note[] {
-  const found: Note[] = [];
+export function notesBetween({ notes, beats }: Track, from: number, to: number): Array<Note> {
+  const found: Array<Note> = [];
   for (let loop = Math.floor(from / beats); loop * beats < to; loop++) {
     for (const note of notes) {
       const beat = loop * beats + note.beat;
-      if (beat >= from && beat < to) found.push({ ...note, beat });
+      if (beat >= from && beat < to) {
+        found.push({ ...note, beat });
+      }
     }
   }
   return found;
@@ -39,7 +42,7 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
   const duck = context.createGain();
   duck.connect(output);
   const instruments = renderInstruments(context);
-  let players: Player[] = [];
+  let players: Array<Player> = [];
   let ducked = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -66,9 +69,13 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
     players = players.filter(({ until }) => until === undefined || until > now);
     for (const player of players) {
       // Fallen behind (a stalled timer, a hidden page): go on from here, never a burst of late notes.
-      if (player.time < now) player.time = now + 0.05;
+      if (player.time < now) {
+        player.time = now + 0.05;
+      }
       const end = Math.min(now + AHEAD_SECONDS, player.until ?? Infinity);
-      if (end <= player.time) continue;
+      if (end <= player.time) {
+        continue;
+      }
       const beatSeconds = 60 / player.bpm;
       const to = player.beat + (end - player.time) / beatSeconds;
       for (const note of notesBetween(TRACKS[player.name], player.beat, to)) {
@@ -82,11 +89,15 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
       player.beat = to;
       player.time = end;
     }
-    if (!players.length) stopTimer();
+    if (!players.length) {
+      stopTimer();
+    }
   }
 
   function startTimer() {
-    if (timer !== undefined || isHidden() || !players.length) return;
+    if (timer !== undefined || isHidden() || !players.length) {
+      return;
+    }
     timer = setInterval(tick, TICK_MS);
     tick();
   }
@@ -111,7 +122,9 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
     } else {
       // One stopped meanwhile is over, also when a frozen clock never reached its end.
       players = players.filter(({ until }) => until === undefined);
-      for (const player of players) player.gain = fadeIn();
+      for (const player of players) {
+        player.gain = fadeIn();
+      }
       startTimer();
     }
   }
@@ -136,7 +149,9 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
         players.push(current);
       }
     }
-    if (current) current.bpm = tempo ?? TRACKS[current.name].bpm;
+    if (current) {
+      current.bpm = tempo ?? TRACKS[current.name].bpm;
+    }
     if (duckOn !== ducked) {
       ducked = duckOn;
       ramp(duck, ducked ? DUCKED : 1, DUCK_SECONDS);
@@ -164,7 +179,7 @@ function renderInstruments(context: BaseAudioContext) {
     midi: number,
     seconds: number,
     volume: number,
-    partials: [number, number, number][],
+    partials: Array<[number, number, number]>,
   ) => {
     const radians = 2 * Math.PI * 440 * 2 ** ((midi - 69) / 12);
     const wave = (t: number) =>

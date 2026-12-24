@@ -7,8 +7,12 @@ import type { MapSpot } from "./stages";
 export function MapStage(props: MapSpot & { left: number; top: number; onTap: () => void }) {
   const label = () => {
     const { stage, stars, gold, state } = props;
-    if (state === "locked") return m.map_stage_locked({ stage });
-    if (state === "next") return m.map_stage_next({ stage });
+    if (state === "locked") {
+      return m.map_stage_locked({ stage });
+    }
+    if (state === "next") {
+      return m.map_stage_next({ stage });
+    }
     return gold ? m.map_stage_gold({ stage, stars }) : m.map_stage_played({ stage, stars });
   };
 

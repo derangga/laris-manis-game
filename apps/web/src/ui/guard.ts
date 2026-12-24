@@ -7,7 +7,9 @@ const GUARD_MS = 600;
 export function tapGuard() {
   const shownAt = performance.now();
   return (action: () => void) => () => {
-    if (performance.now() - shownAt < GUARD_MS) return;
+    if (performance.now() - shownAt < GUARD_MS) {
+      return;
+    }
     play("tap");
     action();
   };

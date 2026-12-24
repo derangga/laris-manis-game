@@ -7,7 +7,9 @@ export function everyStageOpen(progress: Progress) {
   return {
     current,
     stages: stages.map((spot) => {
-      if (spot.state !== "locked") return spot;
+      if (spot.state !== "locked") {
+        return spot;
+      }
       const best = progress[spot.stage];
       return { ...spot, ...best, state: best ? ("played" as const) : ("next" as const) };
     }),

@@ -11,7 +11,9 @@ function fake(stored?: string) {
     full: false,
     getItem: (key: string) => items.get(key) ?? null,
     setItem(key: string, value: string) {
-      if (storage.full) throw new Error("QuotaExceededError");
+      if (storage.full) {
+        throw new Error("QuotaExceededError");
+      }
       items.set(key, value);
     },
   };
@@ -60,7 +62,7 @@ test("a normal save survives a reload", () => {
 
 test("a worse result never replaces a better one, in any order", () => {
   const results = [result(3, true), result(3), result(1), result(0)];
-  const orders = (left: Outcome[]): Outcome[][] =>
+  const orders = (left: Array<Outcome>): Array<Outcome>[] =>
     left.length === 0
       ? [[]]
       : left.flatMap((first) =>
@@ -69,7 +71,9 @@ test("a worse result never replaces a better one, in any order", () => {
   for (const order of orders(results)) {
     const storage = fake();
     const save = createSave(() => storage);
-    for (const next of order) save.finishShift("1-2", next);
+    for (const next of order) {
+      save.finishShift("1-2", next);
+    }
     expect(read(createSave(() => storage)).data.progress).toEqual({
       "1-2": { stars: 3, gold: true },
     });

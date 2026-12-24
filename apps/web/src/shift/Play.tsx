@@ -1,7 +1,8 @@
 // One stage: a shift, its result, and another shift.
 import type { Outcome } from "@laris/game/progress";
 import type { ShiftOptions } from "@laris/game/shift";
-import { STAGES, type StageId } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { StageId } from "@laris/game/stages";
 import { createEffect, createSignal, flush, onSettled, Show, untrack } from "solid-js";
 import { offer } from "../dev/panel/hooks";
 import { record } from "../playtest/playtest";
@@ -22,7 +23,7 @@ const helped = (options: ShiftOptions, help: Help | undefined): ShiftOptions => 
 
 // The results and Nenek's help, kept here once they are in.
 let results: typeof import("../result/results") | undefined;
-const RETRY_MS = 2_000;
+const RETRY_MS = 2000;
 
 export function Play(props: {
   stage: StageId;
@@ -62,11 +63,16 @@ export function Play(props: {
   };
   // Coba lagi. Without a timer already, there is nothing to offer.
   const tryAgain = () => {
-    if (props.fails >= 2 && props.options.timer) setAsking(true);
-    else next();
+    if (props.fails >= 2 && props.options.timer) {
+      setAsking(true);
+    } else {
+      next();
+    }
   };
   const end = (result: Outcome) => {
-    if (finished) return;
+    if (finished) {
+      return;
+    }
     finished = true;
     record({ event: "end", ...result, target: STAGES[props.stage].target });
     badgeEarned = props.onFinish(result);
@@ -88,16 +94,22 @@ export function Play(props: {
       void import("../result/results").then(
         (loaded) => {
           results = loaded;
-          if (!gone) setReady(loaded);
+          if (!gone) {
+            setReady(loaded);
+          }
         },
         () => {
-          if (gone) return;
+          if (gone) {
+            return;
+          }
           timer = setTimeout(load, RETRY_MS);
           addEventListener("click", load, true);
         },
       );
     };
-    if (!results) load();
+    if (!results) {
+      load();
+    }
     return () => {
       gone = true;
       stop();
@@ -108,7 +120,9 @@ export function Play(props: {
     createEffect(
       () => ({ seed: round().seed, over: outcome() }),
       ({ seed, over }) => {
-        if (over) return;
+        if (over) {
+          return;
+        }
         const finish = (asked: Outcome) => {
           end(asked);
           // The shift leaves the screen now, so it cannot also end by itself and be saved twice.

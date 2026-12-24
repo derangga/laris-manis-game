@@ -1,4 +1,5 @@
-import { money, type Money } from "./money";
+import { money } from "./money";
+import type { Money } from "./money";
 
 export type ItemKind = "egg" | "noodles" | "soap" | "soySauce";
 
@@ -29,7 +30,7 @@ const prices: Stage["prices"] = {
   soySauce: range(5, 8),
 };
 
-const shared = { prices, length: 120_000, gap: 2_000 };
+const shared = { prices, length: 120_000, gap: 2000 };
 
 // The numbers of "Orders in World 1" and "Customer targets", so testing can change them here.
 export const STAGES = {

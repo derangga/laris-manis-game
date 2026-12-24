@@ -3,8 +3,10 @@ import { paintShape } from "./paint";
 
 // Bun has no canvas, so this records what a context is told.
 function recorder() {
-  const calls: unknown[][] = [];
-  const gradient = { addColorStop: (...args: unknown[]) => calls.push(["addColorStop", ...args]) };
+  const calls: Array<unknown>[] = [];
+  const gradient = {
+    addColorStop: (...args: Array<unknown>) => calls.push(["addColorStop", ...args]),
+  };
   // A canvas 100 wide, painted at twice the size.
   const real: Record<string, unknown> = {
     canvas: { width: 100 },
@@ -13,7 +15,7 @@ function recorder() {
   const context = new Proxy({} as CanvasRenderingContext2D, {
     get: (_, name: string) =>
       real[name] ??
-      ((...args: unknown[]) => {
+      ((...args: Array<unknown>) => {
         calls.push([name, ...args]);
         return gradient;
       }),

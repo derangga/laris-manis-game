@@ -71,7 +71,7 @@ export const faceHappy: Drawing = {
   ],
 };
 
-const ibuChest: readonly Path[] = [];
+const ibuChest: ReadonlyArray<Path> = [];
 
 const ibuCover: Drawing = {
   box: [18, 18, 124, 151],
@@ -89,7 +89,7 @@ const ibuCover: Drawing = {
   ],
 };
 
-const kidChest: readonly Path[] = [
+const kidChest: ReadonlyArray<Path> = [
   { d: "M60 134L80 148L100 134L92 128H68Z", fill: "uniform-collar" },
   { d: "M75 146H85L91 180L80 192L69 180Z", fill: "red" },
 ];
@@ -111,7 +111,7 @@ const kidCover: Drawing = {
   ],
 };
 
-const bapakChest: readonly Path[] = [
+const bapakChest: ReadonlyArray<Path> = [
   { d: "M62 134L80 154L98 134", stroke: { color: "cream", width: 6, join: "round" } },
   {
     d: "M38 168C38 171.31 40.69 174 44 174C47.31 174 50 171.31 50 168C50 164.69 47.31 162 44 162C40.69 162 38 164.69 38 168Z",
@@ -152,7 +152,7 @@ function person(
   skin: ColorName,
   skinShade: ColorName,
   shirt: ColorName,
-  chest: readonly Path[],
+  chest: ReadonlyArray<Path>,
   cover: Drawing,
 ) {
   return {

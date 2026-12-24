@@ -1,6 +1,8 @@
 // When things happened on the game clock, for the drawing. The shift itself holds no animation.
-import { totalOf, type Customer } from "@laris/game/customer";
-import { expire, isOver, patienceLeft, shiftLeft, type Shift } from "@laris/game/shift";
+import { totalOf } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
+import { expire, isOver, patienceLeft, shiftLeft } from "@laris/game/shift";
+import type { Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
 import type { EffectId, Variant } from "../sound/effects";
 import { isGuiding } from "./guide";
@@ -50,13 +52,17 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
       total: totalOf(before.customer.items),
     };
   }
-  if (!isHelping(before.customer) && isHelping(after.customer)) moments.helpAt = now;
+  if (!isHelping(before.customer) && isHelping(after.customer)) {
+    moments.helpAt = now;
+  }
   if (arrived) {
     moments.arrivedAt = now;
     moments.payingAt = undefined;
     moments.pressed.clear();
   }
-  if (before.clock.kind !== "closing" && after.clock.kind === "closing") moments.closedAt = now;
+  if (before.clock.kind !== "closing" && after.clock.kind === "closing") {
+    moments.closedAt = now;
+  }
 }
 
 // A sound still to come, on the game clock, so it waits through a pause like the drawing does.
@@ -76,11 +82,11 @@ export const helloCue = ({ customer }: Shift, now: number): Cue => ({
 // The cues still to come after a change of the shift. The answers to a tap (`right`, `again`,
 // `money`) play with the tap itself.
 export function cuesAfter(
-  pending: readonly Cue[],
+  pending: ReadonlyArray<Cue>,
   before: Shift,
   after: Shift,
   now: number,
-): Cue[] {
+): Array<Cue> {
   const arrived = after.index > before.index;
   const left = wentAway(before, after);
   const paid = before.customer.phase === "asking" && after.customer.phase === "paying";
@@ -94,23 +100,32 @@ export function cuesAfter(
     cue("bag", 200);
     cue("coin", 450);
     // Now and then only. The regulars come in threes, so every fourth is not always the same one.
-    if (before.index % 4 === 2) cue("meow", 700);
+    if (before.index % 4 === 2) {
+      cue("meow", 700);
+    }
   }
   if (left) {
     // Only a customer who paid can leave happy. The goodbye follows the money.
-    if (before.customer.phase === "paying") cue("bye", 400, before.customer.regular);
-    else cue("leave", 0);
+    if (before.customer.phase === "paying") {
+      cue("bye", 400, before.customer.regular);
+    } else {
+      cue("leave", 0);
+    }
   }
-  if (arrived) cues.push(helloCue(after, now));
+  if (arrived) {
+    cues.push(helloCue(after, now));
+  }
   // The guide of the first customer is there already, so she does not come in.
   if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after)) {
     cue("nenek", 400);
   }
-  if (before.clock.kind !== "closing" && after.clock.kind === "closing") cue("close", 0);
+  if (before.clock.kind !== "closing" && after.clock.kind === "closing") {
+    cue("close", 0);
+  }
   return cues;
 }
 
-export function dueCues(cues: readonly Cue[], time: number) {
+export function dueCues(cues: ReadonlyArray<Cue>, time: number) {
   return {
     due: cues.filter(({ at }) => at <= time && time - at < LATE_MS),
     pending: cues.filter(({ at }) => at > time),

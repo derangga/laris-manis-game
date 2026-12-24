@@ -31,6 +31,7 @@ test("each row carries its shift, so first tries can be counted", () => {
 
 test("only digits name a file", () => {
   expect(fileName("3")).toBe("anak-3.csv");
-  for (const refused of [null, "", " 3", "3a", "Budi", "-1", "1.5", "٣"])
+  for (const refused of [null, "", " 3", "3a", "Budi", "-1", "1.5", "٣"]) {
     expect(fileName(refused)).toBeUndefined();
+  }
 });

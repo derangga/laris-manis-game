@@ -1,5 +1,6 @@
 // Nenek's three steps of help after wrong totals (game proposal: When an answer is wrong).
-import { isAnswerShown, totalOf, type Customer } from "@laris/game/customer";
+import { isAnswerShown, totalOf } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
 import { m } from "../paraglide/messages.js";
 
 export type Help =
@@ -7,17 +8,19 @@ export type Help =
   | { readonly kind: "puzzled" }
   | { readonly kind: "hint"; readonly text: string }
   // One row for each item, in the order on the counter.
-  | { readonly kind: "blocks"; readonly prices: readonly number[]; readonly answer: number };
+  | { readonly kind: "blocks"; readonly prices: ReadonlyArray<number>; readonly answer: number };
 
 // Nenek is there, from the second miss until the total is right or the customer gives up.
 export const isHelping = ({ phase, misses }: Customer): boolean =>
   phase === "asking" && misses >= 2;
 
 // The next step, counted from the largest price. The texts are the mockup's.
-function hintFor(prices: readonly number[]): string {
+function hintFor(prices: ReadonlyArray<number>): string {
   // An order has at least two items.
   const [first = 0, second = 0, third = 0] = prices.toSorted((a, b) => b - a);
-  if (prices.length < 3) return m.nenek_hint_two({ first, second });
+  if (prices.length < 3) {
+    return m.nenek_hint_two({ first, second });
+  }
   const sum = first + second;
   return prices.length > 3
     ? m.nenek_hint_many({ first, second, sum })
@@ -25,8 +28,12 @@ function hintFor(prices: readonly number[]): string {
 }
 
 export function helpFor(customer: Customer): Help {
-  if (customer.phase !== "asking" || customer.misses === 0) return { kind: "none" };
-  if (!isHelping(customer)) return { kind: "puzzled" };
+  if (customer.phase !== "asking" || customer.misses === 0) {
+    return { kind: "none" };
+  }
+  if (!isHelping(customer)) {
+    return { kind: "puzzled" };
+  }
   const prices = customer.items.map((item) => item.price);
   return isAnswerShown(customer)
     ? { kind: "blocks", prices, answer: totalOf(customer.items) }
@@ -36,6 +43,8 @@ export function helpFor(customer: Customer): Help {
 // Under the blocks. A small phone has room for the total only with up to three rows.
 export function answerLine(total: number, rows: number, wide: boolean): string {
   const ask = m.nenek_type({ total });
-  if (wide) return `${m.nenek_total({ total })} ${ask}`;
+  if (wide) {
+    return `${m.nenek_total({ total })} ${ask}`;
+  }
   return rows > 3 ? ask : `${m.nenek_so({ total })}\n${ask}`;
 }

@@ -2,7 +2,12 @@ import type { Sprite } from "./sprite";
 
 // Returns the index of the front target under the point, or -1. `targets` are in draw order.
 // `smallest` is the least width and height a target answers to, in design units.
-export function hit(targets: readonly Sprite[], x: number, y: number, smallest: number): number {
+export function hit(
+  targets: ReadonlyArray<Sprite>,
+  x: number,
+  y: number,
+  smallest: number,
+): number {
   return targets.findLastIndex((sprite) => {
     const { box, pivot } = sprite.tile;
     const { scaleX = 1, scaleY = 1, rotation = 0 } = sprite;

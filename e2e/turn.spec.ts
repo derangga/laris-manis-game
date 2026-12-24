@@ -1,16 +1,19 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { serveCustomer, tapWhenReady } from "./play";
 
 const LANDSCAPE = { width: 844, height: 390 };
 const PORTRAIT = { width: 390, height: 844 };
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
   });
   await page.clock.install();
   // Real fullscreen would stop the window from being resized. This one only counts the asks.
@@ -46,7 +49,9 @@ const covers = (page: Page) =>
   page.evaluate(() => {
     const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.closest(".turn");
     const outside = [...document.querySelectorAll("button")].filter((b) => !b.closest(".turn"));
-    for (const other of outside) other.focus();
+    for (const other of outside) {
+      other.focus();
+    }
     return !!top && !!document.activeElement!.closest(".turn");
   });
 
@@ -98,7 +103,7 @@ test("a result that comes while the phone is upright gets the focus", async ({ p
   await serveCustomer(page);
   await page.clock.fastForward("03:00");
   await upright(page);
-  await page.clock.runFor(8_000);
+  await page.clock.runFor(8000);
   await sideways(page);
   await expect(page.getByRole("heading", { name: "Besok kita coba lagi!" })).toBeVisible();
   await expect(page.locator(":focus")).toHaveAttribute("tabindex", "-1");
@@ -107,9 +112,9 @@ test("a result that comes while the phone is upright gets the focus", async ({ p
 test("a turned phone costs no patience and no time", async ({ page }) => {
   await startShift(page);
   // The guided customer has no clock. The one after has both a clock and patience.
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(5000);
   await serveCustomer(page);
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(5000);
   const look = async () => ({
     clock: await page.getByLabel(/^Sisa waktu/).getAttribute("aria-label"),
     patience: await page.locator(".lm-meter-fill").getAttribute("style"),
@@ -134,7 +139,7 @@ test("a turned phone costs no patience and no time", async ({ page }) => {
   await expect(count(page)).toHaveCount(0);
   await sideways(page);
   await expect(count(page)).toHaveText("3");
-  await page.clock.runFor(2_500);
+  await page.clock.runFor(2500);
   await expect(count(page)).toHaveCount(0);
 
   // Paused by hand, it stays paused.

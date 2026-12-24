@@ -18,9 +18,9 @@ export type Region = {
 };
 
 // Shelf packing, tallest first. Sizes are whole pixels.
-export function packAtlas(sizes: readonly Size[]) {
+export function packAtlas(sizes: ReadonlyArray<Size>) {
   const width = Math.max(1024, ...sizes.map((size) => size.width + PADDING * 2));
-  const places: Place[] = [];
+  const places: Array<Place> = [];
   let x = PADDING;
   let y = PADDING;
   let shelf = 0;

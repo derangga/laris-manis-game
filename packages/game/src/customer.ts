@@ -1,6 +1,8 @@
-import { money, type Money } from "./money";
+import { money } from "./money";
+import type { Money } from "./money";
 import { createRandom } from "./random";
-import { STAGES, type ItemKind, type Stage, type StageId } from "./stages";
+import { STAGES } from "./stages";
+import type { ItemKind, Stage, StageId } from "./stages";
 
 export type Regular = "ibu" | "kid" | "bapak";
 
@@ -10,7 +12,7 @@ export type Item = { readonly kind: ItemKind; readonly price: Money; readonly re
 // World 1 pays the exact total, so there is no payment to store.
 export type Customer = {
   readonly regular: Regular;
-  readonly items: readonly Item[];
+  readonly items: ReadonlyArray<Item>;
   // asking: patience runs. paying: the total was right. leaving: the money was taken.
   // gaveUp: patience ran out, and they leave unserved.
   readonly phase: "asking" | "paying" | "leaving" | "gaveUp";
@@ -18,11 +20,11 @@ export type Customer = {
   readonly misses: number;
 };
 
-const TURNS = ["ibu", "kid", "bapak"] as const satisfies readonly Regular[];
+const TURNS = ["ibu", "kid", "bapak"] as const satisfies ReadonlyArray<Regular>;
 
-const KINDS = ["egg", "noodles", "soap", "soySauce"] as const satisfies readonly ItemKind[];
+const KINDS = ["egg", "noodles", "soap", "soySauce"] as const satisfies ReadonlyArray<ItemKind>;
 
-export const totalOf = (items: readonly Item[]): Money =>
+export const totalOf = (items: ReadonlyArray<Item>): Money =>
   money(items.reduce((sum, item) => sum + item.price, 0));
 
 // From the third miss on, and the customer no longer counts as served.
@@ -35,7 +37,7 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   return { regular: TURNS[index % 3]!, items, phase: "asking", misses: 0 };
 }
 
-function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Item[] {
+function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Array<Item> {
   const [minTotal, maxTotal] = stage.total;
   for (;;) {
     // One price for each kind, so two of a kind cost the same.
@@ -44,7 +46,7 @@ function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Item[
       price: money(random(stage.prices[kind])),
       revealed: false,
     }));
-    const items: Item[] = [];
+    const items: Array<Item> = [];
     const count = random(stage.items);
     while (items.length < count) {
       const left = offers.filter(
@@ -53,6 +55,8 @@ function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Item[
       items.push(left[random([0, left.length - 1])]!);
     }
     const total = totalOf(items);
-    if (total >= minTotal && total <= maxTotal) return items;
+    if (total >= minTotal && total <= maxTotal) {
+      return items;
+    }
   }
 }

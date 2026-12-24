@@ -109,7 +109,9 @@ export default function RendererPage() {
   };
 
   const start = () => {
-    if (contextLost) return stop("graphics");
+    if (contextLost) {
+      return stop("graphics");
+    }
     play("tap");
     const seconds = DURATION_MS / 1000;
     run = {
@@ -133,7 +135,9 @@ export default function RendererPage() {
     } catch {
       field.focus();
       selectReport();
-      if (!document.execCommand("copy")) return setCopyLabel("Hold the text");
+      if (!document.execCommand("copy")) {
+        return setCopyLabel("Hold the text");
+      }
     }
     setCopyLabel("Copied");
   };
@@ -169,7 +173,9 @@ export default function RendererPage() {
     const onPointerDown = (event: PointerEvent) => {
       const point = toGame(event.clientX, event.clientY);
       const item = hit(scene.targets, point.x, point.y, smallest);
-      if (item < 0) return;
+      if (item < 0) {
+        return;
+      }
       scene.tap(item, performance.now(), reducedMotion.matches);
       play("price");
       setTapped(`item ${item + 1}`);
@@ -177,13 +183,17 @@ export default function RendererPage() {
     canvas.addEventListener("pointerdown", onPointerDown);
 
     const onHidden = () => {
-      if (run && document.hidden) stop("hidden");
+      if (run && document.hidden) {
+        stop("hidden");
+      }
     };
     document.addEventListener("visibilitychange", onHidden);
     const onContextLost = () => {
       contextLost = true;
       // The ready text would be white on a blank canvas.
-      if (run || panel()?.kind === "ready") stop("graphics");
+      if (run || panel()?.kind === "ready") {
+        stop("graphics");
+      }
     };
     const onContextRestored = () => {
       contextLost = false;
@@ -200,7 +210,9 @@ export default function RendererPage() {
       const elapsed = current.measure.add(time);
       if (elapsed < DURATION_MS) {
         const secondsLeft = Math.ceil((DURATION_MS - elapsed) / 1000);
-        if (secondsLeft === current.secondsLeft) return;
+        if (secondsLeft === current.secondsLeft) {
+          return;
+        }
         current.secondsLeft = secondsLeft;
         setPanel({ kind: "measuring", secondsLeft });
         return;
@@ -223,9 +235,13 @@ export default function RendererPage() {
     const frame = (time: number) => {
       request = requestAnimationFrame(frame);
       // The second callback: the first frame has been shown by then.
-      if (++drawn === 2) loadTime = performance.now();
+      if (++drawn === 2) {
+        loadTime = performance.now();
+      }
       renderer.draw(scene.frame(time, reducedMotion.matches));
-      if (run && time >= run.from) measureFrame(run, time);
+      if (run && time >= run.from) {
+        measureFrame(run, time);
+      }
       frames++;
       if (time - since >= 500) {
         setStatus(`${Math.round((frames * 1000) / (time - since))} fps`);

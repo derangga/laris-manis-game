@@ -1,7 +1,8 @@
 // Nenek's messages: when each one is due, and the one card that is up.
 import { createEffect, createSignal, onSettled, Show, untrack } from "solid-js";
 import { save } from "../save/app";
-import { nextMessage, type Message } from "./due";
+import { nextMessage } from "./due";
+import type { Message } from "./due";
 import { createRestTimer } from "./rest-timer";
 
 export function Messages(props: {
@@ -40,11 +41,17 @@ export function Messages(props: {
       closes: closes(),
     }),
     ({ message, free, loaded }) => {
-      if (!message || !free) return;
+      if (!message || !free) {
+        return;
+      }
       // After a failed download the message stays due, and the next change tries again.
-      if (!loaded) return void import("./MessageCard").then(setCard, () => {});
+      if (!loaded) {
+        return void import("./MessageCard").then(setCard, () => {});
+      }
       // Never over another card: the stage card, the settings, or a message that is up.
-      if (!document.querySelector("dialog[open]:not(.turn)")) setShown(message);
+      if (!document.querySelector("dialog[open]:not(.turn)")) {
+        setShown(message);
+      }
     },
   );
 
@@ -65,7 +72,9 @@ export function Messages(props: {
     if (message === "rest") {
       setRestDue(false);
       rest.restart();
-    } else setTold((before) => new Set(before).add(message));
+    } else {
+      setTold((before) => new Set(before).add(message));
+    }
     setShown(undefined);
   };
 

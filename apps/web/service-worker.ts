@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build, type Plugin } from "vite";
+import { build } from "vite";
+import type { Plugin } from "vite";
 
 const PREFIX = "laris-";
 
@@ -32,7 +33,7 @@ export function precache(files: Iterable<[name: string, content: string | Uint8A
     .sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
-async function workerCode(files: [string, string][]) {
+async function workerCode(files: Array<[string, string]>) {
   const version = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
   const result = await build({
     configFile: false,
@@ -51,7 +52,9 @@ async function workerCode(files: [string, string][]) {
       },
     },
   });
-  if (!("output" in result) && !Array.isArray(result)) throw new Error("No worker was built");
+  if (!("output" in result) && !Array.isArray(result)) {
+    throw new Error("No worker was built");
+  }
   return (Array.isArray(result) ? result[0]! : result).output[0].code;
 }
 

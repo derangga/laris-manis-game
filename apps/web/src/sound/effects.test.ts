@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { EFFECT_IDS, playbackRate, renderEffect, type EffectId } from "./effects";
+import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
+import type { EffectId } from "./effects";
 import { play, setEffects, setMusic } from "./sound";
 import { SAMPLE_RATE } from "./zzfx";
 
-const RESULTS: readonly EffectId[] = ["star", "gold", "fail", "badge"];
+const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 const VARIANTS = [undefined, "ibu", "kid", "bapak", 0, 1, 2, 3] as const;
 
 // The loudest 50 ms.
@@ -31,8 +32,8 @@ test.each(EFFECT_IDS)("%s is clean, in the family and repeatable", (id) => {
   const loudest = Math.max(...family.map((other) => loudness(renderEffect(other))));
   expect(loudness(samples)).toBeGreaterThan(0.08);
   // The results are the moment of the shift, so they may stand a little above the rest.
-  expect(loudness(samples)).toBeLessThanOrEqual(loudest * (RESULTS.includes(id) ? 1.2 : 1));
-  if (!RESULTS.includes(id)) {
+  expect(loudness(samples)).toBeLessThanOrEqual(loudest * (RESULTS.has(id) ? 1.2 : 1));
+  if (!RESULTS.has(id)) {
     expect(samples.length / SAMPLE_RATE / slowest(id)).toBeLessThan(0.5);
   }
   expect(renderEffect(id)).toEqual(samples);
@@ -63,7 +64,9 @@ test("each regular has a voice, each star is higher and go is higher", () => {
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext).toBe("undefined");
   expect(() => {
-    for (const id of EFFECT_IDS) play(id);
+    for (const id of EFFECT_IDS) {
+      play(id);
+    }
     setEffects(false);
     setMusic(false);
     setEffects(true);

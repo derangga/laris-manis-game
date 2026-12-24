@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 // The fields read here, so the root needs no dependency on vite.
 type Manifest = Record<
   string,
-  { file: string; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] }
+  { file: string; isEntry?: boolean; imports?: Array<string>; dynamicImports?: Array<string> }
 >;
 
 export const LIMIT = 100 * 1024;
@@ -12,18 +12,28 @@ export const LIMIT = 100 * 1024;
 const PLAY = "src/shift/Play.tsx";
 
 // The JavaScript of the entry and of a shift, with their static imports.
-export function firstChunks(manifest: Manifest): string[] {
+export function firstChunks(manifest: Manifest): Array<string> {
   const seen = new Set<string>();
   const visit = (key: string) => {
     const chunk = manifest[key];
-    if (!chunk) throw new Error(`Not in the manifest: ${key}`);
-    if (seen.has(chunk.file)) return;
+    if (!chunk) {
+      throw new Error(`Not in the manifest: ${key}`);
+    }
+    if (seen.has(chunk.file)) {
+      return;
+    }
     seen.add(chunk.file);
     chunk.imports?.forEach(visit);
   };
-  for (const [key, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(key);
-  if (seen.size === 0) throw new Error("The manifest has no entry");
-  if (!manifest[PLAY]) throw new Error(`Not in the manifest: ${PLAY}, the chunk of stage 1-1`);
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (chunk.isEntry) visit(key);
+  }
+  if (seen.size === 0) {
+    throw new Error("The manifest has no entry");
+  }
+  if (!manifest[PLAY]) {
+    throw new Error(`Not in the manifest: ${PLAY}, the chunk of stage 1-1`);
+  }
   visit(PLAY);
   return [...seen].filter((file) => file.endsWith(".js"));
 }
@@ -36,5 +46,7 @@ if (import.meta.main) {
     total += gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;
   }
   console.log(`JavaScript for stage 1-1: ${total} bytes gzipped, limit ${LIMIT} (100 * 1024)`);
-  if (total > LIMIT) process.exit(1);
+  if (total > LIMIT) {
+    process.exit(1);
+  }
 }

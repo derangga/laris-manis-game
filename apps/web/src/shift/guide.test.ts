@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { apply, type Action } from "@laris/game/apply";
+import { apply } from "@laris/game/apply";
+import type { Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
-import { expire, start, type Shift } from "@laris/game/shift";
+import { expire, start } from "@laris/game/shift";
+import type { Shift } from "@laris/game/shift";
 import { m } from "../paraglide/messages.js";
 import { guideFor } from "./guide";
 
@@ -10,7 +12,9 @@ const options = { players: "solo", timer: true, patient: false, guided: true } a
 
 const act = (shift: Shift, action: Action): Shift => {
   const result = apply(shift, action.kind === "reveal" ? "items" : "money", action, 0);
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
   return result.value.shift;
 };
 

@@ -8,9 +8,9 @@ const wide = layoutOf(viewSize(844, 390));
 const FRAME = 1000 / 60;
 
 // The body tile is 132 x 96 and the eyes 46 x 16.
-const of = (sprites: readonly Sprite[], width: number) =>
+const of = (sprites: ReadonlyArray<Sprite>, width: number) =>
   sprites.filter(({ tile }) => tile.box[2] === width);
-const copy = ({ behind, front }: { behind: readonly Sprite[]; front: readonly Sprite[] }) =>
+const copy = ({ behind, front }: { behind: ReadonlyArray<Sprite>; front: ReadonlyArray<Sprite> }) =>
   [...behind, ...front].map((sprite) => ({ ...sprite }));
 
 // The left and right edge of a sprite, with the waving forearm at its widest swing.
@@ -36,7 +36,7 @@ test.each([
   const customers = createCustomers(() => false);
   let last = new Map<Sprite, Sprite>();
   // Only the customer at the counter has arms.
-  let arms: Sprite[] = [];
+  let arms: Array<Sprite> = [];
   let swaps = 0;
   for (let time = 0; time < CYCLE_SECONDS * 3 * 1000; time += FRAME) {
     const { behind, front } = customers(time, layout);
@@ -44,11 +44,15 @@ test.each([
     for (const [key, sprite] of now) {
       expect(customerTiles).toContain(sprite.tile);
       const before = last.get(key);
-      if (!before) continue;
+      if (!before) {
+        continue;
+      }
       if (before.x < 0 && sprite.x > sceneWidth) {
         swaps++;
         // The one who left is wholly off screen, and so is the newcomer it turns into.
-        for (const gone of [before, ...arms]) expect(edges(gone)[1]).toBeLessThanOrEqual(0);
+        for (const gone of [before, ...arms]) {
+          expect(edges(gone)[1]).toBeLessThanOrEqual(0);
+        }
         expect(edges(sprite)[0]).toBeGreaterThanOrEqual(sceneWidth);
         continue;
       }
@@ -74,7 +78,9 @@ test("no two customers breathe or blink in step", () => {
     const { behind } = customers(time, small);
     const breaths = of(behind, 132).map((body) => body.scaleY! / Math.abs(body.scaleX!));
     const breathing = new Set(breaths.map((breath) => breath.toFixed(4)));
-    if (breathing.size < 3) together++;
+    if (breathing.size < 3) {
+      together++;
+    }
     const shut = of(behind, 46).filter((eyes) => eyes.scaleY! < Math.abs(eyes.scaleX!) * 0.9);
     blinks = Math.max(blinks, shut.length);
   }
@@ -88,8 +94,9 @@ test("with reduced motion everything stands still inside a pose", () => {
   let start = 0;
   for (const { seconds } of STEPS) {
     const early = copy(customers((start + 0.01) * 1000, small));
-    for (let tenth = 1; tenth < 10; tenth++)
+    for (let tenth = 1; tenth < 10; tenth++) {
       expect(copy(customers((start + (seconds * tenth) / 10) * 1000, small))).toEqual(early);
+    }
     start += seconds;
   }
 });
@@ -110,6 +117,7 @@ test("after a long gap everyone stands where the script says", () => {
   const away = createCustomers(() => false);
   away(1000, small);
   const fresh = createCustomers(() => false);
-  for (const time of [125_000, 125_016])
+  for (const time of [125_000, 125_016]) {
     expect(copy(away(time, small))).toEqual(copy(fresh(time, small)));
+  }
 });

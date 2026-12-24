@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { apply, type Action } from "./apply";
+import { apply } from "./apply";
+import type { Action } from "./apply";
 import { totalOf } from "./customer";
 import { money } from "./money";
 import { createRandom } from "./random";
@@ -13,19 +14,20 @@ import {
   shiftLeft,
   start,
   stopTimer,
-  type Seat,
-  type Shift,
-  type ShiftOptions,
 } from "./shift";
-import { STAGES, type StageId } from "./stages";
+import type { Seat, Shift, ShiftOptions } from "./shift";
+import { STAGES } from "./stages";
+import type { StageId } from "./stages";
 
 const timed: ShiftOptions = { players: "solo", timer: true, patient: false, guided: false };
 const untimed: ShiftOptions = { ...timed, timer: false };
-const STAGE_IDS = Object.keys(STAGES) as StageId[];
+const STAGE_IDS = Object.keys(STAGES) as Array<StageId>;
 
 function send(shift: Shift, seat: Seat, action: Action, now: number): Shift {
   const result = apply(shift, seat, action, now);
-  if (!result.ok) throw new Error(`rejected: ${result.error}`);
+  if (!result.ok) {
+    throw new Error(`rejected: ${result.error}`);
+  }
   return result.value.shift;
 }
 
@@ -55,7 +57,9 @@ for (const stage of STAGE_IDS) {
       if (shift.customer.phase === "asking") {
         now += 10_000;
         shift = serve(shift, now);
-      } else [shift, now] = tick(shift);
+      } else {
+        [shift, now] = tick(shift);
+      }
     }
     expect(shift.served).toBeGreaterThanOrEqual(STAGES[stage].target);
     expect(now).toBeGreaterThanOrEqual(120_000);
@@ -64,7 +68,7 @@ for (const stage of STAGE_IDS) {
       ok: false,
       error: "wrongMoment",
     });
-  }, 1_000);
+  }, 1000);
 }
 
 test("a customer gives up 1 second after the meter looks empty", () => {
@@ -84,14 +88,14 @@ test("a customer gives up 1 second after the meter looks empty", () => {
 });
 
 test("a right total stops patience", () => {
-  const paying = payUp(start("1-1", timed, 1, 0), 9_000);
+  const paying = payUp(start("1-1", timed, 1, 0), 9000);
   expect(patienceLeft(paying, 100_000)).toBe(0.8);
   expect(nextDeadline(paying)).toBe(120_000);
 });
 
 test("1-3 has no arrival gap, but the leaving customer is still seen", () => {
-  const gone = serve(start("1-3", timed, 1, 0), 5_000);
-  expect([gone.customer.phase, gone.index, nextDeadline(gone)]).toEqual(["leaving", 0, 5_000]);
+  const gone = serve(start("1-3", timed, 1, 0), 5000);
+  expect([gone.customer.phase, gone.index, nextDeadline(gone)]).toEqual(["leaving", 0, 5000]);
   expect(tick(gone)[0].index).toBe(1);
 });
 
@@ -118,7 +122,9 @@ test("nobody being served at 0:00 ends the shift at once", () => {
 test("a late timer gives the same result as an exact one", () => {
   for (const stage of STAGE_IDS) {
     let exact = start(stage, timed, 3, 0);
-    while (nextDeadline(exact) !== null) [exact] = tick(exact);
+    while (nextDeadline(exact) !== null) {
+      [exact] = tick(exact);
+    }
     expect(expire(start(stage, timed, 3, 0), 1e9).shift).toEqual(exact);
     expect(isOver(exact)).toBe(true);
   }
@@ -134,8 +140,10 @@ test("no-timer mode ends after target + 2 customers", () => {
   let came = 1;
   for (; ; came++) {
     shift = serve(shift, 0);
-    if (isOver(shift)) break;
-    expect(nextDeadline(shift)).toBe(2_000);
+    if (isOver(shift)) {
+      break;
+    }
+    expect(nextDeadline(shift)).toBe(2000);
     [shift] = tick(shift);
   }
   expect(came).toBe(6);
@@ -147,7 +155,9 @@ test("stopTimer() before the limit, and after it", () => {
   let before = early;
   while (!isOver(before)) {
     before = serve(before, 10_000);
-    if (!isOver(before)) [before] = tick(before);
+    if (!isOver(before)) {
+      [before] = tick(before);
+    }
   }
   expect(before.index).toBe(5);
 
@@ -183,12 +193,12 @@ test("guided: time stands still until the first customer leaves", () => {
 });
 
 test("a paused shift stands still", () => {
-  const paused = pause(start("1-1", timed, 1, 0), 9_000);
+  const paused = pause(start("1-1", timed, 1, 0), 9000);
   expect(pause(paused, 20_000)).toBe(paused);
   expect(nextDeadline(paused)).toBeNull();
   expect(expire(paused, 1e9).shift).toBe(paused);
   expect([patienceLeft(paused, 1e9), shiftLeft(paused, 1e9)]).toEqual([0.8, 111_000]);
-  expect(apply(paused, "items", { kind: "reveal", item: 0 }, 9_000)).toEqual({
+  expect(apply(paused, "items", { kind: "reveal", item: 0 }, 9000)).toEqual({
     ok: false,
     error: "wrongMoment",
   });
@@ -200,7 +210,7 @@ test("a paused shift stands still", () => {
 
 // One seeded game of random taps and waits. With `pauses`, the same game is paused now and then,
 // and every later moment moves by the time spent paused. Returns what the screen saw.
-function play(seed: number, pauses: boolean): unknown[] {
+function play(seed: number, pauses: boolean): Array<unknown> {
   const random = createRandom(seed, 0);
   const pauseRandom = createRandom(seed, 1);
   const stage = STAGE_IDS[random([0, STAGE_IDS.length - 1])]!;
@@ -213,9 +223,9 @@ function play(seed: number, pauses: boolean): unknown[] {
   let shift = start(stage, options, seed, 0);
   let now = 0;
   let paused = 0;
-  const seen: unknown[] = [];
+  const seen: Array<unknown> = [];
   for (let step = 0; step < 300 && !isOver(shift); step++) {
-    const wait = random([0, 3]) === 0 ? random([0, 60_000]) : random([0, 3_000]);
+    const wait = random([0, 3]) === 0 ? random([0, 60_000]) : random([0, 3000]);
     if (pauses) {
       // Several pauses in one shift, each between the last moment and the next one.
       if (pauseRandom([0, 2]) === 0) {
@@ -231,9 +241,11 @@ function play(seed: number, pauses: boolean): unknown[] {
     const at = now + paused;
     const choice = random([0, 20]);
     let result: string | undefined;
-    if (choice === 0) shift = stopTimer(shift, at);
-    else if (choice < 5) shift = expire(shift, at).shift;
-    else {
+    if (choice === 0) {
+      shift = stopTimer(shift, at);
+    } else if (choice < 5) {
+      shift = expire(shift, at).shift;
+    } else {
       // Chosen from what is on screen. apply() still gets the shift with its late timer.
       const { customer } = expire(shift, at).shift;
       const { items } = customer;
@@ -246,8 +258,9 @@ function play(seed: number, pauses: boolean): unknown[] {
             ? ["items", { kind: "reveal", item: hidden }]
             : ["money", { kind: "enterTotal", amount }];
       const applied = apply(shift, seat, action, at);
-      if (applied.ok) shift = applied.value.shift;
-      else {
+      if (applied.ok) {
+        shift = applied.value.shift;
+      } else {
         result = applied.error;
         shift = expire(shift, at).shift;
       }

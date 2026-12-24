@@ -79,7 +79,9 @@ export function ChoosePlayerScreen(props: {
                   disabled={!chosen()}
                   onClick={press(() => {
                     const who = chosen();
-                    if (who) props.onChoose(who);
+                    if (who) {
+                      props.onChoose(who);
+                    }
                   })}
                 >
                   {chosen() ? m.choose_named({ name: NAMES[chosen()!]() }) : m.choose()}

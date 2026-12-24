@@ -1,7 +1,8 @@
 import type { Element } from "solid-js";
 import { createSignal, onSettled } from "solid-js";
 import { gameSize } from "../turn/portrait";
-import { screenFor, type Screen as Size } from "./screen";
+import { screenFor } from "./screen";
+import type { Screen as Size } from "./screen";
 import "./scaled-screen.css";
 
 // A whole screen of DOM and SVG: one of the two approved phones, scaled to fit inside the safe
@@ -14,7 +15,9 @@ export function ScaledScreen(props: { children: (screen: () => Size) => Element 
   onSettled(() => {
     const observer = new ResizeObserver(([entry]) => {
       // WebKit can call this before the stylesheet is in, when the box has no size yet.
-      if (entry!.contentRect.width) setScreen(screenFor(fit.clientWidth, fit.clientHeight));
+      if (entry!.contentRect.width) {
+        setScreen(screenFor(fit.clientWidth, fit.clientHeight));
+      }
     });
     observer.observe(fit);
     return () => observer.disconnect();

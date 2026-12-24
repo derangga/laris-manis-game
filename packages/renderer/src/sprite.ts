@@ -1,5 +1,5 @@
 type Point = readonly [x: number, y: number];
-type Stops = readonly (readonly [offset: number, color: string])[];
+type Stops = ReadonlyArray<readonly [offset: number, color: string]>;
 
 export type Gradient =
   | { readonly kind: "linear"; readonly from: Point; readonly to: Point; readonly stops: Stops }
@@ -30,7 +30,7 @@ export type Tile = {
   readonly box: readonly [x: number, y: number, width: number, height: number];
   // The point that lands on the sprite's x and y, and that it turns and scales around.
   readonly pivot: readonly [x: number, y: number];
-  readonly shapes: readonly Shape[];
+  readonly shapes: ReadonlyArray<Shape>;
 };
 
 export type Tint = readonly [red: number, green: number, blue: number, alpha: number];

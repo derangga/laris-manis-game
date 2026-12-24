@@ -15,8 +15,11 @@ const real = Object.keys(fakes).map(
 Object.assign(globalThis, fakes);
 afterAll(() => {
   for (const [name, was] of real) {
-    if (was) Object.defineProperty(globalThis, name, was);
-    else delete (globalThis as Record<string, unknown>)[name];
+    if (was) {
+      Object.defineProperty(globalThis, name, was);
+    } else {
+      delete (globalThis as Record<string, unknown>)[name];
+    }
   }
 });
 const { blocked, drawSideways, gameSize, turned, watchTurn } = await import("./portrait");
@@ -26,7 +29,7 @@ const turnTo = (portrait: boolean) => {
 };
 
 test("portrait blocks until the player plays sideways, which is turned only in portrait", () => {
-  const heard: boolean[] = [];
+  const heard: Array<boolean> = [];
   const unwatch = watchTurn(() => heard.push(blocked()));
   expect([blocked(), turned()]).toEqual([true, false]);
   expect(gameSize()).toEqual({ width: 390, height: 844 });

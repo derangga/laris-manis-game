@@ -1,4 +1,5 @@
-import { Show, type Element } from "solid-js";
+import { Show } from "solid-js";
+import type { Element } from "solid-js";
 
 export function StatusPill(props: {
   icon: "bag" | "clock";

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
 
 const TABLETS = [
@@ -18,17 +19,23 @@ const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(pag
 // or a number panel that is shorter than the screen.
 const faults = (page: Page) =>
   page.evaluate(() => {
-    const found: string[] = [];
+    const found: Array<string> = [];
     const root = document.documentElement;
-    if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight) found.push("scrolls");
+    if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight) {
+      found.push("scrolls");
+    }
     for (const element of document.querySelectorAll<HTMLElement>("button, a[href]")) {
-      if (!element.checkVisibility()) continue;
+      if (!element.checkVisibility()) {
+        continue;
+      }
       const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
       const name = element.getAttribute("aria-label") ?? element.textContent;
       if (left < -0.5 || top < -0.5 || right > innerWidth + 0.5 || bottom > innerHeight + 0.5) {
         found.push(`${name} is outside the window`);
       }
-      if (Math.min(width, height) < 47.5) found.push(`${name} is ${width} x ${height}`);
+      if (Math.min(width, height) < 47.5) {
+        found.push(`${name} is ${width} x ${height}`);
+      }
     }
     const panel = document.querySelector(".lm-panel")?.getBoundingClientRect();
     if (panel && Math.abs(panel.height - innerHeight) > 1) {
@@ -43,12 +50,14 @@ const fits = (page: Page, screen: string) =>
 const earned = (stars: number) => ({ stars, gold: false });
 const saved = (page: Page, save: string) =>
   page.addInitScript((save) => {
-    if (sessionStorage.getItem("seeded")) return;
+    if (sessionStorage.getItem("seeded")) {
+      return;
+    }
     sessionStorage.setItem("seeded", "yes");
     localStorage.setItem("larismanis.save", save);
   }, save);
 
-let errors: string[];
+let errors: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -94,7 +103,7 @@ for (const viewport of TABLETS) {
       await fits(page, "pause");
       await tap(page, "Lanjut");
       await fits(page, "countdown");
-      await page.clock.runFor(3_000);
+      await page.clock.runFor(3000);
       await passShift(page);
       await expect(button(page, "Main lagi")).toBeVisible();
       await fits(page, "result");
@@ -140,14 +149,14 @@ for (const viewport of TABLETS) {
       await tap(page, /^Warung 1-1/);
       await tap(page, "Mulai");
       // The clock starts when the guided customer has left.
-      await page.clock.runFor(5_000);
+      await page.clock.runFor(5000);
       await serveCustomer(page);
       await endShift(page);
       await expect(button(page, "Coba lagi")).toBeVisible();
       await fits(page, "closed");
       await tap(page, "Coba lagi");
       // Without a star the next shift is guided again.
-      await page.clock.runFor(5_000);
+      await page.clock.runFor(5000);
       await serveCustomer(page);
       await endShift(page);
       await tap(page, "Coba lagi");

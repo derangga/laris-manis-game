@@ -1,21 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { apply, type Action } from "@laris/game/apply";
+import { apply } from "@laris/game/apply";
+import type { Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
-import { expire, start, type Shift } from "@laris/game/shift";
-import { cuesAfter, dueCues, helloCue, WALK_MS, type Cue } from "./moments";
+import { expire, start } from "@laris/game/shift";
+import type { Shift } from "@laris/game/shift";
+import { cuesAfter, dueCues, helloCue, WALK_MS } from "./moments";
+import type { Cue } from "./moments";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 
 function game(guided = false) {
   let shift = start("1-1", { ...options, guided }, 42, 0);
-  let cues: Cue[] = [];
+  let cues: Array<Cue> = [];
   const to = (next: Shift, now: number) => {
     cues = cuesAfter(cues, shift, next, now);
     shift = next;
   };
   const act = (action: Action, now: number) => {
     const result = apply(shift, "money", action, now);
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     to(result.value.shift, now);
   };
   return {
@@ -59,10 +64,12 @@ describe("cuesAfter", () => {
 
   test("lets Oyen meow now and then, and not always for the same regular", () => {
     const g = game();
-    const meowed: [number, string][] = [];
+    const meowed: Array<[number, string]> = [];
     for (let i = 0, now = 0; i < 8; i++, now += 12_000) {
       g.answer(now, true);
-      if (g.pending().includes("meow")) meowed.push([i, g.shift().customer.regular]);
+      if (g.pending().includes("meow")) {
+        meowed.push([i, g.shift().customer.regular]);
+      }
       g.take(now + 1000);
       g.expire(now + 12_000);
     }
@@ -104,7 +111,7 @@ describe("cuesAfter", () => {
 });
 
 test("dueCues keeps what is to come and drops what is long past", () => {
-  const cues: Cue[] = [
+  const cues: Array<Cue> = [
     { id: "coin", at: 100 },
     { id: "bag", at: 900 },
     { id: "bye", at: 1100 },

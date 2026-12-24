@@ -9,7 +9,9 @@ export function createRestTimer(onDue: () => void, now = () => performance.now()
 
   const start = () => {
     since = now();
-    if (left <= 0) return;
+    if (left <= 0) {
+      return;
+    }
     timer = setTimeout(() => {
       left = 0;
       onDue();
@@ -18,16 +20,22 @@ export function createRestTimer(onDue: () => void, now = () => performance.now()
 
   return {
     run(on: boolean) {
-      if (on === running) return;
+      if (on === running) {
+        return;
+      }
       running = on;
-      if (on) return start();
+      if (on) {
+        return start();
+      }
       clearTimeout(timer);
       left -= now() - since;
     },
     restart() {
       clearTimeout(timer);
       left = REST_MS;
-      if (running) start();
+      if (running) {
+        start();
+      }
     },
   };
 }

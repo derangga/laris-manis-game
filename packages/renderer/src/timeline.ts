@@ -12,7 +12,9 @@ export function createTrack(value: number, ease: Track["ease"]): Track {
 }
 
 export function valueAt({ from, to, start, duration, ease }: Track, time: number): number {
-  if (time >= start + duration) return to;
+  if (time >= start + duration) {
+    return to;
+  }
   return from + (to - from) * ease(Math.max(0, (time - start) / duration));
 }
 

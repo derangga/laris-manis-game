@@ -1,15 +1,8 @@
 import { expect, test } from "bun:test";
-import {
-  earnsBadge,
-  gate,
-  hasBadge,
-  merge,
-  openStages,
-  outcome,
-  worldStars,
-  type Progress,
-} from "./progress";
-import { start, type ShiftOptions } from "./shift";
+import { earnsBadge, gate, hasBadge, merge, openStages, outcome, worldStars } from "./progress";
+import type { Progress } from "./progress";
+import { start } from "./shift";
+import type { ShiftOptions } from "./shift";
 import type { StageId } from "./stages";
 
 const options: ShiftOptions = { players: "solo", timer: true, patient: false, guided: false };

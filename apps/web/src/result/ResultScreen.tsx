@@ -3,7 +3,8 @@ import { iconBag } from "@laris/art/icons";
 import { iconAgain } from "@laris/art/screen-icons";
 import { star, starEmpty, starGold } from "@laris/art/stars";
 import type { Outcome } from "@laris/game/progress";
-import { STAGES, type StageId } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
@@ -59,16 +60,23 @@ export function ResultScreen(props: {
   // A turned or resized phone may pop a star again.
   const chimed = new Set<number>();
   const chime = (order: number) => {
-    if (!chiming || chimed.has(order)) return;
+    if (!chiming || chimed.has(order)) {
+      return;
+    }
     chimed.add(order);
-    if (order === 3) play("gold");
-    else if (order < stars()) play("star", order);
+    if (order === 3) {
+      play("gold");
+    } else if (order < stars()) {
+      play("star", order);
+    }
   };
   onSettled(() => {
     // The stars are heard alone.
     playMusic(null);
     const hush = () => {
-      if (document.hidden) chiming = false;
+      if (document.hidden) {
+        chiming = false;
+      }
     };
     document.addEventListener("visibilitychange", hush);
     // With reduced motion no star pops, so one sound stands for them all.
@@ -78,9 +86,15 @@ export function ResultScreen(props: {
     return () => document.removeEventListener("visibilitychange", hush);
   });
   const line = () => {
-    if (props.outcome.gold) return m.nenek_gold();
-    if (stars() === 3) return m.nenek_three();
-    if (stars() === 2) return m.nenek_two();
+    if (props.outcome.gold) {
+      return m.nenek_gold();
+    }
+    if (stars() === 3) {
+      return m.nenek_three();
+    }
+    if (stars() === 2) {
+      return m.nenek_two();
+    }
     return m.nenek_one({ count: target() - props.outcome.served });
   };
 

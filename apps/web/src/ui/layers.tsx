@@ -6,7 +6,7 @@ import { Art } from "../art/Art";
 
 // One <Art>, in CSS pixels of its view.
 export type Layer = {
-  readonly drawings: readonly Drawing[];
+  readonly drawings: ReadonlyArray<Drawing>;
   readonly left: number;
   readonly top: number;
   readonly width: number;
@@ -19,7 +19,7 @@ export type Layer = {
 };
 
 // Puts the drawings' own coordinate (0, 0) at (x, y), `scale` times as large.
-export function at(drawings: readonly Drawing[], x: number, y: number, scale = 1): Layer {
+export function at(drawings: ReadonlyArray<Drawing>, x: number, y: number, scale = 1): Layer {
   const left = Math.min(...drawings.map(({ box }) => box[0]));
   const top = Math.min(...drawings.map(({ box }) => box[1]));
   const right = Math.max(...drawings.map(({ box }) => box[0] + box[2]));
@@ -35,12 +35,12 @@ export function at(drawings: readonly Drawing[], x: number, y: number, scale = 1
 
 // Fills a rectangle of the view, as a screen stretches or crops a background.
 export const fill = (
-  drawings: readonly Drawing[],
+  drawings: ReadonlyArray<Drawing>,
   [left, top, width, height]: readonly [number, number, number, number],
   preserveAspectRatio: JSX.SVGPreserveAspectRatio,
 ): Layer => ({ drawings, left, top, width, height, preserveAspectRatio });
 
-export function Layers(props: { layers: readonly Layer[] }) {
+export function Layers(props: { layers: ReadonlyArray<Layer> }) {
   return (
     <For each={props.layers} keyed={false}>
       {(layer) => (

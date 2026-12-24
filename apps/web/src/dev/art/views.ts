@@ -30,17 +30,17 @@ export type View = {
   readonly label: string;
   readonly width: number;
   readonly height: number;
-  readonly items: readonly Item[];
+  readonly items: ReadonlyArray<Item>;
 };
 
 // Puts the drawings' own coordinate (0, 0) at (left, top).
 const place = (
-  drawings: readonly Drawing[],
+  drawings: ReadonlyArray<Drawing>,
   left: number,
   top: number,
   scaleX = 1,
   scaleY = scaleX,
-): Item[] =>
+): Array<Item> =>
   drawings.map((drawing) => ({
     drawing,
     x: left + drawing.pivot[0] * scaleX,
@@ -61,12 +61,18 @@ const bodyOf = (look: Look, mood: Mood) => {
   return [torso, head, eyes, FACES[mood], cover];
 };
 
-function arms(look: Look, hands: Hands, left: number, top: number, scale: number): Item[] {
-  if (hands === "none") return [];
+function arms(look: Look, hands: Hands, left: number, top: number, scale: number): Array<Item> {
+  if (hands === "none") {
+    return [];
+  }
   const parts = regulars[look];
-  const at = (...drawings: Drawing[]) => place(drawings, left, top, scale);
-  if (hands === "rest") return at(parts.restLeft, parts.restRight);
-  if (hands === "wave") return at(parts.restLeft, parts.waveUpper, parts.forearm);
+  const at = (...drawings: Array<Drawing>) => place(drawings, left, top, scale);
+  if (hands === "rest") {
+    return at(parts.restLeft, parts.restRight);
+  }
+  if (hands === "wave") {
+    return at(parts.restLeft, parts.waveUpper, parts.forearm);
+  }
   return [
     ...at(parts.restLeft, parts.payArm),
     // The note is held a little tilted.
@@ -89,7 +95,7 @@ export function scene(screenWidth: number, height: number, state: State): View {
   const mood: Mood = given ? "happy" : state === "help" ? "sad" : "calm";
   const hands = { ask: "rest", help: "rest", pay: "pay", done: "wave" } as const;
   const top = (size: number) => height - 146 - size * 1.25;
-  const waiting: Item[] =
+  const waiting: Array<Item> =
     state === "help"
       ? []
       : (["kid", "bapak"] as const).flatMap((look, i) =>
@@ -153,7 +159,12 @@ export function scene(screenWidth: number, height: number, state: State): View {
 }
 
 // The smallest box around the drawings, then drawn `scaleX` and `scaleY` times as large.
-function alone(label: string, drawings: readonly Drawing[], scaleX: number, scaleY = scaleX): View {
+function alone(
+  label: string,
+  drawings: ReadonlyArray<Drawing>,
+  scaleX: number,
+  scaleY = scaleX,
+): View {
   const left = Math.min(...drawings.map(({ box }) => box[0]));
   const top = Math.min(...drawings.map(({ box }) => box[1]));
   const right = Math.max(...drawings.map(({ box }) => box[0] + box[2]));
@@ -169,8 +180,8 @@ function alone(label: string, drawings: readonly Drawing[], scaleX: number, scal
 // In paint order: a pool goes first, and the label measures the last drawing.
 const sizes = (
   name: string,
-  drawings: readonly Drawing[],
-  scales: readonly (number | readonly [number, number])[],
+  drawings: ReadonlyArray<Drawing>,
+  scales: ReadonlyArray<number | readonly [number, number]>,
 ) =>
   scales.map((scale) => {
     const [x, y] = typeof scale === "number" ? [scale, scale] : scale;
@@ -179,7 +190,7 @@ const sizes = (
   });
 
 // The narrow scene shows only part of the backdrop and the awning.
-const cropped = (name: string, drawing: Drawing, x: number): View[] => {
+const cropped = (name: string, drawing: Drawing, x: number): Array<View> => {
   const [, , , height] = drawing.box;
   return [408, 612].map((width) => ({
     label: `${name} ${width} x ${height}`,
@@ -189,7 +200,7 @@ const cropped = (name: string, drawing: Drawing, x: number): View[] => {
   }));
 };
 
-const customer = (look: Look, mood: Mood, hands: Hands): View[] =>
+const customer = (look: Look, mood: Mood, hands: Hands): Array<View> =>
   [125, 149].map((width) => {
     const scale = width / 160;
     // Room for the arm that pays, which reaches past the 160 x 200 box.
@@ -205,14 +216,14 @@ const customer = (look: Look, mood: Mood, hands: Hands): View[] =>
 export type Group = {
   readonly title: string;
   readonly background: "sky" | "wood" | "wall";
-  readonly views: readonly View[];
+  readonly views: ReadonlyArray<View>;
 };
 
 const MOODS = ["calm", "sad", "happy"] as const;
 const HANDS = ["none", "rest", "pay", "wave"] as const;
 const LOOKS = ["ibu", "kid", "bapak"] as const;
 
-export const groups: readonly Group[] = [
+export const groups: ReadonlyArray<Group> = [
   {
     title: "Shift",
     background: "wall",

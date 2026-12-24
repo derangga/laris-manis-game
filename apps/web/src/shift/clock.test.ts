@@ -15,10 +15,14 @@ describe("createDeadline", () => {
     const deadlines = [1, 8].map((speed) =>
       createDeadline({ now: () => 0, speed, stopped }, () => {}),
     );
-    for (const deadline of deadlines) deadline.set(shift);
+    for (const deadline of deadlines) {
+      deadline.set(shift);
+    }
     // 35 seconds of patience and 1 of grace.
     expect(waits()).toEqual([36_000, 4500]);
-    for (const deadline of deadlines) deadline.stop();
+    for (const deadline of deadlines) {
+      deadline.stop();
+    }
   });
 
   test("never waits below zero for deadlines that all passed", () => {

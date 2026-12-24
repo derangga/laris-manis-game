@@ -1,5 +1,6 @@
 // Plays as a child does: finds things by their Indonesian names and reads the prices.
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 // The buttons of a new screen or card ignore taps for 600 ms of game time.
 export async function tapWhenReady(page: Page, button: Locator) {
@@ -38,24 +39,26 @@ export async function serveCustomer(page: Page, { slip = false } = {}) {
   const money = page.getByRole("button", { name: "Ambil uang" });
   if (slip) {
     await answer(total + 1);
-    await page.clock.runFor(1_000);
+    await page.clock.runFor(1000);
     await expect(money).toHaveCount(0);
   }
   await answer(total);
   await money.tap();
   await expect(served(page)).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
   // They walk off and the next one walks up.
-  await page.clock.runFor(4_000);
+  await page.clock.runFor(4000);
 }
 
 export async function passShift(page: Page) {
   const [, target] = (await served(page).getAttribute("aria-label"))!.match(/dari (\d+)/)!;
-  for (let i = 0; i < Number(target); i++) await serveCustomer(page);
+  for (let i = 0; i < Number(target); i++) {
+    await serveCustomer(page);
+  }
   await endShift(page);
 }
 
 // Lets the time run out. A jump fires the game's timer once, then the goodbyes need their frames.
 export async function endShift(page: Page) {
   await page.clock.fastForward("03:00");
-  await page.clock.runFor(6_000);
+  await page.clock.runFor(6000);
 }

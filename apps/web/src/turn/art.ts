@@ -1,7 +1,8 @@
 // The art of TurnPhoneScreen, placed as in the mockup.
 import type { Drawing } from "@laris/art/format";
 import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
-import { at, fill, type Layer } from "../ui/layers";
+import { at, fill } from "../ui/layers";
+import type { Layer } from "../ui/layers";
 import { oyenLayers } from "../ui/Oyen";
 import { shop } from "../ui/shop";
 
@@ -19,7 +20,7 @@ const front: Drawing = {
 };
 
 // `tall` is the larger drawing, for a screen above 740px high.
-export function turnLayers(width: number, height: number, tall: boolean): Layer[] {
+export function turnLayers(width: number, height: number, tall: boolean): Array<Layer> {
   const oyenWidth = tall ? 306 : 212;
   const scale = (tall ? 372 : 270) / 320;
   const x = width / 2;

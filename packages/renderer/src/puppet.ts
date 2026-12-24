@@ -38,11 +38,13 @@ const hasTile = (world: Part["world"]): world is Part["world"] & { tile: Tile } 
 
 // Appends the visible parts to `out` in list order, which is the draw order.
 // A parent comes before its children, in this call or an earlier one.
-export function worldSprites(parts: readonly Part[], out: Sprite[]): Sprite[] {
+export function worldSprites(parts: ReadonlyArray<Part>, out: Array<Sprite>): Array<Sprite> {
   for (const part of parts) {
     const { parent, world } = part;
     part.shown = !part.hidden && (parent?.shown ?? true);
-    if (!part.shown) continue;
+    if (!part.shown) {
+      continue;
+    }
     if (parent) {
       const from = parent.world;
       const x = part.x * from.scaleX;
@@ -62,7 +64,9 @@ export function worldSprites(parts: readonly Part[], out: Sprite[]): Sprite[] {
       world.scaleX = part.scaleX;
       world.scaleY = part.scaleY;
     }
-    if (hasTile(world)) out.push(world);
+    if (hasTile(world)) {
+      out.push(world);
+    }
   }
   return out;
 }
