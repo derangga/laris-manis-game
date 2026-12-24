@@ -295,6 +295,7 @@ The number keys and the receipt have no outline, as in the mockup. The dark pane
 
 None of these blocks World 1.
 
+- The question before deleting a whole account. Build it like the one for deleting a child in `AccountScreen`: "Hapus akun ini?" and "Semua anak dan bintangnya hilang dan tidak bisa kembali. Anda perlu masuk dengan Google sekali lagi."
 - English text on the screens
 - The co-op stations of Worlds 2 to 6: giving change, scanning, two queues, discounts and the profit report
 - The guide for new steps in Worlds 2 to 6. The proposal says what each one teaches.
