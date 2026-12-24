@@ -96,5 +96,13 @@
   "opening_4": "Ini celemek untuk kalian. Ayo, bantu Nenek!",
   "picture_count": "Gambar {number} dari 4",
   "skip": "Lewati",
-  "story": "Lihat cerita"
+  "story": "Lihat cerita",
+  "settings_title": "Pengaturan",
+  "settings_sound": "Suara",
+  "settings_music": "Musik",
+  "settings_no_timer": "Tanpa waktu",
+  "settings_no_timer_note": "Tidak perlu buru-buru",
+  "settings_version": "Versi {version}",
+  "iphone_silent": "Di iPhone, matikan mode hening dulu, ya.",
+  "iphone_home": "Di iPhone, tambahkan ke Layar Utama supaya layarnya penuh."
 }

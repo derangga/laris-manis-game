@@ -1,5 +1,4 @@
-// World 1 as a road from the warung to the market, as MapScreen of the mockup. The settings button
-// (#27) has its place left empty.
+// World 1 as a road from the warung to the market, as MapScreen of the mockup.
 import { iconLock } from "@laris/art/screen-icons";
 import { star } from "@laris/art/stars";
 import { worldStars, type Progress } from "@laris/game/progress";
@@ -10,6 +9,7 @@ import { everyStageOpen } from "../dev/panel/every-stage";
 import { offer, offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import type { Player } from "../save/check";
+import { SettingsButton } from "../settings/SettingsButton";
 import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
 import { fill, Layers } from "../ui/layers";
@@ -102,6 +102,7 @@ export function MapScreen(props: {
               <span>{stars()}/12</span>
             </div>
             <PlayerButton player={props.player} onClick={press(() => props.onPlayer())} />
+            <SettingsButton scale={screen().scale} />
             <For each={map().stages} keyed={false}>
               {(spot, index) => (
                 <MapStage

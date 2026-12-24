@@ -550,6 +550,16 @@ button.lm-item {
 .lm .lm-row > svg {
   flex: none;
 }
+.lm-row,
+.lm-pause-actions .lm-quiet {
+  position: relative;
+}
+/* As lm-settings. The rows have no border and stand closer together. */
+.lm-row::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
 .lm-row-label {
   flex: 1;
   font-size: 18px;
@@ -688,8 +698,17 @@ button.lm-gate.lm {
   left: var(--space-8);
   top: 6px;
 }
+/* The settings, across from the way back. */
+.lm .lm-settings {
+  position: absolute;
+  right: var(--space-8);
+  top: 6px;
+}
 /* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
-.lm-back::after {
+.lm-back::after,
+.lm-settings::after,
+.lm-pause-actions .lm-quiet::after,
+.settings-close::after {
   content: "";
   position: absolute;
   inset: -6px;

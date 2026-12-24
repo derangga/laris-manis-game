@@ -1,0 +1,74 @@
+/* The values are the mockup's: SettingsScreen and Switch in design/bundle.js. */
+.lm.settings {
+  width: 424px;
+  padding: 18px 22px 20px;
+}
+/* Only when open, or the card would show when closed. */
+.lm.settings[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.settings p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 19px;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.settings .lm-dialog-title {
+  margin: 0;
+  padding-top: var(--nudge-3);
+  font-size: 30px;
+  line-height: 34px;
+}
+.lm .settings-close {
+  position: relative;
+}
+.settings .settings-version {
+  align-self: flex-end;
+  padding-top: var(--nudge-3);
+}
+
+.lm-switch {
+  position: relative;
+  flex: none;
+  width: var(--size-switch);
+  height: 40px;
+  border: var(--outline) solid var(--ink);
+  border-radius: 20px;
+  background: var(--star-empty);
+  transition: background-color 0.15s ease;
+}
+.lm-switch-on {
+  background: var(--patience-good);
+}
+.lm .lm-switch-check {
+  position: absolute;
+  left: 10px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.lm .lm-switch-on .lm-switch-check {
+  opacity: 1;
+}
+.lm-switch-knob {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+  border: var(--outline) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.lm-switch-on .lm-switch-knob {
+  left: 37px;
+}

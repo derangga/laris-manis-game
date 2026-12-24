@@ -9,18 +9,18 @@
   pointer-events: none;
 }
 
-/* The left half of the PauseDialog design, wide enough for its title. */
+/* As PauseDialog of the mockup. */
 .lm.shift-pause {
-  width: 272px;
+  width: 612px;
   padding: 20px 24px 22px;
 }
 .shift-pause .lm-dialog-title {
   margin: 0 0 14px;
   padding-top: 2px;
 }
-.shift-pause .lm-pause-actions {
-  width: auto;
-  gap: var(--space-14);
+.shift-pause-body {
+  display: flex;
+  gap: 26px;
 }
 
 /* Taps go through it, so the pause button under it still works. */

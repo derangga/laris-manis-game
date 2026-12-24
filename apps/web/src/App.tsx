@@ -1,9 +1,10 @@
 import { worldStars } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
-import { createSignal, Match, onSettled, Switch } from "solid-js";
+import { createEffect, createSignal, Match, onSettled, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
 import { save } from "./save/app";
 import { Play } from "./shift/Play";
+import { setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 
 // A screen downloaded on its own, and kept here once it is in.
@@ -50,6 +51,15 @@ export function App() {
   };
   const tell = () => open(openingScreen);
   const choose = () => open(choosingScreen);
+
+  // The sound graph follows the save, from the first moment on.
+  createEffect(
+    () => data().settings,
+    ({ sound, music }) => {
+      setEffects(sound);
+      setMusic(music);
+    },
+  );
 
   onSettled(() => {
     // Fetched before they are asked for, so that nobody waits for them.

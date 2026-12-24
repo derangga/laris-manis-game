@@ -1,4 +1,4 @@
-// The first screen, as TitleScreen of the mockup. The settings button is #27.
+// The first screen, as TitleScreen of the mockup.
 import type { Drawing } from "@laris/art/format";
 import { soySauce, egg } from "@laris/art/goods";
 import { logo } from "@laris/art/logo";
@@ -6,6 +6,7 @@ import { nenek } from "@laris/art/nenek";
 import { createUniqueId, onSettled } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import { SettingsButton } from "../settings/SettingsButton";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { at, Layers } from "../ui/layers";
@@ -136,6 +137,7 @@ export function TitleScreen(props: { onPlay: () => void }) {
                 </Button>
               </div>
             </div>
+            <SettingsButton scale={screen().scale} />
           </section>
         );
       }}

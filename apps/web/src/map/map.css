@@ -5,7 +5,7 @@
   background: var(--sky-top);
   outline: none;
 }
-/* Left of the settings button's place. */
+/* Left of the settings button. */
 .lm .map-face {
   position: absolute;
   right: 64px;
