@@ -106,6 +106,10 @@ export const COLORS = {
   "soy-shade": "#1d120e",
   "soy-shine": "#a88779",
   "soap-top": "#f59cc6",
+  banana: "#ffd83d",
+  "banana-light": "#ffe36b",
+  "banana-line": "#a66f00",
+  "banana-stem": "#6b4a1b",
   "note-blue": "#8db8ea",
   "note-red": "#f09a88",
   "coin-side": "#e0a100",
@@ -114,9 +118,11 @@ export const COLORS = {
   "tarp-shade": "#236f48",
   corn: "#ffd447",
   jacket: "#35507a",
+  "town-c": "#f0cfc4",
   crumb: "#fbe7c0",
   tee: "#5a8fd6",
   "gold-shade": "#c8950c",
+  water: "#8fd0e2",
 } as const;
 
 export type ColorName = keyof typeof COLORS;

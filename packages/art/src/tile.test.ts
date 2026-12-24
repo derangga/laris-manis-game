@@ -20,6 +20,8 @@ import * as nenek from "./nenek";
 import * as oyen from "./oyen";
 import { eyes, faceCalm, faceHappy, faceSad, regulars } from "./regulars";
 import * as scene from "./scene";
+import * as opening from "./opening";
+import * as road from "./opening-road";
 import { toTile } from "./tile";
 
 const drawings: Drawing[] = [
@@ -49,6 +51,17 @@ const drawings: Drawing[] = [
   ...[bimo, tala].flatMap((parts) => Object.values(parts)),
   ...avatar("bimo"),
   ...avatar("tala"),
+  // The opening's art.
+  ...[opening.bimoPlain, opening.talaPlain].flatMap((parts) => Object.values(parts)),
+  ...Object.values(road),
+  opening.nenekTired,
+  opening.nenekGive,
+  opening.apron,
+  opening.calculatorOff,
+  opening.calculatorPool,
+  opening.candy,
+  opening.thoughtBubble(),
+  opening.thoughtBubble(true),
 ];
 
 const values = new Map(tokens.color.tokens.map((token) => [token.name, token.value]));
@@ -91,4 +104,12 @@ test("toTile resolves names and multiplies opacity, also into an rgba token", ()
       [1, "rgba(104, 56, 0, 0)"],
     ],
   });
+});
+
+test("Bimo and Tala have no apron in the opening", () => {
+  for (const parts of [opening.bimoPlain, opening.talaPlain])
+    for (const { paths } of [parts.body, parts.map])
+      expect(
+        paths.filter(({ fill, stroke }) => fill === "house-a-wall" || stroke?.color === "red"),
+      ).toEqual([]);
 });

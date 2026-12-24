@@ -50,6 +50,19 @@ function ArtSection(props: ArtGroup) {
                   }}
                 />
               ))}
+              {view.texts?.map(({ text, x, top, size }) => (
+                <span
+                  style={{
+                    position: "absolute",
+                    left: `${x}px`,
+                    top: `${top}px`,
+                    transform: "translateX(-50%)",
+                    font: `900 ${size}px/34px var(--font-game)`,
+                  }}
+                >
+                  {text}
+                </span>
+              ))}
             </div>
             <figcaption style={{ background: "#ffffff", width: "max-content" }}>
               {view.label}

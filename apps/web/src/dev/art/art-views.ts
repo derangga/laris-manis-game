@@ -14,11 +14,25 @@ import {
 } from "@laris/art/closed";
 import { avatar, bimo, tala } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
+import { egg } from "@laris/art/goods";
 import { jarBack, jarCoins, jarFront, jarPool } from "@laris/art/jar";
 import { logo } from "@laris/art/logo";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { nenek, nenekCheer } from "@laris/art/nenek";
+import {
+  apron,
+  bimoPlain,
+  calculatorOff,
+  calculatorPool,
+  candy,
+  nenekGive,
+  nenekTired,
+  talaPlain,
+  thoughtBubble,
+} from "@laris/art/opening";
+import { farQueue, road } from "@laris/art/opening-road";
 import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
+import { eyes, faceCalm, faceSad, regulars } from "@laris/art/regulars";
 import { awning, awningShade, backdrop, counter, postLeft, postRight } from "@laris/art/scene";
 import * as screenIcons from "@laris/art/screen-icons";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
@@ -33,7 +47,20 @@ export type Layer = {
   readonly width: number;
   readonly height: number;
   readonly label?: string;
-  readonly preserveAspectRatio?: "none" | "xMidYMax slice" | "xMidYMid slice" | "xMidYMin slice";
+  readonly preserveAspectRatio?:
+    | "none"
+    | "xMaxYMax slice"
+    | "xMidYMax slice"
+    | "xMidYMid slice"
+    | "xMidYMin slice";
+};
+
+// What a screen writes to the DOM on top of the art, centered on `x`.
+export type Text = {
+  readonly text: string;
+  readonly x: number;
+  readonly top: number;
+  readonly size: number;
 };
 
 export type ArtView = {
@@ -41,6 +68,7 @@ export type ArtView = {
   readonly width: number;
   readonly height: number;
   readonly layers: readonly Layer[];
+  readonly texts?: readonly Text[];
   // A screen cuts off what reaches past its edges. A part alone shows all of it.
   readonly whole?: boolean;
 };
@@ -91,13 +119,18 @@ const oyen = [oyenPool, oyenTail, oyenBody, oyenEyes];
 
 type Who = "bimo" | "tala";
 
-function cousin(who: Who, mood: "calm" | "happy" | "determined", cheering = false) {
+function cousin(
+  who: Who,
+  mood: "calm" | "happy" | "determined",
+  cheering = false,
+  body: Drawing = (who === "bimo" ? bimo : tala).body,
+) {
   const parts = who === "bimo" ? bimo : tala;
   const behind = who === "bimo" ? [bimo.cheerLeft, bimo.cheerRight] : [tala.cheerRight];
   const front = who === "bimo" ? [] : [tala.cheerHold];
   return [
     ...(cheering ? behind : []),
-    parts.body,
+    body,
     parts.eyes,
     parts.cover,
     parts[mood],
@@ -119,7 +152,7 @@ function shop(width: number, height: number, sill: number, closing: boolean): La
         )
       : [fill([backdrop], [0, 0, width, sky], view)]),
     ...(closing ? [at([rollingDoor], 0, 30 + shutter - 213)] : []),
-    fill([postLeft], [0, 0, 16, sky], "none"),
+    fill([postLeft], [0, 0, 30, sky], "none"),
     fill([postRight], [width - 26, 0, 26, sky], "none"),
     fill([awningShade], [0, 30, width, 30], "none"),
     at([awning], 0, 0),
@@ -133,6 +166,120 @@ function shop(width: number, height: number, sill: number, closing: boolean): La
         ]
       : []),
   ];
+}
+
+const PLAIN = { bimo: bimoPlain, tala: talaPlain };
+const calculator = [calculatorPool, calculatorOff];
+
+// Nenek's sum with its bubble's top left at (left, top), as ThoughtBubble of the mockup.
+function sum(left: number, top: number, small: boolean): { layers: Layer[]; texts: Text[] } {
+  const [icon, size] = small ? [28, 24] : [34, 30];
+  const [eggX, eggY, candyX, candyY, ...centers] = small
+    ? [16, 15, 90, 20, 55, 75.7, 129, 149.3, 175.6]
+    : [21, 16, 110.1, 22.2, 67.7, 92.8, 156.6, 181.3, 210.6];
+  // Where the mockup's 62 x 70 view of the egg and 78 wide view of the candy start.
+  const eggScale = icon / 70;
+  const candyScale = icon / 78;
+  return {
+    layers: [
+      at([thoughtBubble(small)], left, top),
+      at(
+        [egg],
+        left + eggX + (icon - 62 * eggScale) / 2 - 8 * eggScale,
+        top + eggY - 8 * eggScale,
+        eggScale,
+      ),
+      at([candy], left + candyX, top + candyY - 6 * candyScale, candyScale),
+    ],
+    texts: ["3", "+", "2", "=", "5"].map((text, i) => ({
+      text,
+      x: left + centers[i]!,
+      top: top + (small ? 12 : 16),
+      size: i % 2 ? 24 : size,
+    })),
+  };
+}
+
+// The four pictures of OpeningScreen without their words, dots and buttons.
+function opening(picture: 1 | 2 | 3 | 4, width: number, height: number): ArtView {
+  const wide = width > 740;
+  // `bottom` is the distance from the screen's bottom, as the mockup places its parts.
+  const child = (who: Who, left: number, size: number, cheering = false, bottom = 90) =>
+    at(
+      cousin(who, "happy", cheering, PLAIN[who].body),
+      left,
+      height - bottom - size * 1.25,
+      size / 160,
+    );
+  const walking = (who: Who, left: number, bottom: number, size: number) =>
+    at(
+      [PLAIN[who].map],
+      left,
+      height - bottom - Math.round(size * 1.775) + (24 * size) / 160,
+      size / 160,
+    );
+  const grandma = (drawing: Drawing, left: number, size: number) =>
+    at([drawing], left, height - 90 - size * 1.3, size / 100);
+  const calculatorAt = (left: number) => {
+    const size = wide ? 64 : 54;
+    return at(calculator, left, height - 24 - size * 1.3, size / 92);
+  };
+  const thought = sum(wide ? 560 : 420, wide ? 66 : 48, !wide);
+
+  const queue = (
+    [
+      [wide ? 286 : 218, wide ? 124 : 98, "kid", faceSad],
+      [wide ? 168 : 124, wide ? 134 : 106, "bapak", faceCalm],
+      [wide ? 34 : 20, wide ? 146 : 116, "ibu", faceSad],
+    ] as const
+  ).map(([left, size, look, face]) => {
+    const { torso, head, cover, restLeft, restRight } = regulars[look];
+    const hands = look === "ibu" ? [restLeft, restRight] : [];
+    return at(
+      [torso, head, eyes, face, cover, ...hands],
+      left,
+      height - 90 - size * 1.25,
+      size / 160,
+    );
+  });
+
+  const pictures: Record<typeof picture, () => Layer[]> = {
+    1: () => [
+      fill([road], [0, 0, width, height], wide ? "xMidYMax slice" : "xMaxYMax slice"),
+      walking("tala", wide ? 214 : 128, wide ? 48 : 46, wide ? 96 : 86),
+      walking("bimo", wide ? 330 : 226, wide ? 40 : 38, wide ? 96 : 86),
+    ],
+    2: () => [
+      ...shop(width, height, 90, false),
+      at([farQueue], wide ? 420 : 322, height - (wide ? 200 : 175), wide ? 1 : 92 / 120),
+      queue[0]!,
+      grandma(nenekTired, wide ? 560 : 436, wide ? 172 : 142),
+      queue[1]!,
+      queue[2]!,
+      calculatorAt(wide ? 470 : 296),
+    ],
+    3: () => [
+      ...shop(width, height, 90, false),
+      child("bimo", wide ? 48 : 14, wide ? 138 : 108),
+      child("tala", wide ? 214 : 138, wide ? 138 : 108),
+      grandma(nenek, wide ? 416 : 288, wide ? 172 : 142),
+      calculatorAt(wide ? 356 : 244),
+      ...thought.layers,
+    ],
+    4: () => [
+      ...shop(width, height, 90, false),
+      child("bimo", wide ? 96 : 40, wide ? 138 : 112, true),
+      child("tala", wide ? 610 : 484, wide ? 138 : 112, true),
+      grandma(nenekGive, wide ? 336 : 252, wide ? 172 : 140),
+    ],
+  };
+  return {
+    label: `opening ${picture}, ${width} x ${height}`,
+    width,
+    height,
+    layers: pictures[picture](),
+    texts: picture === 3 ? thought.texts : [],
+  };
 }
 
 const SPOTS = [
@@ -284,6 +431,39 @@ export const artGroups: readonly ArtGroup[] = [
       ...WHO.flatMap((who) =>
         [32, 48, 72].map((size) => alone(`${who} ${size}`, avatar(who, size), size)),
       ),
+    ],
+  },
+  {
+    title: "Opening",
+    background: "wall",
+    views: ([1, 2, 3, 4] as const).flatMap((picture) => [
+      opening(picture, 844, 390),
+      opening(picture, 640, 360),
+    ]),
+  },
+  {
+    title: "Opening art",
+    background: "sky",
+    views: [
+      alone("warung from the road", [road], 422),
+      alone("far queue", [farQueue], 120),
+      ...WHO.flatMap((who) => [
+        alone(`${who} rest, no apron`, cousin(who, "happy", false, PLAIN[who].body), 160),
+        alone(`${who} cheering, no apron`, cousin(who, "happy", true, PLAIN[who].body), 160),
+        alone(`${who} map, no apron`, [PLAIN[who].map], 100),
+      ]),
+      alone("nenek tired", [nenekTired], 172),
+      alone("nenek with two aprons", [nenekGive], 260),
+      alone("apron", [apron], 60),
+      ...[84, 64, 54].map((width) => alone(`calculator ${width}`, calculator, width)),
+      alone("candy", [candy], 78),
+      ...[false, true].map((small) => ({
+        label: small ? "thought bubble, small" : "thought bubble",
+        width: small ? 204 : 244,
+        height: small ? 87 : 95,
+        whole: true,
+        ...sum(0, 0, small),
+      })),
     ],
   },
   {
