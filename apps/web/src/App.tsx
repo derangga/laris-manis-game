@@ -3,7 +3,7 @@ import { isStageId, type StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
 import { save } from "./save/app";
-import { setEffects, setMusic } from "./sound/sound";
+import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
 import { portrait } from "./turn/portrait";
@@ -88,6 +88,12 @@ export function App() {
       setMusic(music);
     },
   );
+
+  // A shift decides its own music.
+  createEffect(screen, (shown) => {
+    if (shown === "badge") playMusic(null);
+    else if (!isStageId(shown)) playMusic("map");
+  });
 
   onSettled(() => {
     // Fetched before they are asked for, so that nobody waits for them.

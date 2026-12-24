@@ -7,7 +7,7 @@ import { STAGES, type StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
-import { play } from "../sound/sound";
+import { play, playMusic } from "../sound/sound";
 import { Stall } from "./Stall";
 
 const BOARD_TOP = [84, 84] as const;
@@ -65,6 +65,8 @@ export function ResultScreen(props: {
     else if (order < stars()) play("star", order);
   };
   onSettled(() => {
+    // The stars are heard alone.
+    playMusic(null);
     const hush = () => {
       if (document.hidden) chiming = false;
     };

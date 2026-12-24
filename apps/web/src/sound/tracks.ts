@@ -1,0 +1,105 @@
+// The three tracks as data. One entry is one bar of 4 beats: the chord, then the melody in eighths.
+export type TrackName = "warung" | "map" | "night";
+export type Instrument = "marimba" | "pluck" | "shaker";
+export type Note = { beat: number; instrument: Instrument; midi: number };
+export type Track = { bpm: number; beats: number; notes: readonly Note[] };
+
+// Bass, then three chord tones, as MIDI numbers.
+const CHORDS: Record<string, readonly number[]> = {
+  C: [48, 60, 64, 67],
+  Am: [45, 57, 60, 64],
+  F: [41, 57, 60, 65],
+  G: [43, 59, 62, 67],
+  Dm: [50, 57, 62, 65],
+  Em: [40, 59, 64, 67],
+  Fmaj7: [41, 57, 60, 64],
+  Am7: [45, 55, 60, 64],
+  Cmaj7: [48, 59, 64, 67],
+  G6: [43, 59, 62, 64],
+  Dm7: [38, 57, 60, 65],
+};
+
+// Melody signs, from B4 up: "1" is C5, "8" is C6. A dot is a rest.
+const MELODY = "0123456789a";
+const SCALE = [71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88];
+
+type Score = {
+  bpm: number;
+  // Eighths of one bar: 0 bass, 5 its fifth, 1 to 3 one chord tone, c the whole chord.
+  strings: string;
+  // Eighths of one bar: x a shake, o a lighter one.
+  shaker?: string;
+  // The strings play the melody an octave down.
+  lead: "marimba" | "pluck";
+  bars: readonly string[];
+};
+
+function track({ bpm, strings, shaker, lead, bars }: Score): Track {
+  const notes: Note[] = [];
+  bars.forEach((bar, b) => {
+    const [name, melody] = bar.split(" ") as [string, string];
+    const [bass, ...tones] = CHORDS[name]!;
+    for (let step = 0; step < 8; step++) {
+      const beat = b * 4 + step / 2;
+      const add = (instrument: Instrument, midi: number, late = 0) =>
+        notes.push({ beat: beat + late, instrument, midi });
+      const sign = melody[step]!;
+      if (sign !== ".") add(lead, SCALE[MELODY.indexOf(sign)]! - (lead === "pluck" ? 12 : 0));
+      const string = strings[step]!;
+      if (string === "0") add("pluck", bass!);
+      else if (string === "5") add("pluck", bass! + 7);
+      // A little apart, like a strum.
+      else if (string === "c") tones.forEach((midi, i) => add("pluck", midi, i * 0.03));
+      else if (string !== ".") add("pluck", tones[Number(string) - 1]!);
+      const shake = shaker?.[step];
+      // A lighter shake is the same sound, played higher and so shorter.
+      if (shake === "x" || shake === "o") add("shaker", shake === "x" ? 60 : 65);
+    }
+  });
+  return { bpm, beats: bars.length * 4, notes };
+}
+
+export const TRACKS: Record<TrackName, Track> = {
+  // A A' B A'' C A'''
+  warung: track({
+    bpm: 100,
+    strings: "0.c.5.c.",
+    shaker: ".o.x.o.x",
+    lead: "marimba",
+    // oxfmt-ignore
+    bars: [
+      "C 3.5.8.6.", "Am 5..3....", "F 6.86.5..", "G 3.2.....",
+      "C 3.5.8.6.", "Am 9..8....", "F 6.86.53.", "C 2.1.....",
+      "F 8..8a.9.", "C 8.6.....", "Dm 9..98.6.", "G 5.......",
+      "C 3535.8..", "Am 6.5.3...", "F 6868.9..", "G 5.......",
+      "Am ....5.6.", "F 8.......", "C ....3.5.", "G 2.......",
+      "C 3.5.8.6.", "Am 5..3....", "F 6.8.9.a.", "C 8.......",
+    ],
+  }),
+  map: track({
+    bpm: 88,
+    strings: "0.125.3.",
+    shaker: "..x...o.",
+    lead: "marimba",
+    // oxfmt-ignore
+    bars: [
+      "C 5...3...", "F 6...5...", "Am 3...2.3.", "G 5.......",
+      "C 8...6...", "Am 5...3...", "Dm 2...3.5.", "G 2.......",
+      "C 5...3...", "F 6...8...", "G 6.5.3.2.", "C 1.......",
+      "F ....3.5.", "C 6...5...", "Dm ....2.3.", "G 5...3...",
+      "C 8...9...", "Am 8...6...", "G 5.3.2.3.", "C 1.......",
+    ],
+  }),
+  night: track({
+    bpm: 66,
+    strings: "0.1.2.3.",
+    lead: "pluck",
+    // oxfmt-ignore
+    bars: [
+      "Fmaj7 ........", "Cmaj7 ....5...", "Am7 6.......", "G6 ....3...",
+      "Fmaj7 ........", "Em ....3.5.", "Dm7 6...5...", "Cmaj7 3.......",
+      "Am7 ........", "Fmaj7 ....8...", "Cmaj7 5.......", "G6 ....2...",
+      "Fmaj7 3...5...", "G6 6...5...", "Am7 3...2...", "Cmaj7 3.......",
+    ],
+  }),
+};

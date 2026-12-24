@@ -1,10 +1,14 @@
 import { For } from "solid-js";
 import {
   EFFECT_IDS,
+  duckMusic,
   play,
+  playMusic,
   setEffects,
   setMusic,
+  setTempo,
   type EffectId,
+  type TrackName,
   type Variant,
 } from "../../sound/sound";
 
@@ -16,9 +20,12 @@ const VARIANTS: Partial<Record<EffectId, readonly Variant[]>> = {
   count: [0, 3],
 };
 
+const TRACKS: readonly TrackName[] = ["warung", "map", "night"];
+const TEMPOS = [66, 88, 100, 112];
+
 const CSS = `
   main { font: 18px system-ui, sans-serif; padding: 16px; }
-  .row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
   button, label { min-height: 48px; min-width: 96px; font: inherit; }
   button { border: 2px solid #3b2a1a; border-radius: 12px; background: #fff; color: #3b2a1a;
     touch-action: manipulation; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
@@ -33,6 +40,33 @@ export default function SoundPage() {
     <main>
       <style>{CSS}</style>
       <h1>Sound</h1>
+      <h2>Music</h2>
+      <div class="row">
+        <For each={TRACKS}>
+          {(track) => (
+            <button type="button" onClick={() => playMusic(track)}>
+              {track}
+            </button>
+          )}
+        </For>
+        <button type="button" onClick={() => playMusic(null)}>
+          stop
+        </button>
+      </div>
+      <div class="row">
+        <For each={TEMPOS}>
+          {(tempo) => (
+            <button type="button" onClick={() => setTempo(tempo)}>
+              {tempo} bpm
+            </button>
+          )}
+        </For>
+        <label>
+          <input type="checkbox" onChange={(e) => duckMusic(e.currentTarget.checked)} />
+          Nenek helps
+        </label>
+      </div>
+      <h2>Effects</h2>
       <div class="row">
         <For each={EFFECT_IDS}>
           {(id) => (

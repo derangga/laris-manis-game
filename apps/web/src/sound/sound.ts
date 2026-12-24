@@ -1,7 +1,8 @@
 import { EFFECT_IDS, playbackRate, renderEffect, type EffectId, type Variant } from "./effects";
+import type { TrackName } from "./tracks";
 import { SAMPLE_RATE } from "./zzfx";
 
-export { EFFECT_IDS, type EffectId, type Variant };
+export { EFFECT_IDS, type EffectId, type TrackName, type Variant };
 
 type Audio = { context: AudioContext; effects: GainNode; music: GainNode };
 
@@ -14,6 +15,13 @@ const enabled = { effects: true, music: true };
 const buffers = new Map<EffectId, AudioBuffer>();
 // The last sound asked for while the context was not running.
 let waiting: AudioBufferSourceNode | undefined;
+
+// The music asked for. The sequencer may load later, or never.
+let track: TrackName | null = null;
+let tempo: number | undefined;
+let ducked = false;
+let music: ReturnType<typeof import("./music").createMusic> | undefined;
+let loading: Promise<void> | undefined;
 
 /** Call it from a tap: the first call opens the audio. Never throws. */
 export function play(id: EffectId, variant?: Variant): void {
@@ -36,8 +44,55 @@ export function play(id: EffectId, variant?: Variant): void {
   }
 }
 
+/** The track of this screen, or null for none. It starts at the first tap. Never throws. */
+export function playMusic(next: TrackName | null): void {
+  // A new track starts at its own tempo.
+  if (next !== track) tempo = undefined;
+  track = next;
+  // Each tap tries again: the first one opens the audio, a later one wakes it after a call.
+  addEventListener("pointerup", syncMusic, true);
+  addEventListener("keydown", syncMusic, true);
+  syncMusic();
+}
+
+export function setTempo(beatsPerMinute: number): void {
+  tempo = beatsPerMinute;
+  syncMusic();
+}
+
+/** Quieter while Nenek helps. */
+export function duckMusic(on: boolean): void {
+  ducked = on;
+  syncMusic();
+}
+
 export const setEffects = (on: boolean) => setSwitch("effects", on);
-export const setMusic = (on: boolean) => setSwitch("music", on);
+export function setMusic(on: boolean) {
+  setSwitch("music", on);
+  syncMusic();
+}
+
+function syncMusic(tap?: Event) {
+  try {
+    const wanted = enabled.music ? track : null;
+    // No context before a tap: the browser warns about it.
+    if (wanted && (audio || (navigator.userActivation?.hasBeenActive ?? tap))) {
+      const open = openAudio();
+      if (open) {
+        loading ??= import("./music")
+          .then(({ createMusic }) => {
+            music = createMusic(open.context, open.music);
+            syncMusic();
+          })
+          // No music this time. The next call tries again.
+          .catch(() => void (loading = undefined));
+      }
+    }
+    music?.set(wanted, tempo, ducked);
+  } catch {
+    // A missing sound must never break the game.
+  }
+}
 
 function setSwitch(side: "effects" | "music", on: boolean) {
   enabled[side] = on;

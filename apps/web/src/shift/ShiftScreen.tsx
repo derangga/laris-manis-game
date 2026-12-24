@@ -12,7 +12,7 @@ import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from
 import { Art } from "../art/Art";
 import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
-import { play } from "../sound/sound";
+import { duckMusic, play, playMusic } from "../sound/sound";
 import { portrait } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad, type PadKey } from "../ui/NumberPad";
@@ -165,6 +165,9 @@ export function ShiftScreen(props: {
       draw();
     },
   );
+
+  // Music only while the shift runs: not in a pause, nor under "3, 2, 1".
+  createEffect(halt, (how) => playMusic(how === "no" ? "warung" : null));
 
   let ended = false;
   const end = () => {
@@ -423,6 +426,14 @@ export function ShiftScreen(props: {
     const help = helpFor(customer());
     return help.kind === "hint" || help.kind === "blocks" ? help : null;
   };
+  // Quieter while her help is on the screen. The cleanup also runs when the shift is left.
+  createEffect(
+    () => view().hud.talking && nenekSays() !== null,
+    (helping) => {
+      duckMusic(helping);
+      return () => duckMusic(false);
+    },
+  );
   const guide = () => guideFor(view().shift, view().typed, layout().wide);
   // Not on top of help: the customer and then Nenek have something else to say.
   const guideLine = () => (helpFor(customer()).kind === "none" ? guide()?.line : undefined);
