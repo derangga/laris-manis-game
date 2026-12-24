@@ -1,6 +1,6 @@
 # Laris Manis: privacy and consent
 
-Draft 1, 24 December 2026. The texts that parents read, and a first look at the ministry's risk assessment. This is a draft for a lawyer, not legal advice.
+Draft 2, 24 December 2026. The texts that parents read, and a first look at the ministry's risk assessment. This is a draft for a lawyer, not legal advice.
 
 ## 1. Consent text, version 1
 
@@ -38,13 +38,14 @@ The page is at `/privasi`, in plain Indonesian. It has these parts:
 
 | Part | Says |
 |---|---|
-| Who we are | [NAME AND ADDRESS OF THE OPERATOR], and [CONTACT EMAIL] |
+| Who we are | [NAME AND ADDRESS OF THE OPERATOR], and contact@rangga.site |
 | What we store and why | The table below |
 | What we do not store | The same list as in the consent text |
 | Who sees it | Only us. Cloudflare stores it for us, and Google handles the sign-in. No ads, no sale, no analytics. |
 | Where it is | On Cloudflare's servers, which can be outside Indonesia |
 | How long | The table below |
 | Your rights | See, correct and delete the data, and take back consent |
+| Deleting | A parent deletes one child or the whole account in Pengaturan, then Untuk orang tua. It works at once, needs nobody's approval and cannot be undone. Deleted data can stay in Cloudflare's automatic history for up to 7 or 30 days, depending on our plan. |
 | Changes | We ask again before we store anything new |
 
 | Data | Why | How long |
@@ -57,6 +58,8 @@ The page is at `/privasi`, in plain Indonesian. It has these parts:
 | Server logs with IDs and error names | To find problems | 7 days |
 
 Without an account, everything stays on the device.
+
+Step 1 has no accounts, so its page is shorter: it leaves out signing in, consent, co-op and deleting an account.
 
 ## 3. Risk assessment
 

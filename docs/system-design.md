@@ -1,6 +1,6 @@
 # Laris Manis: system design
 
-Draft 16, 24 December 2026. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
+Draft 17, 24 December 2026. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
 
 ## 1. The system in short
 
@@ -499,6 +499,34 @@ If the parent accepts and the profile has no chosen child yet, the choice on the
 
 The Worker trusts solo results. A child could fake their own stars, but there is no leaderboard, so nobody else is affected.
 
+### Delete a child or an account
+
+A parent does this alone, under Pengaturan, then Untuk orang tua. Nobody has to approve it, and it cannot be undone.
+
+```
+-> tap Hapus for one child, or Hapus akun
+  -> say what will be lost, and ask once more
+  -> sign in with Google again         R: GoogleAuth  E: cancelled -> escape: nothing is deleted
+  -> check it is the same parent, signed in during the last 10 minutes
+                                       R: Db          E: SignInTooOld, OtherParent -> escape: nothing is deleted
+  -> DELETE /api/profiles/:id or DELETE /api/me
+                                       R: Db          E: DbFailed -> retry x2, then escape: 503
+  -> clear the save on this phone      R: SaveStore
+  -> after Hapus akun: clear the cookie and open the title
+```
+
+- Deleting an account removes the parent, every session, every child and all stars in one statement.
+- The parent can sign up again later. It is a new account without stars.
+- Clearing the save removes the stars, the fails in a row, the chosen child and the profile ID. Sound, music and the timer setting stay. After deleting one child, the save is cleared only if it belongs to that child.
+
+**Other phones** clear their save the next time they are online:
+
+- If the parent is still signed in there, `GET /api/me` no longer lists the child.
+- If the session is gone, the client asks `POST /api/profiles/gone` whether its profile still exists. A session that only expired must never cost a child their stars, so being signed out is not enough reason to clear anything.
+- `POST /api/profiles/gone` needs no session. Profile IDs are random, and the answer is only yes or no.
+
+**A co-op shift on another phone** runs to its end. Nothing is saved for the deleted child, and the other child keeps their stars. Before the next shift, the Room checks that both profiles still exist. A deleted child then counts as a player who tapped Leave.
+
 ## 6. Co-op rooms
 
 ### Room states
@@ -837,6 +865,7 @@ The Google sign-in routes are browser redirects, and `/ws/rooms/:code` is a sock
 | `GET /gabung/:code` | The invite link. Serves the client, which reads the code. |
 | `GET /privasi` | The privacy page. A plain page without the game. |
 | `DELETE /api/me` | Delete the account. Needs a recent sign-in. |
+| `POST /api/profiles/gone` | Tells a signed-out phone whether its profile was deleted |
 | `POST /auth/dev` | Local sign-in. Does not exist on a deployed stage. |
 
 ## 10. Safety and limits
@@ -851,6 +880,7 @@ The Google sign-in routes are browser redirects, and `/ws/rooms/:code` is a sock
 | Sign-in requests | 10 a minute for each address |
 | New rooms | 5 a minute for each parent |
 | Join attempts | 10 a minute for each parent |
+| Checks for a deleted profile | 10 a minute for each address |
 | Socket messages | 20 a second for each player |
 | Child profiles | 5 for each parent |
 
@@ -882,6 +912,7 @@ These are starting values. Adjust them after testing.
 | The pause button is the same as turning the phone | One rule to build and to check, and nobody can block a friend's game for long |
 | The timer can stop during a shift, but not start | A child who wants calm gets it at once, and a clock never appears by surprise |
 | Sign-in keeps a room code, not an address | An invite works after sign-in, and a link cannot lead to another website |
+| Deleting works at once, without approval or an undo period | It is simple and honest, and only stars are lost |
 | No record of each shift | Keeping the best result makes retries safe, and we store less about children |
 | Both clients receive the full shift | Simpler code. A child who opens developer tools could see hidden prices, but nobody else is harmed. |
 
@@ -889,4 +920,5 @@ These are starting values. Adjust them after testing.
 
 1. Is a Google sign-in plus a consent page enough proof of a parent's consent? A Google account holder can be 13. Check the regulation before step 2.
 2. Should Oyen's answers count toward stars after a player leaves? This design assumes yes, so the remaining player is not punished.
-3. How do the two queues work in co-op? The World 4 screens are for solo only. This design assumes that the items player chooses who is next and looks up missing prices.
+3. Is a new Google sign-in enough to stop a child from deleting the account? On a phone that is already signed in to Google, Google may only ask which account to use. Test this in step 2, and add a second check for adults if a child can get through.
+4. How do the two queues work in co-op? The World 4 screens are for solo only. This design assumes that the items player chooses who is next and looks up missing prices.

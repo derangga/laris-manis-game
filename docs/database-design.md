@@ -1,6 +1,6 @@
 # Laris Manis: database design
 
-Draft 5, 24 December 2026. This document covers everything the game stores and why. The flows that use it are in [the system design](system-design.md).
+Draft 6, 24 December 2026. This document covers everything the game stores and why. The flows that use it are in [the system design](system-design.md).
 
 ## 1. Where data lives
 
@@ -157,7 +157,19 @@ A co-op result runs this query once for each player.
 DELETE FROM parents WHERE id = ?1;
 ```
 
-Sessions, profiles and progress go with it. The Worker also asks the client to clear its saved profile.
+Sessions, profiles and progress go with it. The flow, also for other phones and running co-op shifts, is in [the system design](system-design.md), section 5.
+
+### Delete one child
+
+```sql
+DELETE FROM profiles WHERE id = ?1 AND parent_id = ?2;
+```
+
+The progress of that child goes with it.
+
+### Backups
+
+We make no backups. D1 keeps its own history of the last 7 days on the free plan, or 30 days on the paid plan ([Cloudflare](https://developers.cloudflare.com/d1/reference/time-travel/)). It is always on, so deleted data can stay in that history until then. We do not plan to restore from it, because a restore would bring deleted accounts back.
 
 ### Daily cleanup
 
