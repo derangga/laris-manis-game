@@ -1,0 +1,35 @@
+import { COLORS } from "./colors";
+import type { Color, Drawing, Gradient, Path } from "./format";
+
+function css(color: Color) {
+  if (typeof color === "string") return COLORS[color];
+  const [name, opacity] = color;
+  const value = COLORS[name];
+  // A token is either #rrggbb or rgba().
+  const [red, green, blue, alpha = 1] = value.startsWith("#")
+    ? [1, 3, 5].map((at) => Number.parseInt(value.slice(at, at + 2), 16))
+    : value
+        .slice(value.indexOf("(") + 1, -1)
+        .split(",")
+        .map(Number);
+  return `rgba(${red}, ${green}, ${blue}, ${Math.round(alpha * opacity * 1000) / 1000})`;
+}
+
+function paint(fill: Color | Gradient) {
+  if (typeof fill !== "object" || !("kind" in fill)) return css(fill);
+  return { ...fill, stops: fill.stops.map(([offset, color]) => [offset, css(color)] as const) };
+}
+
+function shape({ d, fill, stroke, blur }: Path) {
+  return {
+    d,
+    ...(blur && { blur }),
+    ...(fill && { fill: paint(fill) }),
+    ...(stroke && { stroke: { ...stroke, color: css(stroke.color) } }),
+  };
+}
+
+// The shape the renderer paints, with every color name resolved.
+export function toTile({ box, pivot, paths }: Drawing) {
+  return { box, pivot, shapes: paths.map(shape) };
+}

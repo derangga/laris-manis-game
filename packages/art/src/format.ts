@@ -1,0 +1,38 @@
+import type { ColorName } from "./colors";
+
+// A token color, or a token color with its opacity multiplied.
+export type Color = ColorName | readonly [name: ColorName, opacity: number];
+
+type Point = readonly [x: number, y: number];
+type Stops = readonly (readonly [offset: number, color: Color])[];
+
+export type Gradient =
+  | { readonly kind: "linear"; readonly from: Point; readonly to: Point; readonly stops: Stops }
+  // An ellipse of color around `center`, `radius[0]` wide and `radius[1]` high to the last stop.
+  | {
+      readonly kind: "radial";
+      readonly center: Point;
+      readonly radius: Point;
+      readonly stops: Stops;
+    };
+
+export type Path = {
+  readonly d: string;
+  readonly fill?: Color | Gradient;
+  // Softens a plain color fill or stroke, as CSS blur() does. In drawing units.
+  readonly blur?: number;
+  readonly stroke?: {
+    readonly color: Color;
+    readonly width: number;
+    readonly cap?: "round";
+    readonly join?: "round";
+  };
+};
+
+// Coordinates work like an SVG: `d`, `box` and `pivot` share one space.
+export type Drawing = {
+  readonly box: readonly [x: number, y: number, width: number, height: number];
+  // The point the drawing is placed by, and turns and scales around.
+  readonly pivot: Point;
+  readonly paths: readonly Path[];
+};
