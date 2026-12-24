@@ -174,7 +174,7 @@ For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then
 
 ## 8. Commands
 
-Today only `dev`, `dev:solo`, `dev:lan`, `build`, `phone-test`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
+Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
 
 | Command | Does |
 |---|---|

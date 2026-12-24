@@ -3,6 +3,7 @@ import solid from "@solidjs/vite-plugin";
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import { linkPreview } from "./link-preview";
+import { serviceWorker } from "./service-worker";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
 const allowedHosts = [".trycloudflare.com"];
@@ -28,6 +29,7 @@ export default defineConfig({
     }),
     solid(),
     linkPreview(),
+    serviceWorker(),
   ],
   server: { port: 5173, strictPort: true, allowedHosts },
   preview: { port: 5173, strictPort: true, allowedHosts },

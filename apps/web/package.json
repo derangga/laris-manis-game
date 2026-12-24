@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preview": "vite build && vite preview",
     "phone-test": "vite build --mode phone-test --outDir dist-phone-test && vite preview --outDir dist-phone-test --host",
     "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy baseLocale --emit-ts-declarations --silent"
   },
