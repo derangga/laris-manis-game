@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 6, 24 December 2026. The repo is still empty, so this is the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
+Draft 6, 24 December 2026. Only the empty client exists so far, so most of this is still the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
 
 ## 1. The goal
 
@@ -39,6 +39,8 @@ The browser only opens `localhost:5173`. The client and API then share one addre
 ## 3. Set up
 
 You need Git and Nix. Nix installs the right version of every other tool. Without Nix, install the Bun version named in `package.json`.
+
+Nix must have flakes turned on, and the official installer leaves them off. Add this line to `~/.config/nix/nix.conf`: `experimental-features = nix-command flakes`.
 
 1. Get the code and open the tools:
 
@@ -166,18 +168,23 @@ Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
 
 ## 8. Commands
 
+Today only `dev`, `dev:solo`, `dev:lan`, `build`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
+
 | Command | Does |
 |---|---|
 | `bun run dev:solo` | Starts only the client |
 | `bun run dev` | Starts the whole game |
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
+| `bun run build` | Builds the client for production |
+| `bun run size` | After `build`, fails if the first JavaScript is above 100 KB gzipped |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Plays full shifts in real browsers with Playwright |
 | `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
 | `bun run verify:runs` | Checks that recorded test runs of the Room match the models |
 | `bun run typecheck` | Checks types |
-| `bun run lint` | Checks code rules |
+| `bun run lint` | Checks code rules and formatting |
+| `bun run format` | Formats the code |
 | `bun run db:seed` | Adds the sample parents and children |
 | `bun run db:reset` | Deletes all local D1 and Room data |
 
@@ -208,8 +215,8 @@ Never write a `fetch` call or a response type by hand.
 
 ### Step 0: renderer test
 
-- [ ] Repo with Nix, Bun, Vite, lint and type checks
-- [ ] `bun run dev:solo` and `bun run dev:lan`
+- [x] Repo with Nix, Bun, Vite, lint and type checks
+- [x] `bun run dev:solo` and `bun run dev:lan`
 - [ ] `/dev/renderer` with placeholder shapes
 - [ ] Frames per second display
 - [ ] Drawing sideways, with `toGame()` for touches

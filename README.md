@@ -4,7 +4,7 @@
 
 A web game for children aged 7 to 10. They help their grandma run her warung and do the math themselves, because the register never adds anything up. It plays alone, or later with a friend online.
 
-There is no code yet. This repo holds the finished design. Building starts with step 0, a renderer test.
+This repo holds the finished design and, so far, an empty game page. Step 0, a renderer test, comes next. [Local development](docs/local-development.md) says how to run it.
 
 ## Documents
 

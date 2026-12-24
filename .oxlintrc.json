@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["design/**", "specs/**", "docs/**"],
+  "overrides": [
+    {
+      "files": ["packages/game/**", "packages/renderer/**", "packages/art/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@laris/",
+                "message": "game, renderer and art import nothing from the workspace."
+              },
+              {
+                "regex": "^\\.\\.?/(.*/)?[^/.]+/src(/|$)",
+                "message": "game, renderer and art import nothing from outside their package."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

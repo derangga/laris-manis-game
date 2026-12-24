@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix develop -c bun install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: nix develop -c bun run lint
+      - run: nix develop -c bun run typecheck
+      - run: nix develop -c bun run test
+      - run: nix develop -c bun run build
+      - run: nix develop -c bun run size

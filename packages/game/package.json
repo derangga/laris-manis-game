@@ -1,0 +1,8 @@
+{
+  "name": "@laris/game",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}
