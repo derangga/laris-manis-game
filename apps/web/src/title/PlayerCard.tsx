@@ -6,6 +6,7 @@ import { Art } from "../art/Art";
 import type { Player } from "../save/check";
 import { at, Layers, type Layer } from "../ui/layers";
 import { NAMES } from "../ui/names";
+import { eyeLayer } from "./eyes";
 
 const HILLS = [
   "M0 128C40 104 84 112 116 126C150 106 184 108 210 122V186H0Z",
@@ -16,14 +17,13 @@ const HILLS = [
 function childLayers(who: Player, chosen: boolean, width: number): Layer[] {
   const parts = who === "bimo" ? bimo : tala;
   const behind = who === "bimo" ? [bimo.cheerLeft, bimo.cheerRight] : [tala.cheerRight];
-  const body = [parts.body, parts.eyes, parts.cover, chosen ? parts.happy : parts.calm];
+  const face = [parts.cover, chosen ? parts.happy : parts.calm];
   const scale = width / 160;
   return [
     ...(chosen ? [at(behind, 0, 0, scale)] : []),
-    {
-      ...at(who === "bimo" ? body : [...body, tala.pencil], 0, 0, scale),
-      class: "lm-breathe",
-    },
+    { ...at([parts.body], 0, 0, scale), class: "lm-breathe" },
+    { ...eyeLayer(parts.eyes, 0, 0, scale), class: "blink eyes-breathe" },
+    { ...at(who === "bimo" ? face : [...face, tala.pencil], 0, 0, scale), class: "lm-breathe" },
     ...(chosen && who === "tala" ? [at([tala.cheerHold], 0, 0, scale)] : []),
   ];
 }
@@ -66,7 +66,10 @@ export function PlayerCard(props: {
           height: `${kid() * 1.25}px`,
         }}
       >
-        <Layers layers={childLayers(props.who, props.chosen, kid())} />
+        {/* New layers when chosen, so the body and its eyes start moving together. */}
+        <Show when={props.chosen ? "chosen" : "waiting"} keyed>
+          <Layers layers={childLayers(props.who, props.chosen, kid())} />
+        </Show>
       </span>
       <span class="lm-player-name choose-name">{NAMES[props.who]()}</span>
       <Show when={props.chosen}>

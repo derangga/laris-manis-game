@@ -1,4 +1,4 @@
-// Choosing Bimo or Tala, as ChoosePlayerScreen of the mockup. "Lihat cerita" is #24.
+// Choosing Bimo or Tala, as ChoosePlayerScreen of the mockup.
 import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import type { Player } from "../save/check";
@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { Layers } from "../ui/layers";
 import { NAMES } from "../ui/names";
+import { QuietButton } from "../ui/QuietButton";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import { shop } from "../ui/shop";
 import { PlayerCard } from "./PlayerCard";
@@ -18,6 +19,8 @@ export function ChoosePlayerScreen(props: {
   onChoose: (player: Player) => void;
   // Back to the map, keeping the old child.
   onBack?: () => void;
+  // The opening again, offered with the way back.
+  onStory?: () => void;
 }) {
   const press = tapGuard();
   const titleId = createUniqueId();
@@ -83,7 +86,12 @@ export function ChoosePlayerScreen(props: {
                 </Button>
               </div>
             </div>
-            {/* Last on the screen, so Tab reaches the children first. */}
+            {/* After the choice on the screen, so Tab reaches the children first. */}
+            <Show when={props.onStory}>
+              <div class="choose-story" style={{ left: `${wide() ? 44 : 16}px` }}>
+                <QuietButton onClick={press(() => props.onStory?.())}>{m.story()}</QuietButton>
+              </div>
+            </Show>
             <Show when={props.onBack}>
               <BackButton label={m.back_to_map()} onClick={press(() => props.onBack?.())} />
             </Show>

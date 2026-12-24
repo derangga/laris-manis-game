@@ -71,6 +71,20 @@
 .choose-done .lm-button {
   min-width: 190px;
 }
+.choose-story {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+}
+.choose-story button {
+  position: relative;
+}
+/* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.choose-story button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 .choose-hills {
   position: absolute;
   inset: 0;
@@ -85,6 +99,9 @@
   height: 46px;
 }
 /* The cousins do not breathe together. */
-.choose-tala .lm-breathe {
-  animation-delay: -1.6s;
+.choose-tala {
+  --beat: -1.6s;
+}
+.choose-kid .lm-breathe {
+  animation-delay: var(--beat, 0s);
 }

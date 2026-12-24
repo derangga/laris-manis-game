@@ -89,5 +89,12 @@
   "name_tala": "Tala",
   "back_to_map": "Kembali ke peta",
   "back_to_title": "Kembali ke judul",
-  "change_player": "Ganti pemain. Sekarang {name}"
+  "change_player": "Ganti pemain. Sekarang {name}",
+  "opening_1": "Libur sekolah! Bimo dan Tala datang ke warung Nenek.",
+  "opening_2": "Aduh, ramai sekali! Kalkulator Nenek mati.",
+  "opening_3": "Tidak apa-apa. Nenek bisa hitung di kepala. Kalian juga bisa!",
+  "opening_4": "Ini celemek untuk kalian. Ayo, bantu Nenek!",
+  "picture_count": "Gambar {number} dari 4",
+  "skip": "Lewati",
+  "story": "Lihat cerita"
 }

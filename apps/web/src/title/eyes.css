@@ -1,0 +1,11 @@
+/* Eyes of a breathing person: they blink, and rise as far as the body under them does. */
+.lm .blink.eyes-breathe {
+  animation:
+    lm-blink 4.6s linear infinite,
+    eyes-breathe 3.2s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes eyes-breathe {
+  50% {
+    translate: 0 -12.2%;
+  }
+}

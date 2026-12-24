@@ -1,0 +1,92 @@
+/* The opening. The values are the mockup's, OpeningScreen in design/bundle.js. */
+.opening {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  background: var(--sky-top);
+}
+.opening p {
+  margin: 0;
+}
+.opening-stage {
+  position: absolute;
+}
+.opening-sum {
+  position: absolute;
+  transform: translateX(-50%);
+  font-weight: 900;
+  line-height: 34px;
+}
+.opening-sign {
+  position: absolute;
+  padding: 11px 18px 6px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-hint);
+  background: var(--cream);
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 800;
+  white-space: pre;
+}
+.opening-bubble {
+  position: absolute;
+}
+.opening-said {
+  display: block;
+  font-size: 20px;
+  line-height: 25px;
+  white-space: pre;
+}
+.opening-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+.opening-dots span {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: var(--outline) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.opening-dots .opening-dot-on {
+  background: var(--smile);
+}
+.opening-buttons {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lm .opening-buttons button {
+  position: relative;
+}
+/* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.opening-buttons button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.opening-buttons .lm-button {
+  min-width: 150px;
+}
+
+.opening .lm-breathe {
+  animation-delay: var(--beat, 0s);
+}
+.opening-beat-1 {
+  --beat: -0.8s;
+}
+.opening-beat-2 {
+  --beat: -1.6s;
+}
+.opening-beat-3 {
+  --beat: -2.4s;
+}

@@ -3,38 +3,28 @@ import { badge } from "@laris/art/badge";
 import { bagMissing, bagServed, closedSign } from "@laris/art/closed";
 import { avatar, bimo, tala } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
-import { egg } from "@laris/art/goods";
 import { logo } from "@laris/art/logo";
 import { nenek, nenekCheer } from "@laris/art/nenek";
-import {
-  apron,
-  bimoPlain,
-  calculatorOff,
-  calculatorPool,
-  candy,
-  nenekGive,
-  nenekTired,
-  talaPlain,
-  thoughtBubble,
-} from "@laris/art/opening";
+import { apron, candy, nenekGive, nenekTired } from "@laris/art/opening";
 import { farQueue, road } from "@laris/art/opening-road";
-import { eyes, faceCalm, faceSad, regulars } from "@laris/art/regulars";
 import * as screenIcons from "@laris/art/screen-icons";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
 import { BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
+import {
+  backdrop,
+  calculator,
+  cousin,
+  figures,
+  PLAIN,
+  sum,
+  type Picture,
+  type Text,
+} from "../../opening/art";
 import { jarDrawings as jar } from "../../result/SavingsJar";
 import { at, fill, type Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
-
-// What a screen writes to the DOM on top of the art, centered on `x`.
-export type Text = {
-  readonly text: string;
-  readonly x: number;
-  readonly top: number;
-  readonly size: number;
-};
 
 export type ArtView = {
   readonly label: string;
@@ -65,139 +55,15 @@ function alone(label: string, drawings: readonly Drawing[], width: number): ArtV
   };
 }
 
-type Who = "bimo" | "tala";
-
-function cousin(
-  who: Who,
-  mood: "calm" | "happy" | "determined",
-  cheering = false,
-  body: Drawing = (who === "bimo" ? bimo : tala).body,
-) {
-  const parts = who === "bimo" ? bimo : tala;
-  const behind = who === "bimo" ? [bimo.cheerLeft, bimo.cheerRight] : [tala.cheerRight];
-  const front = who === "bimo" ? [] : [tala.cheerHold];
-  return [
-    ...(cheering ? behind : []),
-    body,
-    parts.eyes,
-    parts.cover,
-    parts[mood],
-    ...(who === "tala" ? [tala.pencil] : []),
-    ...(cheering ? front : [parts.restLeft, parts.restRight]),
-  ];
-}
-
-const PLAIN = { bimo: bimoPlain, tala: talaPlain };
-const calculator = [calculatorPool, calculatorOff];
-
-// Nenek's sum with its bubble's top left at (left, top), as ThoughtBubble of the mockup.
-function sum(left: number, top: number, small: boolean): { layers: Layer[]; texts: Text[] } {
-  const [icon, size] = small ? [28, 24] : [34, 30];
-  const [eggX, eggY, candyX, candyY, ...centers] = small
-    ? [16, 15, 90, 20, 55, 75.7, 129, 149.3, 175.6]
-    : [21, 16, 110.1, 22.2, 67.7, 92.8, 156.6, 181.3, 210.6];
-  // Where the mockup's 62 x 70 view of the egg and 78 wide view of the candy start.
-  const eggScale = icon / 70;
-  const candyScale = icon / 78;
-  return {
-    layers: [
-      at([thoughtBubble(small)], left, top),
-      at(
-        [egg],
-        left + eggX + (icon - 62 * eggScale) / 2 - 8 * eggScale,
-        top + eggY - 8 * eggScale,
-        eggScale,
-      ),
-      at([candy], left + candyX, top + candyY - 6 * candyScale, candyScale),
-    ],
-    texts: ["3", "+", "2", "=", "5"].map((text, i) => ({
-      text,
-      x: left + centers[i]!,
-      top: top + (small ? 12 : 16),
-      size: i % 2 ? 24 : size,
-    })),
-  };
-}
-
-// The four pictures of OpeningScreen without their words, dots and buttons.
-function opening(picture: 1 | 2 | 3 | 4, width: number, height: number): ArtView {
+function opening(picture: Picture, width: number, height: number): ArtView {
   const wide = width > 740;
-  // `bottom` is the distance from the screen's bottom, as the mockup places its parts.
-  const child = (who: Who, left: number, size: number, cheering = false, bottom = 90) =>
-    at(
-      cousin(who, "happy", cheering, PLAIN[who].body),
-      left,
-      height - bottom - size * 1.25,
-      size / 160,
-    );
-  const walking = (who: Who, left: number, bottom: number, size: number) =>
-    at(
-      [PLAIN[who].map],
-      left,
-      height - bottom - Math.round(size * 1.775) + (24 * size) / 160,
-      size / 160,
-    );
-  const grandma = (drawing: Drawing, left: number, size: number) =>
-    at([drawing], left, height - 90 - size * 1.3, size / 100);
-  const calculatorAt = (left: number) => {
-    const size = wide ? 64 : 54;
-    return at(calculator, left, height - 24 - size * 1.3, size / 92);
-  };
-  const thought = sum(wide ? 560 : 420, wide ? 66 : 48, !wide);
-
-  const queue = (
-    [
-      [wide ? 286 : 218, wide ? 124 : 98, "kid", faceSad],
-      [wide ? 168 : 124, wide ? 134 : 106, "bapak", faceCalm],
-      [wide ? 34 : 20, wide ? 146 : 116, "ibu", faceSad],
-    ] as const
-  ).map(([left, size, look, face]) => {
-    const { torso, head, cover, restLeft, restRight } = regulars[look];
-    const hands = look === "ibu" ? [restLeft, restRight] : [];
-    return at(
-      [torso, head, eyes, face, cover, ...hands],
-      left,
-      height - 90 - size * 1.25,
-      size / 160,
-    );
-  });
-
-  const pictures: Record<typeof picture, () => Layer[]> = {
-    1: () => [
-      fill([road], [0, 0, width, height], wide ? "xMidYMax slice" : "xMaxYMax slice"),
-      walking("tala", wide ? 214 : 128, wide ? 48 : 46, wide ? 96 : 86),
-      walking("bimo", wide ? 330 : 226, wide ? 40 : 38, wide ? 96 : 86),
-    ],
-    2: () => [
-      ...shop(width, height, 90, false),
-      at([farQueue], wide ? 420 : 322, height - (wide ? 200 : 175), wide ? 1 : 92 / 120),
-      queue[0]!,
-      grandma(nenekTired, wide ? 560 : 436, wide ? 172 : 142),
-      queue[1]!,
-      queue[2]!,
-      calculatorAt(wide ? 470 : 296),
-    ],
-    3: () => [
-      ...shop(width, height, 90, false),
-      child("bimo", wide ? 48 : 14, wide ? 138 : 108),
-      child("tala", wide ? 214 : 138, wide ? 138 : 108),
-      grandma(nenek, wide ? 416 : 288, wide ? 172 : 142),
-      calculatorAt(wide ? 356 : 244),
-      ...thought.layers,
-    ],
-    4: () => [
-      ...shop(width, height, 90, false),
-      child("bimo", wide ? 96 : 40, wide ? 138 : 112, true),
-      child("tala", wide ? 610 : 484, wide ? 138 : 112, true),
-      grandma(nenekGive, wide ? 336 : 252, wide ? 172 : 140),
-    ],
-  };
+  const { layers, texts } = figures(picture, wide);
   return {
     label: `opening ${picture}, ${width} x ${height}`,
     width,
     height,
-    layers: pictures[picture](),
-    texts: picture === 3 ? thought.texts : [],
+    layers: [...backdrop(picture, { width, height, wide }), ...layers],
+    texts,
   };
 }
 

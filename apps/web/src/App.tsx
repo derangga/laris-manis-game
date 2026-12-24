@@ -6,39 +6,55 @@ import { save } from "./save/app";
 import { Play } from "./shift/Play";
 import { TitleScreen } from "./title/TitleScreen";
 
-const loadChoosing = () => import("./title/ChoosePlayerScreen");
+// A screen downloaded on its own, and kept here once it is in.
+type LazyScreen<T> = {
+  readonly name: "opening" | "choosing";
+  readonly load: () => Promise<T>;
+  module?: T;
+};
+const lazyScreen = <T,>(name: LazyScreen<T>["name"], load: () => Promise<T>): LazyScreen<T> => ({
+  name,
+  load,
+});
+const openingScreen = lazyScreen("opening", () => import("./opening/OpeningScreen"));
+const choosingScreen = lazyScreen("choosing", () => import("./title/ChoosePlayerScreen"));
 
-// The game: the title, the choice of a child, the map, or one stage being played. There is no
-// router and no history.
+// The game: the title, the opening, the choice of a child, the map, or one stage being played.
+// There is no router and no history.
 export function App() {
-  const [screen, setScreen] = createSignal<"title" | "choosing" | "map" | StageId>("title");
+  const [screen, setScreen] = createSignal<"title" | "opening" | "choosing" | "map" | StageId>(
+    "title",
+  );
   const data = () => save.state().data;
   const stage = () => {
     const shown = screen();
-    return shown === "title" || shown === "choosing" || shown === "map" ? undefined : shown;
+    return shown === "title" || shown === "opening" || shown === "choosing" || shown === "map"
+      ? undefined
+      : shown;
   };
-  // The choosing screen is downloaded on its own, and set before it is shown.
-  let choosing: Awaited<ReturnType<typeof loadChoosing>> | undefined;
 
-  // Every tap, so that a slow download opens the choice only if nothing was tapped after it.
+  // Every tap, so that a slow download opens its screen only if nothing was tapped after it.
   let taps = 0;
   const count = () => void taps++;
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
-  const choose = () => {
+  const open = <T,>(lazy: LazyScreen<T>) => {
     const asked = taps;
-    void loadChoosing().then(
+    void lazy.load().then(
       (loaded) => {
-        choosing = loaded;
-        if (taps === asked) setScreen("choosing");
+        lazy.module = loaded;
+        if (taps === asked) setScreen(lazy.name);
       },
       () => {},
     );
   };
+  const tell = () => open(openingScreen);
+  const choose = () => open(choosingScreen);
 
   onSettled(() => {
-    // Fetched before it is asked for, so that nobody waits for it.
-    void loadChoosing().catch(() => {});
+    // Fetched before they are asked for, so that nobody waits for them.
+    void choosingScreen.load().catch(() => {});
+    if (!data().player) void openingScreen.load().catch(() => {});
     // Capture runs before the button's own handler, so the tap that asks is already counted.
     addEventListener("click", count, true);
     return () => removeEventListener("click", count, true);
@@ -47,10 +63,15 @@ export function App() {
   return (
     <Switch>
       <Match when={screen() === "title"}>
-        <TitleScreen onPlay={() => (data().player ? setScreen("map") : choose())} />
+        <TitleScreen onPlay={() => (data().player ? setScreen("map") : tell())} />
       </Match>
-      <Match when={screen() === "choosing" && choosing} keyed>
-        {(loaded: Awaited<ReturnType<typeof loadChoosing>>) => (
+      <Match when={screen() === "opening" && openingScreen.module} keyed>
+        {(loaded: NonNullable<typeof openingScreen.module>) => (
+          <loaded.OpeningScreen onDone={choose} />
+        )}
+      </Match>
+      <Match when={screen() === "choosing" && choosingScreen.module} keyed>
+        {(loaded: NonNullable<typeof choosingScreen.module>) => (
           <loaded.ChoosePlayerScreen
             player={data().player}
             onChoose={(player) => {
@@ -58,6 +79,7 @@ export function App() {
               setScreen("map");
             }}
             onBack={data().player ? () => setScreen("map") : undefined}
+            onStory={data().player ? tell : undefined}
           />
         )}
       </Match>
