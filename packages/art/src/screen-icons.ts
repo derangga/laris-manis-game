@@ -111,6 +111,27 @@ export const iconNoTimer: Drawing = {
   ],
 };
 
+// More patient customers.
+export const iconSmile: Drawing = {
+  box: [0, 0, 24, 24],
+  pivot: [12.0, 12.0],
+  paths: [
+    {
+      d: "M2.5 12C2.5 17.25 6.75 21.5 12 21.5C17.25 21.5 21.5 17.25 21.5 12C21.5 6.75 17.25 2.5 12 2.5C6.75 2.5 2.5 6.75 2.5 12Z",
+      fill: "smile",
+      stroke: { color: "ink", width: 2.6 },
+    },
+    {
+      d: "M7.4 9.600C7.4 10.48 8.12 11.2 9 11.2C9.88 11.2 10.6 10.48 10.6 9.600C10.6 8.72 9.88 8 9 8C8.12 8 7.4 8.72 7.4 9.600ZM13.4 9.600C13.4 10.48 14.12 11.2 15 11.2C15.88 11.2 16.6 10.48 16.6 9.600C16.6 8.72 15.88 8 15 8C14.12 8 13.4 8.72 13.4 9.600Z",
+      fill: "ink",
+    },
+    {
+      d: "M7.5 14C9.8 17.6 14.2 17.6 16.5 14",
+      stroke: { color: "ink", width: 2.2, cap: "round" },
+    },
+  ],
+};
+
 // The tick of a switch that is on.
 export const iconCheck: Drawing = {
   box: [0, 0, 20, 20],

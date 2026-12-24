@@ -1,7 +1,8 @@
 // The art that Solid screens show through <Art>, set up like the screens of the mockup.
 import { badge } from "@laris/art/badge";
-import { bagMissing, bagServed, closedSign } from "@laris/art/closed";
-import { avatar, bimo, tala } from "@laris/art/cousins";
+import * as evening from "@laris/art/closed";
+import { bimo, tala } from "@laris/art/cousin-poses";
+import { avatar } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
 import { logo } from "@laris/art/logo";
 import { nenek, nenekCheer } from "@laris/art/nenek";
@@ -125,12 +126,12 @@ function closedScreen(width: number, height: number): ArtView {
     width,
     height,
     layers: [
-      ...shop(width, height, behind, true),
-      at([closedSign], nenekX + (wide ? 30 : 12), 26),
+      ...shop(width, height, behind, evening),
+      at([evening.closedSign], nenekX + (wide ? 30 : 12), 26),
       at([nenek], nenekX, height - behind - nenekWidth * 1.3, nenekWidth / 100),
       at(jar(5), wide ? 536 : 392, height - (wide ? 118 : 104), wide ? 1 : 76 / 84),
       ...oyenLayers(width - (wide ? 130 : 100), height - 14 - (wide ? 104 : 92), wide ? 104 : 92),
-      ...[bagServed, bagServed, bagMissing].map((drawing, i) =>
+      ...[evening.bagServed, evening.bagServed, evening.bagMissing].map((drawing, i) =>
         at([drawing], (wide ? 160 : 110) + i * (bag + 14), 170 - (54 * bag) / 60, bag / 60),
       ),
     ],

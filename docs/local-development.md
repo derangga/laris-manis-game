@@ -183,7 +183,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
 | `bun run build` | Builds the client for production |
 | `bun run phone-test` | Builds and serves a minified client with the dev pages, for the phone test |
-| `bun run size` | After `build`, fails if the first JavaScript is above 100 KB gzipped |
+| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Plays full shifts in real browsers with Playwright |

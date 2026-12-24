@@ -1,5 +1,5 @@
 // One child to choose, as PlayerCard of the mockup. The whole card is the button.
-import { bimo, tala } from "@laris/art/cousins";
+import { bimo, tala } from "@laris/art/cousin-poses";
 import { iconCheck } from "@laris/art/screen-icons";
 import { Show } from "solid-js";
 import { Art } from "../art/Art";

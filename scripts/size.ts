@@ -8,8 +8,11 @@ type Manifest = Record<
 
 export const LIMIT = 100 * 1024;
 
-// shortcut: counts only the entry and its static imports, add stage 1-1's own chunk when it loads with import().
-export function entryChunks(manifest: Manifest): string[] {
+// The chunk a child needs to play stage 1-1, loaded with import().
+const PLAY = "src/shift/Play.tsx";
+
+// The JavaScript of the entry and of a shift, with their static imports.
+export function firstChunks(manifest: Manifest): string[] {
   const seen = new Set<string>();
   const visit = (key: string) => {
     const chunk = manifest[key];
@@ -20,6 +23,8 @@ export function entryChunks(manifest: Manifest): string[] {
   };
   for (const [key, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(key);
   if (seen.size === 0) throw new Error("The manifest has no entry");
+  if (!manifest[PLAY]) throw new Error(`Not in the manifest: ${PLAY}, the chunk of stage 1-1`);
+  visit(PLAY);
   return [...seen].filter((file) => file.endsWith(".js"));
 }
 
@@ -27,9 +32,9 @@ if (import.meta.main) {
   const dist = new URL("../apps/web/dist/", import.meta.url);
   const manifest: Manifest = await Bun.file(new URL(".vite/manifest.json", dist)).json();
   let total = 0;
-  for (const file of entryChunks(manifest)) {
+  for (const file of firstChunks(manifest)) {
     total += gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;
   }
-  console.log(`Entry JavaScript: ${total} bytes gzipped, limit ${LIMIT} (100 * 1024)`);
+  console.log(`JavaScript for stage 1-1: ${total} bytes gzipped, limit ${LIMIT} (100 * 1024)`);
   if (total > LIMIT) process.exit(1);
 }

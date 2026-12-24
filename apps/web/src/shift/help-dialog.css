@@ -1,0 +1,52 @@
+/* As HelpDialog of the mockup. */
+.lm.help-dialog {
+  width: 548px;
+  padding: 22px 24px 20px 179px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.lm.help-dialog .help-nenek {
+  position: absolute;
+  left: 6px;
+  bottom: 0;
+  width: 165px;
+  height: 214.5px;
+  overflow: hidden;
+}
+.help-dialog .lm-dialog-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 34px;
+}
+.lm.help-dialog .help-row {
+  justify-content: flex-start;
+  gap: var(--space-16);
+  width: 100%;
+  height: 62px;
+  padding: 0 var(--space-12);
+  text-align: left;
+}
+.help-row b,
+.help-row small {
+  display: block;
+}
+.help-row b {
+  font-size: 19px;
+  line-height: 22px;
+  font-weight: 900;
+}
+.help-row small {
+  font-size: 16px;
+  line-height: 20px;
+}
+/* Drawn a little smaller than designed on some phones, and the tap area stays 48px. */
+.help-dialog .lm-quiet:not(.help-row) {
+  position: relative;
+}
+.help-dialog .lm-quiet:not(.help-row)::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}

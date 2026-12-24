@@ -1,5 +1,5 @@
 // The four pictures of OpeningScreen without their words, dots and buttons.
-import { bimo, tala } from "@laris/art/cousins";
+import { bimo, tala } from "@laris/art/cousin-poses";
 import type { Drawing } from "@laris/art/format";
 import { egg } from "@laris/art/goods";
 import { nenek } from "@laris/art/nenek";

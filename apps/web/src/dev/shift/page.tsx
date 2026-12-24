@@ -54,6 +54,8 @@ export default function ShiftPage() {
   const retry = () => {
     setDirect(undefined);
   };
+  // Counted here, with no save, so that two fails bring Nenek's help.
+  const [fails, setFails] = createSignal(0);
   return (
     <Show
       when={direct()}
@@ -65,8 +67,9 @@ export default function ShiftPage() {
           // A new seed after a result that was opened directly.
           seed={result === null ? Number(seed) : undefined}
           speed={speed}
+          fails={fails()}
           saved={0}
-          onFinish={() => {}}
+          onFinish={({ stars }) => setFails((n) => (stars > 0 ? 0 : n + 1))}
           onMap={toMap}
         />
       }

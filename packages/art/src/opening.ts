@@ -1,4 +1,4 @@
-import { bimo, tala } from "./cousins";
+import { bimo, tala } from "./cousin-poses";
 import type { Drawing, Path } from "./format";
 import { nenek } from "./nenek";
 

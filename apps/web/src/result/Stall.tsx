@@ -1,7 +1,7 @@
 // What both ends of a shift share: the warung, the board on its ropes, Nenek and what she says,
 // the jar, Oyen and the two buttons.
 import type { Drawing } from "@laris/art/format";
-import { closedSign } from "@laris/art/closed";
+import * as evening from "@laris/art/closed";
 import { nenek, nenekCheer } from "@laris/art/nenek";
 import { confetti } from "@laris/art/stars";
 import type { StageId } from "@laris/game/stages";
@@ -70,7 +70,7 @@ export function Stall(props: {
                 screen().view.width,
                 screen().view.height,
                 behind() + lift(),
-                props.closing ?? false,
+                props.closing ? evening : false,
               )}
             />
             <Show when={props.party}>
@@ -90,7 +90,7 @@ export function Stall(props: {
                 class="result-closed-sign"
                 style={{ left: `${stageLeft() + (wide() ? 692 : 524)}px` }}
               >
-                <Layers layers={[at([closedSign], 0, 0)]} />
+                <Layers layers={[at([evening.closedSign], 0, 0)]} />
                 <span>{m.closed_sign()}</span>
               </div>
             </Show>
