@@ -3,6 +3,13 @@
   position: absolute;
   inset: 0;
   background: var(--sky-top);
+  outline: none;
+}
+/* Left of the settings button's place. */
+.lm .map-face {
+  position: absolute;
+  right: 64px;
+  top: 6px;
 }
 .map-sign {
   position: absolute;
@@ -119,6 +126,7 @@
   top: var(--space-12);
 }
 /* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.map-face::after,
 .map-card-close::after {
   content: "";
   position: absolute;

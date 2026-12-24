@@ -1,12 +1,14 @@
-// World 1 as a road from the warung to the market, as MapScreen of the mockup. The face button
-// (#22), the settings button (#27) and the way back to the title (#22) have their places left empty.
+// World 1 as a road from the warung to the market, as MapScreen of the mockup. The settings button
+// (#27) has its place left empty.
 import { iconLock } from "@laris/art/screen-icons";
 import { star } from "@laris/art/stars";
 import { worldStars, type Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import type { Player } from "../save/check";
+import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
 import { fill, Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
@@ -14,6 +16,7 @@ import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
 import { BOX, childLayer, handLayer, scenery, SPOTS } from "./art";
 import { MapStage } from "./MapStage";
+import { PlayerButton } from "./PlayerButton";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
 import "./map.css";
@@ -43,14 +46,21 @@ const PALE_LOCK = {
 
 export function MapScreen(props: {
   progress: Progress;
-  player: "bimo" | "tala";
+  player: Player;
   onStart: (stage: StageId) => void;
+  onPlayer: () => void;
+  onTitle: () => void;
 }) {
   // A double tap on Lanjut or Peta must not open a stage.
   const press = tapGuard();
   const [card, setCard] = createSignal<StageId>();
   const map = () => stagesOf(props.progress);
   const stars = () => worldStars(props.progress);
+  const nameId = createUniqueId();
+  let world!: HTMLElement;
+
+  // A screen reader hears where it is, and Tab goes on to the buttons.
+  onSettled(() => world.focus({ preventScroll: true }));
 
   return (
     <ScaledScreen>
@@ -66,9 +76,15 @@ export function MapScreen(props: {
           return childLayer(props.player, left, top);
         };
         return (
-          <div class="map">
+          <section
+            class="map"
+            tabindex="-1"
+            aria-labelledby={nameId}
+            ref={(element) => (world = element)}
+          >
             <Layers layers={[fill(scenery(map().current), place().art, "none")]} />
-            <h1 class="map-sign">
+            <BackButton label={m.back_to_title()} onClick={press(() => props.onTitle())} />
+            <h1 id={nameId} class="map-sign">
               <StageSign>{m.map_world()}</StageSign>
             </h1>
             <div
@@ -79,6 +95,7 @@ export function MapScreen(props: {
               <Art drawings={[star(25)]} style={{ width: "25px", height: "25px" }} />
               <span>{stars()}/12</span>
             </div>
+            <PlayerButton player={props.player} onClick={press(() => props.onPlayer())} />
             <For each={map().stages} keyed={false}>
               {(spot, index) => (
                 <MapStage
@@ -123,7 +140,7 @@ export function MapScreen(props: {
                 />
               )}
             </Show>
-          </div>
+          </section>
         );
       }}
     </ScaledScreen>

@@ -57,6 +57,13 @@ button.lm-button.lm {
   font-weight: 900;
   padding: var(--nudge-3) 20px 0;
 }
+.lm button.lm-button-big,
+button.lm-button-big.lm {
+  width: 220px;
+  height: 64px;
+  padding-top: 5px;
+  font-size: 28px;
+}
 .lm-button:active,
 .lm-key:active:not(:disabled) {
   transform: translateY(3px);
@@ -675,6 +682,19 @@ button.lm-gate.lm {
   transform: translateY(3px);
 }
 
+/* The way back, on the screens around the shift */
+.lm .lm-back {
+  position: absolute;
+  left: var(--space-8);
+  top: 6px;
+}
+/* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.lm-back::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
 /* Choosing Bimo or Tala */
 .lm.lm-player {
   position: relative;
@@ -716,6 +736,10 @@ button.lm-gate.lm {
   box-shadow:
     0 0 0 5px var(--smile),
     0 0 0 8px var(--ink);
+}
+/* The focus ring goes around the yellow edge. */
+.lm .lm-player-on:focus-visible {
+  outline-offset: 11px;
 }
 .lm-player-check {
   position: absolute;

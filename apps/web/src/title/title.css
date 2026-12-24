@@ -1,0 +1,90 @@
+/* The title and the choice. The values are the mockup's, in design/bundle.js. */
+.title {
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
+.title-stage {
+  position: absolute;
+}
+.title h1,
+.title p {
+  margin: 0;
+}
+.title-nenek {
+  position: absolute;
+  overflow: hidden;
+}
+.title-breathe {
+  position: relative;
+  height: 100%;
+}
+.title-logo {
+  position: absolute;
+}
+.title-rope {
+  position: absolute;
+  background: var(--shop-string);
+}
+.title-logo h1 {
+  position: relative;
+}
+.title-logo .title-subtitle {
+  position: relative;
+  width: max-content;
+  margin: -4px auto 0;
+  padding: 8px 16px 4px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--cream);
+  line-height: 22px;
+  font-weight: 900;
+  white-space: nowrap;
+  transform: rotate(-1deg);
+}
+.title-goods {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-10);
+}
+.title-pool {
+  left: 8%;
+  bottom: -7px;
+  width: 104%;
+  height: 20px;
+}
+.title-play {
+  position: absolute;
+  bottom: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.choose-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+.choose-done .lm-button {
+  min-width: 190px;
+}
+.choose-hills {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.choose-kid {
+  position: absolute;
+  bottom: 41px;
+}
+.choose-name {
+  height: 46px;
+}
+/* The cousins do not breathe together. */
+.choose-tala .lm-breathe {
+  animation-delay: -1.6s;
+}
