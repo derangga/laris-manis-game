@@ -23,11 +23,18 @@ export function layoutFor(width: number, height: number, count: number) {
   // Measured up from the bottom of the screen.
   const up = (from: number) => view.height - from;
 
-  // The customer keeps the size of the approved phone.
-  const tall = base.height - 204;
-  const front = tall * 0.8;
-  const left = wide ? 66 : 48;
-  const feet = { x: left + front / 2, y: up(146 + counter) };
+  // "Screen height minus 204" holds only for screens up to 390 high (rules: Tablet). Rounded, so
+  // that a phone's scale leaves no fraction behind.
+  const front = (Math.min(Math.round(view.height), 390) - 204) * 0.8;
+  const phoneFront = (base.height - 204) * 0.8;
+  const taller = (front - phoneFront) * 1.25;
+  // A larger customer stands around the same middle.
+  const middle = (wide ? 66 : 48) + phoneFront / 2;
+  const left = middle - front / 2;
+  const feet = { x: middle, y: up(146 + counter) };
+  // Bubbles and the money pile end where they do on the phone, so words wrap the same and Oyen
+  // stays clear. The edge of a larger customer goes under them.
+  const phoneRight = middle + phoneFront / 2;
   // The middle of the note they hold out.
   const pay = { x: left + (front * 151) / 160, y: up(146 + counter - (46 * front) / 160) };
 
@@ -55,7 +62,7 @@ export function layoutFor(width: number, height: number, count: number) {
 
   const oyenWidth = small ? 108 : 118;
   const oyen = { x: scene - (wide ? 14 : 0) - oyenWidth, y: up(36 + oyenWidth), width: oyenWidth };
-  const pile = { x: left + front + (wide ? 34 : 2), y: up(56 + 62) };
+  const pile = { x: phoneRight + (wide ? 34 : 2), y: up(56 + 62) };
   // Nenek's bubble ends this far from the right edge of the scene.
   const hintRight = 8 + (wide ? 96 : 86);
 
@@ -86,10 +93,10 @@ export function layoutFor(width: number, height: number, count: number) {
     artBottom: up(51),
     money: { x: pay.x - 44, y: pay.y - 38, width: 88, height: 76 },
     bubble: {
-      x: left + front - (wide ? 14 : 6),
-      // Stays by the head when the screen is taller.
-      y: (wide ? 100 : 62) + spare - counter,
-      maxWidth: wide ? 260 : scene - 5 - left - front - 9,
+      x: phoneRight - (wide ? 14 : 6),
+      // Stays by the head when the screen or the customer is taller.
+      y: (wide ? 100 : 62) + spare - counter - taller,
+      maxWidth: wide ? 260 : scene - 5 - phoneRight - 9,
     },
     // The middle of her feet. Her 100 x 130 box is 8 from the right edge, on every phone.
     nenek: { x: scene - 58, y: feet.y },
@@ -98,7 +105,7 @@ export function layoutFor(width: number, height: number, count: number) {
       right: hintRight,
       top: wide ? undefined : 60 + spare - counter,
       bottom: wide ? 190 + counter : undefined,
-      maxWidth: scene - hintRight - left - front - (wide ? 6 : 2),
+      maxWidth: scene - hintRight - phoneRight - (wide ? 6 : 2),
     },
     // Nenek's bubble while she guides: beside her face, and narrow on a small phone.
     guide: {

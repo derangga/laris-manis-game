@@ -8,6 +8,9 @@ const SIZES = [
   [932, 430],
   [740, 360],
   [800, 360],
+  // Tablets.
+  [1024, 768],
+  [1180, 820],
 ] as const;
 
 describe("layoutFor", () => {
@@ -41,6 +44,13 @@ describe("layoutFor", () => {
     const tablet = layoutFor(1024, 768, 3);
     expect(tablet).toMatchObject({ wide: false, scale: 1.6, counter: 20 });
     expect(tablet.view).toEqual({ width: 640, height: 480 });
+  });
+
+  test("grows the customer with the screen up to 390 high, around the same middle", () => {
+    const [phone, tablet] = [layoutFor(640, 360, 3), layoutFor(1024, 768, 3)];
+    expect(phone.front).toBeCloseTo(124.8);
+    expect(tablet.front).toBeCloseTo(148.8);
+    expect(tablet.feet.x).toBe(phone.feet.x);
   });
 
   test.each(SIZES)("fits five items and the queue at %i x %i", (w, h) => {
@@ -79,7 +89,8 @@ describe("layoutFor", () => {
     const right = scene - hint.right;
     // Her face starts 20 into her 100 wide box.
     expect(right).toBeLessThanOrEqual(nenek.x - 30);
-    expect(right - hint.maxWidth).toBeGreaterThanOrEqual(feet.x + front / 2);
+    // Her head ends 130 into a 160 wide box; the rest of the box may go under the bubble.
+    expect(right - hint.maxWidth).toBeGreaterThanOrEqual(feet.x + (front * 50) / 160);
     // Ten narrow blocks, their number and the bubble's edges need 130.
     expect(hint.maxWidth).toBeGreaterThanOrEqual(130);
     // Below the clock, or beside her.

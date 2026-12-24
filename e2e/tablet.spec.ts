@@ -1,0 +1,178 @@
+import { expect, test, type Page } from "@playwright/test";
+import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
+
+const TABLETS = [
+  { width: 1024, height: 768 },
+  { width: 1180, height: 820 },
+];
+const UPRIGHT = [
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+];
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" });
+const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
+
+// What is wrong with the screen that is up: a button outside the window or under 48px, a scroll,
+// or a number panel that is shorter than the screen.
+const faults = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight) found.push("scrolls");
+    for (const element of document.querySelectorAll<HTMLElement>("button, a[href]")) {
+      if (!element.checkVisibility()) continue;
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+      const name = element.getAttribute("aria-label") ?? element.textContent;
+      if (left < -0.5 || top < -0.5 || right > innerWidth + 0.5 || bottom > innerHeight + 0.5) {
+        found.push(`${name} is outside the window`);
+      }
+      if (Math.min(width, height) < 47.5) found.push(`${name} is ${width} x ${height}`);
+    }
+    const panel = document.querySelector(".lm-panel")?.getBoundingClientRect();
+    if (panel && Math.abs(panel.height - innerHeight) > 1) {
+      found.push(`panel is ${panel.height} high`);
+    }
+    return found;
+  });
+// Polled, because a dialog grows in.
+const fits = (page: Page, screen: string) =>
+  expect.poll(() => faults(page), { message: screen }).toEqual([]);
+
+const earned = (stars: number) => ({ stars, gold: false });
+const saved = (page: Page, save: string) =>
+  page.addInitScript((save) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "yes");
+    localStorage.setItem("larismanis.save", save);
+  }, save);
+
+let errors: string[];
+
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.clock.install();
+});
+
+test.afterEach(() => {
+  expect(errors).toEqual([]);
+});
+
+for (const viewport of TABLETS) {
+  test.describe(`at ${viewport.width} x ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("the way from the title to a result fits", async ({ page }) => {
+      await page.goto("/");
+      await expect(button(page, "Main")).toBeVisible();
+      await fits(page, "title");
+      await tap(page, "Pengaturan");
+      await fits(page, "settings");
+      await tap(page, "Tutup");
+      await tap(page, "Main");
+      for (let picture = 1; picture <= 4; picture++) {
+        await expect(page.getByRole("img", { name: `Gambar ${picture} dari 4` })).toBeVisible();
+        await fits(page, `opening ${picture}`);
+        await tap(page, "Lanjut");
+      }
+      await tap(page, "Tala");
+      await fits(page, "choosing");
+      await tap(page, "Pilih Tala");
+      await expect(button(page, /^Ganti pemain/)).toBeVisible();
+      await fits(page, "new map");
+      await tap(page, /^Warung 1-1/);
+      await fits(page, "stage card");
+      await tap(page, "Mulai");
+      await expect(button(page, /^Lihat harga /).first()).toBeVisible();
+      await fits(page, "guided customer");
+      await serveCustomer(page, { slip: true });
+      await expect(button(page, /^Lihat harga /).first()).toBeVisible();
+      await fits(page, "queue");
+      await tap(page, "Jeda");
+      await fits(page, "pause");
+      await tap(page, "Lanjut");
+      await fits(page, "countdown");
+      await page.clock.runFor(3_000);
+      await passShift(page);
+      await expect(button(page, "Main lagi")).toBeVisible();
+      await fits(page, "result");
+    });
+
+    test("five items, the badge and the map with every star fit", async ({ page }) => {
+      await saved(
+        page,
+        JSON.stringify({
+          version: 1,
+          player: "bimo",
+          progress: { "1-1": earned(3), "1-2": earned(3), "1-3": earned(3), "1-4": earned(2) },
+          failsInARow: {},
+          settings: { timer: true, sound: true, music: true },
+          profileId: null,
+        }),
+      );
+      await page.goto("/");
+      await tap(page, "Main");
+      await tap(page, /^Warung 1-4/);
+      await tap(page, "Mulai");
+      await expect(button(page, /^Lihat harga /)).toHaveCount(5);
+      await fits(page, "five items");
+      await passShift(page);
+      await expect(page.getByRole("heading", { name: "Laris manis!" })).toBeVisible();
+      await fits(page, "three stars");
+      await tap(page, "Lanjut");
+      await expect(page.getByRole("heading", { name: "Jagoan Warung!" })).toBeVisible();
+      await fits(page, "badge");
+      await tap(page, "Lanjut");
+      await expect(button(page, /^Segera buka/)).toBeVisible();
+      await fits(page, "map with every star");
+      await tap(page, /^Segera buka/);
+      await fits(page, "Nenek on the map");
+    });
+
+    test("the closed screen and Nenek's help fit", async ({ page }) => {
+      await page.goto("/");
+      await tap(page, "Main");
+      await tap(page, "Lewati");
+      await tap(page, "Tala");
+      await tap(page, "Pilih Tala");
+      await tap(page, /^Warung 1-1/);
+      await tap(page, "Mulai");
+      // The clock starts when the guided customer has left.
+      await page.clock.runFor(5_000);
+      await serveCustomer(page);
+      await endShift(page);
+      await expect(button(page, "Coba lagi")).toBeVisible();
+      await fits(page, "closed");
+      await tap(page, "Coba lagi");
+      // Without a star the next shift is guided again.
+      await page.clock.runFor(5_000);
+      await serveCustomer(page);
+      await endShift(page);
+      await tap(page, "Coba lagi");
+      await expect(button(page, "Tidak usah")).toBeVisible();
+      await fits(page, "help");
+    });
+
+    test("a message card fits", async ({ page }) => {
+      await saved(page, "broken");
+      await page.goto("/");
+      await expect(button(page, "Oke")).toBeVisible();
+      await fits(page, "message card");
+    });
+  });
+}
+
+for (const viewport of UPRIGHT) {
+  test.describe(`upright at ${viewport.width} x ${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("the turn-phone screen fits", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByRole("dialog", { name: "Putar HP-mu untuk main" })).toBeVisible();
+      await expect(page.locator(".turn button")).toBeVisible();
+      await fits(page, "turn the phone");
+    });
+  });
+}
