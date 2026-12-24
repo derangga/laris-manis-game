@@ -73,6 +73,7 @@ function ShapePath(props: { shape: Shape; box: Box }) {
         d={d}
         fill={typeof fill === "object" ? `url(#${id}-fill)` : (fill ?? "none")}
         filter={blur ? `url(#${id}-blur)` : undefined}
+        opacity={props.shape.opacity}
         stroke={stroke?.color}
         stroke-width={stroke?.width}
         stroke-linecap={stroke?.cap}

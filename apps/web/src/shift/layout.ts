@@ -1,15 +1,13 @@
 // Every position of the shift screen, in design units (CSS pixels on the approved phone).
 // The arithmetic is the mockup's: ShiftScreen in design/bundle.js.
+import { PANEL_WIDTH, screenFor } from "../ui/screen";
 
-export const PANEL_WIDTH = 232;
+export { PANEL_WIDTH };
 // The smallest thing a player taps, in CSS pixels (rules: Layout).
 export const SMALLEST = 48;
 
 // Waiting customers are this much of the served one (rules: Layout).
 export const QUEUE_SIZE = 0.68;
-
-const NARROW = { width: 640, height: 360 };
-const WIDE = { width: 844, height: 390 };
 
 export type Point = { readonly x: number; readonly y: number };
 export type Rect = Point & { readonly width: number; readonly height: number };
@@ -18,16 +16,10 @@ export type Layout = ReturnType<typeof layoutFor>;
 
 // `width` and `height` are of the whole screen in CSS pixels, `count` is the items on the counter.
 export function layoutFor(width: number, height: number, count: number) {
-  const fit = (base: typeof NARROW) => Math.min(width / base.width, height / base.height);
-  // Wide when the narrow layout would get a scene more than 505px wide (rules: Layout).
-  const wide = width / fit(NARROW) - PANEL_WIDTH > 505;
-  const base = wide ? WIDE : NARROW;
-  const scale = fit(base);
-  const view = { width: width / scale, height: height / scale };
+  const { wide, base, scale, view, lift: counter } = screenFor(width, height);
   const scene = view.width - PANEL_WIDTH;
-  // Spare height goes to the sky, and up to 20 of it to the counter (rules: Tablet).
+  // Spare height goes to the sky, and `counter` of it to the counter.
   const spare = view.height - base.height;
-  const counter = Math.min(20, spare);
   // Measured up from the bottom of the screen.
   const up = (from: number) => view.height - from;
 

@@ -21,6 +21,9 @@ export type Path = {
   readonly fill?: Color | Gradient;
   // Softens a plain color fill or stroke, as CSS blur() does. In drawing units.
   readonly blur?: number;
+  // Of the whole path, so a see-through fill and stroke do not stack where they overlap.
+  // Only <Art> applies it, like dash, clip and dim. The renderer paints the path opaque.
+  readonly opacity?: number;
   readonly stroke?: {
     readonly color: Color;
     readonly width: number;

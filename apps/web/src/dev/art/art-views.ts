@@ -1,21 +1,9 @@
 // The art that Solid screens show through <Art>, set up like the screens of the mockup.
 import { badge } from "@laris/art/badge";
-import {
-  bagMissing,
-  bagServed,
-  closedSign,
-  duskShade,
-  duskSky,
-  duskVillage,
-  duskWindows,
-  lamp,
-  lampGlow,
-  rollingDoor,
-} from "@laris/art/closed";
+import { bagMissing, bagServed, closedSign } from "@laris/art/closed";
 import { avatar, bimo, tala } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
 import { egg } from "@laris/art/goods";
-import { jarBack, jarCoins, jarFront, jarPool } from "@laris/art/jar";
 import { logo } from "@laris/art/logo";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { nenek, nenekCheer } from "@laris/art/nenek";
@@ -31,29 +19,15 @@ import {
   thoughtBubble,
 } from "@laris/art/opening";
 import { farQueue, road } from "@laris/art/opening-road";
-import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
 import { eyes, faceCalm, faceSad, regulars } from "@laris/art/regulars";
-import { awning, awningShade, backdrop, counter, postLeft, postRight } from "@laris/art/scene";
 import * as screenIcons from "@laris/art/screen-icons";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
-
-// One <Art>, in CSS pixels of its view.
-export type Layer = {
-  readonly drawings: readonly Drawing[];
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-  readonly label?: string;
-  readonly preserveAspectRatio?:
-    | "none"
-    | "xMaxYMax slice"
-    | "xMidYMax slice"
-    | "xMidYMid slice"
-    | "xMidYMin slice";
-};
+import { jarDrawings as jar } from "../../result/SavingsJar";
+import { at, fill, type Layer } from "../../ui/layers";
+import { oyenLayers } from "../../ui/Oyen";
+import { shop } from "../../ui/shop";
 
 // What a screen writes to the DOM on top of the art, centered on `x`.
 export type Text = {
@@ -79,28 +53,6 @@ export type ArtGroup = {
   readonly views: readonly ArtView[];
 };
 
-// Puts the drawings' own coordinate (0, 0) at (x, y), `scale` times as large.
-function at(drawings: readonly Drawing[], x: number, y: number, scale = 1): Layer {
-  const left = Math.min(...drawings.map(({ box }) => box[0]));
-  const top = Math.min(...drawings.map(({ box }) => box[1]));
-  const right = Math.max(...drawings.map(({ box }) => box[0] + box[2]));
-  const bottom = Math.max(...drawings.map(({ box }) => box[1] + box[3]));
-  return {
-    drawings,
-    left: x + left * scale,
-    top: y + top * scale,
-    width: (right - left) * scale,
-    height: (bottom - top) * scale,
-  };
-}
-
-// Fills a rectangle of the view, as a screen stretches or crops a background.
-const fill = (
-  drawings: readonly Drawing[],
-  [left, top, width, height]: readonly [number, number, number, number],
-  preserveAspectRatio: NonNullable<Layer["preserveAspectRatio"]>,
-): Layer => ({ drawings, left, top, width, height, preserveAspectRatio });
-
 function alone(label: string, drawings: readonly Drawing[], width: number): ArtView {
   const { width: units, height } = at(drawings, 0, 0);
   const scale = width / units;
@@ -113,9 +65,6 @@ function alone(label: string, drawings: readonly Drawing[], width: number): ArtV
     whole: true,
   };
 }
-
-const jar = (coins: number) => [jarPool, jarBack, ...jarCoins.slice(0, coins), jarFront];
-const oyen = [oyenPool, oyenTail, oyenBody, oyenEyes];
 
 type Who = "bimo" | "tala";
 
@@ -136,35 +85,6 @@ function cousin(
     parts[mood],
     ...(who === "tala" ? [tala.pencil] : []),
     ...(cheering ? front : [parts.restLeft, parts.restRight]),
-  ];
-}
-
-// The warung without the number panel, as ShopScene of the mockup.
-function shop(width: number, height: number, sill: number, closing: boolean): Layer[] {
-  const sky = height - sill;
-  const view = "xMidYMax slice";
-  const shutter = Math.round((height - sill - 6) * 0.3);
-  const lampX = Math.round(width * 0.67);
-  return [
-    ...(closing
-      ? [duskSky, duskVillage, duskWindows].map((drawing) =>
-          fill([drawing], [0, 0, width, sky], view),
-        )
-      : [fill([backdrop], [0, 0, width, sky], view)]),
-    ...(closing ? [at([rollingDoor], 0, 30 + shutter - 213)] : []),
-    fill([postLeft], [0, 0, 30, sky], "none"),
-    fill([postRight], [width - 26, 0, 26, sky], "none"),
-    fill([awningShade], [0, 30, width, 30], "none"),
-    at([awning], 0, 0),
-    ...(width > 612 ? [at([awning], 612, 0)] : []),
-    fill([counter], [0, height - sill - 6, width, 150], "none"),
-    ...(closing
-      ? [
-          fill([duskShade], [0, height - sill, width, sill], "none"),
-          at([lampGlow], lampX, 26),
-          at([lamp], lampX, 26),
-        ]
-      : []),
   ];
 }
 
@@ -339,7 +259,7 @@ const party: ArtView = {
     fill([confetti], [0, 0, 844, 300], "xMidYMin slice"),
     at([nenekCheer], 678, 300 - 130 * 1.42, 1.42),
     at(jar(9), 536, 390 - 18 - 100),
-    at(oyen, 844 - 26 - 104, 390 - 14 - 104, 104 / 118),
+    ...oyenLayers(844 - 26 - 104, 390 - 14 - 104, 104),
     ...[0, 1, 2].map((i) =>
       at([star(i === 1 ? 104 : 82)], 118 + i * 96, i === 1 ? 40 : 60, i === 1 ? 1.04 : 0.82),
     ),
@@ -362,12 +282,7 @@ function closedScreen(width: number, height: number): ArtView {
       at([closedSign], nenekX + (wide ? 30 : 12), 26),
       at([nenek], nenekX, height - behind - nenekWidth * 1.3, nenekWidth / 100),
       at(jar(5), wide ? 536 : 392, height - (wide ? 118 : 104), wide ? 1 : 76 / 84),
-      at(
-        oyen,
-        width - (wide ? 130 : 100),
-        height - 14 - (wide ? 104 : 92),
-        (wide ? 104 : 92) / 118,
-      ),
+      ...oyenLayers(width - (wide ? 130 : 100), height - 14 - (wide ? 104 : 92), wide ? 104 : 92),
       ...[bagServed, bagServed, bagMissing].map((drawing, i) =>
         at([drawing], (wide ? 160 : 110) + i * (bag + 14), 170 - (54 * bag) / 60, bag / 60),
       ),
@@ -388,7 +303,7 @@ function turnPhone(width: number, height: number): ArtView {
     height,
     layers: [
       ...shop(width, height, (tall ? 262 : 236) - 6, false),
-      at(oyen, x - oyenWidth * 0.63, height - (tall ? 240 : 212) - oyenWidth, oyenWidth / 118),
+      ...oyenLayers(x - oyenWidth * 0.63, height - (tall ? 240 : 212) - oyenWidth, oyenWidth),
       at([phoneGuide, phone, phonePaws, phoneArrow], x, y, scale),
     ],
   };

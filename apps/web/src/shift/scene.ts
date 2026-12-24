@@ -104,7 +104,7 @@ export function peopleOf(
   const { feet, front, queue, offstage } = layout;
   // How far a walk that starts at `at` is. With reduced motion it is over at once.
   const walk = (at: number) => (still ? Number(time >= at) : inOut(progress(time, at, WALK_MS)));
-  const arrival = arrivedAt === undefined ? 1 : walk(arrivedAt);
+  const arrival = walk(arrivedAt);
   const between = (from: number, to: number, t: number) => from + (to - from) * t;
   const people: Person[] = [];
 

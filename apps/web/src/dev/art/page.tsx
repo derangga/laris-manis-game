@@ -2,7 +2,7 @@ import type { Drawing } from "@laris/art/format";
 import { toTile } from "@laris/art/tile";
 import { paintAtlas } from "@laris/renderer/paint";
 import type { Tile } from "@laris/renderer/sprite";
-import { Art } from "../../art/Art";
+import { Layers } from "../../ui/layers";
 import { artGroups, type ArtGroup } from "./art-views";
 import { groups, type View } from "./views";
 
@@ -38,18 +38,7 @@ function ArtSection(props: ArtGroup) {
                 height: `${view.height}px`,
               }}
             >
-              {view.layers.map(({ left, top, width, height, ...layer }) => (
-                <Art
-                  {...layer}
-                  style={{
-                    position: "absolute",
-                    left: `${left}px`,
-                    top: `${top}px`,
-                    width: `${width}px`,
-                    height: `${height}px`,
-                  }}
-                />
-              ))}
+              <Layers layers={view.layers} />
               {view.texts?.map(({ text, x, top, size }) => (
                 <span
                   style={{

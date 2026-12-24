@@ -1,0 +1,163 @@
+/* The values are the mockup's: ResultScreen and ClosedScreen in design/bundle.js. */
+.result-confetti {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 300px;
+}
+.result-rope {
+  position: absolute;
+  top: 20px;
+  width: 5px;
+  background: var(--shop-string);
+}
+.result-sign {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+}
+.result-stage {
+  position: absolute;
+}
+.result-board {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 58px 20px 14px;
+  border: var(--outline-dialog) solid var(--ink);
+  border-radius: var(--radius-dialog);
+  background: var(--cream);
+}
+.result-board-closed {
+  padding: var(--space-16) var(--space-16) var(--space-12);
+  text-align: center;
+}
+/* It gets the focus so that it is read, and it is not a control. */
+.result-board:focus {
+  outline: none;
+}
+.result-title {
+  margin: 0 0 var(--space-4);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.result-board-closed .result-title {
+  margin: 0;
+  line-height: 34px;
+}
+.result-stars {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -46px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.result-star {
+  animation: result-star 0.28s ease-out backwards;
+}
+@keyframes result-star {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+.result-gold {
+  position: absolute;
+}
+.result-rows {
+  width: 264px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 22px;
+}
+.result-rows div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: 30px;
+}
+.result-rows dt,
+.result-rows dd {
+  margin: 0;
+  padding-top: var(--nudge-3);
+}
+.result-rows dd {
+  margin-left: auto;
+  font-weight: 900;
+}
+.result-bags {
+  display: flex;
+  gap: var(--space-14);
+  margin: var(--space-10) 0 var(--space-8);
+}
+.result-text {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+}
+.result-text b {
+  font-weight: 900;
+}
+.result-nenek {
+  position: absolute;
+}
+.result-breathe {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.jar-count {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 7px 0 var(--space-4);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--cream);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.jar-count span {
+  padding-top: var(--nudge-3);
+}
+.result-closed-sign {
+  position: absolute;
+  top: 26px;
+  width: 92px;
+  height: 56px;
+}
+.result-closed-sign span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18px;
+  padding-top: 9px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 900;
+  text-align: center;
+}
+.result-buttons {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-12);
+}

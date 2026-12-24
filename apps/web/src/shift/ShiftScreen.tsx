@@ -1,7 +1,7 @@
 import { apply, type Action } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
-import { outcome } from "@laris/game/progress";
+import { outcome, type Outcome } from "@laris/game/progress";
 import { expire, start, stopTimer, type Seat, type ShiftOptions } from "@laris/game/shift";
 import { STAGES, type ItemKind, type StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
@@ -54,23 +54,26 @@ export function ShiftScreen(props: {
   seed: number;
   // Runs the game clock faster or slower, for dev.
   speed?: number;
+  // Called once, when the shift is over and everyone has gone home.
+  onEnd: (outcome: Outcome) => void;
 }) {
   // Read once: a new shift needs a new screen.
   const { stage, seed, speed = 1 } = props;
   const clock = createClock(speed);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const moments: Moments = { pressed: new Map() };
+  const startedAt = clock.now();
+  const moments: Moments = { pressed: new Map(), arrivedAt: startedAt };
   const first = start(
     stage,
     // A copy, because start() reads the fields outside untrack().
     untrack(() => ({ ...props.options })),
     seed,
-    clock.now(),
+    startedAt,
   );
   const initial = {
     shift: first,
     typed: "",
-    hud: hudOf(first, moments, clock.now(), reducedMotion.matches),
+    hud: hudOf(first, moments, startedAt, reducedMotion.matches),
   };
   let state = initial;
   let shape = layoutFor(innerWidth, innerHeight, first.customer.items.length);
@@ -80,13 +83,15 @@ export function ShiftScreen(props: {
   const [layout, setLayout] = createSignal(shape);
   const [blind, setBlind] = createSignal(false);
   let root!: HTMLDivElement;
+  // The box inside the safe areas, which is what the game may use.
+  let fit!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   // Draws the current state now. Set once the renderer is there.
   let draw = () => {};
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    shape = layoutFor(root.clientWidth, root.clientHeight, length);
+    shape = layoutFor(fit.clientWidth, fit.clientHeight, length);
     scene = createScene(shape);
     setLayout(shape);
   };
@@ -124,6 +129,13 @@ export function ShiftScreen(props: {
       // No flush() in an effect.
       commit({ shift: stopTimer(state.shift, clock.now()) });
       draw();
+    },
+  );
+
+  createEffect(
+    () => view().hud.resultDue,
+    (due) => {
+      if (due) props.onEnd(outcome(state.shift));
     },
   );
 
@@ -203,9 +215,8 @@ export function ShiftScreen(props: {
       // Resizing cleared the canvas.
       draw();
     };
-    // The padding holds the safe areas, so the content box is what the game may use.
     const observer = new ResizeObserver(resize);
-    observer.observe(root);
+    observer.observe(fit);
     resize();
 
     const onPointerDown = (event: PointerEvent) => {
@@ -251,7 +262,6 @@ export function ShiftScreen(props: {
   const total = () => totalOf(customer().items);
   // The right total is in: they pay, or they paid.
   const settled = () => customer().phase === "paying" || customer().phase === "leaving";
-  const result = () => outcome(view().shift);
   const say = () => {
     const { phase, misses } = customer();
     if (phase === "asking") {
@@ -288,7 +298,7 @@ export function ShiftScreen(props: {
 
   return (
     <div class="shift" ref={(element) => (root = element)}>
-      <div class="shift-fit">
+      <div class="shift-fit" ref={(element) => (fit = element)}>
         <canvas ref={(element) => (canvas = element)} />
         <div
           class="lm lm-screen"
@@ -426,19 +436,6 @@ export function ShiftScreen(props: {
                 </div>
               )}
             </Show>
-            {/* Always there, so a screen reader hears the result arrive. #20 replaces it. */}
-            <div class="shift-result" role="status">
-              <Show when={view().hud.resultDue}>
-                <p>
-                  {m.shift_result({
-                    served: result().served,
-                    target: STAGES[stage].target,
-                    stars: result().stars,
-                    retries: result().wrongFirstTries,
-                  })}
-                </p>
-              </Show>
-            </div>
           </div>
           <div class="lm lm-panel">
             <Receipt

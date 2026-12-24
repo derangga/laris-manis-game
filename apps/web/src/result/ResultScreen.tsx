@@ -1,0 +1,123 @@
+import type { Drawing } from "@laris/art/format";
+import { iconBag } from "@laris/art/icons";
+import { iconAgain } from "@laris/art/screen-icons";
+import { star, starEmpty, starGold } from "@laris/art/stars";
+import type { Outcome } from "@laris/game/progress";
+import { STAGES, type StageId } from "@laris/game/stages";
+import { createUniqueId, Show } from "solid-js";
+import { Art } from "../art/Art";
+import { m } from "../paraglide/messages.js";
+import { Stall } from "./Stall";
+
+const BOARD_TOP = [84, 84] as const;
+
+// A star pops in after the one before it (rules: Motion).
+function PopStar(props: { drawing: Drawing; size: number; turn: number; order: number }) {
+  return (
+    <div class="result-star" style={{ "animation-delay": `${props.order * 0.22}s` }}>
+      <Art
+        drawings={[props.drawing]}
+        style={{
+          width: `${props.size}px`,
+          height: `${props.size}px`,
+          transform: `rotate(${props.turn}deg)`,
+        }}
+      />
+    </div>
+  );
+}
+
+// The end of a passed shift.
+export function ResultScreen(props: {
+  stage: StageId;
+  outcome: Outcome;
+  // The World 1 stars in the save. After onFinish they include the shift that just ended,
+  // because #21 saves first.
+  saved: number;
+  onContinue: () => void;
+  onRetry: () => void;
+}) {
+  const starsId = createUniqueId();
+  const rowsId = createUniqueId();
+  const target = () => STAGES[props.stage].target;
+  const stars = () => props.outcome.stars;
+  const title = () =>
+    stars() === 3 ? m.result_title_3() : stars() === 2 ? m.result_title_2() : m.result_title_1();
+  const line = () => {
+    if (props.outcome.gold) return m.nenek_gold();
+    if (stars() === 3) return m.nenek_three();
+    if (stars() === 2) return m.nenek_two();
+    return m.nenek_one({ count: target() - props.outcome.served });
+  };
+
+  return (
+    <Stall
+      stage={props.stage}
+      title={title()}
+      describedBy={`${starsId} ${rowsId}`}
+      party={stars() === 3}
+      jar={props.saved || stars()}
+      line={line()}
+      boardTop={BOARD_TOP}
+      quiet={{ icon: iconAgain, label: m.play_again(), onClick: () => props.onRetry() }}
+      action={{ label: m.next(), onClick: () => props.onContinue() }}
+    >
+      {(wide) => (
+        <>
+          <div
+            id={starsId}
+            class="result-stars"
+            role="img"
+            aria-label={
+              props.outcome.gold
+                ? m.stars_label_gold({ stars: stars() })
+                : m.stars_label({ stars: stars() })
+            }
+          >
+            {[0, 1, 2].map((i) => {
+              const size = () => (i === 1 ? (wide() ? 104 : 96) : wide() ? 82 : 76);
+              return (
+                <PopStar
+                  drawing={i < stars() ? star(size()) : starEmpty(size())}
+                  size={size()}
+                  turn={(i - 1) * 10}
+                  order={i}
+                />
+              );
+            })}
+          </div>
+          <dl id={rowsId} class="result-rows">
+            <div>
+              <Art drawings={[iconBag]} style={{ width: "22px", height: "24px" }} />
+              <dt>{m.result_served()}</dt>
+              <dd>{m.result_count({ served: props.outcome.served, target: target() })}</dd>
+            </div>
+            <div>
+              <Art drawings={[iconAgain]} style={{ width: "22px", height: "22px" }} />
+              <dt>{m.result_recounts()}</dt>
+              <dd>
+                {props.outcome.wrongFirstTries
+                  ? m.recounts_times({ count: props.outcome.wrongFirstTries })
+                  : m.recounts_none()}
+              </dd>
+            </div>
+          </dl>
+          <Show when={props.outcome.gold}>
+            <div
+              class="result-gold"
+              role="img"
+              aria-label={m.gold_star()}
+              style={{
+                // Its right side reaches past the board.
+                left: `${(wide() ? 420 : 344) - (wide() ? 112 : 88) * 0.62 - 4}px`,
+                top: `${wide() ? -36 : -42}px`,
+              }}
+            >
+              <PopStar drawing={starGold} size={wide() ? 112 : 88} turn={9} order={3} />
+            </div>
+          </Show>
+        </>
+      )}
+    </Stall>
+  );
+}

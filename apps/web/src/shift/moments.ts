@@ -14,8 +14,8 @@ export type Moments = {
   payingAt?: number | undefined;
   // Nenek came in.
   helpAt?: number;
-  // The customer at the station stepped up. Nothing for the one who was there at the start.
-  arrivedAt?: number;
+  // The customer at the station stepped up, the first one as the shift starts.
+  arrivedAt: number;
   // The last customer who left: they stand for `hold`, then walk off.
   departure?: {
     readonly index: number;
@@ -63,7 +63,7 @@ export function beforeTap(shift: Shift, now: number) {
 // The items of a customer who stepped up come after WALK_MS, also with reduced motion, so a
 // double tap on the money never lands on one.
 export const isStocked = ({ arrivedAt }: Moments, now: number): boolean =>
-  arrivedAt === undefined || now - arrivedAt >= WALK_MS;
+  now - arrivedAt >= WALK_MS;
 
 // The money of the last customer lies there, at least while the next one walks up.
 export const isPaidShown = ({ departure }: Moments, now: number): boolean =>
@@ -91,7 +91,7 @@ export function clockText(ms: number): string {
 // What the DOM shows that changes with time alone.
 export function hudOf(shift: Shift, moments: Moments, now: number, still: boolean) {
   const { arrivedAt, departure } = moments;
-  const arrived = still || arrivedAt === undefined || now - arrivedAt >= WALK_MS;
+  const arrived = still || now - arrivedAt >= WALK_MS;
   const walking = departure?.index === shift.index && now - departure.at >= departure.hold;
   const left = shiftLeft(shift, now);
   const patience = patienceLeft(shift, now);

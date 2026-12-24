@@ -1,0 +1,36 @@
+import type { Element } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
+import { screenFor, type Screen as Size } from "./screen";
+import "./scaled-screen.css";
+
+// A whole screen of DOM and SVG: one of the two approved phones, scaled to fit inside the safe
+// areas. The children get its size in design units, and it may change.
+export function ScaledScreen(props: { children: (screen: () => Size) => Element }) {
+  const [screen, setScreen] = createSignal(screenFor(innerWidth, innerHeight));
+  let fit!: HTMLDivElement;
+
+  onSettled(() => {
+    const observer = new ResizeObserver(() => {
+      setScreen(screenFor(fit.clientWidth, fit.clientHeight));
+    });
+    observer.observe(fit);
+    return () => observer.disconnect();
+  });
+
+  return (
+    <div class="screen">
+      <div class="screen-fit" ref={(element) => (fit = element)}>
+        <div
+          class="lm screen-view"
+          style={{
+            width: `${screen().view.width}px`,
+            height: `${screen().view.height}px`,
+            transform: `scale(${screen().scale})`,
+          }}
+        >
+          {props.children(screen)}
+        </div>
+      </div>
+    </div>
+  );
+}

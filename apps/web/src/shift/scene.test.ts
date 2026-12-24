@@ -15,7 +15,7 @@ const { feet, queue, offstage } = layout;
 // Plays `shift` on to `now`, noting it as the screen does.
 function game(stage: StageId, timer = true) {
   let shift = start(stage, { ...options, timer }, 42, 0);
-  const moments: Moments = { pressed: new Map() };
+  const moments: Moments = { pressed: new Map(), arrivedAt: 0 };
   const to = (next: Shift, now: number) => {
     observe(moments, shift, next, now);
     shift = next;
@@ -42,12 +42,19 @@ const seen = (people: ReturnType<typeof peopleOf>) =>
 describe("peopleOf", () => {
   test("has one at the station and two waiting, who cannot be served yet", () => {
     const { people } = game("1-1");
-    expect(seen(people(0))).toEqual([
+    expect(seen(people(WALK_MS))).toEqual([
       [2, queue[1], "none"],
       [1, queue[0], "none"],
       [0, feet.x, "rest"],
     ]);
-    expect(people(0)[0]!.size).toBe(QUEUE_SIZE);
+    expect(people(WALK_MS)[0]!.size).toBe(QUEUE_SIZE);
+  });
+
+  test("lets the first customer step up from the queue, and then gives their items", () => {
+    const g = game("1-1");
+    expect(g.people(0).at(-1)).toMatchObject({ index: 0, x: queue[0], hands: "none" });
+    expect(hudOf(g.shift(), g.moments, WALK_MS - 1, false)).toMatchObject({ stocked: false });
+    expect(hudOf(g.shift(), g.moments, WALK_MS, false)).toMatchObject({ stocked: true });
   });
 
   test("waves, then walks off while the queue moves up", () => {
@@ -176,7 +183,10 @@ describe("Nenek", () => {
 describe("hudOf", () => {
   test("counts down, and drops the patience bar for the right total", () => {
     const g = game("1-1");
-    expect(hudOf(g.shift(), g.moments, 1, false)).toMatchObject({ clock: "2:00", patience: 100 });
+    expect(hudOf(g.shift(), g.moments, WALK_MS, false)).toMatchObject({
+      clock: "2:00",
+      patience: 99,
+    });
     g.to({ ...g.shift(), customer: { ...g.shift().customer, phase: "paying" } }, 1000);
     expect(hudOf(g.shift(), g.moments, 61_000, false)).toMatchObject({
       clock: "0:59",
@@ -206,7 +216,7 @@ describe("beforeTap", () => {
 describe("the items and the result", () => {
   test.each([false, true])("gives the next items after the walk, reduced motion %p", (still) => {
     const g = game("1-3");
-    expect(hudOf(g.shift(), g.moments, 0, still).stocked).toBe(true);
+    expect(hudOf(g.shift(), g.moments, WALK_MS, still).stocked).toBe(true);
     g.serve(1000);
     g.expire(1000);
     expect(hudOf(g.shift(), g.moments, 1000 + WALK_MS - 1, still).stocked).toBe(false);

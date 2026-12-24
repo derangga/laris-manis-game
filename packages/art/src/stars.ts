@@ -19,8 +19,9 @@ export function star(size: number): Drawing {
       },
       {
         d: "M50 14L59.900 36L90 41L68 60L74 86L50 74C62 66 64 36 50 14Z",
-        fill: ["star-shade", 0.55],
-        stroke: { color: ["star-shade", 0.55], width: 5, join: "round" },
+        fill: "star-shade",
+        stroke: { color: "star-shade", width: 5, join: "round" },
+        opacity: 0.55,
       },
       {
         d: "M27 45L40 43L45 32",

@@ -191,6 +191,8 @@ export function createRenderer(
       gl.deleteVertexArray(gpu.vao);
       gl.deleteProgram(gpu.program);
       gpu = undefined;
+      // A browser allows few live contexts, and deleting the objects does not free this one.
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

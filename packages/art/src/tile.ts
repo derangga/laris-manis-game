@@ -20,10 +20,11 @@ function paint(fill: Color | Gradient) {
   return { ...fill, stops: fill.stops.map(([offset, color]) => [offset, css(color)] as const) };
 }
 
-function shape({ d, fill, stroke, blur }: Path) {
+function shape({ d, fill, stroke, blur, opacity }: Path) {
   return {
     d,
     ...(blur && { blur }),
+    ...(opacity !== undefined && { opacity }),
     ...(fill && { fill: paint(fill) }),
     ...(stroke && { stroke: { ...stroke, color: css(stroke.color) } }),
   };
