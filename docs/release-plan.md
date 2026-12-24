@@ -8,7 +8,7 @@ Draft 1, 24 December 2026. How the game gets from the repo to players. The stack
 |---|---|---|---|
 | Local | `localhost:5173` | You | Local files |
 | Preview | One address for each pull request | You and testers | Its own D1, deleted with the pull request |
-| Production | The real domain | Players | The real D1 |
+| Production | `https://larismanis.rangga.site` | Players | The real D1 |
 
 - Alchemy creates each stage from the same `alchemy.run.ts`, with the stage name as input. No stage shares a database or a Room with another.
 - A preview uses Google sign-in with its own test client. `/auth/dev` does not exist there.
@@ -48,15 +48,23 @@ No secret is in the repo, in `.env.example` or in the client.
 
 The account owner does this once:
 
-1. In the Cloudflare dashboard, open Workers & Pages and choose the account's `workers.dev` subdomain, if there is none yet. Preview addresses are `https://laris-manis-pr-<number>.<subdomain>.workers.dev`.
+1. In the Cloudflare dashboard, open Workers & Pages and choose the account's `workers.dev` subdomain ("Your subdomain", Change), if there is none yet. Preview addresses are `https://laris-manis-pr-<number>.<subdomain>.workers.dev`.
 2. Copy the account ID.
-3. Create an account API token for this one account, with two rights and no others: **Workers Scripts: Edit** and **Secrets Store: Edit**.
+3. Under Manage account, Account API tokens, create a token for this one account. The dashboard may write "Write" for "Edit". It needs these rights and no others:
+   - Account, **Workers Scripts: Edit**, for the Workers and the domain
+   - Account, **Secrets Store: Edit**, for Alchemy's state. "Read" is not enough.
+   - Account, **D1: Edit**, for the database of step 2
+   - Zone, **Zone: Read**, only for `rangga.site`, so that Alchemy finds the zone of the domain
 4. In GitHub, open the repo's Settings, Secrets and variables, Actions. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. No variables are needed.
 5. Push to an open pull request, or close and reopen it. Check that the address opens on a phone over mobile data, then close the pull request and check that the address stops working.
 
 Alchemy keeps its state in the Cloudflare account, so the run that removes a stage can find it. The first deploy creates this store by itself: a Worker named `alchemy-state-store` with a Durable Object, and two secrets in the account's Secrets Store. Keep them. Without the state, a preview must be deleted by hand in the dashboard. Do the same for a pull request that was closed while it had merge conflicts and whose address still works.
 
 Anyone who can push a branch to this repo can use the token, because the workflow runs the code of that branch.
+
+### Deploy production
+
+In GitHub, open Actions, Deploy, Run workflow on `master`, when CI is green. `.github/workflows/deploy.yml` never starts by itself. It uses the same two secrets as the previews. It has not run yet. In step 2, give production its own token, because its database then holds data of real players.
 
 ## 4. Knowing when something breaks
 
@@ -74,7 +82,8 @@ We watch the server, not the children.
 
 ## 5. Domain, icons and links
 
-- Choose and buy the domain before step 1 is public. The Google sign-in, the cookie and every invite link depend on it. Check the name for trademarks first.
+- The domain is `larismanis.rangga.site`. The Google sign-in, the cookie, every invite link and the stars saved in each browser depend on it, so do not change it after step 1 is public. Check the name for trademarks first.
+- `rangga.site` must be an active zone in the same Cloudflare account, with no CNAME record for `larismanis`. `alchemy.run.ts` connects the domain and Cloudflare makes the DNS record and the certificate.
 - Icons: 192 and 512 pixels, one maskable, and 180 pixels for iPhone.
 - Link preview: 1200 x 630, the logo, Nenek, Bimo and Tala, and the text "Bantu Nenek jaga warung sambil belajar berhitung."
 - The files are `apps/web/public/icons/` and `apps/web/public/link-preview.png`, Chromium screenshots of `design/parts/AppIcon` and `design/parts/LinkPreview`, reduced to 256 colors. `apps/web/public/screenshots/` is for the install screen of Chrome, which warns without them. The preview's address comes from `APP_ORIGIN` at build time.
@@ -100,5 +109,4 @@ Step 2, accounts and co-op:
 
 ## 7. Still open
 
-- The domain name
 - Who gets the alerts, and through which app

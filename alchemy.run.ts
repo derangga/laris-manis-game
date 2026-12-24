@@ -22,15 +22,21 @@ export default Alchemy.Stack(
   { providers: Cloudflare.providers(), state: Cloudflare.state() },
   Effect.gen(function* () {
     const stage = yield* Alchemy.Stage;
+    const isProd = stage === "prod";
     // No script: Cloudflare serves the built files itself. Run `bun run build` first.
     const web = yield* Cloudflare.Worker("Web", {
       name: `laris-manis-${stage}`,
+      // Alchemy finds the zone rangga.site by this name, and makes the DNS record and the certificate.
+      // The zone itself stays out of the stack, because a destroy would take other sites down with it.
+      ...(isProd && { domain: "larismanis.rangga.site" }),
+      // One address for players, because the stars are saved for each address.
+      workersDev: !isProd,
       assets: {
         directory: "apps/web/dist",
         // /privasi serves privasi.html. There is no 404.html, so an unknown path is a bare 404.
         htmlHandling: "auto-trailing-slash",
         notFoundHandling: "404-page",
-        headers: stage === "prod" ? CACHE : CACHE + NOINDEX,
+        headers: isProd ? CACHE : CACHE + NOINDEX,
       },
     });
     return { url: web.url };
