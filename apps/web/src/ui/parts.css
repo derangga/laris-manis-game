@@ -30,7 +30,8 @@
   cursor: default;
 }
 .lm button:focus-visible,
-button.lm:focus-visible {
+button.lm:focus-visible,
+a.lm:focus-visible {
   outline: 3px solid var(--lm-focus, var(--ink));
   outline-offset: 3px;
 }
@@ -725,7 +726,8 @@ button.lm-gate.lm {
 .lm-back::after,
 .lm-settings::after,
 .lm-pause-actions .lm-quiet::after,
-.settings-close::after {
+.settings-close::after,
+.settings-privacy::after {
   content: "";
   position: absolute;
   inset: -6px;

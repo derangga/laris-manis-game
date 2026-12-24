@@ -7,7 +7,8 @@ import { build, type Plugin } from "vite";
 const PREFIX = "laris-";
 
 // Not needed to play: dot files (Vite's manifest too), source maps, licences and pictures for sharing.
-const LEFT_OUT = /(^|\/)\.|\.(map|txt)$|^link-preview\.png$|^screenshots\//;
+// The privacy page too: hosts redirect /privasi.html, so it always comes from the network.
+const LEFT_OUT = /(^|\/)\.|\.(map|txt)$|^link-preview\.png$|^screenshots\/|^privasi\.html$/;
 
 // Removes a worker that `bun run preview` left on this port, which would hide the dev server.
 const REMOVER = `addEventListener("install", () => skipWaiting());

@@ -1,5 +1,5 @@
 // The settings from the title and the map, as SettingsScreen of the mockup.
-import { iconClose } from "@laris/art/screen-icons";
+import { iconBack, iconClose } from "@laris/art/screen-icons";
 import { createUniqueId, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
@@ -42,14 +42,20 @@ export function SettingsDialog(props: { scale: number; onClose: () => void }) {
           </div>
           <SettingsSwitches />
           <Show when={iPhone}>
-            <div>
+            <div class="settings-iphone">
               <p>{m.iphone_silent()}</p>
               <Show when={!homeScreen}>
                 <p>{m.iphone_home()}</p>
               </Show>
             </div>
           </Show>
-          <p class="settings-version">{m.settings_version({ version: __VERSION__ })}</p>
+          <div class="settings-foot">
+            <a class="lm lm-quiet settings-privacy" href="/privasi">
+              <span>{m.settings_privacy()}</span>
+              <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
+            </a>
+            <p class="settings-version">{m.settings_version({ version: __VERSION__ })}</p>
+          </div>
         </>
       )}
     </Dialog>

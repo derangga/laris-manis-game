@@ -1,6 +1,7 @@
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import solid from "@solidjs/vite-plugin";
 import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { linkPreview } from "./link-preview";
 import { serviceWorker } from "./service-worker";
@@ -33,5 +34,13 @@ export default defineConfig({
   ],
   server: { port: 5173, strictPort: true, allowedHosts },
   preview: { port: 5173, strictPort: true, allowedHosts },
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    // The privacy page is a second page of the site, without the game.
+    rolldownOptions: {
+      input: ["index.html", "privasi.html"].map((page) =>
+        fileURLToPath(new URL(page, import.meta.url)),
+      ),
+    },
+  },
 });

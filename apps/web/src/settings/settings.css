@@ -9,6 +9,11 @@
   flex-direction: column;
   gap: var(--space-8);
 }
+/* The notes and the Privasi button together are taller than a 360 high screen. */
+.lm.settings[open]:has(.settings-iphone) {
+  gap: var(--space-4);
+  padding-block: var(--space-10);
+}
 .settings p {
   margin: 0;
   font-size: 16px;
@@ -29,8 +34,22 @@
 .lm .settings-close {
   position: relative;
 }
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.lm .settings-privacy {
+  position: relative;
+  color: var(--ink);
+  text-decoration: none;
+}
+/* The back arrow, turned to point on. */
+.lm .settings-privacy svg {
+  transform: scaleX(-1);
+}
 .settings .settings-version {
-  align-self: flex-end;
   padding-top: var(--nudge-3);
 }
 

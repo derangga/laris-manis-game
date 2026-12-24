@@ -12,7 +12,9 @@ export function linkPreview(): Plugin {
     configResolved(config) {
       mode = config.mode;
     },
-    transformIndexHtml: () => addressTags(loadEnv(mode, repoRoot, "APP_ORIGIN").APP_ORIGIN),
+    // Only the game is shared with a picture, not the privacy page.
+    transformIndexHtml: (_html, { path }) =>
+      path === "/index.html" ? addressTags(loadEnv(mode, repoRoot, "APP_ORIGIN").APP_ORIGIN) : [],
   };
 }
 
