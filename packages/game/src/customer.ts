@@ -12,7 +12,8 @@ export type Customer = {
   readonly regular: Regular;
   readonly items: readonly Item[];
   // asking: patience runs. paying: the total was right. leaving: the money was taken.
-  readonly phase: "asking" | "paying" | "leaving";
+  // gaveUp: patience ran out, and they leave unserved.
+  readonly phase: "asking" | "paying" | "leaving" | "gaveUp";
   // Wrong totals. It keeps counting after the answer is shown.
   readonly misses: number;
 };

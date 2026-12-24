@@ -13,6 +13,8 @@ export type Stage = {
   // Milliseconds, like `now`.
   readonly patience: number;
   readonly length: number;
+  // From one customer leaving to the next one arriving.
+  readonly gap: number;
   // Customers served, for a solo shift.
   readonly minimum: number;
   readonly target: number;
@@ -27,7 +29,7 @@ const prices: Stage["prices"] = {
   soySauce: range(5, 8),
 };
 
-const shared = { prices, length: 120_000 };
+const shared = { prices, length: 120_000, gap: 2_000 };
 
 // The numbers of "Orders in World 1" and "Customer targets", so testing can change them here.
 export const STAGES = {
@@ -55,6 +57,7 @@ export const STAGES = {
     maxPerKind: 1,
     total: range(5, 19),
     patience: 35_000,
+    gap: 0,
     minimum: 3,
     target: 5,
   },

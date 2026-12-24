@@ -1,6 +1,6 @@
 import { isAnswerShown, totalOf, type Customer } from "./customer";
 import type { Money } from "./money";
-import type { Seat, Shift } from "./shift";
+import { expire, isOver, leave, stopPatience, type Seat, type Shift, type Step } from "./shift";
 
 export type Action =
   // `item` is the position in customer.items.
@@ -9,10 +9,6 @@ export type Action =
   | { readonly kind: "takeMoney" };
 
 export type Rejected = "wrongSeat" | "wrongMoment" | "noSuchItem" | "priceHidden";
-
-// What apply() returns. Every effect so far shows when the old and new shift are compared,
-// so the shift is all there is.
-export type Step = { readonly shift: Shift };
 
 export type Result<T, E> =
   | { readonly ok: true; readonly value: T }
@@ -29,11 +25,15 @@ const accept = (shift: Shift): Result<Step, Rejected> => ({ ok: true, value: { s
 const reject = (error: Rejected): Result<Step, Rejected> => ({ ok: false, error });
 
 export function apply(
-  shift: Shift,
+  before: Shift,
   seat: Seat,
   action: Action,
-  _now: number,
+  now: number,
 ): Result<Step, Rejected> {
+  if (before.pausedAt !== null) return reject("wrongMoment");
+  // A late timer must not let a customer be served after they left.
+  const { shift } = expire(before, now);
+  if (isOver(shift)) return reject("wrongMoment");
   if (seat !== SEATS[action.kind]) return reject("wrongSeat");
   const { customer } = shift;
   const update = (changes: Partial<Customer>): Shift => ({
@@ -54,7 +54,9 @@ export function apply(
     case "enterTotal": {
       if (customer.phase !== "asking") return reject("wrongMoment");
       if (customer.items.some((item) => !item.revealed)) return reject("priceHidden");
-      if (action.amount === totalOf(customer.items)) return accept(update({ phase: "paying" }));
+      if (action.amount === totalOf(customer.items)) {
+        return accept({ ...update({ phase: "paying" }), wait: stopPatience(shift, now) });
+      }
       return accept({
         ...update({ misses: customer.misses + 1 }),
         wrongFirstTries: shift.wrongFirstTries + (customer.misses === 0 ? 1 : 0),
@@ -63,7 +65,7 @@ export function apply(
     case "takeMoney": {
       if (customer.phase !== "paying") return reject("wrongMoment");
       return accept({
-        ...update({ phase: "leaving" }),
+        ...leave(shift, "leaving", now),
         served: shift.served + (isAnswerShown(customer) ? 0 : 1),
       });
     }

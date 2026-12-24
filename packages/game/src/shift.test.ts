@@ -71,5 +71,6 @@ test("the shift length and the solo targets", () => {
     [120_000, 35_000, 3, 5],
     [120_000, 75_000, 2, 3],
   ]);
+  expect(Object.values(STAGES).map((s) => s.gap)).toEqual([2_000, 2_000, 0, 2_000]);
   expect(["1-1", "1-4", "2-1", "toString"].map(isStageId)).toEqual([true, true, false, false]);
 });
