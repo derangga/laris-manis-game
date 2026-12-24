@@ -1,0 +1,72 @@
+/* Only the game is on this page, so a swipe must not pull or bounce it. */
+html,
+body {
+  overscroll-behavior: none;
+}
+.shift {
+  position: fixed;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--panel);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.shift-fit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.shift canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+}
+.shift .lm-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  background: none;
+}
+/* The focus ring of an item at the bottom edge must not be cut off. */
+.shift .lm-scene {
+  overflow: visible;
+}
+/* Over a drawing on the canvas: only the price tag and the focus ring show. */
+.shift button.lm-item,
+.shift .shift-money {
+  position: absolute;
+  z-index: var(--layer-ui);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+  cursor: pointer;
+}
+/* A screen a little smaller than the approved ones scales these under 48px, so they also
+   answer in the space around them. */
+.shift .lm-key,
+.shift .lm-pause {
+  position: relative;
+}
+.shift .lm-key::after,
+.shift .lm-pause::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.shift-problem {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+  background: var(--cream);
+  text-align: center;
+}
