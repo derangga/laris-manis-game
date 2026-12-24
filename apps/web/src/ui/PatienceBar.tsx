@@ -7,23 +7,28 @@ const MOUTHS = {
   low: "M8.5 18.5C10.5 15.5 15.5 15.5 17.5 18.5",
 };
 
+const SAID = { good: m.patience_good, mid: m.patience_mid, low: m.patience_low };
+
+// `value` is 100 to 0.
+export const patienceLevel = (value: number) => {
+  if (value > 50) {
+    return "good";
+  }
+  return value > 25 ? "mid" : "low";
+};
+
 export function PatienceBar(props: {
   /** 100 to 0. */
   value: number;
   /** 72px wide, for a small phone. */
   small?: boolean;
 }) {
-  const level = () => {
-    if (props.value > 50) {
-      return "good";
-    }
-    return props.value > 25 ? "mid" : "low";
-  };
+  const level = () => patienceLevel(props.value);
   return (
     <div
       class={["lm lm-meter", { "lm-meter-small": props.small }]}
       role="img"
-      aria-label={m.patience()}
+      aria-label={SAID[level()]()}
     >
       <div class="lm-meter-bar">
         <div

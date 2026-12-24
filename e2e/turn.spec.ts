@@ -127,6 +127,8 @@ test("a turned phone costs no patience and no time", async ({ page }) => {
   expect(await look()).toEqual(before);
   await expect(page.locator(".shift-pause")).toHaveCount(0);
 
+  // From here only runFor moves the clock, so a slow machine does not miss a count.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10_000);
   await sideways(page);
   await expect(count(page)).toHaveText("3");
   await expect(page.getByRole("dialog")).toHaveCount(0);

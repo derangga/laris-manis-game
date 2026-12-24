@@ -25,7 +25,7 @@ import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad } from "../ui/NumberPad";
 import type { PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
-import { PatienceBar } from "../ui/PatienceBar";
+import { PatienceBar, patienceLevel } from "../ui/PatienceBar";
 import { PauseButton } from "../ui/PauseButton";
 import { PriceTag } from "../ui/PriceTag";
 import { Receipt } from "../ui/Receipt";
@@ -128,6 +128,9 @@ export function ShiftScreen(props: {
   const [view, setView] = createSignal(initial);
   const [layout, setLayout] = createSignal(liveLayout);
   const [blind, setBlind] = createSignal(false);
+  // The price that was just checked. A screen reader hears it, wherever its focus is.
+  // An object, because two items may have the same name and price, and both are said.
+  const [newPrice, setNewPrice] = createSignal<{ said: string }>();
   // The game clock stands whenever this is not "no", and the handlers ask the clock.
   // "waiting" stands without a dialog, until the page can be seen in landscape.
   type Halt = "no" | "paused" | "counting" | "waiting";
@@ -138,7 +141,7 @@ export function ShiftScreen(props: {
     halted = next;
     setHalt(next);
   };
-  let root!: HTMLDivElement;
+  let root!: HTMLElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
@@ -159,6 +162,7 @@ export function ShiftScreen(props: {
     const now = clock.now();
     if (shift.index !== before.index) {
       record({ event: "sum", ...sumOf(shift) });
+      setNewPrice(undefined);
     }
     observe(moments, before, shift, now);
     cues = cuesAfter(cues, before, shift, now);
@@ -175,10 +179,21 @@ export function ShiftScreen(props: {
     setView(state);
   };
   const update = (changes: Partial<typeof initial>) => {
+    const held = fit.querySelector<HTMLButtonElement>("button:focus");
     commit(changes);
     // Both the DOM and the canvas show it in this frame.
     flush();
     draw();
+    if (held && (held.disabled || !held.isConnected)) {
+      handOn(held);
+    }
+  };
+  // A button that had the focus is off or gone: the money is next, or the first key, or the screen.
+  const handOn = (held: HTMLElement) => {
+    const key = held.matches(".lm-key") ? fit.querySelector<HTMLElement>(".lm-key") : null;
+    (fit.querySelector<HTMLElement>(".shift-money") ?? key ?? root).focus({
+      preventScroll: true,
+    });
   };
   const deadline = createDeadline(clock, () =>
     update({ shift: expire(state.shift, clock.now()).shift }),
@@ -328,11 +343,14 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
-      case "reveal":
+      case "reveal": {
         moments.pressed.set(action.item, now + PRESS_MS);
-        play(present(before.items[action.item], "the pressed item").revealed ? "tap" : "price");
+        const { kind, price, revealed } = present(before.items[action.item], "the pressed item");
+        play(revealed ? "tap" : "price");
+        setNewPrice({ said: m.item_price({ item: NAMES[kind](), price }) });
         update({ shift });
         break;
+      }
       case "enterTotal": {
         const right = shift.customer.phase === "paying";
         if (right) {
@@ -386,6 +404,24 @@ export function ShiftScreen(props: {
     }
   };
 
+  // Digits and Backspace of a real keyboard work the pad from anywhere in the shift.
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Enter held on "Oke" would also take the money, which has the focus by then.
+    if (event.repeat) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+      }
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const key = event.key === "Backspace" ? "del" : DIGIT_KEYS.find((digit) => digit === event.key);
+    if (key) {
+      press(key);
+    }
+  };
+
   // The dev panel plays through the same calls as a finger, so the rules stay in charge.
   const fill: NonNullable<Offers["fill"]> = (answer) => {
     state.shift.customer.items.forEach((item, i) => {
@@ -410,6 +446,9 @@ export function ShiftScreen(props: {
   }
 
   onSettled(() => {
+    // A screen reader hears where it is, and Tab goes on to the buttons.
+    root.focus({ preventScroll: true });
+    root.addEventListener("keydown", onKeyDown);
     document.addEventListener("visibilitychange", onVisibility);
     const unwatchTurn = watchTurn(onTurn);
     const unwatch = () => {
@@ -580,8 +619,18 @@ export function ShiftScreen(props: {
     return "typing";
   };
 
+  const leaving = () => {
+    const { patience } = view().hud;
+    return !!patience && patienceLevel(patience) === "low";
+  };
+
   return (
-    <div class={["shift", { "shift-still": halt() !== "no" }]} ref={(element) => (root = element)}>
+    <section
+      class={["shift", { "shift-still": halt() !== "no" }]}
+      tabindex="-1"
+      aria-label={m.stage_warung({ stage })}
+      ref={(element) => (root = element)}
+    >
       <div class="shift-fit" ref={(element) => (fit = element)}>
         <canvas ref={(element) => (canvas = element)} />
         <div
@@ -763,6 +812,18 @@ export function ShiftScreen(props: {
       <p class="lm-heard" aria-live="polite">
         {halt() === "counting" ? m.countdown_ready() : ""}
       </p>
+      <p class="lm-heard" aria-live="polite">
+        <Show when={newPrice()} keyed>
+          {(price: { said: string }) => <span>{price.said}</span>}
+        </Show>
+      </p>
+      {/* Once each: the customer is about to go, and the shift's time is over. */}
+      <p class="lm-heard" aria-live="polite">
+        {leaving() ? m.patience_going() : ""}
+      </p>
+      <p class="lm-heard" aria-live="polite">
+        {view().hud.clock === "0:00" ? m.time_up() : ""}
+      </p>
       <Show when={halt() === "paused"}>
         <PauseDialog
           scale={layout().scale}
@@ -776,6 +837,6 @@ export function ShiftScreen(props: {
           {m.no_graphics()}
         </p>
       </Show>
-    </div>
+    </section>
   );
 }

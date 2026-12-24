@@ -11,11 +11,10 @@ export async function tapWhenReady(page: Page, button: Locator) {
 
 const served = (page: Page) => page.getByLabel(/pelanggan terlayani$/);
 
-// `slip` types a wrong total first, which brings no money and clears the answer.
-export async function serveCustomer(page: Page, { slip = false } = {}) {
+// Checks every price and gives back the total.
+export async function checkPrices(page: Page) {
   const hidden = page.getByRole("button", { name: /^Lihat harga / });
   const priced = page.getByRole("button", { name: /, harga \d+$/ });
-  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
 
   // The items come when the customer has walked up, all at once.
   await expect(hidden.first()).toBeVisible();
@@ -30,19 +29,27 @@ export async function serveCustomer(page: Page, { slip = false } = {}) {
   for (const item of await priced.all()) {
     total += Number((await item.getAttribute("aria-label"))!.match(/\d+$/)![0]);
   }
-  const answer = async (sum: number) => {
-    for (const digit of String(sum)) {
-      await page.getByRole("button", { name: digit, exact: true }).tap();
-    }
-    await page.getByRole("button", { name: "Cek jumlah" }).tap();
-  };
+  return total;
+}
+
+export async function typeTotal(page: Page, sum: number) {
+  for (const digit of String(sum)) {
+    await page.getByRole("button", { name: digit, exact: true }).tap();
+  }
+  await page.getByRole("button", { name: "Oke, cek jumlah" }).tap();
+}
+
+// `slip` types a wrong total first, which brings no money and clears the answer.
+export async function serveCustomer(page: Page, { slip = false } = {}) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const total = await checkPrices(page);
   const money = page.getByRole("button", { name: "Ambil uang" });
   if (slip) {
-    await answer(total + 1);
+    await typeTotal(page, total + 1);
     await page.clock.runFor(1000);
     await expect(money).toHaveCount(0);
   }
-  await answer(total);
+  await typeTotal(page, total);
   await money.tap();
   await expect(served(page)).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
   // They walk off and the next one walks up.

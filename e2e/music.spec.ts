@@ -112,7 +112,7 @@ async function needHelp(page: Page) {
   }
   for (let i = 0; i < 2; i++) {
     await tap(page, "1");
-    await button(page, "Cek jumlah").tap();
+    await button(page, "Oke, cek jumlah").tap();
   }
 }
 

@@ -552,7 +552,8 @@ button.lm-item {
   flex: none;
 }
 .lm-row,
-.lm-pause-actions .lm-quiet {
+.lm-pause-actions .lm-quiet,
+.result-buttons .lm-quiet {
   position: relative;
 }
 /* As lm-settings. The rows have no border and stand closer together. */
@@ -726,6 +727,7 @@ button.lm-gate.lm {
 .lm-back::after,
 .lm-settings::after,
 .lm-pause-actions .lm-quiet::after,
+.result-buttons .lm-quiet::after,
 .settings-close::after,
 .settings-privacy::after {
   content: "";

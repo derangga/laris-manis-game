@@ -7,6 +7,10 @@
   /* More than ui/game.css: a resting thumb and a tap must not zoom or move a running shift. */
   touch-action: none;
 }
+/* It gets the focus so that it is read, and it is not a control. */
+.shift:focus {
+  outline: none;
+}
 .shift-fit {
   position: relative;
   width: 100%;
@@ -51,6 +55,10 @@
   content: "";
   position: absolute;
   inset: -4px;
+}
+/* The pause button is 44px, so 4px around it still falls short of 48px. */
+.shift .lm-pause::after {
+  inset: -5px;
 }
 /* Her bubble shows as she arrives, growing from the tail. */
 .shift-hint {
