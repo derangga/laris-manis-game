@@ -244,7 +244,7 @@ The renderer comes first because it is the least certain part.
 
 - **Art will take time.** Six worlds need many items, and AI-made drawings need checking and cleanup. Expect this to take longer than the renderer.
 - **Effect's HTTP API modules are marked unstable.** A minor release can change them. Pin the exact version and read the release notes before an upgrade.
-- **Alchemy v2 is still in beta** (`2.0.0-beta.88`). Pin the exact version and upgrade on purpose.
+- **Alchemy v2 is still in beta** (`2.0.0-beta.88`). Pin the exact version and upgrade on purpose. Its Cloudflare package, `effect` and the `@effect/platform-*` packages are pinned with it in the root `package.json`. It keeps the state of the stages in the Cloudflare account, see [the release plan](release-plan.md#3-secrets).
 - **everystate is new.** Its first npm version is from November 2026. It reads normal TLA+ files, so we can run the same models with TLC, the standard checker, if needed.
 - **The risk assessment must be reported to the ministry.** Do it before step 2, while the design is still cheap to change.
 

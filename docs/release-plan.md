@@ -42,6 +42,22 @@ merge to master
 
 No secret is in the repo, in `.env.example` or in the client.
 
+### Turn on previews
+
+`.github/workflows/preview.yml` deploys each pull request from this repo as the stage `pr-<number>`, the Worker `laris-manis-pr-<number>`, and removes it when the pull request closes. Pull requests from forks never run it. Until both secrets below are set, it is skipped with a note. It has not run against a real account yet.
+
+The account owner does this once:
+
+1. In the Cloudflare dashboard, open Workers & Pages and choose the account's `workers.dev` subdomain, if there is none yet. Preview addresses are `https://laris-manis-pr-<number>.<subdomain>.workers.dev`.
+2. Copy the account ID.
+3. Create an account API token for this one account, with two rights and no others: **Workers Scripts: Edit** and **Secrets Store: Edit**.
+4. In GitHub, open the repo's Settings, Secrets and variables, Actions. Add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. No variables are needed.
+5. Push to an open pull request, or close and reopen it. Check that the address opens on a phone over mobile data, then close the pull request and check that the address stops working.
+
+Alchemy keeps its state in the Cloudflare account, so the run that removes a stage can find it. The first deploy creates this store by itself: a Worker named `alchemy-state-store` with a Durable Object, and two secrets in the account's Secrets Store. Keep them. Without the state, a preview must be deleted by hand in the dashboard. Do the same for a pull request that was closed while it had merge conflicts and whose address still works.
+
+Anyone who can push a branch to this repo can use the token, because the workflow runs the code of that branch.
+
 ## 4. Knowing when something breaks
 
 We watch the server, not the children.
