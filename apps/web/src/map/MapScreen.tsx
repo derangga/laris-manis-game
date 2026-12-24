@@ -8,6 +8,7 @@ import { Art } from "../art/Art";
 import { everyStageOpen } from "../dev/panel/every-stage";
 import { offer, offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
+import { present } from "../present";
 import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
 import { BackButton } from "../ui/BackButton";
@@ -67,7 +68,7 @@ export function MapScreen(props: {
         const place = () => placing(screen());
         // The top left corner of a stage's box.
         const corner = (index: number) => {
-          const [x, y] = SPOTS[index]!;
+          const [x, y] = present(SPOTS[index], "stage spot");
           return { left: place().x(x) + BOX.left, top: place().y(y) + BOX.top };
         };
         const child = () => {
@@ -113,7 +114,7 @@ export function MapScreen(props: {
             <MapGate state={gate(props.progress)} place={place()} wide={screen().wide} />
             <div class="map-over">
               <Layers layers={[child()]} />
-              <Show when={map().stages[map().current]!.state === "next"}>
+              <Show when={present(map().stages[map().current], "current stage").state === "next"}>
                 <Layers
                   layers={[handLayer(corner(map().current).left, corner(map().current).top)]}
                 />

@@ -18,6 +18,7 @@ import { offer } from "../dev/panel/hooks";
 import type { Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { record } from "../playtest/playtest";
+import { present } from "../present";
 import { duckMusic, play, playMusic } from "../sound/sound";
 import { blocked, gameSize, turned, watchTurn } from "../turn/portrait";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
@@ -28,6 +29,7 @@ import { PatienceBar } from "../ui/PatienceBar";
 import { PauseButton } from "../ui/PauseButton";
 import { PriceTag } from "../ui/PriceTag";
 import { Receipt } from "../ui/Receipt";
+import type { ReceiptState } from "../ui/Receipt";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
@@ -48,6 +50,7 @@ import { createWakeLock } from "./wake-lock";
 const DIGITS = 3;
 // A pressed item stays up this long.
 const PRESS_MS = 120;
+const DIGIT_KEYS: ReadonlyArray<PadKey> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const NAMES = {
   egg: m.item_egg,
@@ -69,6 +72,17 @@ const sumOf = ({ index, customer }: Shift) => ({
   prices: customer.items.map((item) => item.price),
   total: totalOf(customer.items),
 });
+
+const noDraw = () => {};
+
+// A tap is handled on pointerdown. A keyboard or a screen reader only clicks, with no count.
+const onClick = (action: () => void) => (event: MouseEvent) => {
+  if (event.detail === 0) {
+    action();
+  }
+};
+
+const isItem = (target: number | string): target is number => typeof target === "number";
 
 // The game loop reads `state`, not the signal: a signal read lags its write.
 export function ShiftScreen(props: {
@@ -108,11 +122,11 @@ export function ShiftScreen(props: {
   let state = initial;
   let cues = [helloCue(first, startedAt)];
   const size = gameSize();
-  let shape = layoutFor(size.width, size.height, first.customer.items.length);
-  let scene = createScene(shape);
+  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length);
+  let scene = createScene(liveLayout);
 
   const [view, setView] = createSignal(initial);
-  const [layout, setLayout] = createSignal(shape);
+  const [layout, setLayout] = createSignal(liveLayout);
   const [blind, setBlind] = createSignal(false);
   // The game clock stands whenever this is not "no", and the handlers ask the clock.
   // "waiting" stands without a dialog, until the page can be seen in landscape.
@@ -129,13 +143,13 @@ export function ShiftScreen(props: {
   let fit!: HTMLDivElement;
   let canvas!: HTMLCanvasElement;
   // Draws the current state now. Set once the renderer is there.
-  let draw = () => {};
+  let draw = noDraw;
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    shape = layoutFor(fit.clientWidth, fit.clientHeight, length);
-    scene = createScene(shape);
-    setLayout(shape);
+    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length);
+    scene = createScene(liveLayout);
+    setLayout(liveLayout);
   };
 
   // Every change of the state goes through here.
@@ -225,7 +239,7 @@ export function ShiftScreen(props: {
     update({});
     // Not with `transition: none` in CSS, which would jump to the end.
     for (const animation of fit.getAnimations({ subtree: true })) {
-      if (animation instanceof CSSTransition && animation.playState === "running") {
+      if ("transitionProperty" in animation && animation.playState === "running") {
         animation.pause();
         // pause() alone takes hold only at the next frame, a step further on.
         const { currentTime } = animation;
@@ -262,7 +276,9 @@ export function ShiftScreen(props: {
     deadline.set(state.shift);
     // One that was replaced or cancelled meanwhile is not paused, and must not start again.
     for (const animation of held) {
-      if (animation.playState === "paused") animation.play();
+      if (animation.playState === "paused") {
+        animation.play();
+      }
     }
     held = [];
     stand("no");
@@ -314,7 +330,7 @@ export function ShiftScreen(props: {
     switch (action.kind) {
       case "reveal":
         moments.pressed.set(action.item, now + PRESS_MS);
-        play(before.items[action.item]!.revealed ? "tap" : "price");
+        play(present(before.items[action.item], "the pressed item").revealed ? "tap" : "price");
         update({ shift });
         break;
       case "enterTotal": {
@@ -362,8 +378,9 @@ export function ShiftScreen(props: {
     if (state.shift.customer.phase !== "asking") {
       return;
     }
-    const typed =
-      key === "del" ? state.typed.slice(0, -1) : (state.typed === "0" ? "" : state.typed) + key;
+    // A leading 0 is replaced.
+    const kept = state.typed === "0" ? "" : state.typed;
+    const typed = key === "del" ? state.typed.slice(0, -1) : kept + key;
     if (typed.length <= DIGITS) {
       update({ typed });
     }
@@ -385,7 +402,7 @@ export function ShiftScreen(props: {
       press("del");
     }
     for (const digit of String(answer(totalOf(items)))) {
-      press(digit as PadKey);
+      press(present(DIGIT_KEYS[Number(digit)], "a digit key"));
     }
   };
   if (import.meta.env.DEV) {
@@ -421,8 +438,8 @@ export function ShiftScreen(props: {
     const resize = () => {
       relayout();
       // Set here, not in the JSX: the renderer measures it now, and flush() is not allowed here.
-      canvas.style.width = `${shape.scene * shape.scale}px`;
-      renderer.resize(shape.scene, shape.view.height);
+      canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
+      renderer.resize(liveLayout.scene, liveLayout.view.height);
       // Resizing cleared the canvas.
       draw();
     };
@@ -439,12 +456,12 @@ export function ShiftScreen(props: {
       const toGame = createToGame(
         { width: canvas.clientWidth, height: canvas.clientHeight },
         turned(),
-        { width: shape.scene, height: shape.view.height },
+        { width: liveLayout.scene, height: liveLayout.view.height },
       );
       // In the window's directions, also when the canvas is turned.
       const corner = canvas.getBoundingClientRect();
       const { x, y } = toGame(event.clientX - corner.left, event.clientY - corner.top);
-      const smallest = SMALLEST / shape.scale;
+      const smallest = SMALLEST / liveLayout.scale;
       const { phase } = state.shift.customer;
       if (phase === "asking") {
         const item = hit(scene.targets.items, x, y, smallest);
@@ -512,7 +529,8 @@ export function ShiftScreen(props: {
   const bubbleLeft = () => {
     const { wide, bubble } = layout();
     // The cap of the child reaches further right.
-    return bubble.x + (customer().regular === "kid" ? (wide ? 8 : 5) : 0);
+    const cap = wide ? 8 : 5;
+    return bubble.x + (customer().regular === "kid" ? cap : 0);
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
@@ -537,7 +555,7 @@ export function ShiftScreen(props: {
       return undefined;
     }
     const { tips } = layout();
-    return typeof target === "number" ? tips.items[target] : tips[target];
+    return isItem(target) ? tips.items[target] : tips[target];
   };
   const guideBox = () => {
     const { right, bottom } = layout().guide;
@@ -552,11 +570,14 @@ export function ShiftScreen(props: {
       "z-index": "var(--layer-ui)",
     };
   };
-  // A tap is handled on pointerdown. A keyboard or a screen reader only clicks, with no count.
-  const onClick = (action: () => void) => (event: MouseEvent) => {
-    if (event.detail === 0) {
-      action();
+  const receiptState = (): ReceiptState => {
+    if (settled()) {
+      return "right";
     }
+    if (asking() && customer().misses > 0 && !view().typed) {
+      return "wrong";
+    }
+    return "typing";
   };
 
   return (
@@ -665,7 +686,7 @@ export function ShiftScreen(props: {
                   <button
                     type="button"
                     class="lm lm-item"
-                    style={box(layout().items[i]!)}
+                    style={box(present(layout().items[i], "an item's place"))}
                     aria-label={
                       item().revealed
                         ? m.item_price({ item: name(), price: item().price })
@@ -722,13 +743,7 @@ export function ShiftScreen(props: {
             <Receipt
               prices={customer().items.map((item) => (item.revealed ? item.price : null))}
               typed={settled() ? String(total()) : view().typed}
-              state={
-                settled()
-                  ? "right"
-                  : asking() && customer().misses > 0 && !view().typed
-                    ? "wrong"
-                    : "typing"
-              }
+              state={receiptState()}
             />
             <NumberPad canCheck={canCheck(view())} onKey={press} />
           </div>

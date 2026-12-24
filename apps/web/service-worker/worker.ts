@@ -9,20 +9,22 @@ declare const registration: ServiceWorkerRegistration;
 // The worker types clash with the DOM types of the game, so only what is used is written here.
 type Waits = Event & { waitUntil(done: Promise<unknown>): void };
 type Fetches = Event & { request: Request; respondWith(answer: Promise<Response>): void };
+declare function addEventListener(type: "install" | "activate", on: (event: Waits) => void): void;
+declare function addEventListener(type: "fetch", on: (event: Fetches) => void): void;
 
 const list = __FILES__;
 const files = new Set(list.map(([path]) => path));
+const requests = () =>
+  list.map(([path, integrity]) => new Request(path, { cache: "reload", integrity }));
 
 addEventListener("install", (event) => {
   // addAll keeps all or nothing. "reload" skips the HTTP cache, and integrity refuses any file
   // that is not the one of this build, an error page too.
-  const requests = () =>
-    list.map(([path, integrity]) => new Request(path, { cache: "reload", integrity }));
-  (event as Waits).waitUntil(caches.open(__CACHE__).then((cache) => cache.addAll(requests())));
+  event.waitUntil(caches.open(__CACHE__).then((cache) => cache.addAll(requests())));
 });
 
 addEventListener("activate", (event) => {
-  (event as Waits).waitUntil(
+  event.waitUntil(
     caches.keys().then((names) => {
       // A newer worker may be filling its own cache right now. It cleans up when it takes over.
       if (registration.installing) {
@@ -35,13 +37,12 @@ addEventListener("activate", (event) => {
 });
 
 addEventListener("fetch", (event) => {
-  const { request, respondWith } = event as Fetches;
+  const { request } = event;
   const path = answerFor(request, location.origin, files);
   if (!path) {
     return;
   }
-  respondWith.call(
-    event,
+  event.respondWith(
     caches
       .open(__CACHE__)
       // The server's Vary header must not hide a file from a module script.

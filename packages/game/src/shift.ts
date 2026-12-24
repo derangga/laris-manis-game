@@ -173,6 +173,16 @@ export function pause(shift: Shift, now: number): Shift {
   return { ...expire(shift, now).shift, pausedAt: now };
 }
 
+function postponed(wait: Wait, by: number): Wait {
+  if (wait.kind === "patience") {
+    return { ...wait, endsAt: wait.endsAt + by };
+  }
+  if (wait.kind === "arrival") {
+    return { ...wait, at: wait.at + by };
+  }
+  return wait;
+}
+
 export function resume(shift: Shift, now: number): Shift {
   const { clock, wait, pausedAt } = shift;
   if (pausedAt === null) {
@@ -183,12 +193,7 @@ export function resume(shift: Shift, now: number): Shift {
     ...shift,
     pausedAt: null,
     clock: clock.kind === "running" ? { ...clock, endsAt: clock.endsAt + length } : clock,
-    wait:
-      wait.kind === "patience"
-        ? { ...wait, endsAt: wait.endsAt + length }
-        : wait.kind === "arrival"
-          ? { ...wait, at: wait.at + length }
-          : wait,
+    wait: postponed(wait, length),
   };
 }
 

@@ -13,7 +13,9 @@ function loudness(samples: Float32Array) {
   let loudest = 0;
   for (let start = 0; start < samples.length; start += size / 5) {
     let energy = 0;
-    for (const s of samples.subarray(start, start + size)) energy += s * s;
+    for (const s of samples.subarray(start, start + size)) {
+      energy += s * s;
+    }
     loudest = Math.max(loudest, Math.sqrt(energy / size));
   }
   return loudest;
@@ -62,7 +64,7 @@ test("each regular has a voice, each star is higher and go is higher", () => {
 });
 
 test("every call succeeds where there is no AudioContext", () => {
-  expect(typeof AudioContext).toBe("undefined");
+  expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
     for (const id of EFFECT_IDS) {
       play(id);

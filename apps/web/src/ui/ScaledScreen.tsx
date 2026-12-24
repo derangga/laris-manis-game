@@ -15,7 +15,7 @@ export function ScaledScreen(props: { children: (screen: () => Size) => Element 
   onSettled(() => {
     const observer = new ResizeObserver(([entry]) => {
       // WebKit can call this before the stylesheet is in, when the box has no size yet.
-      if (entry!.contentRect.width) {
+      if (entry?.contentRect.width) {
         setScreen(screenFor(fit.clientWidth, fit.clientHeight));
       }
     });

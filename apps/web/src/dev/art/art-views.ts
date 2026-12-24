@@ -13,6 +13,7 @@ import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
 import { backdrop, calculator, cousin, figures, PLAIN, sum } from "../../opening/art";
 import type { Picture, Text } from "../../opening/art";
+import { present } from "../../present";
 import { jarDrawings as jar } from "../../result/SavingsJar";
 import { turnLayers } from "../../turn/art";
 import { at, fill } from "../../ui/layers";
@@ -73,7 +74,10 @@ function mapScreen(width: number, height: number): ArtView {
   const scale = Math.max(width / 844, height / 390);
   const px = (x: number) => Math.round((width - 844 * scale) / 2 + x * scale);
   const py = (y: number) => Math.round((height - 390 * scale) / 2 + y * scale);
-  const corner = (i: number) => [px(SPOTS[i]![0]) + BOX.left, py(SPOTS[i]![1]) + BOX.top] as const;
+  const corner = (i: number) => {
+    const [x, y] = present(SPOTS[i], "a map spot");
+    return [px(x) + BOX.left, py(y) + BOX.top] as const;
+  };
   return {
     label: `map ${width} x ${height}`,
     width,

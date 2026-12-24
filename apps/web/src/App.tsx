@@ -6,6 +6,8 @@ import { createEffect, createSignal, Match, onSettled, Show, Switch } from "soli
 import { MapScreen } from "./map/MapScreen";
 import { Messages } from "./message/Messages";
 import { playtest } from "./playtest/playtest";
+import type * as SaveLogModule from "./playtest/SaveLog";
+import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
@@ -33,12 +35,17 @@ const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
 
 type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
 
+const data = () => save.state().data;
+
+// A click or a close reaches the window from an element.
+const isElement = (target: EventTarget | null): target is Element =>
+  target !== null && "closest" in target;
+
 // The game: the title, the opening, the choice of a child, the map, one stage being played, or the
 // badge.
 // There is no router and no history.
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
-  const data = () => save.state().data;
   const [upright, setUpright] = createSignal(blocked());
   const stage = () => {
     const shown = screen();
@@ -49,7 +56,7 @@ export function App() {
   let taps = 0;
   // Not the turn-phone screen's: turning the phone takes back nothing that was asked for.
   const count = (event: Event) => {
-    if (!(event.target as Element).closest?.(".turn")) {
+    if (!(isElement(event.target) && event.target.closest(".turn"))) {
       taps++;
     }
   };
@@ -58,14 +65,14 @@ export function App() {
   const [loading, setLoading] = createSignal(0);
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
-  const open = <T,>(lazy: LazyScreen<T>, next: Screen) => {
+  const open = <T,>(lazy: LazyScreen<T>, to: Screen) => {
     const asked = taps;
     setLoading((count) => count + 1);
     void fetchScreen(lazy)
       .then(
         () => {
           if (taps === asked) {
-            setScreen(next);
+            setScreen(to);
           }
         },
         () => {},
@@ -101,7 +108,7 @@ export function App() {
   };
 
   // The tester's button, only in a playtest. A failed download is tried again at the next map.
-  const [saving, setSaving] = createSignal<typeof import("./playtest/SaveLog")>();
+  const [saving, setSaving] = createSignal<typeof SaveLogModule>();
   createEffect(screen, (shown) => {
     if (playtest && shown === "map") {
       void fetchScreen(saveLog).then(setSaving, () => {});
@@ -197,7 +204,7 @@ export function App() {
         <Match when={stage()} keyed>
           {(stage: StageId) => {
             // Only `open` shows a stage, and it does so once the download is in.
-            const { Play } = playScreen.module!;
+            const { Play } = present(playScreen.module, "Play");
             return (
               <Play
                 stage={stage}

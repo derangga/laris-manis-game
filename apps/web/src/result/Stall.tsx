@@ -54,6 +54,7 @@ export function Stall(props: {
       {(screen) => {
         const wide = () => screen().wide;
         const lift = () => screen().lift;
+        const sized = ([narrow, broad]: readonly [number, number]) => (wide() ? broad : narrow);
         const behind = () => (wide() ? 90 : 86);
         const boardTop = () => props.boardTop[wide() ? 1 : 0];
         const boardLeft = () => (wide() ? 44 : 20);
@@ -61,8 +62,8 @@ export function Stall(props: {
         const stageLeft = () => screen().stageLeft;
         // From the top of the screen.
         const hangs = () => screen().view.height - screen().base.height - lift() + boardTop();
-        const nenekWidth = () => (props.party ? (wide() ? 142 : 106) : wide() ? 150 : 116);
-        const nenekLeft = () => (props.party ? (wide() ? 678 : 514) : wide() ? 662 : 512);
+        const nenekWidth = () => sized(props.party ? [106, 142] : [116, 150]);
+        const nenekLeft = () => sized(props.party ? [514, 678] : [512, 662]);
         const oyenWidth = () => (wide() ? 104 : 92);
         return (
           <>
@@ -160,7 +161,7 @@ export function Stall(props: {
                 style={{
                   left: `${wide() ? 486 : 376}px`,
                   bottom: `${wide() ? 176 : 158}px`,
-                  width: `${props.party ? (wide() ? 150 : 112) : wide() ? 164 : 126}px`,
+                  width: `${sized(props.party ? [112, 150] : [126, 164])}px`,
                 }}
               >
                 <SpeechBubble speaker="nenek">{props.line}</SpeechBubble>

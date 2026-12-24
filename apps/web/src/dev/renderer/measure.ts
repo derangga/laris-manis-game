@@ -1,3 +1,5 @@
+import { present } from "../../present";
+
 export const DURATION_MS = 120_000;
 
 export function createMeasure() {
@@ -23,7 +25,7 @@ export function createMeasure() {
       return time - first;
     },
     summary() {
-      const average = frames ? (frames * 1000) / (last - first!) : 0;
+      const average = frames ? (frames * 1000) / (last - present(first, "the first frame")) : 0;
       const share = frames ? quick / frames : 0;
       return { average, share, slowest, passed: average >= 58 && share >= 0.95 };
     },
@@ -45,14 +47,17 @@ type Facts = {
 // Rounded down, so a value under a limit never reads as the limit.
 const down = (value: number) => (Math.floor(value * 10) / 10).toFixed(1);
 
-export function reportText({ average, share, slowest, passed }: Summary, facts: Facts) {
-  const verdict = facts.still
-    ? "no verdict. Run again with reduced motion off."
-    : passed
-      ? "passed"
-      : "not passed";
+function verdictOf({ passed }: Summary, { still }: Facts) {
+  if (still) {
+    return "no verdict. Run again with reduced motion off.";
+  }
+  return passed ? "passed" : "not passed";
+}
+
+export function reportText(summary: Summary, facts: Facts) {
+  const { average, share, slowest } = summary;
   return [
-    `Result: ${verdict}`,
+    `Result: ${verdictOf(summary, facts)}`,
     `Average fps: ${down(average)}`,
     `Share under 20 ms: ${down(share * 100)}%`,
     `Slowest frame: ${slowest.toFixed(1)} ms`,

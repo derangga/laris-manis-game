@@ -1,6 +1,7 @@
 import type { Region } from "./atlas";
 import { FLOATS, regionOf, writeInstances } from "./instances";
 import { paintAtlas } from "./paint";
+import { present } from "./present";
 import type { Sprite, Tile } from "./sprite";
 
 export interface Renderer {
@@ -54,7 +55,7 @@ const ATTRIBUTES = [
 // Returns undefined when the browser has no WebGL2.
 export function createRenderer(
   canvas: HTMLCanvasElement,
-  atlases: ReadonlyArray<readonly Tile[]>,
+  atlases: ReadonlyArray<ReadonlyArray<Tile>>,
 ): Renderer | undefined {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) {
@@ -64,7 +65,7 @@ export function createRenderer(
   // shortcut: painted once at the device pixel ratio, so a view scaled up (tablet) is soft; repaint at ratio x scale when tablets ship.
   const sheets = atlases.map((tiles, atlas) => paintAtlas(atlas, tiles, devicePixelRatio));
   const regions = new Map<Tile, Region>(sheets.flatMap((sheet) => [...sheet.regions]));
-  const maxTexture: number = gl.getParameter(gl.MAX_TEXTURE_SIZE) ?? Infinity;
+  const maxTexture = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE) ?? Infinity);
   if (sheets.some(({ canvas }) => canvas.width > maxTexture || canvas.height > maxTexture)) {
     throw new Error(`An atlas is larger than this GPU's ${maxTexture}px textures`);
   }
@@ -73,68 +74,69 @@ export function createRenderer(
   let viewWidth = 1;
   let viewHeight = 1;
 
-  function compile(type: number, source: string) {
-    const shader = gl!.createShader(type)!;
-    gl!.shaderSource(shader, source);
-    gl!.compileShader(shader);
+  const compile = (type: number, source: string) => {
+    const shader = present(gl.createShader(type), "sprite shader");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
     return shader;
-  }
+  };
 
-  function build() {
-    const program = gl!.createProgram();
-    const shaders = [compile(gl!.VERTEX_SHADER, VERTEX), compile(gl!.FRAGMENT_SHADER, FRAGMENT)];
+  const build = () => {
+    const program = gl.createProgram();
+    const shaders = [compile(gl.VERTEX_SHADER, VERTEX), compile(gl.FRAGMENT_SHADER, FRAGMENT)];
     for (const shader of shaders) {
-      gl!.attachShader(program, shader);
+      gl.attachShader(program, shader);
     }
-    gl!.linkProgram(program);
-    if (!gl!.getProgramParameter(program, gl!.LINK_STATUS) && !gl!.isContextLost()) {
-      const logs = [program, ...shaders].map((item) =>
-        item instanceof WebGLProgram ? gl!.getProgramInfoLog(item) : gl!.getShaderInfoLog(item),
-      );
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      const logs = [
+        gl.getProgramInfoLog(program),
+        ...shaders.map((shader) => gl.getShaderInfoLog(shader)),
+      ];
       throw new Error(`Sprite shader failed: ${logs.join("\n")}`);
     }
     for (const shader of shaders) {
-      gl!.deleteShader(shader);
+      gl.deleteShader(shader);
     }
-    gl!.useProgram(program);
+    gl.useProgram(program);
 
-    const vao = gl!.createVertexArray();
-    gl!.bindVertexArray(vao);
-    const quad = gl!.createBuffer();
-    gl!.bindBuffer(gl!.ARRAY_BUFFER, quad);
-    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl!.STATIC_DRAW);
-    gl!.enableVertexAttribArray(0);
-    gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
-    const instances = gl!.createBuffer();
-    gl!.bindBuffer(gl!.ARRAY_BUFFER, instances);
-    gl!.bufferData(gl!.ARRAY_BUFFER, data.byteLength, gl!.DYNAMIC_DRAW);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const instances = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, instances);
+    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     for (const [location] of ATTRIBUTES) {
-      gl!.enableVertexAttribArray(location);
-      gl!.vertexAttribDivisor(location, 1);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribDivisor(location, 1);
     }
 
-    gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     const textures = sheets.map((sheet) => {
-      const texture = gl!.createTexture();
-      gl!.bindTexture(gl!.TEXTURE_2D, texture);
-      gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, sheet.canvas);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
-      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet.canvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return texture;
     });
 
-    gl!.enable(gl!.BLEND);
-    gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     return {
       program,
       vao,
       quad,
       instances,
       textures,
-      view: gl!.getUniformLocation(program, "view"),
+      view: gl.getUniformLocation(program, "view"),
     };
-  }
+  };
 
   let gpu: ReturnType<typeof build> | undefined = build();
 
@@ -179,9 +181,11 @@ export function createRenderer(
       gl.uniform2f(gpu.view, viewWidth, viewHeight);
 
       let start = 0;
-      for (let end = 1; end <= sprites.length; end++) {
-        const { atlas } = regionOf(regions, sprites[start]!);
-        if (end < sprites.length && regionOf(regions, sprites[end]!).atlas === atlas) {
+      let first = sprites[0];
+      for (let end = 1; first; end++) {
+        const { atlas } = regionOf(regions, first);
+        const next = end < sprites.length ? sprites[end] : undefined;
+        if (next && regionOf(regions, next).atlas === atlas) {
           continue;
         }
         // WebGL2 has no base instance, so the pointers move to the run's first sprite.
@@ -189,9 +193,10 @@ export function createRenderer(
           const at = (start * FLOATS + offset) * 4;
           gl.vertexAttribPointer(location, size, gl.FLOAT, false, FLOATS * 4, at);
         }
-        gl.bindTexture(gl.TEXTURE_2D, gpu.textures[atlas]!);
+        gl.bindTexture(gl.TEXTURE_2D, present(gpu.textures[atlas], "atlas texture"));
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, end - start);
         start = end;
+        first = next;
       }
     },
 

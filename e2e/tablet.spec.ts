@@ -12,7 +12,7 @@ const UPRIGHT = [
 ];
 
 const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
+  page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
 
 // What is wrong with the screen that is up: a button outside the window or under 48px, a scroll,

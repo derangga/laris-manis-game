@@ -69,7 +69,10 @@ const heard = (page: Page) =>
     }
     const gaps = shakes.slice(1).map((at, i) => at - shakes[i]!);
     const gap = Math.min(...gaps);
-    return gap < 0.8 ? "warung" : gap < 2 ? "map" : "?";
+    if (gap < 0.8) {
+      return "warung";
+    }
+    return gap < 2 ? "map" : "?";
   });
 const hears = (page: Page, track: "warung" | "map" | "night" | "none") =>
   expect.poll(() => heard(page), { intervals: [200] }).toBe(track);

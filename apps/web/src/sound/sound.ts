@@ -1,5 +1,6 @@
 import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
 import type { EffectId, Variant } from "./effects";
+import type * as Sequencer from "./music";
 import type { TrackName } from "./tracks";
 import { SAMPLE_RATE } from "./zzfx";
 
@@ -21,7 +22,7 @@ let waiting: AudioBufferSourceNode | undefined;
 let track: TrackName | null = null;
 let tempo: number | undefined;
 let ducked = false;
-let music: ReturnType<typeof import("./music").createMusic> | undefined;
+let music: ReturnType<typeof Sequencer.createMusic> | undefined;
 let loading: Promise<void> | undefined;
 
 /** Call it from a tap: the first call opens the audio. Never throws. */
@@ -167,7 +168,7 @@ function buildLater(context: AudioContext, [id, ...rest]: Array<EffectId>) {
     buildLater(context, rest);
   };
   // Many Safari versions have no requestIdleCallback.
-  if (typeof requestIdleCallback === "function") {
+  if (typeof requestIdleCallback !== "undefined") {
     requestIdleCallback(build);
   } else {
     setTimeout(build, 50);

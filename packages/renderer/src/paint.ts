@@ -1,9 +1,12 @@
 import { packAtlas, region } from "./atlas";
 import type { Region } from "./atlas";
-import type { Gradient, Shape, Tile } from "./sprite";
+import { present } from "./present";
+import type { Gradient, Path, Tile } from "./sprite";
+
+const isColor = (fill: string | Gradient): fill is string => typeof fill === "string";
 
 function fillPath(context: CanvasRenderingContext2D, path: Path2D, fill: string | Gradient) {
-  if (typeof fill === "string") {
+  if (isColor(fill)) {
     context.fillStyle = fill;
     context.fill(path);
     return;
@@ -58,7 +61,7 @@ function paintSoft(
 function strokePath(
   context: CanvasRenderingContext2D,
   path: Path2D,
-  { width, cap, join }: NonNullable<Shape["stroke"]>,
+  { width, cap, join }: NonNullable<Path["stroke"]>,
 ) {
   context.lineWidth = width;
   context.lineCap = cap ?? "butt";
@@ -66,9 +69,9 @@ function strokePath(
   context.stroke(path);
 }
 
-export function paintShape(context: CanvasRenderingContext2D, { d, fill, stroke, blur }: Shape) {
+export function paintPath(context: CanvasRenderingContext2D, { d, fill, stroke, blur }: Path) {
   const path = new Path2D(d);
-  if (blur && typeof fill === "string") {
+  if (blur && fill && isColor(fill)) {
     paintSoft(context, fill, blur, () => context.fill(path));
   } else if (fill) {
     fillPath(context, path, fill);
@@ -99,7 +102,10 @@ export function paintAtlas(atlas: number, tiles: ReadonlyArray<Tile>, pixelRatio
   }
   const regions = new Map<Tile, Region>();
   for (const [index, tile] of tiles.entries()) {
-    const pixels = { ...sizes[index]!, ...sheet.places[index]! };
+    const pixels = {
+      ...present(sizes[index], "tile size"),
+      ...present(sheet.places[index], "place in the atlas"),
+    };
     const [left, top, width, height] = tile.box;
     context.save();
     context.translate(pixels.x, pixels.y);
@@ -108,8 +114,8 @@ export function paintAtlas(atlas: number, tiles: ReadonlyArray<Tile>, pixelRatio
     context.beginPath();
     context.rect(left, top, width, height);
     context.clip();
-    for (const shape of tile.shapes) {
-      paintShape(context, shape);
+    for (const path of tile.paths) {
+      paintPath(context, path);
     }
     context.restore();
     regions.set(tile, region(atlas, tile, pixels, sheet));

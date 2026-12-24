@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import { defineConfig, devices } from "@playwright/test";
 
 // Not 5173, so a dev server or a preview that is running is never the one under test.

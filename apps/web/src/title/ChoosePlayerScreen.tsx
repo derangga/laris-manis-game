@@ -27,6 +27,11 @@ export function ChoosePlayerScreen(props: {
   const [chosen, setChosen] = createSignal(() => props.player);
   let choice!: HTMLElement;
 
+  const label = () => {
+    const who = chosen();
+    return who ? m.choose_named({ name: NAMES[who]() }) : m.choose();
+  };
+
   onSettled(() => choice.focus({ preventScroll: true }));
 
   return (
@@ -84,7 +89,7 @@ export function ChoosePlayerScreen(props: {
                     }
                   })}
                 >
-                  {chosen() ? m.choose_named({ name: NAMES[chosen()!]() }) : m.choose()}
+                  {label()}
                 </Button>
               </div>
             </div>

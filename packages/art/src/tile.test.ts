@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import tokens from "../../../design/tokens.json";
 import { COLORS } from "./colors";
+import { isColorName, isGradient } from "./format";
 import type { Color, Drawing } from "./format";
 import { badge } from "./badge";
 import * as closed from "./closed";
@@ -49,11 +50,13 @@ const drawings: Array<Drawing> = [
   ...map.mapAhead,
   map.marketGate,
   map.mapFront,
-  ...[bimo, tala].flatMap((parts) => Object.values(parts)),
+  ...Object.values(bimo),
+  ...Object.values(tala),
   ...avatar("bimo"),
   ...avatar("tala"),
   // The opening's art.
-  ...[opening.bimoPlain, opening.talaPlain].flatMap((parts) => Object.values(parts)),
+  ...Object.values(opening.bimoPlain),
+  ...Object.values(opening.talaPlain),
   ...Object.values(road),
   opening.nenekTired,
   opening.nenekGive,
@@ -70,16 +73,23 @@ const values = new Map(tokens.color.tokens.map((token) => [token.name, token.val
 const resolve = (value: string): string =>
   value.startsWith("{") ? resolve(values.get(value.slice(1, -1))!) : value;
 
-const names = (color: Color) => (typeof color === "string" ? color : color[0]);
+const names = (color: Color) => (isColorName(color) ? color : color[0]);
 
 test("every color name in the art is a token", () => {
   for (const { paths } of drawings) {
     for (const { fill, stroke } of paths) {
-      const used: Color[] = [];
-      if (stroke) used.push(stroke.color);
-      if (typeof fill === "object" && "kind" in fill) used.push(...fill.stops.map(([, c]) => c));
-      else if (fill) used.push(fill);
-      for (const name of used.map(names)) expect(values.has(name)).toBe(true);
+      const used: Array<Color> = [];
+      if (stroke) {
+        used.push(stroke.color);
+      }
+      if (fill && isGradient(fill)) {
+        used.push(...fill.stops.map(([, c]) => c));
+      } else if (fill) {
+        used.push(fill);
+      }
+      for (const name of used.map(names)) {
+        expect(values.has(name)).toBe(true);
+      }
     }
   }
 });
@@ -97,10 +107,10 @@ test("toTile resolves names and multiplies opacity, also into an rgba token", ()
     pivot: [0, 0],
     paths: [{ d: "M0 0H1V1Z", fill: ["ink", 0.5], stroke: { color: "red", width: 2 } }],
   });
-  expect(tile.shapes).toEqual([
+  expect(tile.paths).toEqual([
     { d: "M0 0H1V1Z", fill: "rgba(18, 54, 58, 0.5)", stroke: { color: "#d3322b", width: 2 } },
   ]);
-  expect(toTile(goodsPool).shapes[0]!.fill).toMatchObject({
+  expect(toTile(goodsPool).paths[0]!.fill).toMatchObject({
     stops: [
       [0, "rgba(104, 56, 0, 0.62)"],
       [1, "rgba(104, 56, 0, 0)"],
@@ -110,9 +120,10 @@ test("toTile resolves names and multiplies opacity, also into an rgba token", ()
 
 test("Bimo and Tala have no apron in the opening", () => {
   for (const parts of [opening.bimoPlain, opening.talaPlain]) {
-    for (const { paths } of [parts.body, parts.map])
+    for (const { paths } of [parts.body, parts.map]) {
       expect(
         paths.filter(({ fill, stroke }) => fill === "house-a-wall" || stroke?.color === "red"),
       ).toEqual([]);
+    }
   }
 });

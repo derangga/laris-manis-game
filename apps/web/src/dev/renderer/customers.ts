@@ -4,6 +4,7 @@ import type { Part } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
 import { createTrack, moveTo, valueAt } from "@laris/renderer/timeline";
 import type { Track } from "@laris/renderer/timeline";
+import { present } from "../../present";
 import type { Layout } from "./scene";
 import { ellipse, rect, tile } from "./shapes";
 
@@ -197,7 +198,7 @@ const LOOKS = [
       { d: "M64 96C74 90 86 90 96 96C86 101 74 101 64 96Z", fill: "#7d7d7d" },
     ],
   }),
-];
+] as const;
 
 export const customerTiles: ReadonlyArray<Tile> = [
   ...LOOKS.flatMap((look) => Object.values(look)),
@@ -226,10 +227,11 @@ function stepAt(time: number) {
   let served = Math.floor(time / CYCLE_SECONDS);
   let since = served * CYCLE_SECONDS;
   let i = 0;
-  while (i < STEPS.length - 1 && time >= since + STEPS[i]!.seconds) {
-    since += STEPS[i++]!.seconds;
+  let step = present(STEPS[i], "a step");
+  while (i < STEPS.length - 1 && time >= since + step.seconds) {
+    since += step.seconds;
+    step = present(STEPS[++i], "a step");
   }
-  const step = STEPS[i]!;
   if (step.move === "up") {
     served++;
   }
@@ -273,9 +275,9 @@ function follow(track: Track, to: number, since: number, seconds: number) {
 // `behind` is drawn before the counter and `front` after it. Both lists are reused by the next call.
 export function createCustomers(reducedMotion: () => boolean) {
   const people = [
-    customer(LOOKS[0]!, 0, 0),
-    customer(LOOKS[1]!, 0.37, 0.31),
-    customer(LOOKS[2]!, 0.71, 0.63),
+    customer(LOOKS[0], 0, 0),
+    customer(LOOKS[1], 0.37, 0.31),
+    customer(LOOKS[2], 0.71, 0.63),
   ];
   const behind: Array<Sprite> = [];
   const front: Array<Sprite> = [];
@@ -323,12 +325,13 @@ export function createCustomers(reducedMotion: () => boolean) {
     front.length = 0;
     // The last in the queue is furthest back.
     for (let role = 2; role >= 0; role--) {
-      const person = people[mod(now.served + role, 3)]!;
+      const person = present(people[mod(now.served + role, 3)], "a customer");
       const { root, body, eyes, left, right, upper, forearm, pay, money } = person.parts;
       const place = valueAt(person.place, time);
       const from = Math.min(3, Math.floor(place + 1));
       const size = big - (big - small) * Math.min(1, Math.max(0, place));
-      root.x = xs[from]! + (xs[from + 1]! - xs[from]!) * (place + 1 - from);
+      const start = present(xs[from], "a place");
+      root.x = start + (present(xs[from + 1], "a place") - start) * (place + 1 - from);
       root.y = height - 146;
       root.scaleX = root.scaleY = size / 160;
 

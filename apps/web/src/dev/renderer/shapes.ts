@@ -1,4 +1,4 @@
-import type { Shape, Tile } from "@laris/renderer/sprite";
+import type { Path, Tile } from "@laris/renderer/sprite";
 
 export function ellipse(x: number, y: number, rx: number, ry: number): string {
   const arc = `a${rx} ${ry} 0 1 0`;
@@ -9,12 +9,8 @@ export function rect(x: number, y: number, width: number, height: number): strin
   return `M${x} ${y}h${width}v${height}h${-width}Z`;
 }
 
-export const tile = (
-  box: Tile["box"],
-  pivot: Tile["pivot"],
-  shapes: ReadonlyArray<Shape>,
-): Tile => ({
+export const tile = (box: Tile["box"], pivot: Tile["pivot"], paths: ReadonlyArray<Path>): Tile => ({
   box,
   pivot,
-  shapes,
+  paths,
 });

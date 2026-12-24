@@ -2,6 +2,7 @@
 // (game proposal: Learning a new step). All of it comes from the state of the shift.
 import type { Shift } from "@laris/game/shift";
 import { m } from "../paraglide/messages.js";
+import { present } from "../present";
 
 export type GuideStep = {
   readonly line: string;
@@ -34,7 +35,10 @@ export function guideFor(shift: Shift, typed: string, wide: boolean): GuideStep 
   // shortcut: names two prices, as every order of 1-1. A guide for another stage needs its own line.
   const [first, second] = items;
   return {
-    line: m.guide_total({ first: first!.price, second: second!.price }),
+    line: m.guide_total({
+      first: present(first, "the first item").price,
+      second: present(second, "the second item").price,
+    }),
     target: "answer",
   };
 }

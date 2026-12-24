@@ -361,12 +361,13 @@ export const candy: Drawing = {
   ],
 };
 
+const circle = (x: number, y: number, rx: number, ry: number) =>
+  `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+
 // The bubble of Nenek's sum, with the two circles that lead down to her. The screen puts the egg,
 // the candy and the numbers on it. `small` is for a 640 x 360 screen.
 export function thoughtBubble(small = false): Drawing {
   const [width, height, big, little] = small ? [204, 56, 20, 8] : [244, 64, 30, 16];
-  const circle = (x: number, y: number, rx: number, ry: number) =>
-    `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
   const r = height / 2 - 1.5;
   const bubble = `M${1.5 + r} 1.5H${width - 1.5 - r}a${r} ${r} 0 0 1 0 ${r * 2}H${1.5 + r}a${r} ${r} 0 0 1 0 ${-r * 2}Z`;
   const paint: Omit<Path, "d"> = { fill: "paper", stroke: { color: "ink", width: 3 } };

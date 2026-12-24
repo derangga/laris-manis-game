@@ -1,8 +1,9 @@
 import { COLORS } from "./colors";
+import { isColorName, isGradient } from "./format";
 import type { Color, Drawing, Gradient, Path } from "./format";
 
 function css(color: Color) {
-  if (typeof color === "string") {
+  if (isColorName(color)) {
     return COLORS[color];
   }
   const [name, opacity] = color;
@@ -18,13 +19,13 @@ function css(color: Color) {
 }
 
 function paint(fill: Color | Gradient) {
-  if (typeof fill !== "object" || !("kind" in fill)) {
+  if (!isGradient(fill)) {
     return css(fill);
   }
   return { ...fill, stops: fill.stops.map(([offset, color]) => [offset, css(color)] as const) };
 }
 
-function shape({ d, fill, stroke, blur, opacity }: Path) {
+function resolve({ d, fill, stroke, blur, opacity }: Path) {
   return {
     d,
     ...(blur && { blur }),
@@ -36,5 +37,5 @@ function shape({ d, fill, stroke, blur, opacity }: Path) {
 
 // The shape the renderer paints, with every color name resolved.
 export function toTile({ box, pivot, paths }: Drawing) {
-  return { box, pivot, shapes: paths.map(shape) };
+  return { box, pivot, paths: paths.map(resolve) };
 }

@@ -1,6 +1,7 @@
 // The art of the map, placed as MapScreen and MapStage of the mockup. The dev art page uses it too.
 import { badge } from "@laris/art/badge";
 import { bimo, tala } from "@laris/art/cousins";
+import type { Drawing } from "@laris/art/format";
 import { tapHand } from "@laris/art/icons";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
@@ -22,7 +23,7 @@ export const BOX = { left: -42, top: -52 };
 
 const STAGE_ART = { played: stagePlayed, next: stageNext, locked: stageLocked } satisfies Record<
   StageState,
-  unknown
+  Drawing
 >;
 
 // Blue dots up to the current stage and cream dots after it.

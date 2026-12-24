@@ -6,7 +6,7 @@ export function PriceTag(props: {
   /** Plays the short entrance when the price appears. */
   pop?: boolean;
 }) {
-  const hidden = () => props.price == null;
+  const hidden = () => props.price === null || props.price === undefined;
   return (
     <span
       class={[

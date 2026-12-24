@@ -14,6 +14,7 @@ import {
   postRight,
   snacks,
 } from "@laris/art/scene";
+import { present } from "../../present";
 
 // Where a drawing goes: the place of its pivot, in CSS pixels of the view.
 export type Item = {
@@ -83,6 +84,13 @@ function arms(look: Look, hands: Hands, left: number, top: number, scale: number
 
 export type State = "ask" | "help" | "pay" | "done";
 
+function moodOf(state: State): Mood {
+  if (state === "pay" || state === "done") {
+    return "happy";
+  }
+  return state === "help" ? "sad" : "calm";
+}
+
 // The scene of ShiftScreen without the parts the DOM draws, with the mockup's arithmetic.
 export function scene(screenWidth: number, height: number, state: State): View {
   const width = screenWidth - 232;
@@ -92,7 +100,7 @@ export function scene(screenWidth: number, height: number, state: State): View {
   const back = tall * 0.68 * 0.8;
   const left = wide ? 66 : 48;
   const given = state === "pay" || state === "done";
-  const mood: Mood = given ? "happy" : state === "help" ? "sad" : "calm";
+  const mood = moodOf(state);
   const hands = { ask: "rest", help: "rest", pay: "pay", done: "wave" } as const;
   const top = (size: number) => height - 146 - size * 1.25;
   const waiting: Array<Item> =
@@ -114,7 +122,8 @@ export function scene(screenWidth: number, height: number, state: State): View {
   const oyenTop = height - 36 - oyenWidth;
   const bagScale = (oyenWidth * 60) / 118 / 60;
   const bagLeft = given ? left - 14 : oyenLeft;
-  const bagBottom = given ? (wide ? 62 : 70) : 36 + (oyenWidth * 2) / 118;
+  const givenBottom = wide ? 62 : 70;
+  const bagBottom = given ? givenBottom : 36 + (oyenWidth * 2) / 118;
 
   const itemWidth = wide ? 96 : 86;
   const goods = given
@@ -177,6 +186,9 @@ function alone(
   };
 }
 
+const isUniform = (scale: number | readonly [number, number]): scale is number =>
+  typeof scale === "number";
+
 // In paint order: a pool goes first, and the label measures the last drawing.
 const sizes = (
   name: string,
@@ -184,8 +196,8 @@ const sizes = (
   scales: ReadonlyArray<number | readonly [number, number]>,
 ) =>
   scales.map((scale) => {
-    const [x, y] = typeof scale === "number" ? [scale, scale] : scale;
-    const [, , width, height] = drawings.at(-1)!.box;
+    const [x, y] = isUniform(scale) ? [scale, scale] : scale;
+    const [, , width, height] = present(drawings.at(-1), "a drawing").box;
     return alone(`${name} ${Math.round(width * x)} x ${Math.round(height * y)}`, drawings, x, y);
   });
 

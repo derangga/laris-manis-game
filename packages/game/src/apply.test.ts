@@ -9,8 +9,10 @@ import type { Seat, Shift } from "./shift";
 const fresh = () =>
   start("1-4", { players: "solo", timer: true, patient: false, guided: false }, 42, 0);
 
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
 function freeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null) {
+  if (isObject(value)) {
     Object.values(value).forEach(freeze);
   }
   return Object.freeze(value);

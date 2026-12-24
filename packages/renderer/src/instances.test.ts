@@ -3,7 +3,7 @@ import type { Region } from "./atlas";
 import { FLOATS, writeInstances } from "./instances";
 import type { Tile } from "./sprite";
 
-const tile: Tile = { box: [0, 0, 8, 4], pivot: [4, 4], shapes: [] };
+const tile: Tile = { box: [0, 0, 8, 4], pivot: [4, 4], paths: [] };
 const region: Region = {
   atlas: 0,
   width: 8,

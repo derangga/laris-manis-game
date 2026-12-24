@@ -23,21 +23,25 @@ const COLUMNS = [
   "wrongFirstTries",
 ] as const;
 
+type Cell = string | number | boolean | ReadonlyArray<number> | undefined;
+type Cells = Partial<Record<(typeof COLUMNS)[number], Cell>>;
+const isFlag = (value: Cell): value is boolean => typeof value === "boolean";
+
 // The values of a shift's start repeat on each of its rows, so that a filter needs one row only.
 export function toCsv(events: ReadonlyArray<Row>): string {
-  let shift: Record<string, unknown> = { shift: 0 };
+  let shift: Cells & { shift: number } = { shift: 0 };
   const rows = events.map((event) => {
     if (event.event === "start") {
       const { seed, timer, guided, help } = event;
       // A spreadsheet reads a bare 1-1 as a date.
       const stage = `Warung ${event.stage}`;
-      shift = { shift: Number(shift.shift) + 1, stage, seed, timer, guided, help };
+      shift = { shift: shift.shift + 1, stage, seed, timer, guided, help };
     }
-    const row: Record<string, unknown> = { ...event, ...shift, time: Math.round(event.time) };
+    const row: Cells = { ...event, ...shift, time: Math.round(event.time) };
     // Numbers, names of the game and yes or no only, so nothing needs quotes.
     return COLUMNS.map((column) => {
       const value = row[column];
-      if (typeof value === "boolean") {
+      if (isFlag(value)) {
         return value ? 1 : 0;
       }
       return Array.isArray(value) ? value.join(" ") : (value ?? "");

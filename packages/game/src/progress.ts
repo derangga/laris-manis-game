@@ -1,6 +1,6 @@
 import type { Shift } from "./shift";
 import { isStageId, STAGES } from "./stages";
-import type { StageId } from "./stages";
+import type { Stage, StageId } from "./stages";
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -27,9 +27,18 @@ const BOSS: StageId = "1-4";
 
 const GATE_STARS = 6;
 
+function starsFor({ minimum, target }: Stage, served: number, wrongFirstTries: number): Stars {
+  if (served < minimum) {
+    return 0;
+  }
+  if (served < target) {
+    return 1;
+  }
+  return wrongFirstTries > 1 ? 2 : 3;
+}
+
 export function outcome({ stage, served, wrongFirstTries }: Shift): Outcome {
-  const { minimum, target } = STAGES[stage];
-  const stars = served < minimum ? 0 : served < target ? 1 : wrongFirstTries > 1 ? 2 : 3;
+  const stars = starsFor(STAGES[stage], served, wrongFirstTries);
   // A wrong total is always a wrong first try, so 0 of them means no wrong try at all.
   return { served, wrongFirstTries, stars, gold: stars === 3 && wrongFirstTries === 0 };
 }

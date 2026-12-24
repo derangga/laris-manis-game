@@ -85,18 +85,18 @@ export function MapGate(props: {
 function NenekSays(props: { wide: boolean; onHide: () => void }) {
   // A double tap on the sign must not hide her at once.
   const hide = tapGuard()(() => props.onHide());
+  // Caught before it reaches a button. Enter and Space on a button are clicks too.
+  const tap = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    hide();
+  };
+  const key = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      props.onHide();
+    }
+  };
   onSettled(() => {
-    // Caught before it reaches a button. Enter and Space on a button are clicks too.
-    const tap = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      hide();
-    };
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        props.onHide();
-      }
-    };
     addEventListener("click", tap, true);
     addEventListener("keydown", key);
     return () => {

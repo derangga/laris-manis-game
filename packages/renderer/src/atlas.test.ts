@@ -25,7 +25,7 @@ test("tiles stay inside the atlas and apart by the padding", () => {
 });
 
 test("a region samples half a pixel inside its tile and measures the pivot from the box", () => {
-  const tile = { box: [10, 20, 30, 40], pivot: [25, 60], shapes: [] } as const;
+  const tile = { box: [10, 20, 30, 40], pivot: [25, 60], paths: [] } as const;
   const found = region(1, tile, { x: 2, y: 4, width: 60, height: 80 }, { width: 100, height: 200 });
   expect(found).toEqual({
     atlas: 1,

@@ -148,11 +148,11 @@ describe("peopleOf", () => {
 });
 
 describe("Nenek", () => {
-  const nenekShape = JSON.stringify(toTile(nenek));
+  const nenekTile = JSON.stringify(toTile(nenek));
   const draw = (g: ReturnType<typeof game>, now: number, still = false) =>
     createScene(layoutFor(640, 360, g.shift().customer.items.length))
       .frame(g.shift(), g.moments, now, still)
-      .find((sprite) => JSON.stringify(sprite.tile) === nenekShape);
+      .find((sprite) => JSON.stringify(sprite.tile) === nenekTile);
   const miss = (g: ReturnType<typeof game>, misses: number, now: number) =>
     g.to({ ...g.shift(), customer: { ...g.shift().customer, misses } }, now);
 

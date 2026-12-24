@@ -126,6 +126,22 @@ export default function RendererPage() {
     setPanel({ kind: "measuring", secondsLeft: seconds });
   };
 
+  const onHidden = () => {
+    if (run && document.hidden) {
+      stop("hidden");
+    }
+  };
+  const onContextLost = () => {
+    contextLost = true;
+    // The ready text would be white on a blank canvas.
+    if (run || panel()?.kind === "ready") {
+      stop("graphics");
+    }
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+  };
+
   const selectReport = () => field.setSelectionRange(0, field.value.length);
 
   // `navigator.clipboard` is missing over plain HTTP, where only the old command copies.
@@ -182,22 +198,7 @@ export default function RendererPage() {
     };
     canvas.addEventListener("pointerdown", onPointerDown);
 
-    const onHidden = () => {
-      if (run && document.hidden) {
-        stop("hidden");
-      }
-    };
     document.addEventListener("visibilitychange", onHidden);
-    const onContextLost = () => {
-      contextLost = true;
-      // The ready text would be white on a blank canvas.
-      if (run || panel()?.kind === "ready") {
-        stop("graphics");
-      }
-    };
-    const onContextRestored = () => {
-      contextLost = false;
-    };
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
     setPanel({ kind: "ready" });

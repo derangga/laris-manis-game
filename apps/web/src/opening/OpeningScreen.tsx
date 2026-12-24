@@ -22,10 +22,17 @@ const BREAKS: Record<Picture, readonly [ReadonlyArray<number>, ReadonlyArray<num
   3: [[4], [3, 7]],
   4: [[4], [2, 5]],
 };
+// What stands before the word at `i`.
+function gap(i: number, starts: ReadonlyArray<number>) {
+  if (i === 0) {
+    return "";
+  }
+  return starts.includes(i) ? "\n" : " ";
+}
 const broken = (text: string, starts: ReadonlyArray<number>) =>
   text
     .split(" ")
-    .map((word, i) => (i === 0 ? "" : starts.includes(i) ? "\n" : " ") + word)
+    .map((word, i) => gap(i, starts) + word)
     .join("");
 
 // Where Nenek's bubble ends and hangs, on a wide and on a small phone.

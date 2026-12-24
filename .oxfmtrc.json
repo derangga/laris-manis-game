@@ -1,4 +1,4 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["design/**", "specs/**", "docs/**", "**/*.md"]
+  "ignorePatterns": ["design/**", "specs/**", "docs/**", "**/*.md", "tools/oxlint/anti-slop/**"]
 }

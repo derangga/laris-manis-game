@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { paintShape } from "./paint";
+import { paintPath } from "./paint";
 
 // Bun has no canvas, so this records what a context is told.
 function recorder() {
-  const calls: Array<unknown>[] = [];
+  const calls: Array<Array<unknown>> = [];
   const gradient = {
     addColorStop: (...args: Array<unknown>) => calls.push(["addColorStop", ...args]),
   };
@@ -37,13 +37,13 @@ afterAll(() => {
 
 test("a plain fill is one fill", () => {
   const { context, names } = recorder();
-  paintShape(context, { d: "M0 0H1V1Z", fill: "#fff" });
+  paintPath(context, { d: "M0 0H1V1Z", fill: "#fff" });
   expect(names()).toEqual(["fillStyle", "fill"]);
 });
 
 test("a stroke without a fill does not fill, and resets the caps", () => {
   const { context, calls, names } = recorder();
-  paintShape(context, { d: "M0 0H1", stroke: { color: "#000", width: 2, cap: "round" } });
+  paintPath(context, { d: "M0 0H1", stroke: { color: "#000", width: 2, cap: "round" } });
   expect(names()).not.toContain("fill");
   expect(calls).toContainEqual(["lineCap", "round"]);
   expect(calls).toContainEqual(["lineJoin", "miter"]);
@@ -51,7 +51,7 @@ test("a stroke without a fill does not fill, and resets the caps", () => {
 
 test("a radial gradient is stretched to an ellipse inside the path", () => {
   const { context, calls, names } = recorder();
-  paintShape(context, {
+  paintPath(context, {
     d: "M0 0H20V10H0Z",
     fill: { kind: "radial", center: [10, 5], radius: [10, 5], stops: [[0, "red"]] },
   });
@@ -63,7 +63,7 @@ test("a radial gradient is stretched to an ellipse inside the path", () => {
 
 test("a blurred shape is drawn off the canvas and casts its shadow back, scaled", () => {
   const { context, calls } = recorder();
-  paintShape(context, { d: "M0 0H1V1Z", fill: "rgba(0, 0, 0, 0.3)", blur: 3 });
+  paintPath(context, { d: "M0 0H1V1Z", fill: "rgba(0, 0, 0, 0.3)", blur: 3 });
   expect(calls).toContainEqual(["setTransform", 2, 0, 0, 2, 104, 6]);
   expect(calls).toContainEqual(["shadowOffsetX", -100]);
   expect(calls).toContainEqual(["shadowBlur", 12]);

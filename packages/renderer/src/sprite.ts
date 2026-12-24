@@ -12,7 +12,7 @@ export type Gradient =
     };
 
 // Filled first, then stroked, like an SVG.
-export type Shape = {
+export type Path = {
   readonly d: string;
   readonly fill?: string | Gradient;
   // Softens a plain color fill or stroke, as CSS blur() does. In the units of `d`.
@@ -30,7 +30,7 @@ export type Tile = {
   readonly box: readonly [x: number, y: number, width: number, height: number];
   // The point that lands on the sprite's x and y, and that it turns and scales around.
   readonly pivot: readonly [x: number, y: number];
-  readonly shapes: ReadonlyArray<Shape>;
+  readonly paths: ReadonlyArray<Path>;
 };
 
 export type Tint = readonly [red: number, green: number, blue: number, alpha: number];

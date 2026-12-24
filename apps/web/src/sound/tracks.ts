@@ -1,3 +1,5 @@
+import { present } from "../present";
+
 // The three tracks as data. One entry is one bar of 4 beats: the chord, then the melody in eighths.
 export type TrackName = "warung" | "map" | "night";
 export type Instrument = "marimba" | "pluck" | "shaker";
@@ -5,19 +7,21 @@ export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
 
 // Bass, then three chord tones, as MIDI numbers.
-const CHORDS: Record<string, ReadonlyArray<number>> = {
-  C: [48, 60, 64, 67],
-  Am: [45, 57, 60, 64],
-  F: [41, 57, 60, 65],
-  G: [43, 59, 62, 67],
-  Dm: [50, 57, 62, 65],
-  Em: [40, 59, 64, 67],
-  Fmaj7: [41, 57, 60, 64],
-  Am7: [45, 55, 60, 64],
-  Cmaj7: [48, 59, 64, 67],
-  G6: [43, 59, 62, 64],
-  Dm7: [38, 57, 60, 65],
-};
+const CHORDS = new Map(
+  Object.entries({
+    C: [48, 60, 64, 67],
+    Am: [45, 57, 60, 64],
+    F: [41, 57, 60, 65],
+    G: [43, 59, 62, 67],
+    Dm: [50, 57, 62, 65],
+    Em: [40, 59, 64, 67],
+    Fmaj7: [41, 57, 60, 64],
+    Am7: [45, 55, 60, 64],
+    Cmaj7: [48, 59, 64, 67],
+    G6: [43, 59, 62, 64],
+    Dm7: [38, 57, 60, 65],
+  } satisfies Record<string, [number, number, number, number]>),
+);
 
 // Melody signs, from B4 up: "1" is C5, "8" is C6. A dot is a rest.
 const MELODY = "0123456789a";
@@ -37,27 +41,28 @@ type Score = {
 function track({ bpm, strings, shaker, lead, bars }: Score): Track {
   const notes: Array<Note> = [];
   bars.forEach((bar, b) => {
-    const [name, melody] = bar.split(" ") as [string, string];
-    const [bass, ...tones] = CHORDS[name]!;
+    const [name = "", melody = ""] = bar.split(" ");
+    const [bass, ...tones] = present(CHORDS.get(name), `the chord of bar "${bar}"`);
     for (let step = 0; step < 8; step++) {
       const beat = b * 4 + step / 2;
       const add = (instrument: Instrument, midi: number, late = 0) =>
         notes.push({ beat: beat + late, instrument, midi });
-      const sign = melody[step]!;
+      const sign = present(melody[step], "a melody sign");
       if (sign !== ".") {
-        add(lead, SCALE[MELODY.indexOf(sign)]! - (lead === "pluck" ? 12 : 0));
+        const pitch = present(SCALE[MELODY.indexOf(sign)], `the pitch of "${sign}"`);
+        add(lead, pitch - (lead === "pluck" ? 12 : 0));
       }
-      const string = strings[step]!;
+      const string = present(strings[step], "a string sign");
       if (string === "0") {
-        add("pluck", bass!);
+        add("pluck", bass);
       } else if (string === "5") {
-        add("pluck", bass! + 7);
+        add("pluck", bass + 7);
       }
       // A little apart, like a strum.
       else if (string === "c") {
         tones.forEach((midi, i) => add("pluck", midi, i * 0.03));
       } else if (string !== ".") {
-        add("pluck", tones[Number(string) - 1]!);
+        add("pluck", present(tones[Number(string) - 1], `the chord tone ${string}`));
       }
       const shake = shaker?.[step];
       // A lighter shake is the same sound, played higher and so shorter.

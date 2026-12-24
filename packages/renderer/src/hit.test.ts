@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { hit } from "./hit";
 import type { Sprite, Tile } from "./sprite";
 
-const tile: Tile = { box: [0, 0, 20, 10], pivot: [0, 0], shapes: [] };
+const tile: Tile = { box: [0, 0, 20, 10], pivot: [0, 0], paths: [] };
 
 test("a miss is -1", () => {
   const targets: Array<Sprite> = [{ tile, x: 100, y: 100 }];

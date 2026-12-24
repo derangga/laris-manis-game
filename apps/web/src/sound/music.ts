@@ -38,6 +38,8 @@ export function notesBetween({ notes, beats }: Track, from: number, to: number):
   return found;
 }
 
+const isHidden = () => typeof document !== "undefined" && document.hidden;
+
 export function createMusic(context: BaseAudioContext, output: AudioNode) {
   const duck = context.createGain();
   duck.connect(output);
@@ -45,8 +47,6 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
   let players: Array<Player> = [];
   let ducked = false;
   let timer: ReturnType<typeof setInterval> | undefined;
-
-  const isHidden = () => typeof document !== "undefined" && document.hidden;
 
   function ramp({ gain }: GainNode, to: number, seconds: number) {
     const now = context.currentTime;
@@ -139,7 +139,8 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
       const seconds = name ? CROSSFADE_SECONDS : STOP_SECONDS;
       const end = context.currentTime + seconds;
       // To silence also a track that was still fading under this one.
-      for (const player of name ? (current ? [current] : []) : players) {
+      const replaced = current ? [current] : [];
+      for (const player of name ? replaced : players) {
         player.until = Math.min(player.until ?? end, end);
         ramp(player.gain, 0, seconds);
       }

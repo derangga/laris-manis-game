@@ -6,10 +6,12 @@ import type { StageId } from "@laris/game/stages";
 import { createEffect, createSignal, flush, onSettled, Show, untrack } from "solid-js";
 import { offer } from "../dev/panel/hooks";
 import { record } from "../playtest/playtest";
+import { present } from "../present";
+import type * as Results from "../result/results";
 import { ShiftScreen } from "./ShiftScreen";
 
 // getRandomValues also works over plain HTTP, as in the phone test.
-const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+const newSeed = () => present(crypto.getRandomValues(new Uint32Array(1))[0], "a random seed");
 
 // What Nenek changes for one shift.
 type Help = "noTimer" | "patient";
@@ -22,7 +24,7 @@ const helped = (options: ShiftOptions, help: Help | undefined): ShiftOptions => 
 });
 
 // The results and Nenek's help, kept here once they are in.
-let results: typeof import("../result/results") | undefined;
+let results: typeof Results | undefined;
 const RETRY_MS = 2000;
 
 export function Play(props: {
@@ -117,17 +119,17 @@ export function Play(props: {
   });
 
   if (import.meta.env.DEV) {
+    const finish = (asked: Outcome) => {
+      end(asked);
+      // The shift leaves the screen now, so it cannot also end by itself and be saved twice.
+      flush();
+    };
     createEffect(
       () => ({ seed: round().seed, over: outcome() }),
       ({ seed, over }) => {
         if (over) {
           return;
         }
-        const finish = (asked: Outcome) => {
-          end(asked);
-          // The shift leaves the screen now, so it cannot also end by itself and be saved twice.
-          flush();
-        };
         return offer({ play: { stage: props.stage, seed, finish } });
       },
     );

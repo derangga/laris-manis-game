@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createPart, worldSprites } from "./puppet";
 import type { Sprite, Tile } from "./sprite";
 
-const tile: Tile = { box: [0, 0, 8, 8], pivot: [4, 4], shapes: [] };
+const tile: Tile = { box: [0, 0, 8, 8], pivot: [4, 4], paths: [] };
 
 function puppet() {
   const body = createPart({ tile, x: 100, y: 200 });

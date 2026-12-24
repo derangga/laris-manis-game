@@ -42,6 +42,6 @@ export const events: Array<Row> = [];
 
 export function record(event: PlaytestEvent) {
   if (playtest) {
-    events.push({ ...event, time: performance.now() / 1_000 });
+    events.push({ ...event, time: performance.now() / 1000 });
   }
 }

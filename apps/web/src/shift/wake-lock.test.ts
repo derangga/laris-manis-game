@@ -29,7 +29,10 @@ function fake() {
     },
   };
   // Lets every `then` of the module run.
-  const settle = () => new Promise((done) => setImmediate(done));
+  const settle = () =>
+    new Promise((done) => {
+      setImmediate(done);
+    });
   return { api, answers, settle, requests: () => requests, live: () => live };
 }
 

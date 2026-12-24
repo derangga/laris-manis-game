@@ -24,12 +24,14 @@ addEventListener("activate", (event) => event.waitUntil(
 // shortcut: keeps every file of the build. From World 2 on, a world is kept when it is first opened.
 export function precache(files: Iterable<[name: string, content: string | Uint8Array]>) {
   return [...files]
-    .filter(([name]) => !LEFT_OUT.test(name))
-    .map(([name, content]): [string, string] => [
+    .flatMap(([name, content]): Array<[string, string]> => {
+      if (LEFT_OUT.test(name)) {
+        return [];
+      }
       // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
-      name === "index.html" ? "/" : `/${name}`,
-      `sha256-${createHash("sha256").update(content).digest("base64")}`,
-    ])
+      const path = name === "index.html" ? "/" : `/${name}`;
+      return [[path, `sha256-${createHash("sha256").update(content).digest("base64")}`]];
+    })
     .sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
@@ -52,10 +54,11 @@ async function workerCode(files: Array<[string, string]>) {
       },
     },
   });
-  if (!("output" in result) && !Array.isArray(result)) {
+  const built = Array.isArray(result) ? result[0] : result;
+  if (!built || !("output" in built)) {
     throw new Error("No worker was built");
   }
-  return (Array.isArray(result) ? result[0]! : result).output[0].code;
+  return built.output[0].code;
 }
 
 // Emits /sw.js. Only a production build gets the real worker.

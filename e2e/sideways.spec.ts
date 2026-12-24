@@ -36,7 +36,7 @@ test.afterEach(() => {
 });
 
 const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
+  page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
 const turnScreen = (page: Page) => page.getByRole("dialog", { name: "Putar HP-mu untuk main" });
 const game = (page: Page) => page.locator("#root");
@@ -272,7 +272,10 @@ test("a lock refused late turns nothing in a landscape window", async ({ page })
   await page.evaluate(() => {
     Object.defineProperty(ScreenOrientation.prototype, "lock", {
       configurable: true,
-      value: () => new Promise((_, reject) => setTimeout(reject, 5000)),
+      value: () =>
+        new Promise((_, reject) => {
+          setTimeout(reject, 5000);
+        }),
     });
   });
   await tapWhenReady(page, turnScreen(page).getByRole("button", { name: "Main" }));

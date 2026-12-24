@@ -2,6 +2,7 @@ import type { Drawing } from "@laris/art/format";
 import { toTile } from "@laris/art/tile";
 import { paintAtlas } from "@laris/renderer/paint";
 import type { Tile } from "@laris/renderer/sprite";
+import { present } from "../../present";
 import { Layers } from "../../ui/layers";
 import { artGroups } from "./art-views";
 import type { ArtGroup } from "./art-views";
@@ -81,7 +82,7 @@ function paint(canvas: HTMLCanvasElement, { width, height, items }: View) {
   canvas.height = Math.ceil(height * ratio);
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
-  const context = canvas.getContext("2d")!;
+  const context = present(canvas.getContext("2d"), "a 2d context");
   context.scale(ratio, ratio);
 
   // One atlas for each size drawn, so nothing is scaled up and blurred.
@@ -94,8 +95,11 @@ function paint(canvas: HTMLCanvasElement, { width, height, items }: View) {
   );
 
   for (const { drawing, x, y, scaleX, scaleY, rotation } of items) {
-    const { canvas: sheet, regions } = atlases.get(Math.max(scaleX, scaleY) * ratio)!;
-    const region = regions.get(tileOf(drawing))!;
+    const { canvas: sheet, regions } = present(
+      atlases.get(Math.max(scaleX, scaleY) * ratio),
+      "an atlas",
+    );
+    const region = present(regions.get(tileOf(drawing)), "a region");
     context.save();
     context.translate(x, y);
     context.rotate(rotation);

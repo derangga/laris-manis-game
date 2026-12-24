@@ -24,7 +24,7 @@ test.afterEach(() => {
 });
 
 const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
+  page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
 const card = (page: Page, text: RegExp) => page.getByRole("dialog", { name: text });
 const stage = /^Warung 1-1, /;

@@ -6,6 +6,12 @@ type Manifest = Record<
   { file: string; isEntry?: boolean; imports?: Array<string>; dynamicImports?: Array<string> }
 >;
 
+const isChunk = (value: unknown): value is Manifest[string] =>
+  value !== null && typeof value === "object" && "file" in value && typeof value.file === "string";
+
+const isManifest = (value: unknown): value is Manifest =>
+  value !== null && typeof value === "object" && Object.values(value).every(isChunk);
+
 export const LIMIT = 100 * 1024;
 
 // The chunk a child needs to play stage 1-1, loaded with import().
@@ -26,7 +32,9 @@ export function firstChunks(manifest: Manifest): Array<string> {
     chunk.imports?.forEach(visit);
   };
   for (const [key, chunk] of Object.entries(manifest)) {
-    if (chunk.isEntry) visit(key);
+    if (chunk.isEntry) {
+      visit(key);
+    }
   }
   if (seen.size === 0) {
     throw new Error("The manifest has no entry");
@@ -40,7 +48,10 @@ export function firstChunks(manifest: Manifest): Array<string> {
 
 if (import.meta.main) {
   const dist = new URL("../apps/web/dist/", import.meta.url);
-  const manifest: Manifest = await Bun.file(new URL(".vite/manifest.json", dist)).json();
+  const manifest: unknown = await Bun.file(new URL(".vite/manifest.json", dist)).json();
+  if (!isManifest(manifest)) {
+    throw new Error("The manifest is not one of vite's");
+  }
   let total = 0;
   for (const file of firstChunks(manifest)) {
     total += gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;

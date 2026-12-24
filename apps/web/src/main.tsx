@@ -35,18 +35,20 @@ if (!root) {
   throw new Error("index.html has no #root");
 }
 
-if (import.meta.env.DEV) {
-  void import("./dev/panel/DevPanel").then(({ mountDevPanel }) => mountDevPanel());
-}
-
 registerServiceWorker();
 
 const devPages = import.meta.env.DEV || import.meta.env.MODE === "phone-test";
 if (devPages && location.pathname.startsWith("/dev/")) {
-  void loadDevPage(location.pathname, root);
+  await loadDevPage(location.pathname, root);
 } else {
   root.classList.add("game");
   // No menu at a right click or a long press.
   root.addEventListener("contextmenu", (event) => event.preventDefault());
   render(() => <App />, root);
+}
+
+// Last, so that the first screen does not wait for it.
+if (import.meta.env.DEV) {
+  const { mountDevPanel } = await import("./dev/panel/DevPanel");
+  mountDevPanel();
 }

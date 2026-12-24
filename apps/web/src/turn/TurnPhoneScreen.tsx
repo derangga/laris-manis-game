@@ -8,6 +8,10 @@ import { turnLayers } from "./art";
 import { blocked } from "./portrait";
 import "./turn.css";
 
+// The page's active element is an HTML or SVG one, and both take the focus.
+const takesFocus = (element: Element | null): element is HTMLElement =>
+  element !== null && "focus" in element;
+
 // A modal dialog, so that it lies over an open dialog too, and nothing under it can be reached.
 export function TurnPhoneScreen(props: { onPlay: () => void }) {
   const press = tapGuard();
@@ -24,7 +28,7 @@ export function TurnPhoneScreen(props: { onPlay: () => void }) {
       if (!dialog.isConnected) {
         return;
       }
-      before = document.activeElement as HTMLElement | null;
+      before = takesFocus(document.activeElement) ? document.activeElement : null;
       dialog.showModal();
     });
     let frame = 0;

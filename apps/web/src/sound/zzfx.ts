@@ -1,4 +1,3 @@
-/* oxlint-disable */
 // Copied from ZzFX v1.4.1, https://github.com/KilledByAPixel/ZzFX
 // ZzFX.js at commit 7e0cd48da2c1cb6b16b4a7ad7e87bf3f0cf321b8
 // Only ZZFX.buildSamples: no player, no AudioContext. Changed: TypeScript types, sampleRate is a constant.

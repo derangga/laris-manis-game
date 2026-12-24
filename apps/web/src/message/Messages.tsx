@@ -1,8 +1,10 @@
 // Nenek's messages: when each one is due, and the one card that is up.
 import { createEffect, createSignal, onSettled, Show, untrack } from "solid-js";
+import { present } from "../present";
 import { save } from "../save/app";
 import { nextMessage } from "./due";
 import type { Message } from "./due";
+import type * as Card from "./MessageCard";
 import { createRestTimer } from "./rest-timer";
 
 export function Messages(props: {
@@ -17,7 +19,7 @@ export function Messages(props: {
   const [told, setTold] = createSignal<ReadonlySet<Message>>(new Set<Message>());
   const [closes, setCloses] = createSignal(0);
   // The card is downloaded on its own, as it is rare.
-  const [card, setCard] = createSignal<typeof import("./MessageCard")>();
+  const [card, setCard] = createSignal<typeof Card>();
   const [shown, setShown] = createSignal<Message>();
   const rest = createRestTimer(() => setRestDue(true));
 
@@ -55,9 +57,9 @@ export function Messages(props: {
     },
   );
 
+  const seen = () => setHidden(document.hidden);
+  const closed = () => setCloses((count) => count + 1);
   onSettled(() => {
-    const seen = () => setHidden(document.hidden);
-    const closed = () => setCloses((count) => count + 1);
     document.addEventListener("visibilitychange", seen);
     // `close` does not bubble.
     addEventListener("close", closed, true);
@@ -81,7 +83,7 @@ export function Messages(props: {
   return (
     <Show when={shown()} keyed>
       {(message: Message) => {
-        const { MessageCard } = untrack(card)!;
+        const { MessageCard } = present(untrack(card), "message card");
         return <MessageCard message={message} onClose={() => close(message)} />;
       }}
     </Show>

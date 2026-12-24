@@ -1,5 +1,7 @@
 // What a portrait window does to the game, which is landscape only: the turn-phone screen covers it,
 // until the player plays it sideways. ui/game.css and ui/dialog.css do the turning.
+import { present } from "../present";
+
 const portrait = matchMedia("(orientation: portrait)");
 // Chosen with Main, for this visit only.
 let sideways = false;
@@ -21,7 +23,7 @@ export function watchTurn(listener: () => void) {
 export function drawSideways() {
   sideways = true;
   // CSS turns it only in a portrait window, so it is never turned in a landscape one.
-  document.querySelector(".game")!.classList.add("sideways");
+  present(document.querySelector(".game"), ".game").classList.add("sideways");
   tell();
 }
 

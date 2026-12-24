@@ -1,5 +1,6 @@
 import { fastStart, thereAndBack } from "@laris/renderer/easing";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
+import { present } from "../../present";
 import { customers } from "./customers";
 import { ellipse, rect, tile } from "./shapes";
 
@@ -131,17 +132,19 @@ function hopHeight(turn: number, milliseconds: number) {
   return phase < 1 ? HOP.up * fastStart(thereAndBack(phase)) : 0;
 }
 
+// One tile drawn `w` by `h` from the top at `x`.
+const stretch = (piece: Tile, x: number, w: number, h: number): Sprite => ({
+  tile: piece,
+  x,
+  y: 0,
+  scaleX: w / piece.box[2],
+  scaleY: h / piece.box[3],
+});
+
 // `taps` maps a tapped item to the time its press ends. The caller keeps it, so it outlives a resize.
 export function createScene(view: View, taps = new Map<number, number>()) {
   const layout = layoutOf(view);
   const { width, height } = layout;
-  const stretch = (piece: Tile, x: number, w: number, h: number): Sprite => ({
-    tile: piece,
-    x,
-    y: 0,
-    scaleX: w / piece.box[2],
-    scaleY: h / piece.box[3],
-  });
   const cover = Math.max(1, width / 612);
   const background: Array<Sprite> = [
     stretch(sky, 0, width, height),
@@ -152,7 +155,7 @@ export function createScene(view: View, taps = new Map<number, number>()) {
   const goods = slots.map((slot, i): Sprite => {
     const scale = slot.height / 64;
     return {
-      tile: items[i]!,
+      tile: present(items[i], "an item's tile"),
       x: slot.x + slot.width / 2,
       y: slot.y + slot.height / 2,
       scaleX: scale,

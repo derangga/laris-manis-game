@@ -1,5 +1,6 @@
 import { money } from "./money";
 import type { Money } from "./money";
+import { present } from "./present";
 import { createRandom } from "./random";
 import { STAGES } from "./stages";
 import type { ItemKind, Stage, StageId } from "./stages";
@@ -34,7 +35,7 @@ export const isAnswerShown = (customer: Customer): boolean => customer.misses >=
 export function customerAt(stage: StageId, seed: number, index: number): Customer {
   const random = createRandom(seed, index);
   const items = pickOrder(STAGES[stage], random);
-  return { regular: TURNS[index % 3]!, items, phase: "asking", misses: 0 };
+  return { regular: present(TURNS[index % 3], "regular"), items, phase: "asking", misses: 0 };
 }
 
 function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Array<Item> {
@@ -52,7 +53,7 @@ function pickOrder(stage: Stage, random: ReturnType<typeof createRandom>): Array
       const left = offers.filter(
         ({ kind }) => items.filter((item) => item.kind === kind).length < stage.maxPerKind,
       );
-      items.push(left[random([0, left.length - 1])]!);
+      items.push(present(left[random([0, left.length - 1])], "offer"));
     }
     const total = totalOf(items);
     if (total >= minTotal && total <= maxTotal) {

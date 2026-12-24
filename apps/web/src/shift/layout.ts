@@ -14,6 +14,16 @@ export type Rect = Point & { readonly width: number; readonly height: number };
 
 export type Layout = ReturnType<typeof layoutFor>;
 
+// The sizes of one item on the counter, tighter for more than three.
+function rowOf(many: boolean, wide: boolean) {
+  if (many) {
+    return wide
+      ? { itemWidth: 86, gap: 8, itemsLeft: 12 }
+      : { itemWidth: 56, gap: 2, itemsLeft: 3 };
+  }
+  return wide ? { itemWidth: 96, gap: 28, itemsLeft: 30 } : { itemWidth: 86, gap: 6, itemsLeft: 4 };
+}
+
 // `width` and `height` are of the whole screen in CSS pixels, `count` is the items on the counter.
 export function layoutFor(width: number, height: number, count: number) {
   const { wide, base, scale, view, lift: counter } = screenFor(width, height);
@@ -48,9 +58,7 @@ export function layoutFor(width: number, height: number, count: number) {
 
   const many = count > 3;
   const small = many && !wide;
-  const itemWidth = many ? (wide ? 86 : 56) : wide ? 96 : 86;
-  const gap = many ? (wide ? 8 : 2) : wide ? 28 : 6;
-  const itemsLeft = many ? (wide ? 12 : 3) : wide ? 30 : 4;
+  const { itemWidth, gap, itemsLeft } = rowOf(many, wide);
   const artWidth = small ? 56 : 78;
   const itemHeight = Math.round((artWidth * 80) / 78) + 48;
   const items = Array.from({ length: count }, (_, i): Rect => ({

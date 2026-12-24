@@ -32,7 +32,8 @@ function read(save: ReturnType<typeof createSave>) {
   return save.state();
 }
 
-const stored = (over: object = {}) => JSON.stringify({ version: 1, ...fresh(), ...over });
+const stored = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({ version: 1, ...fresh(), ...over });
 
 test("a normal save survives a reload", () => {
   const storage = fake();
@@ -62,7 +63,7 @@ test("a normal save survives a reload", () => {
 
 test("a worse result never replaces a better one, in any order", () => {
   const results = [result(3, true), result(3), result(1), result(0)];
-  const orders = (left: Array<Outcome>): Array<Outcome>[] =>
+  const orders = (left: Array<Outcome>): Array<Array<Outcome>> =>
     left.length === 0
       ? [[]]
       : left.flatMap((first) =>

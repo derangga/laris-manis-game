@@ -16,19 +16,28 @@ export default function ShiftPage() {
   const speed = Number(query.get("speed") ?? 1);
   const guide = query.get("guide");
   const result = query.get("result");
-  const problem = !isStageId(stage)
-    ? `Unknown stage "${stage}". Use one of: ${Object.keys(STAGES).join(", ")}.`
-    : !/^\d+$/.test(seed) || !Number.isSafeInteger(Number(seed))
-      ? `Unknown seed "${seed}". Use a whole number, such as 42.`
-      : !(speed > 0 && speed <= 20)
-        ? `Unknown speed "${query.get("speed")}". Use a number above 0, up to 20, such as 4.`
-        : timer !== null && timer !== "off"
-          ? `Unknown timer "${timer}". Use timer=off, or leave it out.`
-          : guide !== null && guide !== "on"
-            ? `Unknown guide "${guide}". Use guide=on, or leave it out.`
-            : result !== null && !RESULTS.includes(result)
-              ? `Unknown result "${result}". Use one of: ${RESULTS.join(", ")}, or leave it out.`
-              : undefined;
+  const findProblem = () => {
+    if (!isStageId(stage)) {
+      return `Unknown stage "${stage}". Use one of: ${Object.keys(STAGES).join(", ")}.`;
+    }
+    if (!/^\d+$/.test(seed) || !Number.isSafeInteger(Number(seed))) {
+      return `Unknown seed "${seed}". Use a whole number, such as 42.`;
+    }
+    if (!(speed > 0 && speed <= 20)) {
+      return `Unknown speed "${query.get("speed")}". Use a number above 0, up to 20, such as 4.`;
+    }
+    if (timer !== null && timer !== "off") {
+      return `Unknown timer "${timer}". Use timer=off, or leave it out.`;
+    }
+    if (guide !== null && guide !== "on") {
+      return `Unknown guide "${guide}". Use guide=on, or leave it out.`;
+    }
+    if (result !== null && !RESULTS.includes(result)) {
+      return `Unknown result "${result}". Use one of: ${RESULTS.join(", ")}, or leave it out.`;
+    }
+    return undefined;
+  };
+  const problem = findProblem();
 
   if (problem !== undefined || !isStageId(stage)) {
     return (

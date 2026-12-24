@@ -1,4 +1,5 @@
 import type { Regular } from "@laris/game/customer";
+import { present } from "../present";
 import { buildSamples, SAMPLE_RATE } from "./zzfx";
 
 // oxfmt-ignore
@@ -21,12 +22,15 @@ const VOICES: Record<Regular, number> = { ibu: 1.08, kid: 1.4, bapak: 0.76 };
 // C, E, G.
 const STAR_STEPS = [1, 1.26, 1.5];
 
-function pitchOf(id: EffectId, variant: Variant | undefined) {
-  if (typeof variant === "string") {
+const isRegular = (variant: Variant): variant is Regular => typeof variant === "string";
+
+// No variant sounds as star or count 0.
+function pitchOf(id: EffectId, variant: Variant = 0) {
+  if (isRegular(variant)) {
     return id === "hello" || id === "bye" ? VOICES[variant] : 1;
   }
   if (id === "star") {
-    return STAR_STEPS[variant ?? 0] ?? 1;
+    return STAR_STEPS[variant] ?? 1;
   }
   return id === "count" && variant === 3 ? 1.5 : 1;
 }
@@ -126,13 +130,14 @@ function rustle(frequency: number, release: number) {
 
 type Part = [at: number, samples: Float32Array];
 
+const offset = (at: number) => Math.round(at * SAMPLE_RATE);
+
 function mix(...parts: Array<Part>) {
-  const offset = (at: number) => Math.round(at * SAMPLE_RATE);
   const length = Math.max(...parts.map(([at, samples]) => offset(at) + samples.length));
   const out = new Float32Array(length);
   for (const [at, samples] of parts) {
     const start = offset(at);
-    samples.forEach((sample, i) => (out[start + i]! += sample));
+    samples.forEach((sample, i) => (out[start + i] = present(out[start + i], "a sample") + sample));
   }
   return out;
 }

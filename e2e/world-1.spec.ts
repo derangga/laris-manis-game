@@ -22,7 +22,7 @@ test.afterEach(() => {
 });
 
 const button = (page: Page, name: string | RegExp) =>
-  page.getByRole("button", { name, exact: typeof name === "string" });
+  page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
 
 // From the title of an empty save to the first customer of 1-1.

@@ -31,6 +31,8 @@ export type Text = {
   readonly size: number;
 };
 
+type Scene = { layers: Array<Layer>; texts: Array<Text> };
+
 type Who = "bimo" | "tala";
 
 // One child from back to front. All but the arms breathes, as Cousin of the mockup.
@@ -66,11 +68,7 @@ export const PLAIN = { bimo: bimoPlain, tala: talaPlain };
 export const calculator = [calculatorPool, calculatorOff];
 
 // Nenek's sum with its bubble's top left at (left, top), as ThoughtBubble of the mockup.
-export function sum(
-  left: number,
-  top: number,
-  small: boolean,
-): { layers: Array<Layer>; texts: Array<Text> } {
+export function sum(left: number, top: number, small: boolean): Scene {
   const [icon, size] = small ? [28, 24] : [34, 30];
   const [eggX, eggY, candyX, candyY, ...centers] = small
     ? [16, 15, 90, 20, 55, 75.7, 129, 149.3, 175.6]
@@ -89,9 +87,9 @@ export function sum(
       ),
       at([candy], left + candyX, top + candyY - 6 * candyScale, candyScale),
     ],
-    texts: ["3", "+", "2", "=", "5"].map((text, i) => ({
-      text,
-      x: left + centers[i]!,
+    texts: centers.map((center, i) => ({
+      text: "3+2=5".charAt(i),
+      x: left + center,
       top: top + (small ? 12 : 16),
       size: i % 2 ? 24 : size,
     })),
@@ -146,10 +144,7 @@ function blinking(map: Drawing, x: number, y: number, scale: number): Array<Laye
 }
 
 // Who and what is in the picture, on the approved phone of its width.
-export function figures(
-  picture: Picture,
-  wide: boolean,
-): { layers: Array<Layer>; texts: Array<Text> } {
+export function figures(picture: Picture, wide: boolean): Scene {
   const { height } = wide ? WIDE : NARROW;
   // `bottom` is the distance from the screen's bottom, as the mockup places its parts.
   const child = (who: Who, left: number, size: number, beat: number, cheering = false) => {

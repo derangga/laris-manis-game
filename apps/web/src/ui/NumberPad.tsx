@@ -4,6 +4,12 @@ import { m } from "../paraglide/messages.js";
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"] as const;
 export type PadKey = (typeof KEYS)[number];
 
+const WORDS: Partial<Record<PadKey, () => string>> = { del: m.key_delete, ok: m.key_ok };
+const LABELS: Partial<Record<PadKey, () => string>> = {
+  del: m.key_delete_label,
+  ok: m.key_ok_label,
+};
+
 export function NumberPad(props: { canCheck: boolean; onKey: (key: PadKey) => void }) {
   // A disabled button still gets pointer events.
   const press = (key: PadKey, button: HTMLButtonElement) => {
@@ -18,9 +24,7 @@ export function NumberPad(props: { canCheck: boolean; onKey: (key: PadKey) => vo
           <button
             type="button"
             class={["lm-key", { "lm-key-del": key === "del", "lm-key-ok": key === "ok" }]}
-            aria-label={
-              key === "del" ? m.key_delete_label() : key === "ok" ? m.key_ok_label() : undefined
-            }
+            aria-label={LABELS[key]?.()}
             disabled={key === "ok" && !props.canCheck}
             // On pointerdown, because a second finger gets no click. A keyboard or a screen
             // reader only clicks, with no count.
@@ -37,7 +41,7 @@ export function NumberPad(props: { canCheck: boolean; onKey: (key: PadKey) => vo
               }
             }}
           >
-            {key === "del" ? m.key_delete() : key === "ok" ? m.key_ok() : key}
+            {WORDS[key]?.() ?? key}
           </button>
         )}
       </For>

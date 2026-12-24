@@ -16,6 +16,11 @@ export type Gradient =
       readonly stops: Stops;
     };
 
+export const isColorName = (fill: Color | Gradient): fill is ColorName => typeof fill === "string";
+
+export const isGradient = (fill: Color | Gradient): fill is Gradient =>
+  !isColorName(fill) && "kind" in fill;
+
 export type Path = {
   readonly d: string;
   readonly fill?: Color | Gradient;

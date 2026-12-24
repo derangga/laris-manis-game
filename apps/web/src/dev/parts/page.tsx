@@ -41,7 +41,10 @@ function Panel() {
       return;
     }
     setState("typing");
-    setTyped((t) => (key === "del" ? t.slice(0, -1) : t.length < 2 ? t + key : t));
+    setTyped((t) => {
+      const longer = t.length < 2 ? t + key : t;
+      return key === "del" ? t.slice(0, -1) : longer;
+    });
   };
   return (
     <div class="lm lm-panel" style={{ height: "360px" }}>

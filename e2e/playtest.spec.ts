@@ -25,7 +25,10 @@ const tap = (page: Page, name: string) => tapWhenReady(page, button(page, name))
 const label = (page: Page) => page.getByText("Uji coba", { exact: true });
 const save = (page: Page) => button(page, "Simpan catatan");
 const stored = (page: Page) =>
-  page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+  page.evaluate(() => ({
+    local: Object.fromEntries(Object.entries(localStorage)),
+    session: Object.fromEntries(Object.entries(sessionStorage)),
+  }));
 
 // Two shifts of 1-1: a slip and too few served, then a pass with a slip too. Ends on the map.
 async function twoShifts(page: Page) {

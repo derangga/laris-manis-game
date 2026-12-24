@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { apply } from "./apply";
 import type { Action } from "./apply";
 import { totalOf } from "./customer";
+import type { Customer } from "./customer";
 import { money } from "./money";
+import type { Money } from "./money";
 import { createRandom } from "./random";
 import {
   expire,
@@ -208,6 +210,17 @@ test("a paused shift stands still", () => {
   expect(resume(running, 99_000)).toBe(running);
 });
 
+// The one thing on screen to do with this customer.
+function move(customer: Customer, hidden: number, amount: Money): [Seat, Action] {
+  if (customer.phase === "paying") {
+    return ["money", { kind: "takeMoney" }];
+  }
+  if (hidden >= 0) {
+    return ["items", { kind: "reveal", item: hidden }];
+  }
+  return ["money", { kind: "enterTotal", amount }];
+}
+
 // One seeded game of random taps and waits. With `pauses`, the same game is paused now and then,
 // and every later moment moves by the time spent paused. Returns what the screen saw.
 function play(seed: number, pauses: boolean): Array<unknown> {
@@ -251,12 +264,7 @@ function play(seed: number, pauses: boolean): Array<unknown> {
       const { items } = customer;
       const hidden = items.findIndex((item) => !item.revealed);
       const amount = money(totalOf(items) + (random([0, 3]) === 0 ? 1 : 0));
-      const [seat, action]: [Seat, Action] =
-        customer.phase === "paying"
-          ? ["money", { kind: "takeMoney" }]
-          : hidden >= 0
-            ? ["items", { kind: "reveal", item: hidden }]
-            : ["money", { kind: "enterTotal", amount }];
+      const [seat, action] = move(customer, hidden, amount);
       const applied = apply(shift, seat, action, at);
       if (applied.ok) {
         shift = applied.value.shift;

@@ -16,12 +16,13 @@ import {
 } from "@laris/art/scene";
 import { toTile } from "@laris/art/tile";
 import { customerAt } from "@laris/game/customer";
-import type { Regular } from "@laris/game/customer";
+import type { Customer, Regular } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import type { ItemKind } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
+import { present } from "../present";
 import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE } from "./layout";
@@ -100,6 +101,43 @@ export type Person = {
   readonly front: boolean;
 };
 
+const between = (from: number, to: number, t: number) => from + (to - from) * t;
+
+// Nenek takes the place of the queue. In no-timer mode the shift has a last customer, so the
+// queue gets shorter.
+function waitingIn(shift: Shift, closedAt: number | undefined): number {
+  const { index, clock } = shift;
+  if (isNenekThere(shift)) {
+    return 0;
+  }
+  if (closedAt === undefined && clock.kind === "off") {
+    return Math.max(0, Math.min(2, clock.limit - index - 1));
+  }
+  return 2;
+}
+
+function leaverHands(served: boolean, walked: number): Person["hands"] {
+  if (served) {
+    return "wave";
+  }
+  return walked > 0 ? "none" : "rest";
+}
+
+function moodOf({ phase, misses }: Customer): Person["mood"] {
+  if (phase !== "asking") {
+    return "happy";
+  }
+  return misses > 0 ? "sad" : "calm";
+}
+
+// The hands of the customer at the station, `arrival` from 0 to 1.
+function stationHands({ phase }: Customer, arrival: number): Person["hands"] {
+  if (arrival < 1) {
+    return "none";
+  }
+  return phase === "asking" ? "rest" : "pay";
+}
+
 // Who is on screen, back to front.
 export function peopleOf(
   layout: Layout,
@@ -108,30 +146,27 @@ export function peopleOf(
   time: number,
   still: boolean,
 ): Array<Person> {
-  const { index, clock, customer } = shift;
+  const { index, customer } = shift;
   const { departure, arrivedAt, closedAt } = moments;
   const { feet, front, queue, offstage } = layout;
   // How far a walk that starts at `at` is. With reduced motion it is over at once.
   const walk = (at: number) => (still ? Number(time >= at) : inOut(progress(time, at, WALK_MS)));
   const arrival = walk(arrivedAt);
-  const between = (from: number, to: number, t: number) => from + (to - from) * t;
   const people: Array<Person> = [];
 
-  // Nenek takes the place of the queue. In no-timer mode the shift has a last customer, so the
-  // queue gets shorter.
-  const waiting = isNenekThere(shift)
-    ? 0
-    : closedAt !== undefined
-      ? 2
-      : clock.kind === "off"
-        ? Math.max(0, Math.min(2, clock.limit - index - 1))
-        : 2;
+  const waiting = waitingIn(shift, closedAt);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
   const places = [queue[0], queue[1], offstage] as const;
   for (let place = waiting; place > 0 && home < 1; place--) {
     people.push({
       index: index + place,
-      x: between(places[place]!, places[place - 1]!, arrival) + (offstage - queue[0]) * home,
+      x:
+        between(
+          present(places[place], "a place in the queue"),
+          present(places[place - 1], "a place in the queue"),
+          arrival,
+        ) +
+        (offstage - queue[0]) * home,
       size: QUEUE_SIZE,
       mood: "calm",
       hands: closedAt === undefined ? "none" : "wave",
@@ -148,7 +183,7 @@ export function peopleOf(
         x: feet.x - (feet.x + front) * walked,
         size: 1,
         mood: departure.served ? "happy" : "sad",
-        hands: departure.served ? "wave" : walked > 0 ? "none" : "rest",
+        hands: leaverHands(departure.served, walked),
         front: true,
       });
     }
@@ -159,8 +194,8 @@ export function peopleOf(
       index,
       x: between(queue[0], feet.x, arrival),
       size: between(QUEUE_SIZE, 1, arrival),
-      mood: customer.phase !== "asking" ? "happy" : customer.misses > 0 ? "sad" : "calm",
-      hands: arrival < 1 ? "none" : customer.phase === "asking" ? "rest" : "pay",
+      mood: moodOf(customer),
+      hands: stationHands(customer, arrival),
       front: true,
     });
   }
@@ -174,7 +209,7 @@ const place = (
   top: number,
   scaleX = 1,
   scaleY = scaleX,
-): Sprite => ({
+): Sprite & { readonly scaleY: number } => ({
   tile: tileOf(drawing),
   x: left + drawing.pivot[0] * scaleX,
   y: top + drawing.pivot[1] * scaleY,
@@ -183,7 +218,7 @@ const place = (
 });
 
 const target = ({ x, y, width, height }: Rect): Sprite => ({
-  tile: { box: [0, 0, width, height], pivot: [0, 0], shapes: [] },
+  tile: { box: [0, 0, width, height], pivot: [0, 0], paths: [] },
   x,
   y,
 });
@@ -268,10 +303,11 @@ export function createScene(layout: Layout) {
   const table = place(counter, 0, height - 150 - extra, width / 612, (150 + extra) / 150);
   // The pattern repeats, so a second copy carries on where the first ends.
   const roof = [place(awning, 0, 0), ...(width > 612 ? [place(awning, 612, 0)] : [])];
-  const cat = [oyenPool, oyenTail, oyenBody, oyenEyes].map((drawing) =>
-    place(drawing, oyen.x, oyen.y, oyen.width / 118),
-  );
-  const [pool, tail, body, catEyes] = cat as [Sprite, Sprite, Sprite, Sprite];
+  const cat = (drawing: Drawing) => place(drawing, oyen.x, oyen.y, oyen.width / 118);
+  const pool = cat(oyenPool);
+  const tail = cat(oyenTail);
+  const body = cat(oyenBody);
+  const catEyes = cat(oyenEyes);
 
   const puppetOf = ({ stage, seed }: Shift, index: number) => {
     let found = puppets.get(index);
@@ -319,7 +355,9 @@ export function createScene(layout: Layout) {
     const asking = phase === "asking";
     const lids = lidsAt(seconds, still);
     for (const index of puppets.keys()) {
-      if (index < shift.index - 1) puppets.delete(index);
+      if (index < shift.index - 1) {
+        puppets.delete(index);
+      }
     }
     const people = peopleOf(layout, shift, moments, time, still).map((person) => ({
       person,
@@ -356,12 +394,12 @@ export function createScene(layout: Layout) {
     }
     sprites.push(...roof, pool, { ...tail, rotation: wag }, body, {
       ...catEyes,
-      scaleY: catEyes.scaleY! * lids,
+      scaleY: catEyes.scaleY * lids,
     });
 
     if (asking && isStocked(moments, time)) {
       for (const [i, item] of items.entries()) {
-        const rect = layout.items[i]!;
+        const rect = present(layout.items[i], "an item's place");
         const scale = layout.artWidth / 78;
         const left = rect.x + (rect.width - layout.artWidth) / 2;
         const top = layout.artBottom - 80 * scale;

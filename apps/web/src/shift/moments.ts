@@ -39,6 +39,15 @@ const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveU
 const wentAway = (before: Shift, after: Shift) =>
   !hasLeft(before.customer) && (after.index > before.index || hasLeft(after.customer));
 
+// How long the one who left stands before walking off.
+function holdOf(after: Shift, arrived: boolean): number {
+  // The next one is here already, or coming, or nobody is.
+  if (arrived) {
+    return 0;
+  }
+  return after.wait.kind === "arrival" ? STAGES[after.stage].gap : GOODBYE_MS;
+}
+
 // Notes what changed. `after` may be several deadlines later than `before`.
 export function observe(moments: Moments, before: Shift, after: Shift, now: number): void {
   const arrived = after.index > before.index;
@@ -46,8 +55,7 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
     moments.departure = {
       index: before.index,
       at: now,
-      // The next one is here already, or coming, or nobody is.
-      hold: arrived ? 0 : after.wait.kind === "arrival" ? STAGES[after.stage].gap : GOODBYE_MS,
+      hold: holdOf(after, arrived),
       served: !arrived && after.customer.phase === "leaving",
       total: totalOf(before.customer.items),
     };

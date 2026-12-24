@@ -31,6 +31,8 @@ const isNode = (value: unknown): value is Node =>
 
 const childNodes = (node: Node): Array<Node> => Object.values(node).flat().filter(isNode);
 
+const isString = (value: unknown): value is string => typeof value === "string";
+
 /** The strings an expression can put on screen. */
 function rendered(node: Node): Array<string> {
   // These strings are compared or passed on, never shown. Nested JSX is checked by visit().
@@ -41,7 +43,7 @@ function rendered(node: Node): Array<string> {
     return [node.consequent, node.alternate].filter(isNode).flatMap(rendered);
   }
   if (node.type === "Literal") {
-    return typeof node.value === "string" ? [node.value] : [];
+    return isString(node.value) ? [node.value] : [];
   }
   if (node.type === "TemplateElement") {
     const { raw } = node.value as { raw: string };
@@ -59,8 +61,11 @@ function visit(node: Node): Array<string> {
     found.push(...attributeText(node));
   }
   if (node.type === "JSXElement" || node.type === "JSXFragment") {
-    for (const child of childNodes(node))
-      if (child.type === "JSXExpressionContainer") found.push(...rendered(contents(child)));
+    for (const child of childNodes(node)) {
+      if (child.type === "JSXExpressionContainer") {
+        found.push(...rendered(contents(child)));
+      }
+    }
   }
   return [...found, ...childNodes(node).flatMap(visit)];
 }

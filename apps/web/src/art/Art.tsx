@@ -1,10 +1,13 @@
-import type { Drawing, Gradient } from "@laris/art/format";
+import type { Drawing } from "@laris/art/format";
 import { toTile } from "@laris/art/tile";
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, For, Show } from "solid-js";
+import { createUniqueId, For } from "solid-js";
 
-type Shape = ReturnType<typeof toTile>["shapes"][number];
+type Path = ReturnType<typeof toTile>["paths"][number];
 type Box = Drawing["box"];
+type Gradient = Exclude<Path["fill"], string | undefined>;
+
+const isGradient = (fill: Path["fill"]): fill is Gradient => typeof fill === "object";
 
 // The smallest box that holds all of them.
 function union(drawings: ReadonlyArray<Drawing>): Box {
@@ -15,13 +18,13 @@ function union(drawings: ReadonlyArray<Drawing>): Box {
   return [left, top, right - left, bottom - top];
 }
 
-function Paint(props: { id: string; fill: Exclude<Shape["fill"], string | undefined> }) {
+function Paint(props: { id: string; fill: Gradient }) {
   const stops = () => (
     <For each={props.fill.stops}>
       {([offset, color]) => <stop offset={offset} stop-color={color} />}
     </For>
   );
-  const fill = props.fill as Gradient;
+  const fill = props.fill;
   return fill.kind === "linear" ? (
     <linearGradient
       id={props.id}
@@ -48,32 +51,33 @@ function Paint(props: { id: string; fill: Exclude<Shape["fill"], string | undefi
   );
 }
 
-function ShapePath(props: { shape: Shape; box: Box }) {
+function TilePath(props: { path: Path; box: Box }) {
   const id = createUniqueId();
-  const { d, fill, stroke, blur } = props.shape;
+  const { d, fill, stroke, blur } = props.path;
   const [x, y, width, height] = props.box;
+  const gradient = isGradient(fill);
   return (
     <>
-      {typeof fill === "object" && <Paint id={`${id}-fill`} fill={fill} />}
-      <Show when={blur}>
-        {/* In drawing units, so a flat line still has room to blur. */}
+      {gradient && <Paint id={`${id}-fill`} fill={fill} />}
+      {/* In drawing units, so a flat line still has room to blur. */}
+      {!!blur && (
         <filter
           id={`${id}-blur`}
           filterUnits="userSpaceOnUse"
-          x={x - 3 * blur!}
-          y={y - 3 * blur!}
-          width={width + 6 * blur!}
-          height={height + 6 * blur!}
+          x={x - 3 * blur}
+          y={y - 3 * blur}
+          width={width + 6 * blur}
+          height={height + 6 * blur}
           color-interpolation-filters="sRGB"
         >
           <feGaussianBlur stdDeviation={blur} />
         </filter>
-      </Show>
+      )}
       <path
         d={d}
-        fill={typeof fill === "object" ? `url(#${id}-fill)` : (fill ?? "none")}
+        fill={gradient ? `url(#${id}-fill)` : (fill ?? "none")}
         filter={blur ? `url(#${id}-blur)` : undefined}
-        opacity={props.shape.opacity}
+        opacity={props.path.opacity}
         stroke={stroke?.color}
         stroke-width={stroke?.width}
         stroke-linecap={stroke?.cap}
@@ -88,9 +92,7 @@ function Layer(props: { drawing: Drawing }) {
   const id = createUniqueId();
   const { box, clip, dim } = props.drawing;
   const paths = () => (
-    <For each={toTile(props.drawing).shapes}>
-      {(shape) => <ShapePath shape={shape} box={box} />}
-    </For>
+    <For each={toTile(props.drawing).paths}>{(path) => <TilePath path={path} box={box} />}</For>
   );
   return (
     <>

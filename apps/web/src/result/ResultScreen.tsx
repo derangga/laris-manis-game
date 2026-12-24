@@ -53,8 +53,15 @@ export function ResultScreen(props: {
   const rowsId = createUniqueId();
   const target = () => STAGES[props.stage].target;
   const stars = () => props.outcome.stars;
-  const title = () =>
-    stars() === 3 ? m.result_title_3() : stars() === 2 ? m.result_title_2() : m.result_title_1();
+  const title = () => {
+    if (stars() === 3) {
+      return m.result_title_3();
+    }
+    if (stars() === 2) {
+      return m.result_title_2();
+    }
+    return m.result_title_1();
+  };
   // Cleared by a hidden page, so no chime comes late.
   let chiming = !document.hidden;
   // A turned or resized phone may pop a star again.
@@ -70,14 +77,14 @@ export function ResultScreen(props: {
       play("star", order);
     }
   };
+  const hush = () => {
+    if (document.hidden) {
+      chiming = false;
+    }
+  };
   onSettled(() => {
     // The stars are heard alone.
     playMusic(null);
-    const hush = () => {
-      if (document.hidden) {
-        chiming = false;
-      }
-    };
     document.addEventListener("visibilitychange", hush);
     // With reduced motion no star pops, so one sound stands for them all.
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -123,7 +130,8 @@ export function ResultScreen(props: {
             }
           >
             {[0, 1, 2].map((i) => {
-              const size = () => (i === 1 ? (wide() ? 104 : 96) : wide() ? 82 : 76);
+              const [narrow, broad] = i === 1 ? [96, 104] : [76, 82];
+              const size = () => (wide() ? broad : narrow);
               return (
                 <PopStar
                   drawing={i < stars() ? star(size()) : starEmpty(size())}

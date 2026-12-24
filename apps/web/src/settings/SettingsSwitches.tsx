@@ -39,9 +39,10 @@ function SettingRow(props: {
   );
 }
 
+const settings = () => save.state().data.settings;
+
 export function SettingsSwitches() {
   const press = tapGuard();
-  const settings = () => save.state().data.settings;
   const change = (part: Partial<Settings>) => save.setSettings({ ...settings(), ...part });
 
   return (

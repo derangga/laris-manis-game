@@ -13,7 +13,12 @@ export function PatienceBar(props: {
   /** 72px wide, for a small phone. */
   small?: boolean;
 }) {
-  const level = () => (props.value > 50 ? "good" : props.value > 25 ? "mid" : "low");
+  const level = () => {
+    if (props.value > 50) {
+      return "good";
+    }
+    return props.value > 25 ? "mid" : "low";
+  };
   return (
     <div
       class={["lm lm-meter", { "lm-meter-small": props.small }]}
