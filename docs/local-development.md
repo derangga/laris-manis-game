@@ -154,6 +154,8 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 
 **Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 
+**Sound page:** `http://localhost:5173/dev/sound` has a button for each effect, and the switches for effects and music.
+
 **Art page:** `http://localhost:5173/dev/art` shows every item and character side by side, so you can see if one does not match the others.
 
 ## 7. Test on a real phone
