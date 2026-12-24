@@ -1,0 +1,3 @@
+# The Playwright tests are for `bun run test:e2e`.
+[test]
+pathIgnorePatterns = ["e2e/**"]

@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-phone-test
+apps/web/dist-e2e
+test-results
 .env
 .alchemy
 apps/web/src/paraglide

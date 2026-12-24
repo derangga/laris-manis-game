@@ -174,7 +174,7 @@ For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then
 
 ## 8. Commands
 
-Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size`, `test`, `typecheck`, `lint` and `format` from this table exist, and `dev` starts only the client until step 2.
+Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size`, `test`, `typecheck`, `lint`, `format` and `test:e2e` from this table exist, and `dev` starts only the client until step 2.
 
 | Command | Does |
 |---|---|
@@ -186,7 +186,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
-| `bun run test:e2e` | Plays full shifts in real browsers with Playwright |
+| `bun run test:e2e` | Builds the client and plays World 1 in Chromium and WebKit with Playwright |
 | `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
 | `bun run verify:runs` | Checks that recorded test runs of the Room match the models |
 | `bun run typecheck` | Checks types |
@@ -196,6 +196,16 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run db:reset` | Deletes all local D1 and Room data |
 
 `bun run test` needs no running server. It uses in-memory services and a test clock, so a 2-minute shift takes milliseconds.
+
+`bun run test:e2e` needs its browsers. Install them once, and again when `@playwright/test` changes version:
+
+```sh
+bunx playwright install chromium webkit
+```
+
+The install also removes older Playwright browsers that no project uses; set `PLAYWRIGHT_SKIP_BROWSER_GC=1` to keep them.
+
+The test run builds the client into `apps/web/dist-e2e` and serves it on port 5184, so a running `bun run dev` does not matter.
 
 ### Add an API endpoint
 

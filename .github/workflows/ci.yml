@@ -21,3 +21,12 @@ jobs:
       - run: nix develop -c bun run test
       - run: nix develop -c bun run build
       - run: nix develop -c bun run size
+      # The browsers of the pinned @playwright/test version, with the system libraries they need.
+      - run: nix develop -c bunx playwright install --with-deps chromium webkit
+      - run: nix develop -c bun run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results
+          if-no-files-found: ignore
