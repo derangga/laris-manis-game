@@ -73,4 +73,17 @@ describe("layoutFor", () => {
       expect(oyen.x + oyen.width).toBeLessThanOrEqual(scene);
     }
   });
+
+  test.each(SIZES)("keeps Nenek's bubble off her face and the customer at %i x %i", (w, h) => {
+    const { hint, nenek, scene, feet, front, wide, view } = layoutFor(w, h, 5);
+    const right = scene - hint.right;
+    // Her face starts 20 into her 100 wide box.
+    expect(right).toBeLessThanOrEqual(nenek.x - 30);
+    expect(right - hint.maxWidth).toBeGreaterThanOrEqual(feet.x + front / 2);
+    // Ten narrow blocks, their number and the bubble's edges need 130.
+    expect(hint.maxWidth).toBeGreaterThanOrEqual(130);
+    // Below the clock, or beside her.
+    if (wide) expect(view.height - hint.bottom!).toBeGreaterThan(0);
+    else expect(hint.top).toBeGreaterThanOrEqual(60);
+  });
 });

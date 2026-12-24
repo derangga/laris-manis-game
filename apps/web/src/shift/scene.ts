@@ -2,6 +2,7 @@ import type { Drawing } from "@laris/art/format";
 import { egg, goodsPool, noodles, soap, soySauce } from "@laris/art/goods";
 import { tapHand } from "@laris/art/icons";
 import { bag, bagPool, moneyPool, note, pile } from "@laris/art/money";
+import { nenek } from "@laris/art/nenek";
 import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
 import { eyes, faceCalm, faceHappy, faceSad, regulars } from "@laris/art/regulars";
 import {
@@ -20,6 +21,7 @@ import type { ItemKind } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
+import { isHelping } from "./help";
 import { QUEUE_SIZE, type Layout, type Rect } from "./layout";
 import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS, type Moments } from "./moments";
 
@@ -65,8 +67,12 @@ export const tiles: readonly Tile[] = [
   faceCalm,
   faceSad,
   faceHappy,
+  nenek,
   ...Object.values(regulars).flatMap((parts) => Object.values(parts)),
 ].map(tileOf);
+
+// How long Nenek takes to come in.
+const NENEK_MS = 300;
 
 // From 0 to 1, `duration` after `at`. A frame's time can be a little before the tap's.
 const progress = (time: number, at: number, duration: number) =>
@@ -102,9 +108,11 @@ export function peopleOf(
   const between = (from: number, to: number, t: number) => from + (to - from) * t;
   const people: Person[] = [];
 
-  // In no-timer mode the shift has a last customer, so the queue gets shorter.
-  const waiting =
-    closedAt !== undefined
+  // Nenek takes the place of the queue. In no-timer mode the shift has a last customer, so the
+  // queue gets shorter.
+  const waiting = isHelping(customer)
+    ? 0
+    : closedAt !== undefined
       ? 2
       : clock.kind === "off"
         ? Math.max(0, Math.min(2, clock.limit - index - 1))
@@ -309,6 +317,13 @@ export function createScene(layout: Layout) {
     const sprites = [...behind];
     for (const { parts } of people) worldSprites(parts.back, sprites);
     sprites.push(...shop, { ...hanging, rotation: sway });
+    if (isHelping(shift.customer)) {
+      // In from the right edge. She breathes like the others.
+      const come = still ? 1 : fastStart(progress(time, moments.helpAt ?? 0, NENEK_MS));
+      const x = width + 50 + (layout.nenek.x - width - 50) * come;
+      const breath = still ? 1 : 1 + 0.014 * inOut(thereAndBack(seconds / 3.2 + 0.5));
+      sprites.push(place(nenek, x - 50, layout.nenek.y - 130 * breath, 1, breath));
+    }
     // The queue waves from behind the counter, and the hand shows in front of the post.
     for (const { person, parts } of people) {
       if (!person.front) worldSprites(parts.arms, sprites);

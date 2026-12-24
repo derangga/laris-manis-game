@@ -1,3 +1,5 @@
+import { nenek } from "@laris/art/nenek";
+import { toTile } from "@laris/art/tile";
 import { describe, expect, test } from "bun:test";
 import { apply } from "@laris/game/apply";
 import { expire, start, stopTimer, type Shift } from "@laris/game/shift";
@@ -125,6 +127,49 @@ describe("peopleOf", () => {
     }
     // 7 customers: the target and two more.
     expect(g.people(60_000).map(({ index }) => index)).toEqual([6, 5]);
+  });
+});
+
+describe("Nenek", () => {
+  const nenekShape = JSON.stringify(toTile(nenek));
+  const draw = (g: ReturnType<typeof game>, now: number, still = false) =>
+    createScene(layoutFor(640, 360, g.shift().customer.items.length))
+      .frame(g.shift(), g.moments, now, still)
+      .find((sprite) => JSON.stringify(sprite.tile) === nenekShape);
+  const miss = (g: ReturnType<typeof game>, misses: number, now: number) =>
+    g.to({ ...g.shift(), customer: { ...g.shift().customer, misses } }, now);
+
+  test("comes in at the second miss in place of the queue, and leaves for the right total", () => {
+    const g = game("1-1");
+    miss(g, 1, 1000);
+    expect(draw(g, 1000)).toBeUndefined();
+    expect(g.people(1000)).toHaveLength(3);
+    miss(g, 2, 2000);
+    expect(g.people(2000).map(({ index }) => index)).toEqual([0]);
+    expect(draw(g, 2000)!.x).toBeGreaterThan(layout.scene);
+    expect(draw(g, 3000)!.x).toBe(layout.nenek.x);
+    // A further miss does not bring her in again.
+    miss(g, 3, 4000);
+    expect(draw(g, 4000)!.x).toBe(layout.nenek.x);
+    g.to({ ...g.shift(), customer: { ...g.shift().customer, phase: "paying" } }, 5000);
+    expect(draw(g, 5000)).toBeUndefined();
+    expect(g.people(5000)).toHaveLength(3);
+  });
+
+  test("is simply there with reduced motion", () => {
+    const g = game("1-1");
+    miss(g, 2, 2000);
+    expect(draw(g, 2000, true)!.x).toBe(layout.nenek.x);
+  });
+
+  test("leaves with a customer who gives up, and comes in again for the next one", () => {
+    const g = game("1-3");
+    miss(g, 2, 1000);
+    g.expire(36_000);
+    expect(g.shift().index).toBe(1);
+    expect(draw(g, 36_000)).toBeUndefined();
+    miss(g, 2, 40_000);
+    expect(draw(g, 40_000)!.x).toBeGreaterThan(layout.scene);
   });
 });
 

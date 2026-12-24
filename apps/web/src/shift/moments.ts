@@ -2,6 +2,7 @@
 import { totalOf, type Customer } from "@laris/game/customer";
 import { expire, isOver, patienceLeft, shiftLeft, type Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
+import { isHelping } from "./help";
 
 // How long a goodbye wave takes when nobody is waiting to step up, and how long a walk takes.
 export const GOODBYE_MS = 2000;
@@ -11,6 +12,8 @@ export type Moments = {
   // Item position to the end of its press.
   readonly pressed: Map<number, number>;
   payingAt?: number | undefined;
+  // Nenek came in.
+  helpAt?: number;
   // The customer at the station stepped up. Nothing for the one who was there at the start.
   arrivedAt?: number;
   // The last customer who left: they stand for `hold`, then walk off.
@@ -41,6 +44,7 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
       total: totalOf(before.customer.items),
     };
   }
+  if (!isHelping(before.customer) && isHelping(after.customer)) moments.helpAt = now;
   if (arrived) {
     moments.arrivedAt = now;
     moments.payingAt = undefined;

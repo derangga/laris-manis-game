@@ -10,6 +10,7 @@ import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { play } from "../sound/sound";
+import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad, type PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
 import { PatienceBar } from "../ui/PatienceBar";
@@ -20,6 +21,7 @@ import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
 import { createClock, createDeadline } from "./clock";
+import { answerLine, helpFor } from "./help";
 import { layoutFor, SMALLEST, type Rect } from "./layout";
 import { beforeTap, hudOf, isStocked, observe, type Moments } from "./moments";
 import { createScene, tiles } from "./scene";
@@ -265,6 +267,20 @@ export function ShiftScreen(props: {
     // The cap of the child reaches further right.
     return bubble.x + (customer().regular === "kid" ? (wide ? 8 : 5) : 0);
   };
+  // The help that Nenek speaks. A puzzled customer speaks for themself.
+  const nenekSays = () => {
+    const help = helpFor(customer());
+    return help.kind === "hint" || help.kind === "blocks" ? help : null;
+  };
+  const hintBox = () => {
+    const { right, top, bottom } = layout().hint;
+    return {
+      right: `${right}px`,
+      top: top === undefined ? undefined : `${top}px`,
+      bottom: bottom === undefined ? undefined : `${bottom}px`,
+      "z-index": "var(--layer-ui)",
+    };
+  };
   // A tap is handled on pointerdown. A keyboard or a screen reader only clicks, with no count.
   const onClick = (action: () => void) => (event: MouseEvent) => {
     if (event.detail === 0) action();
@@ -304,18 +320,53 @@ export function ShiftScreen(props: {
                 )}
               </Show>
             </div>
-            <Show when={view().hud.talking}>
-              <div
-                class="lm-abs"
-                style={{
-                  left: `${bubbleLeft()}px`,
-                  top: `${layout().bubble.y}px`,
-                  "z-index": "var(--layer-ui)",
-                }}
-              >
-                <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
-              </div>
-            </Show>
+            {/* Always there, so a screen reader hears each new thing said, once. */}
+            <div aria-live="polite" aria-atomic="true">
+              <Show when={view().hud.talking}>
+                <Show
+                  when={nenekSays()}
+                  fallback={
+                    <div
+                      class="lm-abs"
+                      style={{
+                        left: `${bubbleLeft()}px`,
+                        top: `${layout().bubble.y}px`,
+                        "z-index": "var(--layer-ui)",
+                      }}
+                    >
+                      <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
+                    </div>
+                  }
+                >
+                  {(help) => {
+                    const hint = () => {
+                      const said = help();
+                      return said.kind === "hint" ? said.text : "";
+                    };
+                    const blocks = () => {
+                      const said = help();
+                      return said.kind === "blocks" ? said : null;
+                    };
+                    return (
+                      <div class="lm-abs shift-hint" style={hintBox()}>
+                        <SpeechBubble speaker="nenek" maxWidth={layout().hint.maxWidth}>
+                          <Show when={blocks()} fallback={hint()}>
+                            {(shown) => (
+                              <AnswerBlocks
+                                prices={shown().prices}
+                                compact={!layout().wide && Math.max(...shown().prices) > 6}
+                              >
+                                {answerLine(shown().answer, shown().prices.length, layout().wide)}
+                              </AnswerBlocks>
+                            )}
+                          </Show>
+                        </SpeechBubble>
+                      </div>
+                    );
+                  }}
+                </Show>
+              </Show>
+            </div>
             <For each={items()} keyed={false}>
               {(item, i) => {
                 const name = () => NAMES[item().kind]();

@@ -61,6 +61,24 @@ body {
   position: absolute;
   inset: -4px;
 }
+/* Her bubble shows as she arrives, growing from the tail. */
+.shift-hint {
+  transform-origin: 100% 100%;
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1) 150ms,
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1) 150ms;
+}
+@starting-style {
+  .shift-hint {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shift-hint {
+    transition: none;
+  }
+}
 /* Plain until the result screens (#20). */
 .shift-result {
   position: absolute;

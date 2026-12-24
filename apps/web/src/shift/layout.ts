@@ -64,6 +64,8 @@ export function layoutFor(width: number, height: number, count: number) {
   const oyenWidth = small ? 108 : 118;
   const oyen = { x: scene - (wide ? 14 : 0) - oyenWidth, y: up(36 + oyenWidth), width: oyenWidth };
   const pile = { x: left + front + (wide ? 34 : 2), y: up(56 + 62) };
+  // Nenek's bubble ends this far from the right edge of the scene.
+  const hintRight = 8 + (wide ? 96 : 86);
 
   return {
     wide,
@@ -88,6 +90,15 @@ export function layoutFor(width: number, height: number, count: number) {
       // Stays by the head when the screen is taller.
       y: (wide ? 100 : 62) + spare - counter,
       maxWidth: wide ? 260 : scene - 5 - left - front - 9,
+    },
+    // The middle of her feet. Her 100 x 130 box is 8 from the right edge, on every phone.
+    nenek: { x: scene - 58, y: feet.y },
+    // Her bubble. It grows down from the top on a small phone, and up beside her on a wide one.
+    hint: {
+      right: hintRight,
+      top: wide ? undefined : 60 + spare - counter,
+      bottom: wide ? 190 + counter : undefined,
+      maxWidth: scene - hintRight - left - front - (wide ? 6 : 2),
     },
     oyen,
     // Its left edge and bottom, waiting in front of Oyen and then with the customer.

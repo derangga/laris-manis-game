@@ -80,6 +80,14 @@ function playerText(filename: string, code: string): string[] {
     .filter((text) => HAS_LETTER.test(text));
 }
 
+test("no message calls a child wrong", async () => {
+  const messages = `${import.meta.dir}/../messages`;
+  const files = [...new Bun.Glob("*.json").scanSync(messages)];
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files)
+    expect(await Bun.file(`${messages}/${file}`).text()).not.toMatch(/salah|gagal/i);
+});
+
 describe("player text", () => {
   test("finds hard-coded text", () => {
     const code = `const A = (p) => (

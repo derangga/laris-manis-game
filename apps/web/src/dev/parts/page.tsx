@@ -1,10 +1,12 @@
 import { createSignal, For } from "solid-js";
+import { AnswerBlocks } from "../../ui/AnswerBlocks";
 import { Button } from "../../ui/Button";
 import { NumberPad, type PadKey } from "../../ui/NumberPad";
 import { PatienceBar } from "../../ui/PatienceBar";
 import { PauseButton } from "../../ui/PauseButton";
 import { PriceTag } from "../../ui/PriceTag";
 import { Receipt, type ReceiptState } from "../../ui/Receipt";
+import { SpeechBubble } from "../../ui/SpeechBubble";
 import { StageSign } from "../../ui/StageSign";
 import { StatusPill } from "../../ui/StatusPill";
 
@@ -16,6 +18,8 @@ const CSS = `
   h2 { width: 100%; margin: 0; font: 16px system-ui, sans-serif; }
   .wood { background: linear-gradient(180deg, var(--wood-far), var(--wood-mid) 35%, var(--wood-near)); }
   .wall { background: var(--shop-wall); }
+  .sky { align-items: flex-start; gap: 40px;
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-low)); }
   .dark { --lm-focus: var(--yellow); background: var(--panel); color: var(--paper); }
   .receipts { display: grid; grid-template-columns: 203px 203px; gap: 24px 20px; }
   .receipts h2 { grid-column: 1 / -1; }
@@ -88,6 +92,20 @@ export default function PartsPage() {
         <PriceTag small />
         <PriceTag price={checked() ? 12 : null} pop />
         <Button onClick={() => setChecked((c) => !c)}>Cek harga</Button>
+      </section>
+      <section class="sky">
+        <h2>AnswerBlocks, and narrow blocks for a price of 8</h2>
+        <SpeechBubble speaker="nenek">
+          <AnswerBlocks prices={[3, 4, 5]}>Jumlahnya 12. Ketik 12, ya!</AnswerBlocks>
+        </SpeechBubble>
+        <SpeechBubble speaker="nenek">
+          <AnswerBlocks prices={[3, 4, 5, 5, 2]}>Ketik 19, ya!</AnswerBlocks>
+        </SpeechBubble>
+        <SpeechBubble speaker="nenek">
+          <AnswerBlocks prices={[8, 10]} compact>
+            Ketik 18, ya!
+          </AnswerBlocks>
+        </SpeechBubble>
       </section>
       <section class="dark receipts">
         <h2>Receipt</h2>
