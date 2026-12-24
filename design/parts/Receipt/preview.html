@@ -1,0 +1,14 @@
+<!-- @dsCard group="Numbers" height=778 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>Receipt</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--panel)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'203px 203px',gap:'24px 20px'}},h(L.Receipt,{prices:[3,null,null]}),h(L.Receipt,{prices:[3,4,5],typed:'12'}),h(L.Receipt,{prices:[3,4,5],state:'wrong'}),h(L.Receipt,{prices:[3,4,5,5,2],typed:'19',state:'right'}),h(L.Receipt,{change:{paid:20,total:12}}),h(L.Receipt,{change:{paid:20,total:12},typed:'8',state:'right'}),h(L.Receipt,{sum:{a:6,b:null,op:'×'}}),h(L.Receipt,{sum:{a:6,b:3,op:'×'},typed:'18'}),h(L.Receipt,{boxes:{full:0,of:1}}),h(L.Receipt,{sum:{a:30,b:9,op:'+'},part:{at:2,of:3},typed:'39'}),h(L.Receipt,{sum:{a:24,b:2,op:':'},part:{at:0,of:3},typed:'12'}),h(L.Receipt,{pieces:6,part:{at:0,of:3},typed:'4',state:'right'}),h(L.Receipt,{sum:{a:80,b:25,op:'%'},label:'Potongan',part:{at:0,of:3},typed:'20'}),h(L.Receipt,{sum:{a:290,b:125,op:'+'},label:'Jumlah',part:{at:3,of:4},typed:'415'})));
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!-- @dsCard group="Controls" height=392 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>NumberPad</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--shop-wall)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+function Demo(){var a=React.useState(''),t=a[0],set=a[1],b=React.useState('typing'),s=b[0],setS=b[1];
+function key(k){if(k==='ok'){if(t==='12')setS('right');else{setS('wrong');set('')}return}setS('typing');set(k==='del'?t.slice(0,-1):t.length<2?t+k:t)}
+return h('div',{className:'lm lm-panel',style:{height:360}},h(L.Receipt,{prices:[3,4,5],typed:t,state:s}),h(L.NumberPad,{canCheck:!!t&&s!=='right',onKey:key}))}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>
