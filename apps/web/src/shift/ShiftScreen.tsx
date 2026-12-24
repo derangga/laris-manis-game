@@ -8,6 +8,7 @@ import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
+import { offer, type Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { play } from "../sound/sound";
 import { AnswerBlocks } from "../ui/AnswerBlocks";
@@ -250,6 +251,19 @@ export function ShiftScreen(props: {
       key === "del" ? state.typed.slice(0, -1) : (state.typed === "0" ? "" : state.typed) + key;
     if (typed.length <= DIGITS) update({ typed });
   };
+
+  // The dev panel plays through the same calls as a finger, so the rules stay in charge.
+  const fill: NonNullable<Offers["fill"]> = (answer) => {
+    state.shift.customer.items.forEach((item, i) => {
+      if (!item.revealed) reveal(i);
+    });
+    const { phase, items } = state.shift.customer;
+    // A reveal was refused, so digits typed now could belong to nobody.
+    if (phase !== "asking" || !items.every((item) => item.revealed)) return;
+    for (const _ of state.typed) press("del");
+    for (const digit of String(answer(totalOf(items)))) press(digit as PadKey);
+  };
+  if (import.meta.env.DEV) onSettled(() => offer({ fill }));
 
   onSettled(() => {
     document.addEventListener("visibilitychange", onVisibility);

@@ -2,7 +2,8 @@
 import type { Outcome } from "@laris/game/progress";
 import type { ShiftOptions } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
-import { createSignal, Show, untrack } from "solid-js";
+import { createEffect, createSignal, flush, Show, untrack } from "solid-js";
+import { offer } from "../dev/panel/hooks";
 import { ClosedScreen } from "../result/ClosedScreen";
 import { ResultScreen } from "../result/ResultScreen";
 import { ShiftScreen } from "./ShiftScreen";
@@ -34,6 +35,20 @@ export function Play(props: {
     props.onFinish(outcome);
     setRound((shift) => ({ ...shift, outcome }));
   };
+  if (import.meta.env.DEV) {
+    createEffect(
+      () => round(),
+      ({ seed, outcome }) => {
+        if (outcome) return;
+        const finish = (asked: Outcome) => {
+          end(asked);
+          // The shift leaves the screen now, so it cannot also end by itself and be saved twice.
+          flush();
+        };
+        return offer({ play: { stage: props.stage, seed, finish } });
+      },
+    );
+  }
 
   return (
     <>

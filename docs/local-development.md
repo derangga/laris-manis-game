@@ -143,14 +143,16 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 | `timer=off` | Turns on no-timer mode |
 | `guide=on` | Makes the first customer a guided one |
 
-**Dev panel**, opened with the `` ` `` key:
+**Dev panel**, opened and closed with the `` ` `` key on every screen of the game, and on
+`/dev/shift`. A button that means nothing on the screen is disabled.
 
-- fill in the right or wrong answer
-- finish the shift with 0, 1, 2 or 3 stars
-- unlock all stages
-- add a delay to socket messages, such as 300 ms
-- make D1 fail
-- show frames per second, the seed and the Room's sequence number
+- fill in the right or a wrong answer (the OK button stays yours)
+- finish the shift with 0, 1, 2 or 3 stars, saved as a played one
+- on the map, open all stages until the next reload; the save does not change
+- show frames per second and the seed
+
+Step 2 adds a delay to socket messages (such as 300 ms), a D1 failure, and the Room's sequence
+number.
 
 **Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 

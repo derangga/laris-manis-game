@@ -6,6 +6,8 @@ import { worldStars, type Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
+import { everyStageOpen } from "../dev/panel/every-stage";
+import { offer, offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import type { Player } from "../save/check";
 import { BackButton } from "../ui/BackButton";
@@ -54,7 +56,11 @@ export function MapScreen(props: {
   // A double tap on Lanjut or Peta must not open a stage.
   const press = tapGuard();
   const [card, setCard] = createSignal<StageId>();
-  const map = () => stagesOf(props.progress);
+  const map = () =>
+    import.meta.env.DEV && offers().allOpen
+      ? everyStageOpen(props.progress)
+      : stagesOf(props.progress);
+  if (import.meta.env.DEV) onSettled(() => offer({ mapShown: true }));
   const stars = () => worldStars(props.progress);
   const nameId = createUniqueId();
   let world!: HTMLElement;
