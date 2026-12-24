@@ -15,8 +15,9 @@
     "size": "bun scripts/size.ts",
     "lint": "oxlint --deny-warnings && oxfmt --check",
     "format": "oxfmt",
-    "typecheck": "tsc -p apps/web && tsc -p packages/art && tsc -p packages/game && tsc -p packages/renderer && tsc -p scripts",
-    "test": "bun test"
+    "typecheck": "bun run messages && tsc -p apps/web && tsc -p packages/art && tsc -p packages/game && tsc -p packages/renderer && tsc -p scripts",
+    "test": "bun run messages && bun test",
+    "messages": "bun run --cwd apps/web messages"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

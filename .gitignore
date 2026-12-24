@@ -3,3 +3,5 @@ dist
 dist-phone-test
 .env
 .alchemy
+apps/web/src/paraglide
+apps/web/project.inlang/cache
