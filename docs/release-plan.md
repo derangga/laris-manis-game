@@ -1,0 +1,87 @@
+# Laris Manis: release plan
+
+Draft 1, 24 December 2026. How the game gets from the repo to players. The stack is in [the tech stack](tech-stack.md).
+
+## 1. Stages
+
+| Stage | Address | Who | Data |
+|---|---|---|---|
+| Local | `localhost:5173` | You | Local files |
+| Preview | One address for each pull request | You and testers | Its own D1, deleted with the pull request |
+| Production | The real domain | Players | The real D1 |
+
+- Alchemy creates each stage from the same `alchemy.run.ts`, with the stage name as input. No stage shares a database or a Room with another.
+- A preview uses Google sign-in with its own test client. `/auth/dev` does not exist there.
+- A preview shows the label "Uji coba" and tells search engines not to list it.
+
+## 2. From a change to players
+
+```
+pull request
+  -> CI: lint, types, tests, the 100 KB limit, and from step 2 the TLA+ checks
+  -> deploy a preview
+  -> play stage 1-1 on a real phone
+merge to master
+  -> CI again
+  -> apply D1 migrations, then deploy production
+  -> open the game and check the version number in the settings
+```
+
+- Only `master` reaches production.
+- Migrations only add things, so the old Worker keeps working while the new one starts. See [the database design](database-design.md), section 6.
+- **Going back:** deploy the last good commit again. Do not undo a migration. This works because old code can read the newer tables.
+- Do not deploy while many rooms are open. A deploy restarts Rooms. They read their state back, but players see a short pause.
+
+## 3. Secrets
+
+| Secret | Where |
+|---|---|
+| Cloudflare token for deploys | CI secrets, only for the rights Alchemy needs |
+| Google client ID and secret | Worker secrets, different for preview and production |
+| Key that signs the sign-in cookie | Worker secret, random, at least 32 bytes |
+
+No secret is in the repo, in `.env.example` or in the client.
+
+## 4. Knowing when something breaks
+
+We watch the server, not the children.
+
+| What | Where | Tell me when |
+|---|---|---|
+| Worker errors | Cloudflare logs | More than 1% of requests in 10 minutes |
+| Results waiting for D1 | A daily count from Room logs | Any row is older than 1 hour |
+| D1 and Durable Object use | Cloudflare usage page | 70% of the free plan in one day |
+| The site is down | An outside uptime check on `/` | Two failed checks in a row |
+
+- Errors in the browser are not sent to us in the first version. The settings show the version number, and the playtest finds the rest. If we add error reports later, they hold only the version, the screen and the error name, and the privacy page must say so.
+- No analytics, no ads and no code from other companies.
+
+## 5. Domain, icons and links
+
+- Choose and buy the domain before step 1 is public. The Google sign-in, the cookie and every invite link depend on it. Check the name for trademarks first.
+- Icons: 192 and 512 pixels, one maskable, and 180 pixels for iPhone.
+- Link preview: 1200 x 630, the logo, Nenek, Bimo and Tala, and the text "Bantu Nenek jaga warung sambil belajar berhitung."
+
+## 6. Before each release to the public
+
+Step 1, solo:
+
+- [ ] The World 1 playtest is good enough
+- [ ] Works offline after one visit, on Android and iPhone
+- [ ] Works with sound off, with reduced motion, and at 640 x 360
+- [ ] Privacy page is online. It can be short, because solo stores everything on the device.
+- [ ] Name and trademark are checked
+- [ ] Domain, icons and link preview are ready
+
+Step 2, accounts and co-op:
+
+- [ ] A lawyer has read the consent text and the privacy page
+- [ ] The risk assessment is sent to the ministry, and the result is low
+- [ ] Deleting a child and an account works, and is tested
+- [ ] `/auth/dev` does not exist in production, and a test proves it
+- [ ] Two phones finish a shift over mobile data, with one disconnect
+
+## 7. Still open
+
+- The domain name
+- Who gets the alerts, and through which app

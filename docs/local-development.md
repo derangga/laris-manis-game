@@ -1,0 +1,252 @@
+# Laris Manis: local development
+
+Draft 6, 24 December 2026. The repo is still empty, so this is the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
+
+## 1. The goal
+
+The whole game runs on your computer. You need no Cloudflare account, Google account or Docker. After the first install, you need no internet.
+
+There are two ways to run it:
+
+| Command | Starts | Use it for |
+|---|---|---|
+| `bun run dev:solo` | The client only | Solo play, art, sound, game rules |
+| `bun run dev` | Client, Worker, Room and D1 | Accounts and co-op |
+
+I tested this setup on 23 December 2026 with a similar project, using Alchemy `2.0.0-beta.88` and Vite. With no Cloudflare account, the client, Worker, Durable Objects and D1 all started, and a dev sign-in worked.
+
+## 2. What runs where
+
+```
+your browser
+  -> Vite, localhost:5173              the client, with hot reload
+    -> /api, /auth and /ws go to
+      -> Worker, localhost:1337        in workerd, the runtime Cloudflare uses
+        -> Room objects                local SQLite files
+        -> D1                          a local SQLite file
+```
+
+The browser only opens `localhost:5173`. The client and API then share one address, as in production, so cookies work the same way.
+
+| Part | Same as production? |
+|---|---|
+| Worker, Rooms, sockets, alarms | Yes, they run in workerd |
+| D1 | Same SQL, stored in a local file |
+| Google sign-in | Replaced by a dev sign-in. Real Google is optional. |
+| Daily cleanup | Not run on a schedule. A test covers it. |
+| Network delay | None, so use the delay setting in section 6 |
+
+## 3. Set up
+
+You need Git and Nix. Nix installs the right version of every other tool. Without Nix, install the Bun version named in `package.json`.
+
+1. Get the code and open the tools:
+
+   ```sh
+   git clone https://github.com/derangga/laris-manis-game
+   cd laris-manis-game
+   nix develop
+   ```
+
+2. Install the packages and copy the settings file:
+
+   ```sh
+   bun install
+   cp .env.example .env
+   ```
+
+3. Start the game:
+
+   ```sh
+   bun run dev
+   ```
+
+4. Open `http://localhost:5173`.
+
+The art is SVG paths in `packages/art`, so you need no art program to run the game. Save a change there and the page updates. The game uses placeholder shapes until the final art exists.
+
+## 4. Settings
+
+`.env` is ignored by Git. The example file works without changes.
+
+| Name | Local value | What it does |
+|---|---|---|
+| `DEV_AUTH` | `true` | Turns on dev sign-in. It works only in local dev. |
+| `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker accepts. Separate several with commas. |
+| `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
+| `RECONNECT_SECONDS` | `30` | How long a paused room waits. Lower it to test Oyen faster. |
+| `ROOM_IDLE_SECONDS` | `600` | How long an unused room stays open |
+| `ALCHEMY_TELEMETRY_DISABLED` | `1` | Stops Alchemy from sending usage data |
+
+A deployed Worker has no `/auth/dev` route, even if someone sets `DEV_AUTH` by mistake. A test checks this.
+
+## 5. Try each part
+
+### Solo play
+
+1. Run `bun run dev:solo`.
+2. Open `http://localhost:5173` and tap Main. The opening plays, because no child is chosen yet.
+3. Choose Bimo or Tala and check that the map shows the same child.
+4. Finish stage 1-1 and check that 1-2 opens. The first customer must be guided, with the clock standing still.
+5. Reload the page and tap Main. The opening must not play again, and the child and the stars must still be there.
+
+To see the opening again, tap the face on the map and then "Lihat cerita", or delete `larismanis.save` in the browser tools.
+
+### Two players on one computer
+
+Each player needs a separate browser session. Use a normal window and a private window. A private window starts without a save, so skip the opening and choose a child there first.
+
+1. Run `bun run dev`.
+2. In the normal window, sign in with dev sign-in as `ibu-bimo` and create a profile.
+3. In the private window, sign in as `ibu-tala` and create a profile.
+4. In the first window, choose a stage and tap Play together. Copy the room code.
+5. In the second window, enter the code.
+6. In the first window, accept the friend.
+7. Choose a job in each window and tap Ready.
+
+Dev sign-in uses the name to find the parent, so the same name opens the same account again. `bun run db:seed` also creates both parents, with Bimo at 2-3 and Tala at 1-2. Use it to test the co-op progress rule.
+
+### Problems we expect
+
+| To test | Do this |
+|---|---|
+| A short disconnect | Close one window and open the room again within 30 seconds |
+| Oyen taking over | Keep one window closed for more than 30 seconds |
+| A player who leaves | Tap pause and Keluar in one window during a shift. Oyen must take over at once. Then do it as the host: the code must close after the result. |
+| Coming back to an invite | Open `/gabung/` and the code in a window that is signed out. After sign-in and a new profile, the host must see the knock. |
+| No internet | Run `bun run preview`, open the game once, stop the server and reload. Solo must still work. The service worker is off in `bun run dev`, because it would hide your changes. |
+| Both players gone | Close both windows for more than 30 seconds, then open one. The shift must still be paused. |
+| A host who shares the link | Close the host's window for a minute before the friend joins. The code must still work. |
+| A tap that is sent twice | Add a long message delay in the dev panel, enter a wrong total, then go offline and online. It must count as one mistake. |
+| A Room that lost its memory | Do nothing for 15 seconds during a shift, then continue |
+| D1 being down | Turn on "Fail D1" in the dev panel and finish a shift. The stars must arrive after you turn it off. |
+| A damaged save | Change `larismanis.save` in the browser tools and reload. The game must start fresh, with the opening. |
+
+## 6. Dev tools in the game
+
+These exist only in local dev. The production build leaves them out.
+
+**Open any stage directly:**
+
+```
+http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
+```
+
+| Option | Does |
+|---|---|
+| `stage` | Opens a stage without unlocking it |
+| `seed` | Gives the same customers and prices each time. Add it to every bug report. |
+| `speed` | Runs time faster or slower |
+| `timer=off` | Turns on no-timer mode |
+| `guide=on` | Makes the first customer a guided one |
+
+**Dev panel**, opened with the `` ` `` key:
+
+- fill in the right or wrong answer
+- finish the shift with 0, 1, 2 or 3 stars
+- unlock all stages
+- add a delay to socket messages, such as 300 ms
+- make D1 fail
+- show frames per second, the seed and the Room's sequence number
+
+**Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
+
+**Art page:** `http://localhost:5173/dev/art` shows every item and character side by side, so you can see if one does not match the others.
+
+## 7. Test on a real phone
+
+Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
+
+| Phone | How | Good to know |
+|---|---|---|
+| Android, by USB | Run `adb reverse tcp:5173 tcp:5173`, then open `http://localhost:5173` on the phone | The best option. The phone treats `localhost` as secure, so wake lock works. |
+| Any phone, same Wi-Fi | Run `bun run dev:lan`, then open your computer's address on the phone, such as `http://192.168.1.20:5173` | Add that address to `APP_ORIGIN`. Wake lock and the installed app do not work over plain HTTP. |
+| iPhone, all features | Run a tunnel, such as `cloudflared tunnel --url http://localhost:5173` | Gives an HTTPS address, but needs internet. Add it to `APP_ORIGIN`. Anyone with the address can open your dev server, so stop the tunnel when you finish. |
+
+## 8. Commands
+
+| Command | Does |
+|---|---|
+| `bun run dev:solo` | Starts only the client |
+| `bun run dev` | Starts the whole game |
+| `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
+| `bun run preview` | Serves the production build of the client, with the service worker |
+| `bun run test` | Runs tests for the rules, Worker and Room |
+| `bun run test:e2e` | Plays full shifts in real browsers with Playwright |
+| `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
+| `bun run verify:runs` | Checks that recorded test runs of the Room match the models |
+| `bun run typecheck` | Checks types |
+| `bun run lint` | Checks code rules |
+| `bun run db:seed` | Adds the sample parents and children |
+| `bun run db:reset` | Deletes all local D1 and Room data |
+
+`bun run test` needs no running server. It uses in-memory services and a test clock, so a 2-minute shift takes milliseconds.
+
+### Add an API endpoint
+
+1. Define the endpoint and its errors in `packages/protocol`.
+2. Run `bun run typecheck`. It fails in the Worker, because the handler is missing.
+3. Write the handler in `apps/worker`.
+4. Call it through `LarisClient` in `apps/web`, with the type `ApiCall`. The type check then names each error you still need to handle.
+5. Test the handler and the derived client together with `bun run test`. No server is needed.
+
+Never write a `fetch` call or a response type by hand.
+
+### If something goes wrong
+
+| What you see | Try this |
+|---|---|
+| The port is already in use | Stop the other `bun run dev` |
+| Both windows show the same player | Use a private window for the second player |
+| The socket closes with 403 | Add the page's address to `APP_ORIGIN` and restart |
+| You sign in, but you are still signed out | Check that `SESSION_COOKIE_SECURE` is `false` |
+| A database table is missing | Restart `bun run dev`, or run `bun run db:reset` |
+| No sound on iPhone | Turn off silent mode, then tap the screen once |
+
+## 9. What to build
+
+### Step 0: renderer test
+
+- [ ] Repo with Nix, Bun, Vite, lint and type checks
+- [ ] `bun run dev:solo` and `bun run dev:lan`
+- [ ] `/dev/renderer` with placeholder shapes
+- [ ] Frames per second display
+- [ ] Drawing sideways, with `toGame()` for touches
+
+Finished when a new clone reaches the renderer page with only the steps in section 3.
+
+### Step 1: solo
+
+- [ ] `/dev/shift` with `stage`, `seed`, `speed` and `timer`
+- [ ] Dev panel with answers, results and unlock
+- [ ] The opening, choosing Bimo or Tala, and saving the choice
+- [ ] The guided first customer in 1-1
+- [ ] The service worker, the manifest and the icons, and `bun run preview`
+- [ ] The messages for problems, and the "Segera buka" sign
+- [ ] The tablet layout
+- [ ] The playtest log, only with `?playtest=1`
+- [ ] `/dev/art` with all World 1 art
+- [ ] `bun run test` for `packages/game`
+
+Finished when solo play works with Wi-Fi turned off.
+
+### Step 2: accounts and co-op
+
+- [ ] `specs/` and `bun run verify` in CI, before the Room is written
+- [ ] `packages/protocol` with the full contract, before any handler or screen
+- [ ] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
+- [ ] `bun run dev` with the Worker, Rooms and D1
+- [ ] Dev sign-in, and the test that it does not exist when deployed
+- [ ] `db:seed` and `db:reset`
+- [ ] Message delay and D1 failure in the dev panel
+- [ ] Playwright test with two players, one disconnect and Oyen taking over
+- [ ] `bun run verify:runs` on the logs of the Room and Playwright tests
+
+Finished when two windows can complete a shift with no internet and no Cloudflare account.
+
+### Rules that keep local dev working
+
+- Do not load fonts, scripts or build plugins from another website. Install them as packages. The Paraglide message plugin loads from a website in its usual setup, so point it to the installed package.
+- Every outside service needs a local version before other code uses it.
+- CI follows section 3 on a clean machine, so a missing step fails there first.

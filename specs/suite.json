@@ -1,0 +1,14 @@
+[
+  {"spec": "Room.tla", "cfg": "Room.cfg"},
+  {"spec": "Room.tla", "cfg": "Room.noOyenNeedsPlayer.cfg", "expect": "safety"},
+  {"spec": "Room.tla", "cfg": "Room.noResumeNeedsAll.cfg", "expect": "safety"},
+  {"spec": "Room.tla", "cfg": "Room.noDropIsNotLeave.cfg", "expect": "safety"},
+  {"spec": "Room.tla", "cfg": "Room.noHostLeftCloses.cfg", "expect": "safety"},
+  {"spec": "Sync.tla", "cfg": "Sync.cfg"},
+  {"spec": "Sync.tla", "cfg": "Sync.noRoomRemembersLastId.cfg", "expect": "safety"},
+  {"spec": "Sync.tla", "cfg": "Sync.noReloadContinuesIds.cfg", "expect": "liveness"},
+  {"spec": "Save.tla", "cfg": "Save.cfg"},
+  {"spec": "Save.tla", "cfg": "Save.noSaveBeforeSending.cfg", "expect": "safety"},
+  {"spec": "Save.tla", "cfg": "Save.noOneTransaction.cfg", "expect": "liveness"},
+  {"spec": "Save.tla", "cfg": "Save.noKeepBest.cfg", "expect": "liveness"}
+]
