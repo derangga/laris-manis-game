@@ -2,6 +2,16 @@ import { expect, test } from "bun:test";
 import tokens from "../../../design/tokens.json";
 import { COLORS } from "./colors";
 import type { Color, Drawing } from "./format";
+import { badge } from "./badge";
+import * as closed from "./closed";
+import { avatar, bimo, tala } from "./cousins";
+import * as jar from "./jar";
+import { logo } from "./logo";
+import * as map from "./map";
+import * as screenIcons from "./screen-icons";
+import * as stages from "./stages";
+import { confetti, star, starEmpty, starGold } from "./stars";
+import * as turnPhone from "./turn-phone";
 import { goodsPool } from "./goods";
 import * as goods from "./goods";
 import * as icons from "./icons";
@@ -19,6 +29,26 @@ const drawings: Drawing[] = [
   faceSad,
   faceHappy,
   ...Object.values(regulars).flatMap((parts) => Object.values(parts)),
+  // The screens' art.
+  ...[closed, screenIcons, stages, turnPhone].flatMap((group) => Object.values(group)),
+  badge,
+  logo,
+  confetti,
+  starGold,
+  star(100),
+  starEmpty(100),
+  jar.jarPool,
+  jar.jarBack,
+  ...jar.jarCoins,
+  jar.jarFront,
+  map.mapBack,
+  ...map.mapWalked,
+  ...map.mapAhead,
+  map.marketGate,
+  map.mapFront,
+  ...[bimo, tala].flatMap((parts) => Object.values(parts)),
+  ...avatar("bimo"),
+  ...avatar("tala"),
 ];
 
 const values = new Map(tokens.color.tokens.map((token) => [token.name, token.value]));

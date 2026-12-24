@@ -2,13 +2,64 @@ import type { Drawing } from "@laris/art/format";
 import { toTile } from "@laris/art/tile";
 import { paintAtlas } from "@laris/renderer/paint";
 import type { Tile } from "@laris/renderer/sprite";
+import { Art } from "../../art/Art";
+import { artGroups, type ArtGroup } from "./art-views";
 import { groups, type View } from "./views";
 
 const BACKGROUNDS = {
   sky: "linear-gradient(#6fd0da, #ddf5ea)",
   wood: "linear-gradient(#e9a41f, #ffcf57)",
   wall: "#18a5a0",
+  cream: "#fff4dc",
 };
+
+const ROW = {
+  display: "flex",
+  "flex-wrap": "wrap",
+  "align-items": "flex-end",
+  gap: "16px",
+  padding: "16px",
+} as const;
+
+function ArtSection(props: ArtGroup) {
+  return (
+    <section>
+      <h2>{props.title}</h2>
+      <div style={{ ...ROW, background: BACKGROUNDS[props.background] }}>
+        {props.views.map((view) => (
+          <figure style={{ margin: "0" }}>
+            <div
+              style={{
+                position: "relative",
+                overflow: view.whole ? "visible" : "hidden",
+                // Room for arms, ropes and ribbons that reach outside their box.
+                margin: view.whole ? "40px 40px 24px" : "0",
+                width: `${view.width}px`,
+                height: `${view.height}px`,
+              }}
+            >
+              {view.layers.map(({ left, top, width, height, ...layer }) => (
+                <Art
+                  {...layer}
+                  style={{
+                    position: "absolute",
+                    left: `${left}px`,
+                    top: `${top}px`,
+                    width: `${width}px`,
+                    height: `${height}px`,
+                  }}
+                />
+              ))}
+            </div>
+            <figcaption style={{ background: "#ffffff", width: "max-content" }}>
+              {view.label}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const tiles = new Map<Drawing, Tile>();
 function tileOf(drawing: Drawing) {
@@ -72,19 +123,13 @@ export default function ArtPage() {
         font: "12px/1.4 system-ui, sans-serif",
       }}
     >
+      {artGroups.map((group) => (
+        <ArtSection {...group} />
+      ))}
       {groups.map(({ title, background, views }) => (
         <section>
           <h2>{title}</h2>
-          <div
-            style={{
-              display: "flex",
-              "flex-wrap": "wrap",
-              "align-items": "flex-end",
-              gap: "16px",
-              padding: "16px",
-              background: BACKGROUNDS[background],
-            }}
-          >
+          <div style={{ ...ROW, background: BACKGROUNDS[background] }}>
             {views.map((view) => (
               <figure style={{ margin: "0" }}>
                 <canvas ref={(canvas) => paint(canvas, view)} style={{ display: "block" }} />

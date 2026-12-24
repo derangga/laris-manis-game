@@ -26,6 +26,8 @@ export type Path = {
     readonly width: number;
     readonly cap?: "round";
     readonly join?: "round";
+    // Only <Art> draws dashes. The renderer paints a solid line.
+    readonly dash?: readonly number[];
   };
 };
 
@@ -35,4 +37,9 @@ export type Drawing = {
   // The point the drawing is placed by, and turns and scales around.
   readonly pivot: Point;
   readonly paths: readonly Path[];
+  // Only <Art> applies these two, so a drawing of the shift cannot use them.
+  // A path that everything outside is cut off.
+  readonly clip?: string;
+  // Darker and greyer, as CSS brightness() and saturate() do.
+  readonly dim?: { readonly brightness: number; readonly saturation: number };
 };
