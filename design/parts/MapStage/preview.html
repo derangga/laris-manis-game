@@ -1,0 +1,14 @@
+<!-- @dsCard group="Progress" height=128 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>MapStage</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--field)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:16,alignItems:'center',flexWrap:'wrap'}},h(L.MapStage,{stage:'1-1',stars:3,gold:true}),h(L.MapStage,{stage:'1-2',stars:2}),h(L.MapStage,{stage:'1-3',stars:0,state:'next'}),h(L.MapStage,{stage:'1-4',state:'locked'})));
+</script>
+</body>
+</html>

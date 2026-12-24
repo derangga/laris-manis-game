@@ -1,0 +1,14 @@
+<!-- @dsCard group="Characters" height=1022 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>Cousin</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:linear-gradient(180deg,var(--sky-top),var(--sky-low))}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,120px)',gap:'44px 60px',padding:'24px 30px 40px',alignItems:'end'}},['bimo','tala'].map(function(w){return [['calm','rest'],['happy','rest'],['think','rest'],['determined','rest'],['happy','wave'],['happy','cheer'],[w==='bimo'?'happy':'calm','own'],['calm','map']].map(function(x){return h('div',{key:w+x},h(L.Cousin,{who:w,mood:x[0],pose:x[1],width:x[1]==='map'?80:120}))})}),['bimo','tala'].map(function(w){return ['rest','map'].map(function(x){return h('div',{key:w+x},h(L.Cousin,{who:w,apron:false,mood:'happy',pose:x,width:x==='map'?80:120}))})})));
+</script>
+</body>
+</html>

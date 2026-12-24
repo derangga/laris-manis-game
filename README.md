@@ -15,6 +15,7 @@ There is no code yet. This repo holds the finished design. Building starts with 
 | [System design](docs/system-design.md) | Game rules as code, solo play, accounts, co-op and the API |
 | [Database design](docs/database-design.md) | Everything the game stores |
 | [Design system](docs/design-system.md) | Screens, parts and art rules |
+| [World 1 design source](design/README.md) | Rules, sizes, drawings and pictures of every World 1 part |
 | [Sound design](docs/sound-design.md) | Every effect and music track |
 | [Local development](docs/local-development.md) | How to run and test the game |
 | [Formal verification](docs/formal-verification.md) | What the TLA+ models in [`specs/`](specs) check |
