@@ -48,6 +48,14 @@ export function gate(progress: Progress): Gate {
   return openStages(progress).includes(BOSS) && progress[BOSS] ? "open" : "bossNotPassed";
 }
 
+// The Jagoan Warung badge. A shift earns it when this turns true, so it is never stored.
+export const hasBadge = (progress: Progress): boolean =>
+  WORLD_1.every((id) => progress[id]?.stars === 3);
+
+// Whether this shift is the one that earns the badge.
+export const earnsBadge = (before: Progress, stage: StageId, { stars, gold }: Outcome): boolean =>
+  stars === 3 && !hasBadge(before) && hasBadge(merge(before, { [stage]: { stars, gold } }));
+
 export function merge(a: Progress, b: Progress): Progress {
   const merged: Partial<Record<StageId, Best>> = { ...a };
   for (const id of Object.keys(b).filter(isStageId)) {

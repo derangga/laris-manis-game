@@ -1,5 +1,5 @@
-import { worldStars } from "@laris/game/progress";
-import type { StageId } from "@laris/game/stages";
+import { earnsBadge, worldStars, type Outcome } from "@laris/game/progress";
+import { isStageId, type StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
 import { save } from "./save/app";
@@ -16,19 +16,23 @@ const openingScreen = lazyScreen(() => import("./opening/OpeningScreen"));
 const choosingScreen = lazyScreen(() => import("./title/ChoosePlayerScreen"));
 // A shift, its results and the renderer.
 const playScreen = lazyScreen(() => import("./shift/Play"));
+const badgeScreen = lazyScreen(() => import("./badge/BadgeScreen"));
 
-type Screen = "title" | "opening" | "choosing" | "map" | StageId;
+// Keeps the module for the screen that shows it.
+const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
+  lazy.load().then((loaded) => (lazy.module = loaded));
 
-// The game: the title, the opening, the choice of a child, the map, or one stage being played.
+type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
+
+// The game: the title, the opening, the choice of a child, the map, one stage being played, or the
+// badge.
 // There is no router and no history.
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
   const data = () => save.state().data;
   const stage = () => {
     const shown = screen();
-    return shown === "title" || shown === "opening" || shown === "choosing" || shown === "map"
-      ? undefined
-      : shown;
+    return isStageId(shown) ? shown : undefined;
   };
 
   // Every tap and closed card, so that a slow download opens its screen only if neither came after.
@@ -38,9 +42,8 @@ export function App() {
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
   const open = <T,>(lazy: LazyScreen<T>, next: Screen) => {
     const asked = taps;
-    void lazy.load().then(
-      (loaded) => {
-        lazy.module = loaded;
+    void fetchScreen(lazy).then(
+      () => {
         if (taps === asked) setScreen(next);
       },
       () => {},
@@ -48,6 +51,27 @@ export function App() {
   };
   const tell = () => open(openingScreen, "opening");
   const choose = () => open(choosingScreen, "choosing");
+
+  // From the shift that earns the badge until its result is left.
+  let badgeDue = false;
+  const finish = (stage: StageId, outcome: Outcome) => {
+    // Read first. A signal read is stale after the save, until Solid flushes.
+    const earned = earnsBadge(data().progress, stage, outcome);
+    save.finishShift(stage, outcome);
+    if (earned) {
+      badgeDue = true;
+      void fetchScreen(badgeScreen).catch(() => {});
+    }
+    return earned;
+  };
+  const leaveShift = () => {
+    const due = badgeDue;
+    badgeDue = false;
+    if (due && badgeScreen.module) return void setScreen("badge");
+    // A badge that is slow or fails to download leaves the child on the map, never on the result.
+    setScreen("map");
+    if (due) open(badgeScreen, "badge");
+  };
 
   // The sound graph follows the save, from the first moment on.
   createEffect(
@@ -106,6 +130,11 @@ export function App() {
           onTitle={() => setScreen("title")}
         />
       </Match>
+      <Match when={screen() === "badge" && badgeScreen.module} keyed>
+        {(loaded: NonNullable<typeof badgeScreen.module>) => (
+          <loaded.BadgeScreen onDone={() => setScreen("map")} />
+        )}
+      </Match>
       <Match when={stage()} keyed>
         {(stage: StageId) => {
           // Only `open` shows a stage, and it does so once the download is in.
@@ -122,8 +151,8 @@ export function App() {
               }}
               fails={data().failsInARow[stage] ?? 0}
               saved={worldStars(data().progress)}
-              onFinish={(outcome) => save.finishShift(stage, outcome)}
-              onMap={() => setScreen("map")}
+              onFinish={(outcome) => finish(stage, outcome)}
+              onMap={leaveShift}
             />
           );
         }}

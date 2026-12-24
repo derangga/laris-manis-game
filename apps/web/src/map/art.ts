@@ -1,4 +1,5 @@
 // The art of the map, placed as MapScreen and MapStage of the mockup. The dev art page uses it too.
+import { badge } from "@laris/art/badge";
 import { bimo, tala } from "@laris/art/cousins";
 import { tapHand } from "@laris/art/icons";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
@@ -51,6 +52,9 @@ export function stageLayers(
     ...(gold ? [at([starGold], left + 53, top - 8, 0.38)] : []),
   ];
 }
+
+// The badge on the warung's roof, with `x` and `y` of the drawing's (142, 96).
+export const badgeLayer = (x: number, y: number) => at([badge], x - 29, y, 58 / 200);
 
 // The child, to the left of the stage whose box starts at (left, top).
 export const childLayer = (player: "bimo" | "tala", left: number, top: number) =>

@@ -1,0 +1,30 @@
+/* The values are the mockup's: BadgeScreen in design/bundle.js. */
+.badge-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+.badge-board {
+  padding: var(--space-12) 22px 6px;
+  border: var(--outline-dialog) solid var(--ink);
+  border-radius: var(--radius-dialog);
+  background: var(--cream);
+  text-align: center;
+  white-space: nowrap;
+}
+/* It gets the focus so that it is read, and it is not a control. */
+.badge-board:focus {
+  outline: none;
+}
+.badge-board h1 {
+  margin: 0;
+  line-height: 34px;
+  font-weight: 900;
+}
+.badge-board p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+}

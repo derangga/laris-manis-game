@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { gate, merge, openStages, outcome, worldStars, type Progress } from "./progress";
+import {
+  earnsBadge,
+  gate,
+  hasBadge,
+  merge,
+  openStages,
+  outcome,
+  worldStars,
+  type Progress,
+} from "./progress";
 import { start, type ShiftOptions } from "./shift";
 import type { StageId } from "./stages";
 
@@ -69,4 +78,41 @@ test("merge keeps the best of each stage, in any order and any number of times",
   expect(merge(merge(a, b), b)).toEqual(best);
   expect(merge(best, best)).toEqual(best);
   expect(merge({}, a)).toEqual(a);
+});
+
+const three = { stars: 3, gold: false } as const;
+const allThree: Progress = { "1-1": three, "1-2": gold, "1-3": three, "1-4": three };
+
+test("the badge needs 3 stars on every stage", () => {
+  expect(hasBadge({})).toBe(false);
+  expect(hasBadge({ "1-1": three, "1-2": three, "1-3": three })).toBe(false);
+  expect(hasBadge({ ...allThree, "1-4": two })).toBe(false);
+  expect(hasBadge(allThree)).toBe(true);
+  expect(hasBadge({ "1-1": gold, "1-2": gold, "1-3": gold, "1-4": gold })).toBe(true);
+});
+
+test("a stage saved out of order from co-op counts for the badge", () => {
+  const before: Progress = { "1-1": three, "1-3": three, "1-4": gold };
+  expect(hasBadge(before)).toBe(false);
+  expect(hasBadge(merge(before, { "1-2": three }))).toBe(true);
+});
+
+test("playing the last stage again does not earn the badge again", () => {
+  const before: Progress = { ...allThree, "1-4": two };
+  const after = merge(before, { "1-4": three });
+  expect([hasBadge(before), hasBadge(after)]).toEqual([false, true]);
+  // A worse replay keeps the best, so it was already true before the next shift.
+  expect(hasBadge(merge(after, { "1-4": one }))).toBe(true);
+});
+
+test("only the shift that completes the four stages earns the badge", () => {
+  const perfect = { served: 5, wrongFirstTries: 0, stars: 3, gold: true } as const;
+  const passed = { ...perfect, stars: 2, gold: false } as const;
+  const failed = { ...perfect, stars: 0, gold: false } as const;
+  const before: Progress = { ...allThree, "1-2": two };
+  expect(earnsBadge(before, "1-2", perfect)).toBe(true);
+  expect(earnsBadge(before, "1-2", passed)).toBe(false);
+  expect(earnsBadge(before, "1-2", failed)).toBe(false);
+  expect(earnsBadge(before, "1-4", perfect)).toBe(false);
+  expect(earnsBadge(allThree, "1-4", perfect)).toBe(false);
 });

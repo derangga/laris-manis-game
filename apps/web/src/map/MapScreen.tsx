@@ -1,6 +1,6 @@
 // World 1 as a road from the warung to the market, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, worldStars, type Progress } from "@laris/game/progress";
+import { gate, hasBadge, worldStars, type Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
@@ -15,7 +15,7 @@ import { fill, Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
-import { BOX, childLayer, handLayer, scenery, SPOTS } from "./art";
+import { badgeLayer, BOX, childLayer, handLayer, scenery, SPOTS } from "./art";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
@@ -79,6 +79,11 @@ export function MapScreen(props: {
             ref={(element) => (world = element)}
           >
             <Layers layers={[fill(scenery(map().current), place().art, "none")]} />
+            <Show when={hasBadge(props.progress)}>
+              <Layers
+                layers={[{ ...badgeLayer(place().x(142), place().y(96)), label: m.badge_label() }]}
+              />
+            </Show>
             <BackButton label={m.back_to_title()} onClick={press(() => props.onTitle())} />
             <h1 id={nameId} class="map-sign">
               <StageSign>{m.map_world()}</StageSign>

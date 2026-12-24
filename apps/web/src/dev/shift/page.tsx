@@ -69,7 +69,11 @@ export default function ShiftPage() {
           speed={speed}
           fails={fails()}
           saved={0}
-          onFinish={({ stars }) => setFails((n) => (stars > 0 ? 0 : n + 1))}
+          onFinish={({ stars }) => {
+            setFails((n) => (stars > 0 ? 0 : n + 1));
+            // There is no save here, so no badge.
+            return false;
+          }}
           onMap={toMap}
         />
       }

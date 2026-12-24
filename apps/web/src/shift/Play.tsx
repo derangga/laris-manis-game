@@ -35,14 +35,15 @@ export function Play(props: {
   // The World 1 stars in the save. After onFinish they include the shift that just ended,
   // because #21 saves first.
   saved: number;
-  // Called once for each finished shift.
-  onFinish: (outcome: Outcome) => void;
+  // Called once for each finished shift. True when it earned the badge.
+  onFinish: (outcome: Outcome) => boolean;
   onMap: () => void;
 }) {
   const [round, setRound] = createSignal<Round>({ seed: untrack(() => props.seed) ?? newSeed() });
   const [outcome, setOutcome] = createSignal<Outcome>();
   // Set by `end`, and read before the signal flushes.
   let finished = false;
+  let badgeEarned = false;
   const [asking, setAsking] = createSignal(false);
   const begin = (help: Help | undefined) => {
     finished = false;
@@ -63,7 +64,7 @@ export function Play(props: {
   const end = (result: Outcome) => {
     if (finished) return;
     finished = true;
-    props.onFinish(result);
+    badgeEarned = props.onFinish(result);
     setOutcome(result);
   };
 
@@ -150,7 +151,8 @@ export function Play(props: {
                     outcome={outcome}
                     saved={props.saved}
                     onContinue={() => props.onMap()}
-                    onRetry={() => next()}
+                    // The badge comes before another shift, and it leads to the map.
+                    onRetry={() => (badgeEarned ? props.onMap() : next())}
                   />
                 </Show>
               )}

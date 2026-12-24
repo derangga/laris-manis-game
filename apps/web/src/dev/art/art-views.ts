@@ -11,7 +11,7 @@ import { farQueue, road } from "@laris/art/opening-road";
 import * as screenIcons from "@laris/art/screen-icons";
 import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
 import { phone, phoneArrow, phoneGuide, phonePaws } from "@laris/art/turn-phone";
-import { BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
+import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
 import {
   backdrop,
   calculator,
@@ -87,7 +87,7 @@ function mapScreen(width: number, height: number): ArtView {
     height,
     layers: [
       fill(scenery(2), [0, 0, width, height], "xMidYMid slice"),
-      at([badge], px(142) - 29, py(96), 58 / 200),
+      badgeLayer(px(142), py(96)),
       ...SPOTS_SHOWN.flatMap((spot, i) => stageLayers(spot, ...corner(i))),
       childLayer("bimo", ...corner(2)),
       at([screenIcons.iconBack], 19, 17, 26 / 24),
