@@ -1,0 +1,13 @@
+import { createRequire } from "node:module"; import { readFileSync } from "node:fs";
+const { chromium } = createRequire(import.meta.url)("@playwright/test");
+const D=process.argv[2]+"/";
+const b=await chromium.launch({channel:"chromium",args:["--use-angle=metal"]}); const p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:2});
+await p.goto("http://localhost:5196/dev/shift?stage=1-2&seed=42&look=3d");
+await p.getByRole("button",{name:/^Lihat harga /}).first().waitFor({timeout:20000}); await p.getByRole("button",{name:/^Lihat harga /}).first().click(); await p.waitForTimeout(700);
+const bg="data:image/png;base64,"+readFileSync(D+"count.png").toString("base64");
+const info=await p.evaluate((bg)=>{const c=document.querySelector(".shift canvas"); const r=c.getBoundingClientRect(); const d=document.createElement("img"); d.src=bg; d.style.cssText=`position:absolute;left:0;top:0;width:${r.width}px;height:${r.height}px;object-fit:cover`; c.after(d); c.style.visibility="hidden";
+ const put=(e,x,y,w)=>{e.style.left=x+'px';e.style.top=y+'px';if(w)e.style.width=w+'px';e.style.right='auto';e.style.bottom='auto'};
+ [251,325,400].forEach((x,i)=>put(document.querySelectorAll('.lm-item')[i],x-35,176,70));
+ const abs=[...document.querySelectorAll('.lm-abs')]; const bub=abs.find(e=>e.textContent.startsWith('Halo')); put(bub,136,112); const m=document.querySelector('.lm-meter-bar').closest('.lm-abs'); put(m,24,298);
+ const out=[]; for(const e of document.querySelectorAll(".shift *")){const q=e.getBoundingClientRect(); if(getComputedStyle(e).position==="absolute"&&q.width) out.push([e.tagName,e.className?.toString?.().slice(0,40),e.ariaLabel,Math.round(q.x),Math.round(q.y),Math.round(q.width),Math.round(q.height),(e.textContent||"").slice(0,20)].join(","))} return [r.width,r.height,...out];},bg);
+console.log(info.join("\n")); await p.screenshot({path:D+"mock.png"}); await b.close();
