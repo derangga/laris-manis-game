@@ -1,5 +1,5 @@
 import type { Shift } from "./shift";
-import { isStageId, STAGES } from "./stages";
+import { STAGES } from "./stages";
 import type { Stage, StageId } from "./stages";
 
 export type Stars = 0 | 1 | 2 | 3;
@@ -15,15 +15,27 @@ export type Outcome = {
 // The best result of one passed stage.
 export type Best = { readonly stars: Exclude<Stars, 0>; readonly gold: boolean };
 
+// Any stage a save can name: a newer version may have saved one that STAGES does not have yet.
+export type SavedStageId = `${number}-${number}`;
+
+export const isSavedStageId = (value: string): value is SavedStageId => /^\d+-\d+$/.test(value);
+
 // The `progress` of the browser save. A stage that was never passed has no entry.
-export type Progress = Readonly<Partial<Record<StageId, Best>>>;
+export type Progress = Readonly<Partial<Record<SavedStageId, Best>>>;
 
 export type Gate = "locked" | "bossNotPassed" | "open";
 
-// In the order they open.
-export const WORLD_1 = ["1-1", "1-2", "1-3", "1-4"] as const satisfies ReadonlyArray<StageId>;
+// The stages in the order they open. The last one is the boss.
+export type World<Id extends SavedStageId = SavedStageId> = {
+  readonly stages: readonly [Id, Id, Id, Id];
+};
 
-const BOSS: StageId = "1-4";
+export const WORLD_1 = {
+  stages: ["1-1", "1-2", "1-3", "1-4"],
+} as const satisfies World<StageId>;
+
+// In the order they open. A world that is not listed cannot open.
+export const WORLDS: ReadonlyArray<World> = [WORLD_1];
 
 const GATE_STARS = 6;
 
@@ -43,34 +55,69 @@ export function outcome({ stage, served, wrongFirstTries }: Shift): Outcome {
   return { served, wrongFirstTries, stars, gold: stars === 3 && wrongFirstTries === 0 };
 }
 
-export function openStages(progress: Progress): ReadonlyArray<StageId> {
-  // The whole chain must be passed: stars saved from co-op further on must not let a child skip.
-  const next = WORLD_1.findIndex((id) => !progress[id]);
-  return next === -1 ? WORLD_1 : WORLD_1.slice(0, next + 1);
+const starsOf = (progress: Progress, stages: ReadonlyArray<SavedStageId>): number =>
+  stages.reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
+
+export function openStages(progress: Progress, worlds = WORLDS): ReadonlyArray<SavedStageId> {
+  const open: Array<SavedStageId> = [];
+  for (const { stages } of worlds) {
+    // The whole chain must be passed: stars saved from co-op further on must not let a child skip.
+    const next = stages.findIndex((id) => !progress[id]);
+    open.push(...(next === -1 ? stages : stages.slice(0, next + 1)));
+    // The next world stays closed until this one's gate is open.
+    if (next !== -1 || starsOf(progress, stages) < GATE_STARS) {
+      break;
+    }
+  }
+  return open;
 }
 
 // For the savings jar and the gate. Stars saved from co-op count once the child reaches the stage.
-export const worldStars = (progress: Progress): number =>
-  openStages(progress).reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
-
-export function gate(progress: Progress): Gate {
-  if (worldStars(progress) < GATE_STARS) {
-    return "locked";
-  }
-  return openStages(progress).includes(BOSS) && progress[BOSS] ? "open" : "bossNotPassed";
+export function worldStars(progress: Progress, world: World, worlds = WORLDS): number {
+  const open = openStages(progress, worlds);
+  return starsOf(
+    progress,
+    world.stages.filter((id) => open.includes(id)),
+  );
 }
 
-// The Jagoan Warung badge. A shift earns it when this turns true, so it is never stored.
-export const hasBadge = (progress: Progress): boolean =>
-  WORLD_1.every((id) => progress[id]?.stars === 3);
+export function gate(progress: Progress, world: World, worlds = WORLDS): Gate {
+  if (worldStars(progress, world, worlds) < GATE_STARS) {
+    return "locked";
+  }
+  const boss = world.stages[3];
+  return openStages(progress, worlds).includes(boss) && progress[boss] ? "open" : "bossNotPassed";
+}
+
+export function worldOf(stage: SavedStageId, worlds = WORLDS): World {
+  const world = worlds.find(({ stages }) => stages.includes(stage));
+  if (!world) {
+    throw new Error(`No world has stage ${stage}`);
+  }
+  return world;
+}
+
+// The badge of a world. A shift earns it when this turns true, so it is never stored.
+export const hasBadge = (progress: Progress, world: World): boolean =>
+  world.stages.every((id) => progress[id]?.stars === 3);
 
 // Whether this shift is the one that earns the badge.
-export const earnsBadge = (before: Progress, stage: StageId, { stars, gold }: Outcome): boolean =>
-  stars === 3 && !hasBadge(before) && hasBadge(merge(before, { [stage]: { stars, gold } }));
+export function earnsBadge(
+  before: Progress,
+  stage: SavedStageId,
+  { stars, gold }: Outcome,
+  worlds = WORLDS,
+): boolean {
+  if (stars !== 3) {
+    return false;
+  }
+  const world = worldOf(stage, worlds);
+  return !hasBadge(before, world) && hasBadge(merge(before, { [stage]: { stars, gold } }), world);
+}
 
 export function merge(a: Progress, b: Progress): Progress {
-  const merged: Partial<Record<StageId, Best>> = { ...a };
-  for (const id of Object.keys(b).filter(isStageId)) {
+  const merged: Partial<Record<SavedStageId, Best>> = { ...a };
+  for (const id of Object.keys(b).filter(isSavedStageId)) {
     const theirs = b[id];
     if (!theirs) {
       continue;

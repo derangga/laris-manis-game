@@ -1,6 +1,6 @@
 // World 1 as a road from the warung to the market, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, hasBadge, worldStars } from "@laris/game/progress";
+import { gate, hasBadge, WORLD_1, worldStars } from "@laris/game/progress";
 import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
@@ -23,6 +23,7 @@ import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
+import type { MapStageId } from "./stages";
 import "./map.css";
 
 // The 844 x 390 drawing covers the screen's width and stands on its bottom. A taller screen gets
@@ -47,15 +48,15 @@ export function MapScreen(props: {
 }) {
   // A double tap on Lanjut or Peta must not open a stage.
   const press = tapGuard();
-  const [card, setCard] = createSignal<StageId>();
+  const [card, setCard] = createSignal<MapStageId>();
   const map = () =>
     import.meta.env.DEV && offers().allOpen
       ? everyStageOpen(props.progress)
-      : stagesOf(props.progress);
+      : stagesOf(props.progress, WORLD_1);
   if (import.meta.env.DEV) {
     onSettled(() => offer({ mapShown: true }));
   }
-  const stars = () => worldStars(props.progress);
+  const stars = () => worldStars(props.progress, WORLD_1);
   const nameId = createUniqueId();
   let world!: HTMLElement;
 
@@ -83,7 +84,7 @@ export function MapScreen(props: {
             ref={(element) => (world = element)}
           >
             <Layers layers={[fill(scenery(map().current), place().art, "none")]} />
-            <Show when={hasBadge(props.progress)}>
+            <Show when={hasBadge(props.progress, WORLD_1)}>
               <Layers
                 layers={[{ ...badgeLayer(place().x(142), place().y(96)), label: m.badge_label() }]}
               />
@@ -111,7 +112,7 @@ export function MapScreen(props: {
                 />
               )}
             </For>
-            <MapGate state={gate(props.progress)} place={place()} wide={screen().wide} />
+            <MapGate state={gate(props.progress, WORLD_1)} place={place()} wide={screen().wide} />
             <div class="map-over">
               <Layers layers={[child()]} />
               <Show when={present(map().stages[map().current], "current stage").state === "next"}>
@@ -121,7 +122,7 @@ export function MapScreen(props: {
               </Show>
             </div>
             <Show when={card()} keyed>
-              {(stage: StageId) => (
+              {(stage: MapStageId) => (
                 <StageCard
                   stage={stage}
                   best={props.progress[stage]}

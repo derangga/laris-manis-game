@@ -1,6 +1,16 @@
 import { expect, test } from "bun:test";
-import { earnsBadge, gate, hasBadge, merge, openStages, outcome, worldStars } from "./progress";
-import type { Progress } from "./progress";
+import {
+  earnsBadge,
+  gate,
+  hasBadge,
+  merge,
+  openStages,
+  outcome,
+  WORLD_1,
+  WORLDS,
+  worldStars,
+} from "./progress";
+import type { Progress, World } from "./progress";
 import { start } from "./shift";
 import type { ShiftOptions } from "./shift";
 import type { StageId } from "./stages";
@@ -51,15 +61,15 @@ test("a stage opens after the one before it, and 1-1 is always open", () => {
 test("stars saved further on do not let a child skip ahead", () => {
   const progress: Progress = { "1-1": one, "1-3": gold, "1-4": gold };
   expect(openStages(progress)).toEqual(["1-1", "1-2"]);
-  expect(worldStars(progress)).toBe(1);
-  expect(gate(progress)).toBe("locked");
+  expect(worldStars(progress, WORLD_1)).toBe(1);
+  expect(gate(progress, WORLD_1)).toBe("locked");
 });
 
 test("the gate needs 6 stars and a passed boss", () => {
-  expect(gate({})).toBe("locked");
-  expect(gate({ "1-1": two, "1-2": one, "1-3": one, "1-4": one })).toBe("locked");
-  expect(gate({ "1-1": gold, "1-2": gold })).toBe("bossNotPassed");
-  expect(gate({ "1-1": two, "1-2": one, "1-3": one, "1-4": two })).toBe("open");
+  expect(gate({}, WORLD_1)).toBe("locked");
+  expect(gate({ "1-1": two, "1-2": one, "1-3": one, "1-4": one }, WORLD_1)).toBe("locked");
+  expect(gate({ "1-1": gold, "1-2": gold }, WORLD_1)).toBe("bossNotPassed");
+  expect(gate({ "1-1": two, "1-2": one, "1-3": one, "1-4": two }, WORLD_1)).toBe("open");
 });
 
 test("merge keeps the best of each stage, in any order and any number of times", () => {
@@ -77,25 +87,25 @@ const three = { stars: 3, gold: false } as const;
 const allThree: Progress = { "1-1": three, "1-2": gold, "1-3": three, "1-4": three };
 
 test("the badge needs 3 stars on every stage", () => {
-  expect(hasBadge({})).toBe(false);
-  expect(hasBadge({ "1-1": three, "1-2": three, "1-3": three })).toBe(false);
-  expect(hasBadge({ ...allThree, "1-4": two })).toBe(false);
-  expect(hasBadge(allThree)).toBe(true);
-  expect(hasBadge({ "1-1": gold, "1-2": gold, "1-3": gold, "1-4": gold })).toBe(true);
+  expect(hasBadge({}, WORLD_1)).toBe(false);
+  expect(hasBadge({ "1-1": three, "1-2": three, "1-3": three }, WORLD_1)).toBe(false);
+  expect(hasBadge({ ...allThree, "1-4": two }, WORLD_1)).toBe(false);
+  expect(hasBadge(allThree, WORLD_1)).toBe(true);
+  expect(hasBadge({ "1-1": gold, "1-2": gold, "1-3": gold, "1-4": gold }, WORLD_1)).toBe(true);
 });
 
 test("a stage saved out of order from co-op counts for the badge", () => {
   const before: Progress = { "1-1": three, "1-3": three, "1-4": gold };
-  expect(hasBadge(before)).toBe(false);
-  expect(hasBadge(merge(before, { "1-2": three }))).toBe(true);
+  expect(hasBadge(before, WORLD_1)).toBe(false);
+  expect(hasBadge(merge(before, { "1-2": three }), WORLD_1)).toBe(true);
 });
 
 test("playing the last stage again does not earn the badge again", () => {
   const before: Progress = { ...allThree, "1-4": two };
   const after = merge(before, { "1-4": three });
-  expect([hasBadge(before), hasBadge(after)]).toEqual([false, true]);
+  expect([hasBadge(before, WORLD_1), hasBadge(after, WORLD_1)]).toEqual([false, true]);
   // A worse replay keeps the best, so it was already true before the next shift.
-  expect(hasBadge(merge(after, { "1-4": one }))).toBe(true);
+  expect(hasBadge(merge(after, { "1-4": one }), WORLD_1)).toBe(true);
 });
 
 test("only the shift that completes the four stages earns the badge", () => {
@@ -108,4 +118,41 @@ test("only the shift that completes the four stages earns the badge", () => {
   expect(earnsBadge(before, "1-2", failed)).toBe(false);
   expect(earnsBadge(before, "1-4", perfect)).toBe(false);
   expect(earnsBadge(allThree, "1-4", perfect)).toBe(false);
+});
+
+// A made-up world, with ids that no version of STAGES has.
+const later: World = { stages: ["6-1", "6-2", "6-3", "6-4"] };
+const worlds = [WORLD_1, later];
+const sixStars: Progress = { "1-1": two, "1-2": two, "1-3": one, "1-4": one };
+const bossOnly: Progress = { "1-1": two, "1-2": one, "1-3": one, "1-4": one };
+const noBoss: Progress = { "1-1": gold, "1-2": gold };
+
+test("a second world opens with 6 stars and the boss passed, and with neither alone", () => {
+  expect(openStages(sixStars, worlds)).toEqual(["1-1", "1-2", "1-3", "1-4", "6-1"]);
+  expect(openStages(bossOnly, worlds)).not.toContain("6-1");
+  expect(openStages(noBoss, worlds)).not.toContain("6-1");
+});
+
+test("a world that is not in the list cannot open", () => {
+  expect(openStages(sixStars, WORLDS)).toEqual(["1-1", "1-2", "1-3", "1-4"]);
+  expect(gate(sixStars, WORLD_1)).toBe("open");
+});
+
+test("stars, gate and badge are those of the asked world", () => {
+  const progress: Progress = { ...sixStars, "6-1": gold, "6-3": gold };
+  expect(worldStars(progress, WORLD_1, worlds)).toBe(6);
+  expect(worldStars(progress, later, worlds)).toBe(3);
+  expect(worldStars({ ...noBoss, "6-1": gold }, later, worlds)).toBe(0);
+  expect(gate(progress, later, worlds)).toBe("locked");
+  expect(hasBadge(allThree, later)).toBe(false);
+});
+
+test("a shift earns the badge of its own world", () => {
+  const perfect = { served: 5, wrongFirstTries: 0, stars: 3, gold: true } as const;
+  const before: Progress = { ...allThree, "6-1": three, "6-2": three, "6-3": three };
+  expect(earnsBadge(before, "6-4", perfect, worlds)).toBe(true);
+});
+
+test("merge keeps the best of a stage this version does not know", () => {
+  expect(merge({ "6-1": one }, { "6-1": gold, "6-2": two })).toEqual({ "6-1": gold, "6-2": two });
 });

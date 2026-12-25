@@ -2,7 +2,6 @@ import type { Drawing } from "@laris/art/format";
 import { iconClose } from "@laris/art/screen-icons";
 import { star, starGold } from "@laris/art/stars";
 import type { Best } from "@laris/game/progress";
-import type { StageId } from "@laris/game/stages";
 import { createUniqueId, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
@@ -10,13 +9,14 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
 import { starNeeds } from "./stages";
+import type { MapStageId } from "./stages";
 
 const ABOUT = {
   "1-1": m.card_about_1_1,
   "1-2": m.card_about_1_2,
   "1-3": m.card_about_1_3,
   "1-4": m.card_about_1_4,
-} satisfies Record<StageId, () => string>;
+} satisfies Record<MapStageId, () => string>;
 
 const LINE = {
   1: m.card_serve,
@@ -36,7 +36,7 @@ function Award(props: { drawing: Drawing; size: number }) {
 
 // What each star of a stage needs.
 export function StageCard(props: {
-  stage: StageId;
+  stage: MapStageId;
   best: Best | undefined;
   scale: number;
   onStart: () => void;

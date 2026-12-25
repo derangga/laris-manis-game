@@ -1,4 +1,4 @@
-import { merge } from "@laris/game/progress";
+import { merge, WORLDS } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal } from "solid-js";
@@ -17,6 +17,8 @@ export type SaveState = {
   // A stored save could not be read and was copied aside. Usually at the start, which is then fresh.
   readonly damaged: boolean;
 };
+
+const PLAYABLE = new Set<string>(WORLDS.flatMap(({ stages }) => stages));
 
 type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -51,7 +53,10 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
     if (stored) {
       const ours = unread ? unread.reduce((data, change) => change(data), stored) : current.data;
       const progress = merge(stored.progress, current.data.progress);
-      current = { ...current, data: { ...ours, progress } };
+      // This version never changes a stage it cannot open, so the stored count is the newest.
+      const later = Object.entries(stored.failsInARow).filter(([id]) => !PLAYABLE.has(id));
+      const failsInARow = { ...ours.failsInARow, ...Object.fromEntries(later) };
+      current = { ...current, data: { ...ours, progress, failsInARow } };
     }
     unread = undefined;
   }

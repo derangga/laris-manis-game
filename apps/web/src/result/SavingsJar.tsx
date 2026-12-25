@@ -11,7 +11,7 @@ export const jarDrawings = (coins: number): Array<Drawing> => [
   jarFront,
 ];
 
-// Nenek's jar, one coin for each star of World 1.
+// Nenek's jar, one coin for each star of a world.
 export function SavingsJar(props: { stars: number; width: number }) {
   const scale = () => props.width / 84;
   return (

@@ -64,7 +64,7 @@ pause(shift: Shift, now: number): Shift
 resume(shift: Shift, now: number): Shift
 giveSeatToOyen(shift: Shift, seat: Seat, now: number): Shift
 outcome(shift: Shift): Outcome
-openStages(progress: Progress): ReadonlyArray<StageId>
+openStages(progress: Progress): ReadonlyArray<SavedStageId>  // of every world that is built
 merge(a: Progress, b: Progress): Progress
 ```
 

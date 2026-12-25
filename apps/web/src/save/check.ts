@@ -1,6 +1,5 @@
-import { isStageId, STAGES } from "@laris/game/stages";
-import type { StageId } from "@laris/game/stages";
-import type { Best, Progress } from "@laris/game/progress";
+import { isSavedStageId } from "@laris/game/progress";
+import type { Best, Progress, SavedStageId } from "@laris/game/progress";
 
 export type Player = "bimo" | "tala";
 
@@ -14,7 +13,7 @@ export type Settings = {
 export type SaveData = {
   readonly player: Player | null;
   readonly progress: Progress;
-  readonly failsInARow: Readonly<Partial<Record<StageId, number>>>;
+  readonly failsInARow: Readonly<Partial<Record<SavedStageId, number>>>;
   readonly settings: Settings;
   readonly profileId: string | null;
 };
@@ -54,7 +53,8 @@ export function parse(text: string, upgrades: Upgrades): SaveData {
   return check(raw);
 }
 
-// Strict on types and impossible values. Unknown keys and stage ids are dropped.
+// Strict on types and impossible values. Unknown keys are dropped, but a stage of a newer version is
+// kept.
 function check(raw: object): SaveData {
   const { player, progress, failsInARow, settings, profileId } = raw as Record<string, unknown>;
   const { timer, sound, music } = object(settings) as Record<string, unknown>;
@@ -76,13 +76,11 @@ function check(raw: object): SaveData {
   };
 }
 
-function stages<T>(value: unknown, entry: (value: unknown) => T): Partial<Record<StageId, T>> {
+function stages<T>(value: unknown, entry: (value: unknown) => T): Partial<Record<SavedStageId, T>> {
   const from = object(value) as Record<string, unknown>;
-  const to: Partial<Record<StageId, T>> = {};
-  for (const id of Object.keys(STAGES).filter(isStageId)) {
-    if (Object.hasOwn(from, id)) {
-      to[id] = entry(from[id]);
-    }
+  const to: Partial<Record<SavedStageId, T>> = {};
+  for (const id of Object.keys(from).filter(isSavedStageId)) {
+    to[id] = entry(from[id]);
   }
   return to;
 }

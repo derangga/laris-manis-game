@@ -165,6 +165,7 @@ test("a damaged save is copied away and the game starts fresh", () => {
     stored({ progress: { "1-1": { stars: 7, gold: false } } }),
     stored({ progress: { "1-1": { stars: 2, gold: true } } }),
     stored({ failsInARow: { "1-1": -1 } }),
+    stored({ progress: { "6-1": { stars: 7, gold: false } } }),
   ];
   for (const text of damaged) {
     const storage = fake(text);
@@ -188,12 +189,39 @@ test("a damaged save is not overwritten before its copy is made", () => {
   expect(read(createSave(() => storage)).data.player).toBe("tala");
 });
 
-test("unknown keys and stage ids are dropped", () => {
+test("a stage of a newer version is kept through a change in 1-1", () => {
+  const later = { stars: 2, gold: false } as const;
+  const storage = fake(stored({ progress: { "6-1": later }, failsInARow: { "6-2": 1 } }));
+  createSave(() => storage).finishShift("1-1", result(1));
+  expect(read(createSave(() => storage)).data).toMatchObject({
+    progress: { "1-1": { stars: 1, gold: false }, "6-1": later },
+    failsInARow: { "1-1": 0, "6-2": 1 },
+  });
+});
+
+test("an open instance keeps what a newer one saved meanwhile", () => {
+  const storage = fake(
+    stored({ progress: { "6-1": { stars: 1, gold: false } }, failsInARow: { "6-2": 1 } }),
+  );
+  const old = createSave(() => storage);
+  const best = { stars: 3, gold: true } as const;
+  storage.items.set(
+    KEY,
+    stored({ progress: { "6-1": best }, failsInARow: { "6-2": 0, "6-3": 2 } }),
+  );
+  old.finishShift("1-1", result(0));
+  expect(read(createSave(() => storage)).data).toMatchObject({
+    progress: { "6-1": best },
+    failsInARow: { "1-1": 1, "6-2": 0, "6-3": 2 },
+  });
+});
+
+test("unknown keys are dropped", () => {
   const storage = fake(
     stored({
       extra: 1,
-      progress: { "1-1": { stars: 1, gold: false, more: 2 }, "9-9": "?" },
-      failsInARow: { "9-9": "?" },
+      progress: { "1-1": { stars: 1, gold: false, more: 2 }, boss: "?" },
+      failsInARow: { boss: "?" },
     }),
   );
   expect(read(createSave(() => storage))).toEqual({

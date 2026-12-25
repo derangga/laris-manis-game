@@ -43,8 +43,8 @@ function PopStar(props: {
 export function ResultScreen(props: {
   stage: StageId;
   outcome: Outcome;
-  // The World 1 stars in the save. After onFinish they include the shift that just ended,
-  // because #21 saves first.
+  // The stars of the stage's world in the save. After onFinish they include the
+  // shift that just ended, because #21 saves first.
   saved: number;
   onContinue: () => void;
   onRetry: () => void;

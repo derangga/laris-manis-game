@@ -1,4 +1,4 @@
-import { earnsBadge, worldStars } from "@laris/game/progress";
+import { earnsBadge, worldOf, worldStars } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
 import { isStageId } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
@@ -216,7 +216,7 @@ export function App() {
                   guided: stage === "1-1" && !data().progress[stage],
                 }}
                 fails={data().failsInARow[stage] ?? 0}
-                saved={worldStars(data().progress)}
+                saved={worldStars(data().progress, worldOf(stage))}
                 onFinish={(outcome) => finish(stage, outcome)}
                 onMap={leaveShift}
               />
