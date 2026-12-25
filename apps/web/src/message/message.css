@@ -25,6 +25,10 @@
   font-weight: 800;
   text-wrap: balance;
 }
+.message-buttons {
+  display: flex;
+  gap: 12px;
+}
 .message-body .lm-button {
   min-width: 150px;
 }

@@ -20,29 +20,98 @@ addEventListener("activate", (event) => event.waitUntil(
 ));
 `;
 
-// Every file the worker keeps, with the hash the browser checks it against.
-// shortcut: keeps every file of the build. From World 2 on, a world is kept when it is first opened.
-export function precache(files: Iterable<[name: string, content: string | Uint8Array]>) {
-  return [...files]
-    .flatMap(([name, content]): Array<[string, string]> => {
-      if (LEFT_OUT.test(name)) {
-        return [];
+// The set of a later world, which the game loads with import().
+const WORLD = /\/src\/world\/(\w+)\.ts$/;
+
+type Chunk = {
+  fileName: string;
+  facadeModuleId: string | null;
+  isEntry: boolean;
+  isDynamicEntry: boolean;
+  imports: ReadonlyArray<string>;
+  dynamicImports: ReadonlyArray<string>;
+};
+
+// The chunks that are reached only through the set of a later world, each with those worlds.
+export function laterWorlds(chunks: ReadonlyArray<Chunk>) {
+  const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+  const sets = new Map(
+    chunks.flatMap((chunk): Array<[string, string]> => {
+      const world = chunk.isDynamicEntry ? WORLD.exec(chunk.facadeModuleId ?? "")?.[1] : undefined;
+      return world ? [[chunk.fileName, world]] : [];
+    }),
+  );
+  // Everything `name` leads to, without going into a later world's set.
+  const reach = (name: string, seen: Set<string>) => {
+    const chunk = byName.get(name);
+    if (!chunk || seen.has(name)) {
+      return seen;
+    }
+    seen.add(name);
+    for (const next of [...chunk.imports, ...chunk.dynamicImports]) {
+      if (!sets.has(next)) {
+        reach(next, seen);
       }
-      // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
-      const path = name === "index.html" ? "/" : `/${name}`;
-      return [[path, `sha256-${createHash("sha256").update(content).digest("base64")}`]];
-    })
-    .sort(([a], [b]) => (a < b ? -1 : 1));
+    }
+    return seen;
+  };
+  const first = new Set<string>();
+  for (const chunk of chunks) {
+    if (chunk.isEntry) {
+      reach(chunk.fileName, first);
+    }
+  }
+  const later = new Map<string, Array<string>>();
+  for (const [name, world] of sets) {
+    for (const file of reach(name, new Set())) {
+      if (!first.has(file)) {
+        later.set(file, [...(later.get(file) ?? []), world]);
+      }
+    }
+  }
+  return later;
 }
 
-async function workerCode(files: Array<[string, string]>) {
-  const version = createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0, 12);
+const byPath = ([a]: [string, ...Array<unknown>], [b]: [string, ...Array<unknown>]) =>
+  a < b ? -1 : 1;
+
+// Every file the worker keeps, with the hash the browser checks it against: the ones it keeps from
+// the first visit, and the ones of later worlds, which it keeps once they are asked for.
+export function precache(
+  files: Iterable<[name: string, content: string | Uint8Array]>,
+  later: ReadonlyMap<string, Array<string>> = new Map(),
+) {
+  const first: Array<[path: string, integrity: string]> = [];
+  const rest: Array<[path: string, integrity: string, worlds: Array<string>]> = [];
+  for (const [name, content] of files) {
+    if (LEFT_OUT.test(name)) {
+      continue;
+    }
+    // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
+    const path = name === "index.html" ? "/" : `/${name}`;
+    const integrity = `sha256-${createHash("sha256").update(content).digest("base64")}`;
+    const worlds = later.get(name);
+    if (worlds) {
+      rest.push([path, integrity, worlds]);
+    } else {
+      first.push([path, integrity]);
+    }
+  }
+  return [first.toSorted(byPath), rest.toSorted(byPath)] as const;
+}
+
+async function workerCode([first, later]: ReturnType<typeof precache>) {
+  const version = createHash("sha256")
+    .update(JSON.stringify([first, later]))
+    .digest("hex")
+    .slice(0, 12);
   const result = await build({
     configFile: false,
     publicDir: false,
     logLevel: "warn",
     define: {
-      __FILES__: JSON.stringify(files),
+      __FILES__: JSON.stringify(first),
+      __LATER__: JSON.stringify(later),
       __CACHE__: JSON.stringify(PREFIX + version),
       __PREFIX__: JSON.stringify(PREFIX),
     },
@@ -96,7 +165,8 @@ export function serviceWorker(): Plugin {
                   return [relative(publicDir, path), readFileSync(path)];
                 })
             : [];
-          source = await workerCode(precache([...built, ...copied]));
+          const chunks = Object.values(bundle).filter((file) => file.type === "chunk");
+          source = await workerCode(precache([...built, ...copied], laterWorlds(chunks)));
         }
         this.emitFile({ type: "asset", fileName: "sw.js", source });
       },

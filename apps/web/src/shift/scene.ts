@@ -1,28 +1,21 @@
 import type { Drawing } from "@laris/art/format";
-import { egg, goodsPool, noodles, soap, soySauce } from "@laris/art/goods";
+import { goodsPool } from "@laris/art/goods";
 import { tapHand } from "@laris/art/icons";
 import { bag, bagPool, moneyPool, note, pile } from "@laris/art/money";
 import { nenek } from "@laris/art/nenek";
 import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
-import { eyes, faceCalm, faceHappy, faceSad, regulars } from "@laris/art/regulars";
-import {
-  awning,
-  awningShade,
-  backdrop,
-  counter,
-  postLeft,
-  postRight,
-  snacks,
-} from "@laris/art/scene";
+import { eyes, faceCalm, faceHappy, faceSad } from "@laris/art/regulars";
 import { toTile } from "@laris/art/tile";
 import { customerAt } from "@laris/game/customer";
 import type { Customer, Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import type { ItemKind } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { ItemKind, StageId } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
 import { present } from "../present";
+import type { WorldSet } from "../world/set";
 import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE } from "./layout";
@@ -47,38 +40,42 @@ const sky: Drawing = {
   paths: [{ d: "M0 0H8V8H0Z", fill: "sky-top" }],
 };
 
-// The market's goods and customers are not drawn yet.
-const GOODS: Partial<Record<ItemKind, Drawing>> = { egg, noodles, soap, soySauce };
-const LOOKS: Partial<Record<Look, typeof regulars.ibu>> = regulars;
+const goodOf = (set: WorldSet, kind: ItemKind) =>
+  present(set.goods[kind], "the drawing of an item").drawing;
 
-export const tiles: ReadonlyArray<Tile> = [
-  sky,
-  backdrop,
-  postLeft,
-  postRight,
-  awningShade,
-  snacks,
-  counter,
-  awning,
-  oyenPool,
-  oyenTail,
-  oyenBody,
-  oyenEyes,
-  goodsPool,
-  ...Object.values(GOODS),
-  bagPool,
-  bag,
-  moneyPool,
-  pile,
-  note,
-  tapHand,
-  eyes,
-  faceCalm,
-  faceSad,
-  faceHappy,
-  nenek,
-  ...Object.values(regulars).flatMap((parts) => Object.values(parts)),
-].map(tileOf);
+// Only what this shift can show, so that the atlas stays small.
+const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
+  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
+  return [
+    sky,
+    ...back,
+    postLeft,
+    postRight,
+    awningShade,
+    hang,
+    counter,
+    awning,
+    oyenPool,
+    oyenTail,
+    oyenBody,
+    oyenEyes,
+    goodsPool,
+    ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind)),
+    bagPool,
+    bag,
+    moneyPool,
+    pile,
+    note,
+    tapHand,
+    eyes,
+    faceCalm,
+    faceSad,
+    faceHappy,
+    ...Object.values(set.ownFaces).flatMap((faces) => Object.values(faces)),
+    nenek,
+    ...Object.values(set.people).flatMap((parts) => Object.values(parts)),
+  ].map(tileOf);
+};
 
 // How long Nenek takes to come in.
 const NENEK_MS = 300;
@@ -233,8 +230,9 @@ function lidsAt(seconds: number, still: boolean) {
   return still || blink < 0.95 ? 1 : 1 - 0.9 * thereAndBack((blink - 0.95) / 0.05);
 }
 
-function puppet(look: Look) {
-  const art = present(LOOKS[look], `the drawing of ${look}`);
+function puppet(set: WorldSet, look: Look) {
+  const art = present(set.people[look], `the drawing of ${look}`);
+  const own = set.ownFaces[look] ?? { calm: faceCalm, sad: faceSad, happy: faceHappy };
   const root = createPart({});
   // Parts share the 160 x 200 person box, whose bottom middle is the root.
   const under = (drawing: Drawing) =>
@@ -248,7 +246,7 @@ function puppet(look: Look) {
   const onBody = (drawing: Drawing) => Object.assign(under(drawing), { parent: body });
   const head = onBody(art.head);
   const open = onBody(eyes);
-  const faces = { calm: onBody(faceCalm), sad: onBody(faceSad), happy: onBody(faceHappy) };
+  const faces = { calm: onBody(own.calm), sad: onBody(own.sad), happy: onBody(own.happy) };
   const cover = onBody(art.cover);
   const restLeft = under(art.restLeft);
   const restRight = under(art.restRight);
@@ -283,7 +281,7 @@ function puppet(look: Look) {
   };
 }
 
-export function createScene(layout: Layout) {
+export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   const { scene: width, view, counter: extra, feet, oyen, bag: bagAt } = layout;
   const height = view.height;
   const floor = height - 144 - extra;
@@ -291,30 +289,34 @@ export function createScene(layout: Layout) {
   // One puppet for each customer on screen, by their number.
   const puppets = new Map<number, ReturnType<typeof puppet>>();
   const unit = layout.front / 160;
+  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
   const behind: Array<Sprite> = [
     place(sky, 0, 0, width / 8, height / 8),
-    place(backdrop, width / 2 - 306 * cover, floor - 250 * cover, cover),
+    ...back.map((drawing) => place(drawing, width / 2 - 306 * cover, floor - 250 * cover, cover)),
   ];
   const shop: Array<Sprite> = [
     place(postLeft, 0, 0, 1, floor / 216),
-    // Its pivot is the right edge of a 26 wide box.
-    place(postRight, width - 26, 0, 1, floor / 216),
+    // Its pivot is the right edge of its box.
+    place(postRight, width - postRight.box[2], 0, 1, floor / 216),
     place(awningShade, 0, 30, width / 612, 1),
   ];
-  const hanging = place(snacks, 10, 40);
+  const hanging = place(hang, 10, 40);
   const table = place(counter, 0, height - 150 - extra, width / 612, (150 + extra) / 150);
-  // The pattern repeats, so a second copy carries on where the first ends.
-  const roof = [place(awning, 0, 0), ...(width > 612 ? [place(awning, 612, 0)] : [])];
+  // The pattern repeats, so a further copy carries on where the one before ends.
+  const [, , span] = awning.box;
+  const roof = Array.from({ length: Math.ceil(width / span) }, (_, i) =>
+    place(awning, i * span, 0),
+  );
   const cat = (drawing: Drawing) => place(drawing, oyen.x, oyen.y, oyen.width / 118);
   const pool = cat(oyenPool);
   const tail = cat(oyenTail);
   const body = cat(oyenBody);
   const catEyes = cat(oyenEyes);
 
-  const puppetOf = ({ stage, seed }: Shift, index: number) => {
+  const puppetOf = ({ seed }: Shift, index: number) => {
     let found = puppets.get(index);
     if (!found) {
-      puppets.set(index, (found = puppet(customerAt(stage, seed, index).regular)));
+      puppets.set(index, (found = puppet(set, customerAt(stage, seed, index).regular)));
     }
     return found;
   };
@@ -408,7 +410,7 @@ export function createScene(layout: Layout) {
         const lift = !still && time < (moments.pressed.get(i) ?? 0) ? 5 : 0;
         sprites.push(
           place(goodsPool, left, top, scale),
-          place(present(GOODS[item.kind], "the drawing of an item"), left, top - lift, scale),
+          place(goodOf(set, item.kind), left, top - lift, scale),
         );
       }
     }
@@ -453,6 +455,8 @@ export function createScene(layout: Layout) {
   };
 
   return {
+    // Every drawing that a frame can hold, for the renderer's atlas.
+    tiles: tilesOf(set, stage),
     // In the order of the items, then the money.
     targets: { items: layout.items.map(target), money: target(layout.money) },
     frame,

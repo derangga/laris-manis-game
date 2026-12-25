@@ -1,34 +1,99 @@
 // Nenek's card, as MessageCard of the mockup.
 import { nenek } from "@laris/art/nenek";
-import { createUniqueId } from "solid-js";
+import { iconMap } from "@laris/art/screen-icons";
+import { createUniqueId, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
+import { QuietButton } from "../ui/QuietButton";
 import { createScreenScale } from "../ui/screen-scale";
 import type { Message } from "./due";
 import "./message.css";
+
+// How long a waiting version may take to take over.
+const TAKE_OVER_MS = 4000;
 
 const TEXT = {
   damaged: m.message_damaged,
   cannotSave: m.message_cannot_save,
   rest: m.message_rest,
+  offline: m.message_no_internet_world,
 };
 
-export function MessageCard(props: { message: Message; onClose: () => void }) {
+// A page older than the last deploy cannot download a world, so a waiting version takes over and the
+// page reloads. False when there is none, or it does not take over.
+async function reloadIntoNewer() {
+  const worker = navigator.serviceWorker;
+  const waiting = (await worker?.getRegistration())?.waiting;
+  if (!worker || !waiting) {
+    return false;
+  }
+  const changed = new Promise<boolean>((resolve) => {
+    worker.addEventListener("controllerchange", () => resolve(true), { once: true });
+    setTimeout(resolve, TAKE_OVER_MS, false);
+  });
+  waiting.postMessage("take over");
+  if (!(await changed)) {
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
+export function MessageCard(props: {
+  message: Message | "offline";
+  onClose: () => void;
+  // For a download that failed: "Coba lagi" and the way back to the map, in place of "Oke".
+  onRetry?: () => void;
+}) {
   const press = tapGuard();
   const textId = createUniqueId();
   const scale = createScreenScale();
+  let retry: (() => void) | undefined;
 
   return (
-    <Dialog class="message" labelledBy={textId} scale={scale()} onClose={() => props.onClose()}>
+    <Dialog
+      class="message"
+      labelledBy={textId}
+      scale={scale()}
+      // Tried again only once the card is closed, so that its closing does not call the try off.
+      onClose={() => {
+        const again = retry;
+        props.onClose();
+        again?.();
+      }}
+    >
       {(close) => (
         <>
           <Art drawings={[nenek]} class="message-nenek" />
           <div class="message-body">
             <p id={textId}>{TEXT[props.message]()}</p>
-            <Button onClick={press(close)}>{m.key_ok()}</Button>
+            <Show
+              when={props.onRetry}
+              fallback={<Button onClick={press(close)}>{m.key_ok()}</Button>}
+            >
+              <div class="message-buttons">
+                <Button
+                  onClick={press(() => {
+                    const again = props.onRetry;
+                    retry = () =>
+                      void reloadIntoNewer().then((reloading) => {
+                        if (!reloading) {
+                          again?.();
+                        }
+                      });
+                    close();
+                  })}
+                >
+                  {m.try_again()}
+                </Button>
+                <QuietButton icon={iconMap} onClick={press(close)}>
+                  {m.map()}
+                </QuietButton>
+              </div>
+            </Show>
           </div>
         </>
       )}

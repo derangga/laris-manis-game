@@ -8,11 +8,13 @@ import type { StageId } from "@laris/game/stages";
 import { layoutFor, QUEUE_SIZE } from "./layout";
 import { beforeTap, GOODBYE_MS, hudOf, observe, WALK_MS } from "./moments";
 import type { Moments } from "./moments";
-import { createScene, peopleOf, tiles } from "./scene";
+import { createScene, peopleOf } from "./scene";
+import { warung } from "../world/warung";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 const layout = layoutFor(640, 360, 2);
 const { feet, queue, offstage } = layout;
+const { tiles } = createScene(layout, warung, "1-1");
 
 // Plays `shift` on to `now`, noting it as the screen does.
 function game(stage: StageId, timer = true) {
@@ -150,7 +152,7 @@ describe("peopleOf", () => {
 describe("Nenek", () => {
   const nenekTile = JSON.stringify(toTile(nenek));
   const draw = (g: ReturnType<typeof game>, now: number, still = false) =>
-    createScene(layoutFor(640, 360, g.shift().customer.items.length))
+    createScene(layoutFor(640, 360, g.shift().customer.items.length), warung, "1-1")
       .frame(g.shift(), g.moments, now, still)
       .find((sprite) => JSON.stringify(sprite.tile) === nenekTile);
   const miss = (g: ReturnType<typeof game>, misses: number, now: number) =>
@@ -257,7 +259,7 @@ describe("the items and the result", () => {
 });
 
 describe("createScene", () => {
-  const scene = createScene(layout);
+  const scene = createScene(layout, warung, "1-1");
 
   test("draws only tiles that are in the atlas, with one target for each item", () => {
     const g = game("1-1");

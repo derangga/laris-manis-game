@@ -1,55 +1,163 @@
-// Built into /sw.js. No skipWaiting and no clients.claim: an open page keeps its own version.
+// Built into /sw.js. An open page keeps its own version: skipWaiting only when the page asks for it,
+// from the no-internet card, and reloads at once.
 import { answerFor } from "./answer";
 
 declare const __FILES__: Array<[path: string, integrity: string]>;
+// The files of later worlds, kept only once a world is asked for.
+declare const __LATER__: Array<[path: string, integrity: string, worlds: Array<string>]>;
 declare const __CACHE__: string;
 declare const __PREFIX__: string;
 declare const registration: ServiceWorkerRegistration;
+declare function skipWaiting(): Promise<void>;
+declare const clients: {
+  claim(): Promise<void>;
+  matchAll(options: { type: "window"; includeUncontrolled: boolean }): Promise<Array<unknown>>;
+};
 
 // The worker types clash with the DOM types of the game, so only what is used is written here.
 type Waits = Event & { waitUntil(done: Promise<unknown>): void };
 type Fetches = Event & { request: Request; respondWith(answer: Promise<Response>): void };
 declare function addEventListener(type: "install" | "activate", on: (event: Waits) => void): void;
 declare function addEventListener(type: "fetch", on: (event: Fetches) => void): void;
+declare function addEventListener(
+  type: "message",
+  on: (event: Waits & { data: string }) => void,
+): void;
 
-const list = __FILES__;
-const files = new Set(list.map(([path]) => path));
-const requests = () =>
-  list.map(([path, integrity]) => new Request(path, { cache: "reload", integrity }));
+const files = new Set([...__FILES__, ...__LATER__].map(([path]) => path));
+const later = new Map(__LATER__.map(([path, integrity, worlds]) => [path, { integrity, worlds }]));
 
-addEventListener("install", (event) => {
-  // addAll keeps all or nothing. "reload" skips the HTTP cache, and integrity refuses any file
-  // that is not the one of this build, an error page too.
-  event.waitUntil(caches.open(__CACHE__).then((cache) => cache.addAll(requests())));
-});
+// "reload" skips the HTTP cache, and integrity refuses any file that is not the one of this build,
+// an error page too.
+const fresh = (path: string, integrity: string) =>
+  new Request(path, { cache: "reload", integrity });
 
-addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((names) => {
-      // A newer worker may be filling its own cache right now. It cleans up when it takes over.
-      if (registration.installing) {
-        return;
+// Kept in a cache to say that the player has this world.
+const marker = (world: string) => `/__world/${world}`;
+const mark = (cache: Cache, worlds: ReadonlyArray<string>) =>
+  Promise.all(worlds.map((world) => cache.put(marker(world), new Response())));
+
+// The later worlds the player has, in this version or an older one, and their files.
+async function had() {
+  const all = [...new Set(__LATER__.flatMap(([, , worlds]) => worlds))];
+  const found = await Promise.all(all.map((world) => caches.match(marker(world))));
+  const worlds = all.filter((_, i) => found[i]);
+  const theirs = __LATER__.filter(([, , of]) => of.some((world) => worlds.includes(world)));
+  return { worlds, theirs };
+}
+
+async function install() {
+  const { worlds, theirs } = await had();
+  const cache = await caches.open(__CACHE__);
+  // addAll keeps all or nothing, so an update never leaves half a world and calls it done.
+  await cache.addAll([...__FILES__, ...theirs].map(([path, integrity]) => fresh(path, integrity)));
+  await mark(cache, worlds);
+}
+
+// A world first opened under an older version, after this one was installed: its files that an older
+// cache has too are copied, and what is left to fetch is returned. Names hold a hash of the content,
+// so a file of the same name is the same file.
+async function copyOver() {
+  const { worlds, theirs } = await had();
+  const cache = await caches.open(__CACHE__);
+  await mark(cache, worlds);
+  const left = await Promise.all(
+    theirs.map(async ([path, integrity]) => {
+      if (await cache.match(path, { ignoreVary: true })) {
+        return [];
       }
-      const old = names.filter((name) => name.startsWith(__PREFIX__) && name !== __CACHE__);
-      return Promise.all(old.map((name) => caches.delete(name)));
+      const copy = await caches.match(path, { ignoreVary: true });
+      if (!copy) {
+        return [fresh(path, integrity)];
+      }
+      await cache.put(path, copy);
+      return [];
     }),
   );
+  return left.flat();
+}
+
+// shortcut: internet lost in the seconds before this fetch, with a changed file, leaves the world
+// missing offline until it is opened online again.
+const fetchLeft = async (left: Array<Request>) =>
+  (await caches.open(__CACHE__)).addAll(left).catch(() => {});
+
+// Install, activate and the copying run one at a time, so that none reads or deletes a cache that
+// another is still filling or copying from.
+let last: Promise<unknown> = Promise.resolve();
+function inTurn<T>(job: () => Promise<T>) {
+  const done = last.then(job);
+  last = done.catch(() => {});
+  return done;
+}
+
+async function activate() {
+  const names = await caches.keys();
+  const old = names.filter((name) => name.startsWith(__PREFIX__) && name !== __CACHE__);
+  // Not waited for: the game opens only after this, and a connection may hang.
+  void fetchLeft(await copyOver());
+  // A newer version may be filling its cache or be ready. It cleans up when it takes over.
+  if (!registration.installing && !registration.waiting) {
+    await Promise.all(old.map((name) => caches.delete(name)));
+  }
+  // On the first visit no other version exists. Taking over the page at once keeps a world that is
+  // opened during that visit.
+  if (old.length === 0) {
+    await clients.claim();
+  }
+}
+
+// A second open page would lose the files of its version, so then this one goes on waiting.
+async function takeOver() {
+  const pages = await clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (pages.length === 1) {
+    await skipWaiting();
+  }
+}
+
+addEventListener("install", (event) => event.waitUntil(inTurn(install)));
+addEventListener("activate", (event) => event.waitUntil(inTurn(activate)));
+
+addEventListener("message", (event) => {
+  if (event.data === "take over") {
+    event.waitUntil(takeOver());
+  } else if (event.data === "catch up") {
+    event.waitUntil(inTurn(copyOver).then(fetchLeft));
+  }
 });
+
+async function answer(request: Request, path: string) {
+  const world = later.get(path);
+  try {
+    const cache = await caches.open(__CACHE__);
+    // The server's Vary header must not hide a file from a module script.
+    const cached = await cache.match(path, { ignoreVary: true });
+    if (cached) {
+      return cached;
+    }
+    if (world) {
+      const response = await fetch(fresh(path, world.integrity));
+      if (response.ok) {
+        // A full storage still gives the player the file.
+        await Promise.all([cache.put(path, response.clone()), mark(cache, world.worlds)]).catch(
+          () => {},
+        );
+        // A newer version that is already in fetches this world too, while there is internet.
+        registration.installing?.postMessage("catch up");
+        registration.waiting?.postMessage("catch up");
+      }
+      return response;
+    }
+  } catch {
+    // No storage, or no internet: the network decides.
+  }
+  return fetch(world ? fresh(path, world.integrity) : request);
+}
 
 addEventListener("fetch", (event) => {
   const { request } = event;
   const path = answerFor(request, location.origin, files);
-  if (!path) {
-    return;
+  if (path) {
+    event.respondWith(answer(request, path));
   }
-  event.respondWith(
-    caches
-      .open(__CACHE__)
-      // The server's Vary header must not hide a file from a module script.
-      .then((cache) => cache.match(path, { ignoreVary: true }))
-      .then(
-        (cached) => cached ?? fetch(request),
-        () => fetch(request),
-      ),
-  );
 });

@@ -1,18 +1,34 @@
-import type { Drawing } from "@laris/art/format";
+import type { Drawing, Path } from "@laris/art/format";
 import { jarBack, jarCoins, jarFront, jarPool } from "@laris/art/jar";
 import { star } from "@laris/art/stars";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import type { AwningColor } from "../world/set";
 
-export const jarDrawings = (coins: number): Array<Drawing> => [
+// The front of the warung's jar, with the lid in a world's color.
+function frontIn(color: AwningColor): Drawing {
+  const lid = new Map<Path["fill"], Path["fill"]>([
+    ["red", color],
+    ["red-shade", `${color}-shade`],
+  ]);
+  return {
+    ...jarFront,
+    paths: jarFront.paths.map((path) => {
+      const fill = lid.get(path.fill);
+      return fill ? { ...path, fill } : path;
+    }),
+  };
+}
+
+export const jarDrawings = (coins: number, color: AwningColor = "red"): Array<Drawing> => [
   jarPool,
   jarBack,
   ...jarCoins.slice(0, coins),
-  jarFront,
+  frontIn(color),
 ];
 
 // Nenek's jar, one coin for each star of a world.
-export function SavingsJar(props: { stars: number; width: number }) {
+export function SavingsJar(props: { stars: number; width: number; color?: AwningColor }) {
   const scale = () => props.width / 84;
   return (
     <div
@@ -26,7 +42,7 @@ export function SavingsJar(props: { stars: number; width: number }) {
     >
       {/* The pool of shade reaches past the jar's 84 x 100 box. */}
       <Art
-        drawings={jarDrawings(props.stars)}
+        drawings={jarDrawings(props.stars, props.color)}
         style={{
           position: "absolute",
           left: `${-2 * scale()}px`,

@@ -1,6 +1,6 @@
-// The warung without the number panel, as ShopScene of the mockup.
-import type * as Evening from "@laris/art/closed";
-import { awning, awningShade, backdrop, counter, postLeft, postRight } from "@laris/art/scene";
+// The warung without the number panel, as ShopScene of the mockup, or another world's shop.
+import type { Evening, ShopArt } from "../world/set";
+import { warungShop } from "../world/warung-shop";
 import { at, fill } from "./layers";
 import type { Layer } from "./layers";
 
@@ -10,7 +10,8 @@ export function shop(
   width: number,
   height: number,
   sill: number,
-  closing: typeof Evening | false,
+  closing: Evening | false,
+  art: ShopArt = warungShop,
 ): Array<Layer> {
   const sky = height - sill;
   const view = "xMidYMax slice";
@@ -21,14 +22,15 @@ export function shop(
       ? [closing.duskSky, closing.duskVillage, closing.duskWindows].map((drawing) =>
           fill([drawing], [0, 0, width, sky], view),
         )
-      : [fill([backdrop], [0, 0, width, sky], view)]),
+      : [fill(art.back, [0, 0, width, sky], view)]),
     ...(closing ? [at([closing.rollingDoor], 0, 30 + shutter - 213)] : []),
-    fill([postLeft], [0, 0, 30, sky], "none"),
-    fill([postRight], [width - 26, 0, 26, sky], "none"),
-    fill([awningShade], [0, 30, width, 30], "none"),
-    at([awning], 0, 0),
-    ...(width > 612 ? [at([awning], 612, 0)] : []),
-    fill([counter], [0, height - sill - 6, width, 150], "none"),
+    fill([art.postLeft], [0, 0, 30, sky], "none"),
+    fill([art.postRight], [width - art.postRight.box[2], 0, art.postRight.box[2], sky], "none"),
+    fill([art.awningShade], [0, 30, width, 30], "none"),
+    ...Array.from({ length: Math.ceil(width / art.awning.box[2]) }, (_, i) =>
+      at([art.awning], i * art.awning.box[2], 0),
+    ),
+    fill([art.counter], [0, height - sill - 6, width, 150], "none"),
     ...(closing
       ? [
           fill([closing.duskShade], [0, height - sill, width, sill], "none"),

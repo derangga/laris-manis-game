@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { precache } from "./service-worker";
+import { laterWorlds, precache } from "./service-worker";
 import { answerFor } from "./service-worker/answer";
 
 const origin = "https://warung.test";
@@ -33,7 +33,7 @@ test("another page is not the game", () => {
 });
 
 test("the list has what the game needs, and changes with the content", () => {
-  const list = precache(
+  const [list, later] = precache(
     [
       "index.html",
       "assets/a.js",
@@ -47,5 +47,42 @@ test("the list has what the game needs, and changes with the content", () => {
     ].map((name) => [name, "x"]),
   );
   expect(list.map(([path]) => path)).toEqual(["/", "/assets/a.js", "/fonts/a.woff2"]);
-  expect(precache([["index.html", "y"]])[0]![1]).not.toBe(list[0]![1]);
+  expect(later).toEqual([]);
+  expect(precache([["index.html", "y"]])[0][0]![1]).not.toBe(list[0]![1]);
+});
+
+const chunk = (
+  fileName: string,
+  imports: Array<string> = [],
+  dynamicImports: Array<string> = [],
+  world?: string,
+) => ({
+  fileName,
+  imports,
+  dynamicImports,
+  isEntry: fileName === "index.js",
+  isDynamicEntry: fileName !== "index.js",
+  facadeModuleId: world ? `/repo/apps/web/src/world/${world}.ts` : null,
+});
+
+test("what only a later world's set reaches is left for when it is asked for", () => {
+  const worlds = laterWorlds([
+    chunk("index.js", [], ["play.js"]),
+    chunk("play.js", ["shared.js"], ["market.js", "bakery.js"]),
+    chunk("shared.js"),
+    chunk("market.js", ["shared.js", "stalls.js"], [], "market"),
+    chunk("bakery.js", ["stalls.js"], [], "bakery"),
+    chunk("stalls.js"),
+  ]);
+  expect([...worlds]).toEqual([
+    ["market.js", ["market"]],
+    ["stalls.js", ["market", "bakery"]],
+    ["bakery.js", ["bakery"]],
+  ]);
+  const [first, later] = precache(
+    ["index.js", "market.js"].map((name) => [name, "x"]),
+    worlds,
+  );
+  expect(first.map(([path]) => path)).toEqual(["/index.js"]);
+  expect(later.map(([path, , of]) => [path, of])).toEqual([["/market.js", ["market"]]]);
 });

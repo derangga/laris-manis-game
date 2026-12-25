@@ -406,6 +406,7 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
   -> open the map
 -> open a stage
   -> openStages(progress)              R: SaveStore   E: unreadable save -> escape: keep a copy, start fresh
+  -> loadSet(stage), the art of its world                E: offline -> escape: Nenek's card, "Coba lagi" or back to the map
   -> start(stage, solo, seed, now)
 -> play, once for each tap or deadline
   -> apply() or expire()                              E: Rejected -> escape: show the "try again" reaction
@@ -425,9 +426,9 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 
 ### Without internet
 
-- A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it.
+- A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it, and a new version fetches them again.
 - It never answers `/api`, `/auth` or `/ws`. These always go to the network.
-- A new version loads in the background and takes over the next time the game opens. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
+- A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card activates a waiting version and reloads at once, unless the game is open in a second tab. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
 - A co-op room that needs a newer version shows "Muat ulang". That reload activates the waiting version first.
 - `manifest.webmanifest` sets the name, the icons, `display: fullscreen` and `orientation: landscape`.
 

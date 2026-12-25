@@ -10,6 +10,9 @@ import { present } from "../present";
 import type * as Results from "../result/results";
 import { ShiftScreen } from "./ShiftScreen";
 
+// For whoever opens a stage: its set must be in first.
+export { loadSet } from "../world/load";
+
 // getRandomValues also works over plain HTTP, as in the phone test.
 const newSeed = () => present(crypto.getRandomValues(new Uint32Array(1))[0], "a random seed");
 

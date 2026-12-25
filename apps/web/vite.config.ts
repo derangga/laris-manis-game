@@ -36,6 +36,8 @@ export default defineConfig({
   preview: { port: 5173, strictPort: true, allowedHosts },
   build: {
     manifest: true,
+    // Saves 279 bytes of the first download. A browser without modulepreload only loses the hint.
+    modulePreload: { polyfill: false },
     // The privacy page is a second page of the site, without the game.
     rolldownOptions: {
       input: ["index.html", "privasi.html"].map((page) =>

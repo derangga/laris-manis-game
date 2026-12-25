@@ -3,10 +3,16 @@ import { isStageId, STAGES } from "@laris/game/stages";
 import { createSignal, Show } from "solid-js";
 import { ClosedScreen } from "../../result/ClosedScreen";
 import { ResultScreen } from "../../result/ResultScreen";
-import { Play } from "../../shift/Play";
+import { loadSet, Play } from "../../shift/Play";
 import { outcomeFor } from "../outcomes";
 
 const RESULTS = ["0", "1", "2", "3", "gold"];
+
+// The page draws at once, so the set of the asked stage is loaded before it.
+const asked = new URLSearchParams(location.search).get("stage") ?? "";
+if (isStageId(asked)) {
+  await loadSet(asked);
+}
 
 export default function ShiftPage() {
   const query = new URLSearchParams(location.search);

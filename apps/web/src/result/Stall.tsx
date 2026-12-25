@@ -1,14 +1,15 @@
-// What both ends of a shift share: the warung, the board on its ropes, Nenek and what she says,
+// What both ends of a shift share: the shop, the board on its ropes, Nenek and what she says,
 // the jar, Oyen and the two buttons.
 import type { Drawing } from "@laris/art/format";
 import * as evening from "@laris/art/closed";
 import { nenek, nenekCheer } from "@laris/art/nenek";
 import { confetti } from "@laris/art/stars";
 import type { StageId } from "@laris/game/stages";
-import { createUniqueId, onSettled, Show } from "solid-js";
+import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import type { Element } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import { present } from "../present";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { at, Layers } from "../ui/layers";
@@ -18,6 +19,7 @@ import { ScaledScreen } from "../ui/ScaledScreen";
 import { shop } from "../ui/shop";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
+import { setFor } from "../world/load";
 import { SavingsJar } from "./SavingsJar";
 import "./result.css";
 
@@ -45,6 +47,9 @@ export function Stall(props: {
   const lineId = createUniqueId();
   const press = tapGuard();
   let board!: HTMLElement;
+  // The shift before it had the set.
+  const set = present(setFor(untrack(() => props.stage)), "the set of the stage");
+  const dusk = set.evening ?? evening;
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
   onSettled(() => board.focus({ preventScroll: true }));
@@ -72,7 +77,8 @@ export function Stall(props: {
                 screen().view.width,
                 screen().view.height,
                 behind() + lift(),
-                props.closing ? evening : false,
+                props.closing ? dusk : false,
+                set.shop,
               )}
             />
             <Show when={props.party}>
@@ -92,7 +98,7 @@ export function Stall(props: {
                 class="result-closed-sign"
                 style={{ left: `${stageLeft() + (wide() ? 692 : 524)}px` }}
               >
-                <Layers layers={[at([evening.closedSign], 0, 0)]} />
+                <Layers layers={[at([dusk.closedSign], 0, 0)]} />
                 <span>{m.closed_sign()}</span>
               </div>
             </Show>
@@ -153,7 +159,7 @@ export function Stall(props: {
                   bottom: `${wide() ? 18 : 14}px`,
                 }}
               >
-                <SavingsJar stars={props.jar} width={wide() ? 84 : 76} />
+                <SavingsJar stars={props.jar} width={wide() ? 84 : 76} color={set.color} />
               </div>
               <div
                 id={lineId}

@@ -33,6 +33,7 @@ import type { ReceiptState } from "../ui/Receipt";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
+import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
@@ -42,7 +43,7 @@ import type { Rect } from "./layout";
 import { beforeTap, cuesAfter, dueCues, helloCue, hudOf, isStocked, observe } from "./moments";
 import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
-import { createScene, tiles } from "./scene";
+import { createScene } from "./scene";
 import "./shift.css";
 import { createWakeLock } from "./wake-lock";
 
@@ -51,16 +52,6 @@ const DIGITS = 3;
 // A pressed item stays up this long.
 const PRESS_MS = 120;
 const DIGIT_KEYS: ReadonlyArray<PadKey> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-
-// The market's goods have no names yet.
-const NAMES: Partial<Record<ItemKind, () => string>> = {
-  egg: m.item_egg,
-  noodles: m.item_noodles,
-  soap: m.item_soap,
-  soySauce: m.item_soy_sauce,
-};
-
-const nameOf = (kind: ItemKind) => present(NAMES[kind], "the name of an item")();
 
 const box = ({ x, y, width, height }: Rect) => ({
   left: `${x}px`,
@@ -103,6 +94,9 @@ export function ShiftScreen(props: {
 }) {
   // Read once: a new shift needs a new screen.
   const { stage, seed, speed = 1 } = props;
+  // Only a stage whose set is in is shown.
+  const set = present(setFor(stage), "the set of the stage");
+  const nameOf = (kind: ItemKind) => present(set.goods[kind], "the name of an item").name();
   const clock = createClock(speed);
   // Held from the start and from "continue", its countdown too, until a pause or the end.
   const wake = createWakeLock(navigator.wakeLock);
@@ -126,7 +120,7 @@ export function ShiftScreen(props: {
   let cues = [helloCue(first, startedAt)];
   const size = gameSize();
   let liveLayout = layoutFor(size.width, size.height, first.customer.items.length);
-  let scene = createScene(liveLayout);
+  let scene = createScene(liveLayout, set, stage);
 
   const [view, setView] = createSignal(initial);
   const [layout, setLayout] = createSignal(liveLayout);
@@ -154,7 +148,7 @@ export function ShiftScreen(props: {
   const relayout = () => {
     const { length } = state.shift.customer.items;
     liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length);
-    scene = createScene(liveLayout);
+    scene = createScene(liveLayout, set, stage);
     setLayout(liveLayout);
   };
 
@@ -464,7 +458,7 @@ export function ShiftScreen(props: {
       queueMicrotask(onTurn);
     }
     deadline.set(state.shift);
-    const renderer = createRenderer(canvas, [tiles]);
+    const renderer = createRenderer(canvas, [scene.tiles]);
     if (!renderer) {
       setBlind(true);
       return () => {

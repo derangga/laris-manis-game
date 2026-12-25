@@ -4,6 +4,7 @@ import { isStageId } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { MapScreen } from "./map/MapScreen";
+import type * as Card from "./message/MessageCard";
 import { Messages } from "./message/Messages";
 import { playtest } from "./playtest/playtest";
 import type * as SaveLogModule from "./playtest/SaveLog";
@@ -65,7 +66,7 @@ export function App() {
   const [loading, setLoading] = createSignal(0);
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
-  const open = <T,>(lazy: LazyScreen<T>, to: Screen) => {
+  const open = <T,>(lazy: LazyScreen<T>, to: Screen, failed?: () => void) => {
     const asked = taps;
     setLoading((count) => count + 1);
     void fetchScreen(lazy)
@@ -75,10 +76,36 @@ export function App() {
             setScreen(to);
           }
         },
-        () => {},
+        () => {
+          if (taps === asked) {
+            failed?.();
+          }
+        },
       )
       .finally(() => setLoading((count) => count - 1));
   };
+
+  // Nenek's card for a world that did not download.
+  const [offline, setOffline] = createSignal<{ stage: StageId; loaded: typeof Card }>();
+  const tellOffline = (stage: StageId) => {
+    const asked = taps;
+    void import("./message/MessageCard").then(
+      (loaded) => {
+        if (taps === asked) {
+          setOffline({ stage, loaded });
+        }
+      },
+      () => {},
+    );
+  };
+  // A shift needs the screen and the set of its world.
+  const openStage = (stage: StageId) =>
+    open(
+      { load: () => fetchScreen(playScreen).then((play) => play.loadSet(stage)) },
+      stage,
+      // World 1 is in the first download, and its stages only wait for the next tap.
+      stage.startsWith("1-") ? undefined : () => tellOffline(stage),
+    );
   const tell = () => open(openingScreen, "opening");
   const choose = () => open(choosingScreen, "choosing");
 
@@ -191,7 +218,7 @@ export function App() {
             progress={data().progress}
             // Only a player with a child gets here.
             player={data().player ?? "bimo"}
-            onStart={(stage) => open(playScreen, stage)}
+            onStart={openStage}
             onPlayer={choose}
             onTitle={() => setScreen("title")}
           />
@@ -225,6 +252,15 @@ export function App() {
         </Match>
       </Switch>
       <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
+      <Show when={offline()} keyed>
+        {({ stage, loaded }: NonNullable<ReturnType<typeof offline>>) => (
+          <loaded.MessageCard
+            message="offline"
+            onClose={() => setOffline(undefined)}
+            onRetry={() => openStage(stage)}
+          />
+        )}
+      </Show>
       <Show when={screen() === "map" && saving()} keyed>
         {(loaded: NonNullable<typeof saveLog.module>) => <loaded.SaveLog />}
       </Show>
