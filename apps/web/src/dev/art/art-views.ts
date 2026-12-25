@@ -20,6 +20,7 @@ import { at, fill } from "../../ui/layers";
 import type { Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
+import { bakeryScreens } from "./bakery-screen-views";
 import { bakeryShift } from "./bakery-shift-views";
 import { marketScreens } from "./market-screen-views";
 import { marketShift } from "./market-shift-views";
@@ -232,4 +233,5 @@ export const artGroups: ReadonlyArray<ArtGroup> = [
   ...marketShift,
   ...marketScreens,
   ...bakeryShift,
+  ...bakeryScreens,
 ];
