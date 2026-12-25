@@ -9,6 +9,7 @@ import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { play, playMusic } from "../sound/sound";
+import { setFor } from "../world/load";
 import { Stall } from "./Stall";
 
 const BOARD_TOP = [84, 84] as const;
@@ -51,6 +52,8 @@ export function ResultScreen(props: {
 }) {
   const starsId = createUniqueId();
   const rowsId = createUniqueId();
+  // Stall needs it too, so it is in.
+  const set = () => setFor(props.stage);
   const target = () => STAGES[props.stage].target;
   const stars = () => props.outcome.stars;
   const title = () => {
@@ -100,7 +103,7 @@ export function ResultScreen(props: {
       return m.nenek_three();
     }
     if (stars() === 2) {
-      return m.nenek_two();
+      return set()?.tips?.two() ?? m.nenek_two();
     }
     return m.nenek_one({ count: target() - props.outcome.served });
   };

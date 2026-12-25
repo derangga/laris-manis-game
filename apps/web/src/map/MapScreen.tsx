@@ -1,6 +1,6 @@
-// World 1 as a road from the warung to the market, as MapScreen of the mockup.
+// A world as a road from its shop to the gate of the next, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, hasBadge, WORLD_1, worldStars } from "@laris/game/progress";
+import { gate, hasBadge, WORLDS, worldStars } from "@laris/game/progress";
 import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
@@ -17,13 +17,13 @@ import { fill, Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
-import { badgeLayer, BOX, childLayer, handLayer, scenery, SPOTS } from "./art";
+import type { WorldMap } from "../world/set";
+import { badgeLayer, BOX, childLayer, handLayer, scenery } from "./art";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
-import type { MapStageId } from "./stages";
 import "./map.css";
 
 // The 844 x 390 drawing covers the screen's width and stands on its bottom. A taller screen gets
@@ -40,28 +40,36 @@ function placing({ view, base }: Screen) {
 }
 
 export function MapScreen(props: {
+  map: WorldMap;
   progress: Progress;
   player: Player;
   onStart: (stage: StageId) => void;
+  // To the map of another world, named by one of its stages.
+  onWorld: (stage: StageId) => void;
   onPlayer: () => void;
   onTitle: () => void;
 }) {
   // A double tap on Lanjut or Peta must not open a stage.
   const press = tapGuard();
-  const [card, setCard] = createSignal<MapStageId>();
+  const [card, setCard] = createSignal<StageId>();
+  const world = () => props.map.world;
+  const index = () => WORLDS.indexOf(world());
+  const before = () => WORLDS[index() - 1];
+  const after = () => WORLDS[index() + 1];
+  const goTo = (other: ReturnType<typeof after>) => other && props.onWorld(other.stages[0]);
   const map = () =>
     import.meta.env.DEV && offers().allOpen
-      ? everyStageOpen(props.progress)
-      : stagesOf(props.progress, WORLD_1);
+      ? everyStageOpen(props.progress, world())
+      : stagesOf(props.progress, world());
   if (import.meta.env.DEV) {
     onSettled(() => offer({ mapShown: true }));
   }
-  const stars = () => worldStars(props.progress, WORLD_1);
+  const stars = () => worldStars(props.progress, world());
   const nameId = createUniqueId();
-  let world!: HTMLElement;
+  let road!: HTMLElement;
 
   // A screen reader hears where it is, and Tab goes on to the buttons.
-  onSettled(() => world.focus({ preventScroll: true }));
+  onSettled(() => road.focus({ preventScroll: true }));
 
   return (
     <ScaledScreen>
@@ -69,29 +77,38 @@ export function MapScreen(props: {
         const place = () => placing(screen());
         // The top left corner of a stage's box.
         const corner = (index: number) => {
-          const [x, y] = present(SPOTS[index], "stage spot");
+          const [x, y] = present(props.map.spots[index], "stage spot");
           return { left: place().x(x) + BOX.left, top: place().y(y) + BOX.top };
         };
         const child = () => {
           const { left, top } = corner(map().current);
-          return childLayer(props.player, left, top);
+          const drop = map().current ? 0 : (props.map.firstDrop ?? 0);
+          return childLayer(props.player, left, top + drop);
         };
         return (
           <section
             class="map"
             tabindex="-1"
             aria-labelledby={nameId}
-            ref={(element) => (world = element)}
+            ref={(element) => (road = element)}
           >
-            <Layers layers={[fill(scenery(map().current), place().art, "none")]} />
-            <Show when={hasBadge(props.progress, WORLD_1)}>
+            <Layers layers={[fill(scenery(map().current, props.map.road), place().art, "none")]} />
+            <Show when={hasBadge(props.progress, world())}>
               <Layers
-                layers={[{ ...badgeLayer(place().x(142), place().y(96)), label: m.badge_label() }]}
+                layers={[
+                  {
+                    ...badgeLayer(place().x(142), place().y(96), props.map.badge.art),
+                    label: props.map.badge.label(),
+                  },
+                ]}
               />
             </Show>
-            <BackButton label={m.back_to_title()} onClick={press(() => props.onTitle())} />
+            <BackButton
+              label={props.map.back?.() ?? m.back_to_title()}
+              onClick={press(() => (before() ? goTo(before()) : props.onTitle()))}
+            />
             <h1 id={nameId} class="map-sign">
-              <StageSign>{m.map_world()}</StageSign>
+              <StageSign>{props.map.title()}</StageSign>
             </h1>
             <div
               class="lm lm-pill map-stars"
@@ -107,12 +124,20 @@ export function MapScreen(props: {
               {(spot, index) => (
                 <MapStage
                   {...spot()}
+                  name={props.map.stageName(spot().stage)}
                   {...corner(index)}
                   onTap={press(() => setCard(spot().stage))}
                 />
               )}
             </For>
-            <MapGate state={gate(props.progress, WORLD_1)} place={place()} wide={screen().wide} />
+            <MapGate
+              state={gate(props.progress, world())}
+              gate={props.map.gate}
+              boss={world().stages[3]}
+              onNext={after() && (() => goTo(after()))}
+              place={place()}
+              wide={screen().wide}
+            />
             <div class="map-over">
               <Layers layers={[child()]} />
               <Show when={present(map().stages[map().current], "current stage").state === "next"}>
@@ -122,9 +147,11 @@ export function MapScreen(props: {
               </Show>
             </div>
             <Show when={card()} keyed>
-              {(stage: MapStageId) => (
+              {(stage: StageId) => (
                 <StageCard
                   stage={stage}
+                  name={props.map.stageName(stage)}
+                  about={present(props.map.about[stage], "the line of a stage")()}
                   best={props.progress[stage]}
                   scale={screen().scale}
                   onStart={() => props.onStart(stage)}

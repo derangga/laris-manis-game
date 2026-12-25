@@ -1,14 +1,15 @@
-// The way to the market, at the end of the road, as MapScreen and SoonMapScreen of the mockup.
-import { nenek } from "@laris/art/nenek";
+// The way to the next world, at the end of the road, as MapScreen and SoonMapScreen of the mockup.
 import { iconLock } from "@laris/art/screen-icons";
 import { star } from "@laris/art/stars";
 import type { Gate } from "@laris/game/progress";
-import { createSignal, onSettled, Show } from "solid-js";
+import type { StageId } from "@laris/game/stages";
+import { Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { tapGuard } from "../ui/guard";
-import { at, Layers } from "../ui/layers";
 import { SpeechBubble } from "../ui/SpeechBubble";
+import type { WorldMap } from "../world/set";
+import type { SoonGate } from "./SoonGate";
 
 // The lock is ink, and the gate's sign is dark.
 const PALE_LOCK = {
@@ -22,11 +23,24 @@ const PALE_LOCK = {
 
 export function MapGate(props: {
   state: Gate;
+  gate: WorldMap["gate"];
+  boss: StageId;
+  // Absent while the next world is not built.
+  onNext: (() => void) | undefined;
   place: { x: (x: number) => number; y: (y: number) => number };
   wide: boolean;
 }) {
   const press = tapGuard();
-  const [shown, setShown] = createSignal(false);
+  const name = () => props.gate.name();
+  // Centered on the gate. A button never passes the right edge of a small phone.
+  const spot = () => {
+    const left = `${props.place.x(props.gate.x) - 75}px`;
+    const inside = props.state === "open" || props.gate.inside;
+    return {
+      left: inside ? `min(${left}, 100% - 154px)` : left,
+      top: `${Math.max(60, props.place.y(props.gate.y))}px`,
+    };
+  };
 
   return (
     <Show
@@ -34,17 +48,21 @@ export function MapGate(props: {
       fallback={
         <div
           class="map-gate"
-          style={{ left: `${props.place.x(692) - 58}px`, top: `${props.place.y(70)}px` }}
+          style={spot()}
           role="img"
-          aria-label={props.state === "locked" ? m.gate_market_label() : m.gate_boss_label()}
+          aria-label={
+            props.state === "locked"
+              ? m.gate_locked_label({ name: name() })
+              : m.gate_boss_label({ name: name(), stage: props.boss })
+          }
         >
           <div class="lm-gate-locked">
             <Art drawings={[PALE_LOCK]} style={{ width: "18px", height: "18px" }} />
-            <span>{m.gate_market()}</span>
+            <span>{name()}</span>
           </div>
           <Show
             when={props.state === "locked"}
-            fallback={<div class="lm-gate-note">{m.gate_boss()}</div>}
+            fallback={<div class="lm-gate-note">{m.gate_boss({ stage: props.boss })}</div>}
           >
             <div class="lm-gate-note lm-gate-stars">
               <Art drawings={[star(22)]} style={{ width: "22px", height: "22px" }} />
@@ -54,67 +72,27 @@ export function MapGate(props: {
         </div>
       }
     >
-      {/* Centered on the gate, but never past the right edge of a small phone. */}
-      <div
-        class="map-soon"
-        style={{
-          left: `min(${props.place.x(692) - 73}px, 100% - 154px)`,
-          top: `${props.place.y(70)}px`,
-        }}
+      <Show
+        when={props.onNext}
+        fallback={
+          <Show when={props.gate.soon} keyed>
+            {(Soon: typeof SoonGate) => (
+              <Soon spot={spot()} wide={props.wide} bubble={SpeechBubble} />
+            )}
+          </Show>
+        }
       >
-        <button
-          type="button"
-          class="lm lm-soon-gate"
-          aria-label={m.gate_soon_label()}
-          onClick={press(() => setShown(true))}
-        >
-          {m.gate_soon()}
-        </button>
-      </div>
-      {/* Always here, so a screen reader hears the words that come into it. */}
-      <div aria-live="polite">
-        <Show when={shown()}>
-          <NenekSays wide={props.wide} onHide={() => setShown(false)} />
-        </Show>
-      </div>
-    </Show>
-  );
-}
-
-// Nenek and her words, until the next tap anywhere. That tap does nothing else.
-function NenekSays(props: { wide: boolean; onHide: () => void }) {
-  // A double tap on the sign must not hide her at once.
-  const hide = tapGuard()(() => props.onHide());
-  // Caught before it reaches a button. Enter and Space on a button are clicks too.
-  const tap = (event: Event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    hide();
-  };
-  const key = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      props.onHide();
-    }
-  };
-  onSettled(() => {
-    addEventListener("click", tap, true);
-    addEventListener("keydown", key);
-    return () => {
-      removeEventListener("click", tap, true);
-      removeEventListener("keydown", key);
-    };
-  });
-
-  return (
-    <>
-      <div class="map-nenek" style={{ left: `${props.wide ? 20 : 12}px` }}>
-        <div class="lm-breathe map-nenek-art">
-          <Layers layers={[at([nenek], 0, 0, 1.04)]} />
+        <div class="map-gate" style={spot()}>
+          <button
+            type="button"
+            class="lm lm-gate"
+            aria-label={m.gate_open_label({ name: name() })}
+            onClick={press(() => props.onNext?.())}
+          >
+            <span>{name()}</span>
+          </button>
         </div>
-      </div>
-      <div class="map-says lm-narrow" style={{ left: `${props.wide ? 130 : 122}px` }}>
-        <SpeechBubble speaker="nenek">{m.gate_soon_nenek()}</SpeechBubble>
-      </div>
-    </>
+      </Show>
+    </Show>
   );
 }

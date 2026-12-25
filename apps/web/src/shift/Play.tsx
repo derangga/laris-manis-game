@@ -11,7 +11,7 @@ import type * as Results from "../result/results";
 import { ShiftScreen } from "./ShiftScreen";
 
 // For whoever opens a stage: its set must be in first.
-export { loadSet } from "../world/load";
+export { loadSet, setFor } from "../world/load";
 
 // getRandomValues also works over plain HTTP, as in the phone test.
 const newSeed = () => present(crypto.getRandomValues(new Uint32Array(1))[0], "a random seed");
@@ -39,7 +39,7 @@ export function Play(props: {
   speed?: number;
   // Failed shifts in a row on this stage. After onFinish it counts the shift that just ended.
   fails: number;
-  // The World 1 stars in the save. After onFinish they include the shift that just ended,
+  // The stars of the stage's world in the save. After onFinish they include the shift that just ended,
   // because #21 saves first.
   saved: number;
   // Called once for each finished shift. True when it earned the badge.

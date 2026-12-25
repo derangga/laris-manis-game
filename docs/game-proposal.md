@@ -692,7 +692,7 @@ The map is a road with travel points, and grandma's shops sit along it. The play
 
 ### A world that is not built yet
 
-The first version has only World 1. When a player has 6 stars and has passed 1-4, the market gate says "Segera buka" on a cream sign. A tap makes Nenek say: "Pasarnya masih dibangun. Main di warung dulu, yuk!" Later worlds use the same sign until the next one is built.
+Worlds 1 and 2 are built. When a player has 6 stars in the market and has passed 2-4, the bakery gate says "Segera buka" on a cream sign. A tap makes Nenek say: "Toko rotinya masih dibangun. Main di pasar dulu, yuk!" Later worlds use the same sign until the next one is built.
 
 ### Savings jar
 

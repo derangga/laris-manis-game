@@ -82,18 +82,35 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "chosen");
 });
 
-test("map, stage card and Nenek at the gate", async ({ page }) => {
+test("both maps, a stage card and Nenek at the bakery", async ({ page }) => {
   await start(page, {
-    progress: { "1-1": { stars: 3, gold: true }, "1-2": THREE, "1-3": THREE, "1-4": THREE },
+    progress: {
+      "1-1": { stars: 3, gold: true },
+      "1-2": THREE,
+      "1-3": THREE,
+      "1-4": THREE,
+      "2-1": THREE,
+      "2-2": THREE,
+      "2-3": THREE,
+      "2-4": THREE,
+    },
   });
   await tap(page, "Main");
+  await check(page, "market map");
+  await tap(page, /^Pasar 2-1, /);
+  await check(page, "market stage card");
+  await tap(page, "Tutup");
+  await tap(page, "Segera buka. Dengar kata Nenek.");
+  await expect(page.getByText(/^Toko rotinya masih dibangun/)).toBeVisible();
+  await check(page, "Nenek on the map");
+  // The tap that sends Nenek away does nothing else.
+  await page.clock.runFor(700);
+  await page.getByText(/^Toko rotinya/).tap();
+  await tap(page, "Kembali ke Dunia 1");
+  await expect(button(page, "Buka Pasar")).toBeVisible();
   await check(page, "map");
   await tap(page, /^Warung 1-1, /);
   await check(page, "stage card");
-  await tap(page, "Tutup");
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Pasarnya masih dibangun/)).toBeVisible();
-  await check(page, "Nenek on the map");
 });
 
 test("a shift with its guide, money, pause and countdown", async ({ page }) => {

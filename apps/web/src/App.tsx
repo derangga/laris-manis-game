@@ -1,8 +1,9 @@
-import { earnsBadge, worldOf, worldStars } from "@laris/game/progress";
+import { earnsBadge, newestWorld, worldOf, worldStars } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
 import { isStageId } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
+import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
 import type * as Card from "./message/MessageCard";
 import { Messages } from "./message/Messages";
@@ -16,6 +17,7 @@ import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
 import { blocked, drawSideways, watchTurn } from "./turn/portrait";
 import { TurnPhoneScreen } from "./turn/TurnPhoneScreen";
+import type { WorldMap } from "./world/set";
 
 // A screen downloaded on its own, and kept here once it is in.
 type LazyScreen<T> = {
@@ -34,6 +36,10 @@ const saveLog = lazyScreen(() => import("./playtest/SaveLog"));
 const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
   lazy.load().then((loaded) => (lazy.module = loaded));
 
+// The set of a stage's world, which the chunk of a shift downloads.
+const loadWorld = (stage: StageId) => () =>
+  fetchScreen(playScreen).then((play) => play.loadSet(stage));
+
 type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
@@ -42,8 +48,12 @@ const data = () => save.state().data;
 const isElement = (target: EventTarget | null): target is Element =>
   target !== null && "closest" in target;
 
-// The game: the title, the opening, the choice of a child, the map, one stage being played, or the
-// badge.
+// The map of a stage's world, if it is in. World 1's is in without its set.
+const mapOf = (stage: StageId) =>
+  stage.startsWith("1-") ? WARUNG_MAP : playScreen.module?.setFor(stage)?.map;
+
+// The game: the title, the opening, the choice of a child, a world's map, one stage being played,
+// or the badge.
 // There is no router and no history.
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
@@ -66,14 +76,14 @@ export function App() {
   const [loading, setLoading] = createSignal(0);
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
-  const open = <T,>(lazy: LazyScreen<T>, to: Screen, failed?: () => void) => {
+  const open = <T,>(lazy: LazyScreen<T>, show: (loaded: T) => void, failed?: () => void) => {
     const asked = taps;
     setLoading((count) => count + 1);
     void fetchScreen(lazy)
       .then(
-        () => {
+        (loaded) => {
           if (taps === asked) {
-            setScreen(to);
+            show(loaded);
           }
         },
         () => {
@@ -86,13 +96,13 @@ export function App() {
   };
 
   // Nenek's card for a world that did not download.
-  const [offline, setOffline] = createSignal<{ stage: StageId; loaded: typeof Card }>();
-  const tellOffline = (stage: StageId) => {
+  const [offline, setOffline] = createSignal<{ retry: () => void; loaded: typeof Card }>();
+  const tellOffline = (retry: () => void) => {
     const asked = taps;
     void import("./message/MessageCard").then(
       (loaded) => {
         if (taps === asked) {
-          setOffline({ stage, loaded });
+          setOffline({ retry, loaded });
         }
       },
       () => {},
@@ -101,13 +111,40 @@ export function App() {
   // A shift needs the screen and the set of its world.
   const openStage = (stage: StageId) =>
     open(
-      { load: () => fetchScreen(playScreen).then((play) => play.loadSet(stage)) },
-      stage,
+      { load: loadWorld(stage) },
+      () => setScreen(stage),
       // World 1 is in the first download, and its stages only wait for the next tap.
-      stage.startsWith("1-") ? undefined : () => tellOffline(stage),
+      stage.startsWith("1-") ? undefined : () => tellOffline(() => openStage(stage)),
     );
-  const tell = () => open(openingScreen, "opening");
-  const choose = () => open(choosingScreen, "choosing");
+
+  // The world whose map is shown, or was last.
+  const [map, setMap] = createSignal<WorldMap>(WARUNG_MAP);
+  const showMap = (shown: WorldMap) => {
+    setMap(shown);
+    setScreen("map");
+  };
+  // The map of the world a stage is in.
+  const openMap = (stage: StageId): void => {
+    const known = mapOf(stage);
+    if (known) {
+      return showMap(known);
+    }
+    open(
+      { load: loadWorld(stage) },
+      (set) => showMap(present(set.map, "the map of a world")),
+      () => {
+        // World 1's map is behind the card, so the child can always play.
+        if (screen() !== "map") {
+          showMap(WARUNG_MAP);
+        }
+        tellOffline(() => openMap(stage));
+      },
+    );
+  };
+  const openNewest = () => openMap(newestWorld(data().progress).stages[0]);
+
+  const tell = () => open(openingScreen, () => setScreen("opening"));
+  const choose = () => open(choosingScreen, () => setScreen("choosing"));
 
   // From the shift that earns the badge until its result is left.
   let badgeDue = false;
@@ -121,16 +158,18 @@ export function App() {
     }
     return earned;
   };
-  const leaveShift = () => {
+  const leaveShift = (stage: StageId) => {
     const due = badgeDue;
     badgeDue = false;
+    // Its map is in, so this shows it at once. It may not be the last one shown: a retry from the
+    // card waits for a newer version, and the child can go back a world meanwhile.
+    openMap(stage);
     if (due && badgeScreen.module) {
       return void setScreen("badge");
     }
     // A badge that is slow or fails to download leaves the child on the map, never on the result.
-    setScreen("map");
     if (due) {
-      open(badgeScreen, "badge");
+      open(badgeScreen, () => setScreen("badge"));
     }
   };
 
@@ -188,7 +227,7 @@ export function App() {
               // A phone already in landscape never sees the other Main.
               void enterLandscape();
               if (data().player) {
-                setScreen("map");
+                openNewest();
               } else {
                 tell();
               }
@@ -206,26 +245,33 @@ export function App() {
               player={data().player}
               onChoose={(player) => {
                 save.setPlayer(player);
-                setScreen("map");
+                openNewest();
               }}
               onBack={data().player ? () => setScreen("map") : undefined}
               onStory={data().player ? tell : undefined}
             />
           )}
         </Match>
-        <Match when={screen() === "map"}>
-          <MapScreen
-            progress={data().progress}
-            // Only a player with a child gets here.
-            player={data().player ?? "bimo"}
-            onStart={openStage}
-            onPlayer={choose}
-            onTitle={() => setScreen("title")}
-          />
+        <Match when={screen() === "map" && map()} keyed>
+          {(shown: WorldMap) => (
+            <MapScreen
+              map={shown}
+              progress={data().progress}
+              // Only a player with a child gets here.
+              player={data().player ?? "bimo"}
+              onStart={openStage}
+              onWorld={openMap}
+              onPlayer={choose}
+              onTitle={() => setScreen("title")}
+            />
+          )}
         </Match>
         <Match when={screen() === "badge" && badgeScreen.module} keyed>
           {(loaded: NonNullable<typeof badgeScreen.module>) => (
-            <loaded.BadgeScreen onDone={() => setScreen("map")} />
+            <loaded.BadgeScreen
+              set={playScreen.module?.setFor(map().world.stages[0])}
+              onDone={() => setScreen("map")}
+            />
           )}
         </Match>
         <Match when={stage()} keyed>
@@ -245,7 +291,7 @@ export function App() {
                 fails={data().failsInARow[stage] ?? 0}
                 saved={worldStars(data().progress, worldOf(stage))}
                 onFinish={(outcome) => finish(stage, outcome)}
-                onMap={leaveShift}
+                onMap={() => leaveShift(stage)}
               />
             );
           }}
@@ -253,11 +299,11 @@ export function App() {
       </Switch>
       <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
       <Show when={offline()} keyed>
-        {({ stage, loaded }: NonNullable<ReturnType<typeof offline>>) => (
+        {({ retry, loaded }: NonNullable<ReturnType<typeof offline>>) => (
           <loaded.MessageCard
             message="offline"
             onClose={() => setOffline(undefined)}
-            onRetry={() => openStage(stage)}
+            onRetry={retry}
           />
         )}
       </Show>

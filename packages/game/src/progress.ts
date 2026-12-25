@@ -34,8 +34,12 @@ export const WORLD_1 = {
   stages: ["1-1", "1-2", "1-3", "1-4"],
 } as const satisfies World<StageId>;
 
-// In the order they open. A world that is not listed cannot open.
-export const WORLDS: ReadonlyArray<World> = [WORLD_1];
+export const WORLD_2 = {
+  stages: ["2-1", "2-2", "2-3", "2-4"],
+} as const satisfies World<StageId>;
+
+// The built worlds, in the order they open. A world that is not listed cannot open.
+export const WORLDS: ReadonlyArray<World<StageId>> = [WORLD_1, WORLD_2];
 
 const GATE_STARS = 6;
 
@@ -58,7 +62,10 @@ export function outcome({ stage, served, wrongFirstTries }: Shift): Outcome {
 const starsOf = (progress: Progress, stages: ReadonlyArray<SavedStageId>): number =>
   stages.reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
 
-export function openStages(progress: Progress, worlds = WORLDS): ReadonlyArray<SavedStageId> {
+export function openStages(
+  progress: Progress,
+  worlds: ReadonlyArray<World> = WORLDS,
+): ReadonlyArray<SavedStageId> {
   const open: Array<SavedStageId> = [];
   for (const { stages } of worlds) {
     // The whole chain must be passed: stars saved from co-op further on must not let a child skip.
@@ -72,8 +79,18 @@ export function openStages(progress: Progress, worlds = WORLDS): ReadonlyArray<S
   return open;
 }
 
+// The last world with an open stage, whose map Main leads to.
+export function newestWorld(progress: Progress): World<StageId> {
+  const open = openStages(progress);
+  return WORLDS.findLast(({ stages }) => open.includes(stages[0])) ?? WORLD_1;
+}
+
 // For the savings jar and the gate. Stars saved from co-op count once the child reaches the stage.
-export function worldStars(progress: Progress, world: World, worlds = WORLDS): number {
+export function worldStars(
+  progress: Progress,
+  world: World,
+  worlds: ReadonlyArray<World> = WORLDS,
+): number {
   const open = openStages(progress, worlds);
   return starsOf(
     progress,
@@ -81,7 +98,11 @@ export function worldStars(progress: Progress, world: World, worlds = WORLDS): n
   );
 }
 
-export function gate(progress: Progress, world: World, worlds = WORLDS): Gate {
+export function gate(
+  progress: Progress,
+  world: World,
+  worlds: ReadonlyArray<World> = WORLDS,
+): Gate {
   if (worldStars(progress, world, worlds) < GATE_STARS) {
     return "locked";
   }
@@ -89,7 +110,7 @@ export function gate(progress: Progress, world: World, worlds = WORLDS): Gate {
   return openStages(progress, worlds).includes(boss) && progress[boss] ? "open" : "bossNotPassed";
 }
 
-export function worldOf(stage: SavedStageId, worlds = WORLDS): World {
+export function worldOf(stage: SavedStageId, worlds: ReadonlyArray<World> = WORLDS): World {
   const world = worlds.find(({ stages }) => stages.includes(stage));
   if (!world) {
     throw new Error(`No world has stage ${stage}`);
@@ -106,7 +127,7 @@ export function earnsBadge(
   before: Progress,
   stage: SavedStageId,
   { stars, gold }: Outcome,
-  worlds = WORLDS,
+  worlds: ReadonlyArray<World> = WORLDS,
 ): boolean {
   if (stars !== 3) {
     return false;

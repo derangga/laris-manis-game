@@ -19,11 +19,11 @@ export function shop(
   const lampX = Math.round(width * 0.67);
   return [
     ...(closing
-      ? [closing.duskSky, closing.duskVillage, closing.duskWindows].map((drawing) =>
-          fill([drawing], [0, 0, width, sky], view),
+      ? [closing.duskSky, closing.duskVillage, closing.duskWindows].flatMap((drawing) =>
+          drawing ? [fill([drawing], [0, 0, width, sky], view)] : [],
         )
       : [fill(art.back, [0, 0, width, sky], view)]),
-    ...(closing ? [at([closing.rollingDoor], 0, 30 + shutter - 213)] : []),
+    ...(closing ? [at([closing.rollingDoor], 0, 30 + shutter - closing.rollingDoor.box[3])] : []),
     fill([art.postLeft], [0, 0, 30, sky], "none"),
     fill([art.postRight], [width - art.postRight.box[2], 0, art.postRight.box[2], sky], "none"),
     fill([art.awningShade], [0, 30, width, 30], "none"),

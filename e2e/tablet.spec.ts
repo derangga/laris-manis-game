@@ -115,7 +115,16 @@ for (const viewport of TABLETS) {
         JSON.stringify({
           version: 1,
           player: "bimo",
-          progress: { "1-1": earned(3), "1-2": earned(3), "1-3": earned(3), "1-4": earned(2) },
+          progress: {
+            "1-1": earned(3),
+            "1-2": earned(3),
+            "1-3": earned(3),
+            "1-4": earned(2),
+            "2-1": earned(3),
+            "2-2": earned(3),
+            "2-3": earned(3),
+            "2-4": earned(3),
+          },
           failsInARow: {},
           settings: { timer: true, sound: true, music: true },
           profileId: null,
@@ -123,6 +132,13 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/");
       await tap(page, "Main");
+      await fits(page, "market map with every star");
+      await tap(page, /^Segera buka/);
+      await fits(page, "Nenek on the map");
+      // The tap that sends Nenek away does nothing else.
+      await page.clock.runFor(700);
+      await page.getByText(/^Toko rotinya/).tap();
+      await tap(page, "Kembali ke Dunia 1");
       await tap(page, /^Warung 1-4/);
       await tap(page, "Mulai");
       await expect(button(page, /^Lihat harga /)).toHaveCount(5);
@@ -134,10 +150,8 @@ for (const viewport of TABLETS) {
       await expect(page.getByRole("heading", { name: "Jagoan Warung!" })).toBeVisible();
       await fits(page, "badge");
       await tap(page, "Lanjut");
-      await expect(button(page, /^Segera buka/)).toBeVisible();
+      await expect(button(page, "Buka Pasar")).toBeVisible();
       await fits(page, "map with every star");
-      await tap(page, /^Segera buka/);
-      await fits(page, "Nenek on the map");
     });
 
     test("the closed screen and Nenek's help fit", async ({ page }) => {

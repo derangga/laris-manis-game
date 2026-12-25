@@ -7,6 +7,7 @@ import { createUniqueId, onSettled } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { play, playMusic } from "../sound/sound";
+import { setFor } from "../world/load";
 import { Stall } from "./Stall";
 
 const BOARD_TOP = [58, 66] as const;
@@ -43,7 +44,7 @@ export function ClosedScreen(props: {
       closing
       // A failed shift takes no coin out.
       jar={props.saved}
-      line={m.closed_tip()}
+      line={setFor(props.stage)?.tips?.closed() ?? m.closed_tip()}
       boardTop={BOARD_TOP}
       quiet={{ icon: iconMap, label: m.map(), onClick: () => props.onMap() }}
       action={{ label: m.try_again(), onClick: () => props.onRetry() }}

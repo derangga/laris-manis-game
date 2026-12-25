@@ -186,7 +186,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
-| `bun run test:e2e` | Builds the client and plays World 1 in Chromium and WebKit with Playwright |
+| `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |
 | `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
 | `bun run verify:runs` | Checks that recorded test runs of the Room match the models |
 | `bun run typecheck` | Checks types |

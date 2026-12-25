@@ -1,7 +1,16 @@
 // What both ends of a shift share: the shop, the board on its ropes, Nenek and what she says,
 // the jar, Oyen and the two buttons.
 import type { Drawing } from "@laris/art/format";
-import * as evening from "@laris/art/closed";
+import {
+  closedSign,
+  duskShade,
+  duskSky,
+  duskVillage,
+  duskWindows,
+  lamp,
+  lampGlow,
+  rollingDoor,
+} from "@laris/art/closed";
 import { nenek, nenekCheer } from "@laris/art/nenek";
 import { confetti } from "@laris/art/stars";
 import type { StageId } from "@laris/game/stages";
@@ -24,6 +33,17 @@ import { SavingsJar } from "./SavingsJar";
 import "./result.css";
 
 const TOP = "xMidYMin slice";
+// The warung's evening, by name: the market shares this art, and a namespace would cost a chunk.
+const WARUNG_EVENING = {
+  closedSign,
+  duskShade,
+  duskSky,
+  duskVillage,
+  duskWindows,
+  lamp,
+  lampGlow,
+  rollingDoor,
+};
 
 export function Stall(props: {
   stage: StageId;
@@ -49,7 +69,8 @@ export function Stall(props: {
   let board!: HTMLElement;
   // The shift before it had the set.
   const set = present(setFor(untrack(() => props.stage)), "the set of the stage");
-  const dusk = set.evening ?? evening;
+  const dusk = set.evening ?? WARUNG_EVENING;
+  const rope = set.rope && `var(--${set.rope})`;
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
   onSettled(() => board.focus({ preventScroll: true }));
@@ -90,6 +111,7 @@ export function Stall(props: {
                 style={{
                   left: `${stageLeft() + boardLeft() + (inset < 0 ? boardWidth() : 0) + inset}px`,
                   height: `${hangs() - 12}px`,
+                  background: rope,
                 }}
               />
             ))}
@@ -103,7 +125,9 @@ export function Stall(props: {
               </div>
             </Show>
             <div class="result-sign">
-              <StageSign>{m.stage_warung({ stage: props.stage })}</StageSign>
+              <StageSign>
+                {set.map?.stageName(props.stage) ?? m.stage_warung({ stage: props.stage })}
+              </StageSign>
             </div>
             <div
               class="result-stage"

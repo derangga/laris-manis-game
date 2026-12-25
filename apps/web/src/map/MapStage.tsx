@@ -4,16 +4,18 @@ import { stageLayers } from "./art";
 import type { MapSpot } from "./stages";
 
 // One stage of the map, with its best result. A locked one cannot be tapped.
-export function MapStage(props: MapSpot & { left: number; top: number; onTap: () => void }) {
+export function MapStage(
+  props: MapSpot & { name: string; left: number; top: number; onTap: () => void },
+) {
   const label = () => {
-    const { stage, stars, gold, state } = props;
+    const { name, stars, gold, state } = props;
     if (state === "locked") {
-      return m.map_stage_locked({ stage });
+      return m.map_stage_locked({ name });
     }
     if (state === "next") {
-      return m.map_stage_next({ stage });
+      return m.map_stage_next({ name });
     }
-    return gold ? m.map_stage_gold({ stage, stars }) : m.map_stage_played({ stage, stars });
+    return gold ? m.map_stage_gold({ name, stars }) : m.map_stage_played({ name, stars });
   };
 
   return (

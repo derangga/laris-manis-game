@@ -3,7 +3,9 @@ import type * as Closed from "@laris/art/closed";
 import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
 import type { Look } from "@laris/game/customer";
-import type { ItemKind } from "@laris/game/stages";
+import type { World } from "@laris/game/progress";
+import type { ItemKind, StageId } from "@laris/game/stages";
+import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
 import type { change } from "./change/change";
 
@@ -22,15 +24,11 @@ export type ShopArt = {
 
 export type Evening = Pick<
   typeof Closed,
-  | "closedSign"
-  | "duskShade"
-  | "duskSky"
-  | "duskVillage"
-  | "duskWindows"
-  | "lamp"
-  | "lampGlow"
-  | "rollingDoor"
->;
+  "closedSign" | "duskShade" | "duskSky" | "duskVillage" | "lamp" | "lampGlow" | "rollingDoor"
+> & {
+  // The lit windows over the village.
+  readonly duskWindows?: Drawing;
+};
 
 // The awning's color, which the jar's lid has too (design/rules.md).
 export type AwningColor = "red" | "tarp";
@@ -39,6 +37,40 @@ type Good = { readonly drawing: Drawing; readonly name: () => string };
 // The parts of the regulars. Only the names count, not the colors of each part.
 type Person = Readonly<Record<keyof typeof regulars.ibu, Drawing>>;
 type Faces = Readonly<Record<"calm" | "sad" | "happy", Drawing>>;
+
+// What the map screen shows of one world, on an 844 x 390 drawing.
+export type WorldMap = {
+  readonly world: World<StageId>;
+  readonly title: () => string;
+  // The label of the way back to the world before. Absent: the first world, back to the title.
+  readonly back?: () => string;
+  readonly stageName: (stage: StageId) => string;
+  // The line of each stage card.
+  readonly about: Readonly<Partial<Record<StageId, () => string>>>;
+  // The circle of each stage.
+  readonly spots: ReadonlyArray<readonly [x: number, y: number]>;
+  // How much lower the child stands at the first stage.
+  readonly firstDrop?: number;
+  readonly road: {
+    readonly back: Drawing;
+    readonly walked: ReadonlyArray<Drawing>;
+    readonly ahead: ReadonlyArray<Drawing>;
+    // The way to the next world, at the end of the road.
+    readonly gate: Drawing;
+    readonly front: Drawing;
+  };
+  readonly badge: { readonly art: Drawing; readonly label: () => string };
+  readonly gate: {
+    readonly x: number;
+    readonly y: number;
+    // Of the next world.
+    readonly name: () => string;
+    // Shown while that world is not built, with Nenek's line about it. Absent: it is.
+    readonly soon?: typeof SoonGate;
+    // The locked sign too stays inside a small phone.
+    readonly inside?: boolean;
+  };
+};
 
 export type WorldSet = {
   readonly shop: ShopArt;
@@ -49,6 +81,17 @@ export type WorldSet = {
   // For those who do not have the shared faces.
   readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
   readonly color: AwningColor;
+  // Absent, as the next three: the warung's, which its screens have themselves.
+  readonly map?: WorldMap;
+  // The color of the ropes the board hangs on.
+  readonly rope?: "palm-trunk-shade";
+  // Nenek's lines after 2 stars and after a failed shift.
+  readonly tips?: { readonly two: () => string; readonly closed: () => string };
+  readonly badge?: {
+    readonly art: Drawing;
+    readonly title: () => string;
+    readonly people: readonly [Look, Look];
+  };
   readonly music: TrackName;
   // Sets the music's tempo for how many wait. Absent: no stage of this world has a crowd.
   readonly pace?: (waiting: number) => void;

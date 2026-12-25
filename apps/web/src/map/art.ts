@@ -6,8 +6,11 @@ import { tapHand } from "@laris/art/icons";
 import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { star, starEmpty, starGold } from "@laris/art/stars";
+import { WORLD_1 } from "@laris/game/progress";
+import { m } from "../paraglide/messages.js";
 import { at } from "../ui/layers";
 import type { Layer } from "../ui/layers";
+import type { WorldMap } from "../world/set";
 import type { MapSpot, StageState } from "./stages";
 
 // The circle of each stage, in the 844 x 390 drawing.
@@ -26,13 +29,21 @@ const STAGE_ART = { played: stagePlayed, next: stageNext, locked: stageLocked } 
   Drawing
 >;
 
+const ROAD = {
+  back: mapBack,
+  walked: mapWalked,
+  ahead: mapAhead,
+  gate: marketGate,
+  front: mapFront,
+};
+
 // Blue dots up to the current stage and cream dots after it.
-export const scenery = (current: number) => [
-  mapBack,
-  ...mapWalked.slice(0, current + 1),
-  ...mapAhead.slice(current + 1),
-  marketGate,
-  mapFront,
+export const scenery = (current: number, road: WorldMap["road"] = ROAD) => [
+  road.back,
+  ...road.walked.slice(0, current + 1),
+  ...road.ahead.slice(current + 1),
+  road.gate,
+  road.front,
 ];
 
 // One stage without its number. `left` and `top` are of its box.
@@ -55,8 +66,9 @@ export function stageLayers(
   ];
 }
 
-// The badge on the warung's roof, with `x` and `y` of the drawing's (142, 96).
-export const badgeLayer = (x: number, y: number) => at([badge], x - 29, y, 58 / 200);
+// The badge on the shop's roof, with `x` and `y` of the drawing's (142, 96).
+export const badgeLayer = (x: number, y: number, art: Drawing = badge) =>
+  at([art], x - 29, y, 58 / 200);
 
 // The child, to the left of the stage whose box starts at (left, top).
 export const childLayer = (player: "bimo" | "tala", left: number, top: number) =>
@@ -67,3 +79,20 @@ export const handLayer = (left: number, top: number): Layer => ({
   ...at([tapHand], left + 72, top + 30),
   class: "lm-point",
 });
+
+// World 1's map is in the first download. Another world's comes with its set.
+export const WARUNG_MAP: WorldMap = {
+  world: WORLD_1,
+  title: m.map_world,
+  stageName: (stage) => m.stage_warung({ stage }),
+  about: {
+    "1-1": m.card_about_1_1,
+    "1-2": m.card_about_1_2,
+    "1-3": m.card_about_1_3,
+    "1-4": m.card_about_1_4,
+  },
+  spots: SPOTS,
+  road: ROAD,
+  badge: { art: badge, label: m.badge_label },
+  gate: { x: 692, y: 70, name: m.gate_market },
+};

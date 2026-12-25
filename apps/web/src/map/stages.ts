@@ -1,22 +1,19 @@
 // What the map and the stage card show, worked out from the saved progress.
 import { openStages } from "@laris/game/progress";
-import type { Best, Progress, Stars, World, WORLD_1 } from "@laris/game/progress";
+import type { Best, Progress, Stars, World } from "@laris/game/progress";
 import { STAGES } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
-
-// The stages the map can draw: those of World 1.
-export type MapStageId = (typeof WORLD_1.stages)[number];
 
 export type StageState = "played" | "next" | "locked";
 
 export type MapSpot = {
-  readonly stage: MapStageId;
+  readonly stage: StageId;
   readonly state: StageState;
   readonly stars: Stars;
   readonly gold: boolean;
 };
 
-export function stagesOf(progress: Progress, world: World<MapStageId>) {
+export function stagesOf(progress: Progress, world: World<StageId>) {
   const everyOpen = openStages(progress);
   const open = world.stages.filter((stage) => everyOpen.includes(stage));
   const stages = world.stages.map((stage): MapSpot => {

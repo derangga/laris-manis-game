@@ -1,10 +1,10 @@
-import { WORLD_1 } from "@laris/game/progress";
-import type { Progress } from "@laris/game/progress";
+import type { Progress, World } from "@laris/game/progress";
+import type { StageId } from "@laris/game/stages";
 import { stagesOf } from "../../map/stages";
 
 // The map with every stage open. Stars stay the saved ones, and the child stays where they are.
-export function everyStageOpen(progress: Progress) {
-  const { stages, current } = stagesOf(progress, WORLD_1);
+export function everyStageOpen(progress: Progress, world: World<StageId>) {
+  const { stages, current } = stagesOf(progress, world);
   return {
     current,
     stages: stages.map((spot) => {

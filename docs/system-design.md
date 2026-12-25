@@ -403,7 +403,8 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
   -> read the save                     R: SaveStore   E: unreadable save -> escape: keep a copy, start fresh
   -> no child chosen yet: play the opening, then ask for Bimo or Tala
     -> save the choice                 R: SaveStore   E: storage full or blocked -> escape: keep it in memory, tell the player
-  -> open the map
+  -> open the map of the newest world with an open stage
+    -> loadSet, for a world after World 1              E: offline -> escape: Nenek's card, and the World 1 map behind it
 -> open a stage
   -> openStages(progress)              R: SaveStore   E: unreadable save -> escape: keep a copy, start fresh
   -> loadSet(stage), the art of its world                E: offline -> escape: Nenek's card, "Coba lagi" or back to the map

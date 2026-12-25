@@ -13,15 +13,8 @@ import type { MapSpot } from "../../map/stages";
 import { present } from "../../present";
 import { at, fill } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
+import { marketMap as marketMapData } from "../../world/market-map";
 import type { ArtGroup, ArtView } from "./art-views";
-
-// The circle of each stage, in the 844 x 390 drawing.
-const SPOTS = [
-  [240, 224],
-  [356, 308],
-  [484, 214],
-  [612, 300],
-] as const;
 
 type Spots = ReadonlyArray<Omit<MapSpot, "stage">>;
 
@@ -31,7 +24,7 @@ function marketMap(width: number, height: number, current: number, spots: Spots)
   const px = (x: number) => Math.round((width - 844 * scale) / 2 + x * scale);
   const py = (y: number) => Math.round((height - 390 * scale) / 2 + y * scale);
   const corner = (i: number) => {
-    const [x, y] = present(SPOTS[i], "a map spot");
+    const [x, y] = present(marketMapData.spots[i], "a map spot");
     return [px(x) + BOX.left, py(y) + BOX.top] as const;
   };
   const [left, top] = corner(current);

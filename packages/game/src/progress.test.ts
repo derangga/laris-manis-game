@@ -4,10 +4,11 @@ import {
   gate,
   hasBadge,
   merge,
+  newestWorld,
   openStages,
   outcome,
   WORLD_1,
-  WORLDS,
+  WORLD_2,
   worldStars,
 } from "./progress";
 import type { Progress, World } from "./progress";
@@ -134,7 +135,7 @@ test("a second world opens with 6 stars and the boss passed, and with neither al
 });
 
 test("a world that is not in the list cannot open", () => {
-  expect(openStages(sixStars, WORLDS)).toEqual(["1-1", "1-2", "1-3", "1-4"]);
+  expect(openStages(sixStars, [WORLD_1])).toEqual(["1-1", "1-2", "1-3", "1-4"]);
   expect(gate(sixStars, WORLD_1)).toBe("open");
 });
 
@@ -155,4 +156,19 @@ test("a shift earns the badge of its own world", () => {
 
 test("merge keeps the best of a stage this version does not know", () => {
   expect(merge({ "6-1": one }, { "6-1": gold, "6-2": two })).toEqual({ "6-1": gold, "6-2": two });
+});
+
+test("the market opens with 6 stars and a passed 1-4, and is then the newest world", () => {
+  const boss = { "1-1": one, "1-2": one, "1-3": one, "1-4": one };
+  const six = { "1-1": two, "1-2": two, "1-3": one, "1-4": one };
+  const five = { "1-1": two, "1-2": one, "1-3": one, "1-4": one };
+  const noBoss = { "1-1": gold, "1-2": gold, "1-3": gold, "2-1": gold };
+  for (const closed of [{}, boss, five, noBoss]) {
+    expect(openStages(closed)).not.toContain("2-1");
+    expect(newestWorld(closed)).toBe(WORLD_1);
+  }
+  expect(openStages(six)).toContain("2-1");
+  expect(newestWorld(six)).toBe(WORLD_2);
+  // Stars saved in the market before stay, and open nothing past the chain.
+  expect(openStages({ ...six, "2-3": gold })).not.toContain("2-2");
 });
