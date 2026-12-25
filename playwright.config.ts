@@ -6,6 +6,13 @@ const PORT = 5184;
 // A large phone held sideways, with touch.
 const phone = { viewport: { width: 844, height: 390 }, hasTouch: true };
 
+// On a Mac, Chromium draws on the graphics card, as WebKit does. By itself it draws on the processor,
+// where the village takes over 100 times longer and tests run out of time.
+const graphics =
+  process.platform === "darwin"
+    ? { channel: "chromium", launchOptions: { args: ["--use-angle=metal"] } }
+    : {};
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -14,7 +21,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"], ...phone } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], ...phone, ...graphics } },
     { name: "webkit", use: { ...devices["Desktop Safari"], ...phone } },
   ],
   // The production build in its own folder, so apps/web/dist stays as a developer left it.
