@@ -70,6 +70,13 @@ test("market still loops for 45 seconds at its faster tempo", () => {
   expect((TRACKS.market.beats * 60) / 116).toBeGreaterThanOrEqual(45);
 });
 
+test("minimarket is a bell over plucked strings and loops for 45 seconds at 116", () => {
+  const { bpm, beats, notes } = TRACKS.minimarket;
+  expect(bpm).toBe(104);
+  expect((beats * 60) / 116).toBeGreaterThanOrEqual(45);
+  expect(new Set(notes.map((n) => n.instrument))).toEqual(new Set(["bell", "pluck"]));
+});
+
 test("a bar with a melody or a shaker of the wrong length throws", () => {
   const score = { bpm: 96, strings: "0.c.c.", lead: "marimba" } as const;
   expect(() => track({ ...score, bars: ["C 3...5."] })).not.toThrow();

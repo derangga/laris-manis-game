@@ -3,10 +3,12 @@ import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
 import type { EffectId } from "./effects";
 import "./bakery";
 import "./market";
+import "./minimarket";
 import { play, setEffects, setMusic } from "./sound";
 import { SAMPLE_RATE } from "./zzfx";
 
 const BAKERY = ["tray", "slide", "box", "tier"] as const;
+const MINIMARKET = ["scan", "nofind", "belt", "shelf"] as const;
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 // From the lowest voice to the highest.
 const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
@@ -28,7 +30,7 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each([...EFFECT_IDS, ...BAKERY, "drawer" as const])(
+test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, "drawer" as const])(
   "%s is clean, in the family and repeatable",
   (id) => {
     const samples = renderEffect(id);
@@ -54,7 +56,9 @@ test("the badge tune is about 2 seconds", () => {
 });
 
 test("only the sounds marked in the table vary", () => {
-  const varies = [...EFFECT_IDS, ...BAKERY].filter((id) => playbackRate(id, undefined, 0) !== 1);
+  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET].filter(
+    (id) => playbackRate(id, undefined, 0) !== 1,
+  );
   expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide");
 });
 
@@ -76,7 +80,7 @@ test("each customer has a voice, each star and tier is higher and go is higher",
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
-    for (const id of [...EFFECT_IDS, ...BAKERY]) {
+    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET]) {
       play(id);
     }
     setEffects(false);
@@ -103,4 +107,23 @@ test("the eight voices of the market queue stay apart, and leave is the same for
     expect(new Set(rates).size).toBe(rates.length);
   }
   expect(new Set(queue.map((who) => playbackRate("leave", who))).size).toBe(1);
+});
+
+test("each new voice of the minimarket stays apart from everyone in World 4", () => {
+  const fresh = ["satpam", "koper", "pantai", "lari", "dino"] as const;
+  // oxfmt-ignore
+  const others = ["ojek", "pos", "ibu", "koki", "guru", "kid", "tante", "kribo", "bapak", "kakek", "adik"] as const;
+  for (const id of ["hello", "bye"] as const) {
+    for (const who of fresh) {
+      for (const other of [...others, ...fresh].filter((name) => name !== who)) {
+        const apart =
+          playbackRate(id, who, 1) < playbackRate(id, other, 0) ||
+          playbackRate(id, who, 0) > playbackRate(id, other, 1);
+        expect(`${who} ${other} ${apart}`).toBe(`${who} ${other} true`);
+      }
+      // Effects stay shorter than half a second at the lowest voice.
+      const seconds = renderEffect(id).length / SAMPLE_RATE / playbackRate(id, who, 0);
+      expect(seconds).toBeLessThan(0.5);
+    }
+  }
 });

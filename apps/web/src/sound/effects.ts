@@ -9,7 +9,8 @@ export const EFFECT_IDS = [
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number] | Later;
 // Added by the set of their world with addSounds, so they are not in the first download.
-type Later = "drawer" | "tray" | "slide" | "box" | "tier";
+// oxfmt-ignore
+type Later = "drawer" | "tray" | "slide" | "box" | "tier" | "scan" | "nofind" | "belt" | "shelf";
 
 type LaterVoice = Exclude<Look, Regular>;
 

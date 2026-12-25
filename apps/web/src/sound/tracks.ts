@@ -1,8 +1,8 @@
 import { present } from "../present";
 
 // The tracks as data. One entry is one bar: the chord, then the melody in eighths.
-export type TrackName = "warung" | "map" | "night" | "bakery" | "market";
-export type Instrument = "marimba" | "pluck" | "shaker";
+export type TrackName = "warung" | "map" | "night" | "bakery" | "market" | "minimarket";
+export type Instrument = "marimba" | "pluck" | "shaker" | "bell";
 export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
 
@@ -34,7 +34,7 @@ type Score = {
   // Eighths of one bar: x a shake, o a lighter one.
   shaker?: string;
   // The strings play the melody an octave down.
-  lead: "marimba" | "pluck";
+  lead: "marimba" | "pluck" | "bell";
   bars: ReadonlyArray<string>;
 };
 
@@ -153,6 +153,21 @@ export const TRACKS: Record<TrackName, Track> = {
       "F 8.8a9.8.", "Em 7.79.5..", "Am 6.65.36.", "G 5.4.2...",
       "C 5.356.5.", "F 6.468.9.", "G a.97.75.", "C 8..5.3..",
       "F 46.68.4.", "C 35.58.3.", "G 24.57.9.", "C 8.8.1...",
+    ],
+  }),
+  // A A' B, and the G at the end leads back to the start.
+  minimarket: track({
+    bpm: 104,
+    strings: "0.2.5.3.",
+    lead: "bell",
+    // oxfmt-ignore
+    bars: [
+      "C 5..8..a.", "Am 8.6.3...", "F 4..6..8.", "G 9.7.5...",
+      "C 5..8..a.", "Em a.7.5...", "Dm 9.6.4.2.", "G 5.......",
+      "C a.8.5.8.", "Am 6...8...", "F 8.6.4.6.", "G 7.9.7...",
+      "C a.8.5.3.", "F 4.6.8...", "G 5.42.0..", "C 1.......",
+      "F 6.8.6.4.", "C 3.5.8...", "Dm 4.6.9...", "Am a.8.6...",
+      "F 8..96.4.", "Em 3.5.7...", "Dm 6.4.2.4.", "G 5...7.9.",
     ],
   }),
 };

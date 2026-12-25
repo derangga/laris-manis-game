@@ -204,6 +204,12 @@ function renderInstruments(context: BaseAudioContext) {
       [3, 0.25, 0.25],
       [4, 0.12, 0.15],
     ]),
+    // Partials that are not whole multiples are what rings like a small bell.
+    bell: struck(84, 1.2, 0.05, [
+      [1, 1, 0.45],
+      [2.76, 0.25, 0.12],
+      [5.4, 0.08, 0.04],
+    ]),
     shaker: {
       midi: 60,
       // The difference of two noise samples keeps only the high hiss.
