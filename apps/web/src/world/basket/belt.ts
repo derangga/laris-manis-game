@@ -1,4 +1,9 @@
-// The places on the belt, in design units (design: beltSize and MinimarketShiftScreen).
+// What is on the belt, and its places in design units (design: beltSize and MinimarketShiftScreen).
+import type { Customer } from "@laris/game/customer";
+
+// The item whose price the scan did not find, until it is found on the shelf.
+export const searching = ({ items, missing }: Pick<Customer, "items" | "missing">) =>
+  missing?.noPrice && !items[missing.item]?.revealed ? missing.item : undefined;
 
 // Where the scanner stands, and where the belt ends behind it.
 export function scannerAt(wide: boolean) {

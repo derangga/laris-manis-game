@@ -407,15 +407,33 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
-      case "openShelf":
-      case "closeShelf":
-      case "lookUp":
       case "pickQueue":
         update({ shift });
         break;
+      case "openShelf":
+      case "closeShelf":
+        play("shelf");
+        update({ shift });
+        break;
+      case "lookUp": {
+        // Only the right one reveals the item, whose price is then said.
+        const sought = shift.customer.items[shift.customer.missing?.item ?? 0];
+        play(sought?.revealed ? "scan" : "tap");
+        if (sought?.revealed) {
+          setNewPrice({ said: m.item_price({ item: nameOf(sought.kind), price: sought.price }) });
+        }
+        update({ shift });
+        break;
+      }
       case "reveal": {
         moments.pressed.set(action.item, now + PRESS_MS);
         const { kind, price, revealed } = present(before.items[action.item], "the pressed item");
+        // The computer has no price for it, so there is none to say yet.
+        if (before.missing?.item === action.item && !revealed) {
+          play("nofind");
+          update({ shift });
+          break;
+        }
         play(revealed ? "tap" : (set.order?.scan ?? "price"));
         setNewPrice({ said: m.item_price({ item: nameOf(kind), price }) });
         update({ shift });
@@ -470,14 +488,22 @@ export function ShiftScreen(props: {
     }
   };
 
-  const reveal = (item: number) => act("items", { kind: "reveal", item });
+  // The next tap on an item that has no price opens the shelf.
+  const reveal = (item: number) => {
+    const { missing, items } = state.shift.customer;
+    const search = missing?.item === item && missing.noPrice && !items[item]?.revealed;
+    act("items", search ? { kind: "openShelf" } : { kind: "reveal", item });
+  };
   const take = () => act("money", { kind: "takeMoney" });
   const pickQueue = (queue: 0 | 1) => act("items", { kind: "pickQueue", queue });
 
   const canCheck = (now: typeof initial) =>
     now.hud.step === "open"
       ? now.tray.length > 0
-      : now.shift.customer.phase === "asking" && now.typed !== "" && isReady(now.shift.customer);
+      : now.shift.customer.phase === "asking" &&
+        !now.shift.customer.missing?.open &&
+        now.typed !== "" &&
+        isReady(now.shift.customer);
 
   // A tap on the drawer, which is there only once it is open.
   const pick = (tray: ReadonlyArray<Money>) => {
@@ -487,8 +513,8 @@ export function ShiftScreen(props: {
   };
 
   const press = (key: PadKey) => {
-    // The pad does nothing while nobody is served.
-    if (clock.stopped() || choosing(state.shift)) {
+    // The pad does nothing while nobody is served, or while the shelf is open.
+    if (clock.stopped() || choosing(state.shift) || state.shift.customer.missing?.open) {
       return;
     }
     // Only Hapus works on the trays.
@@ -571,10 +597,23 @@ export function ShiftScreen(props: {
       return;
     }
     state.shift.customer.items.forEach((item, i) => {
-      if (!item.revealed) {
+      const { missing } = state.shift.customer;
+      // A second scan of an item with no price would open the shelf in the middle of this.
+      if (!item.revealed && !(missing?.item === i && missing.noPrice)) {
         reveal(i);
       }
     });
+    const { missing, items } = state.shift.customer;
+    const sought = missing && items[missing.item];
+    if (missing && sought && !sought.revealed) {
+      reveal(missing.item);
+      const right = missing.shelf.findIndex(({ kind }) => kind === sought.kind);
+      const wrong = answer(0) !== 0;
+      act("items", { kind: "lookUp", item: wrong ? (right + 1) % missing.shelf.length : right });
+      if (wrong) {
+        return;
+      }
+    }
     const { customer } = state.shift;
     // A reveal was refused, so digits typed now could belong to nobody.
     if (customer.phase !== "asking" || !isReady(customer)) {
@@ -930,6 +969,7 @@ export function ShiftScreen(props: {
                 now={view()}
                 wide={layout().wide}
                 onTap={reveal}
+                onShelf={(action) => act("items", action)}
                 onTray={(tray) => act("items", { kind: "fillBox", tray })}
               />
             ) : (

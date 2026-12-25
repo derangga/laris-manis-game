@@ -2,9 +2,10 @@
 import type * as Closed from "@laris/art/closed";
 import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
-import type { Look } from "@laris/game/customer";
+import type { Look, ShelfAction } from "@laris/game/customer";
 import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
+import type { Element } from "solid-js";
 import type { Layout } from "../shift/layout";
 import type { EffectId } from "../sound/effects";
 import type { SoonGate } from "../map/SoonGate";
@@ -25,6 +26,8 @@ export type ShopArt = {
   readonly counter: Drawing;
   // Repeated across a screen that is wider than it.
   readonly awning: Drawing;
+  // Strung under the awning, for a holiday.
+  readonly flags?: Drawing;
 };
 
 export type Evening = Pick<
@@ -49,19 +52,14 @@ type Bakery = typeof bread;
 // What a world with sums of its own puts on the shift screen, in place of the items on the counter.
 export type OrderParts = Pick<
   Bakery,
-  | "View"
-  | "Bubble"
-  | "looks"
-  | "said"
-  | "receipt"
-  | "padLabels"
-  | "guide"
-  | "help"
-  | "Blocks"
-  | "sum"
+  "Bubble" | "looks" | "said" | "receipt" | "padLabels" | "guide" | "help" | "Blocks" | "sum"
 > &
   // Only where the order is packed first.
   Partial<Pick<Bakery, "gift" | "heard" | "parcel" | "solve">> & {
+    // onShelf: only where a price may be missing.
+    readonly View: (
+      props: Parameters<Bakery["View"]>[0] & { readonly onShelf: (action: ShelfAction) => void },
+    ) => Element;
     // The sound of a first tap on an item. Absent: `price`.
     readonly scan?: EffectId;
     // Drawn on the counter, under the bag and the money. It ends at `end` from the left.
@@ -113,6 +111,8 @@ export type WorldMap = {
 
 export type WorldSet = {
   readonly shop: ShopArt;
+  // The stages whose shop looks different during the shift.
+  readonly shops?: Readonly<Partial<Record<StageId, ShopArt>>>;
   // Absent: the warung's, which comes with the results and is not in the first download.
   readonly evening?: Evening;
   readonly goods: Readonly<Partial<Record<ItemKind, Good>>>;

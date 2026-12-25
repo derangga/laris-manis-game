@@ -1,4 +1,5 @@
 // World 4. Loaded only with import(), so nothing here is in the first download.
+import type { Drawing } from "@laris/art/format";
 import { heldNote50, uang50 } from "@laris/art/bakery-cash";
 import { bakeryCustomers, takeBread } from "@laris/art/bakery-customers";
 import { marketCustomers, ownFaces } from "@laris/art/market-customers";
@@ -7,10 +8,14 @@ import { minimarketCustomers, takeMinimarket } from "@laris/art/minimarket-custo
 import {
   minimarketAwning,
   minimarketDoor,
+  minimarketDoorEvening,
+  minimarketFlags,
+  minimarketGlow,
   minimarketHang,
   minimarketPostLeft,
   minimarketPostRight,
   minimarketRoom,
+  minimarketSign,
   minimarketSky,
   minimarketTown,
 } from "@laris/art/minimarket-scene";
@@ -28,12 +33,26 @@ import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
 import type { SetWith } from "./set";
 
-// One tile for the four, as in the bakery.
-const room = {
+// The room and what stands in its door in one tile, as in the bakery.
+const roomWith = (...drawings: ReadonlyArray<Drawing>) => ({
   ...minimarketRoom,
-  paths: [minimarketRoom, minimarketSky, minimarketTown, minimarketDoor].flatMap(
-    ({ paths }) => paths,
-  ),
+  paths: [minimarketRoom, ...drawings].flatMap(({ paths }) => paths),
+});
+
+const shop = {
+  back: [roomWith(minimarketSky, minimarketTown, minimarketDoor)],
+  postLeft: minimarketPostLeft,
+  postRight: minimarketPostRight,
+  awningShade,
+  hang: minimarketHang,
+  counter,
+  awning: minimarketAwning,
+};
+// The evening before the holiday, for the boss stage.
+const holiday = {
+  ...shop,
+  back: [roomWith(minimarketDoorEvening, minimarketSign, minimarketGlow)],
+  flags: minimarketFlags,
 };
 
 export const minimarket: SetWith<
@@ -43,15 +62,8 @@ export const minimarket: SetWith<
   | keyof typeof bakeryCustomers
   | keyof typeof minimarketCustomers
 > = {
-  shop: {
-    back: [room],
-    postLeft: minimarketPostLeft,
-    postRight: minimarketPostRight,
-    awningShade,
-    hang: minimarketHang,
-    counter,
-    awning: minimarketAwning,
-  },
+  shop,
+  shops: { "4-4": holiday },
   goods: basketGoods,
   people: { ...regulars, ...marketCustomers, ...bakeryCustomers, ...minimarketCustomers },
   ownFaces,

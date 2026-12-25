@@ -15,7 +15,7 @@ import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
 import { present } from "../present";
-import type { WorldSet } from "../world/set";
+import type { ShopArt, WorldSet } from "../world/set";
 import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE } from "./layout";
@@ -52,8 +52,8 @@ const goodOf = (set: WorldSet, kind: ItemKind) =>
   present(set.goods[kind], "the drawing of an item").drawing;
 
 // Only what this shift can show, so that the atlas stays small.
-const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
-  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
+const tilesOf = (set: WorldSet, stage: StageId, art: ShopArt): ReadonlyArray<Tile> => {
+  const { back, postLeft, postRight, awningShade, hang, counter, awning, flags } = art;
   const looks = set.order?.looks(stage);
   const garland = set.wedding?.(stage)?.garland;
   const people = looks
@@ -63,6 +63,7 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     sky,
     ...back,
     ...(garland ? [garland] : []),
+    ...(flags ? [flags] : []),
     postLeft,
     postRight,
     awningShade,
@@ -144,7 +145,8 @@ function moodOf(customer: Customer): Person["mood"] {
   if (!isWaiting(customer)) {
     return "happy";
   }
-  return misses > 0 ? "sad" : "calm";
+  // Also puzzled after a wrong one on the shelf.
+  return misses > 0 || (customer.missing?.open && customer.missing.wrong) ? "sad" : "calm";
 }
 
 // The hands of the customer at the station, `arrival` from 0 to 1.
@@ -337,7 +339,8 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   // One puppet for each customer on screen, by their number.
   const puppets = new Map<number, ReturnType<typeof puppet>>();
   const unit = layout.front / 160;
-  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
+  const art = set.shops?.[stage] ?? set.shop;
+  const { back, postLeft, postRight, awningShade, hang, counter, awning, flags } = art;
   const behind: Array<Sprite> = [
     place(sky, 0, 0, width / 8, height / 8),
     ...back.map((drawing) => place(drawing, width / 2 - 306 * cover, floor - 250 * cover, cover)),
@@ -345,6 +348,9 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   const garland = set.wedding?.(stage)?.garland;
   if (garland) {
     behind.push(place(garland, 0, 6, cover));
+  }
+  if (flags) {
+    behind.push(place(flags, 0, 4, cover));
   }
   const shop: Array<Sprite> = [
     place(postLeft, 0, 0, 1, floor / 216),
@@ -537,7 +543,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
 
   return {
     // Every drawing that a frame can hold, for the renderer's atlas.
-    tiles: tilesOf(set, stage),
+    tiles: tilesOf(set, stage, art),
     // In the order of the items, then the money.
     targets: {
       items: set.order ? [] : layout.items.map(target),

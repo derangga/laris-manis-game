@@ -104,6 +104,19 @@
   background: var(--tag-hidden);
   box-shadow: none;
 }
+.lm-belt-tag-search {
+  background: var(--key-soft);
+}
+.basket-lens circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3.4;
+}
+.basket-lens path {
+  stroke: var(--ink);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+}
 /* A pause holds what moves. */
 .shift-still .basket-row,
 .shift-still .lm-belt-slide {
@@ -172,4 +185,174 @@
 }
 .lm-scene:has(.lm-pick) .lm-pause {
   pointer-events: auto;
+}
+
+/* The price shelf (design: PriceShelf, bundle.css lm-price-shelf). It covers the scene, never the
+   top bar or the number panel. */
+.basket-shelf {
+  display: contents;
+}
+.basket-shelf-card {
+  position: absolute;
+  z-index: var(--layer-top);
+  top: 50px;
+  right: 4px;
+  bottom: 6px;
+  left: 150px;
+  /* A tall screen has more sky: the shelf keeps the phone's height. */
+  max-height: 334px;
+  margin-top: auto;
+  overflow: hidden;
+  border: var(--outline-dialog) solid var(--ink);
+  border-radius: var(--radius-speech);
+  background: var(--mini-wall);
+  animation: lm-shelf 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.basket-wide .basket-shelf-card {
+  right: 12px;
+  left: 219px;
+}
+/* Slides in from the right, cut at its own edge so that it never lies on the number panel. */
+@keyframes lm-shelf {
+  from {
+    transform: translateX(60%);
+    clip-path: inset(0 60% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basket-shelf-card {
+    animation: none;
+  }
+}
+.basket-shelf-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 52px;
+  padding-left: var(--space-12);
+  border-bottom: var(--outline) solid var(--ink);
+  background: var(--cream);
+}
+.basket-shelf-top h2 {
+  flex: 1;
+  margin: 0;
+  padding-top: var(--nudge-4);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm .basket-shelf-close {
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-key);
+  background: none;
+  cursor: pointer;
+}
+.basket-shelf-close svg {
+  width: 24px;
+  height: 24px;
+}
+.basket-shelf-grid {
+  position: absolute;
+  inset: 52px 4px 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.basket-shelf-board {
+  position: absolute;
+  right: -4px;
+  left: -4px;
+  height: 46px;
+  border-top: 6px solid var(--mini-shelf);
+  border-bottom: 3px solid var(--mini-shelf-shade);
+  background: var(--mini-strip);
+}
+.lm .basket-shelf-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+  border: var(--outline) solid transparent;
+  border-radius: var(--radius-key);
+  background: none;
+  cursor: pointer;
+}
+.lm .basket-shelf-point {
+  border-color: var(--ink);
+  background: var(--smile);
+}
+/* What was said before the shelf came stands behind it, and would peek out. */
+.lm-scene:has(.basket-shelf) :is(.order-says, .lm-name, .shift-hint) {
+  visibility: hidden;
+}
+.basket-shelf .lm-note {
+  left: 6px;
+  z-index: var(--layer-top);
+}
+.basket-shelf .basket-lost {
+  bottom: 44px;
+  width: 142px;
+  padding-right: 11px;
+  padding-left: 11px;
+  white-space: normal;
+}
+.basket-wide .basket-lost.lm-note {
+  bottom: 58px;
+  width: 190px;
+}
+/* Its tail points up, at the shelf. */
+.basket-shelf .basket-lost svg {
+  top: -15px;
+  right: 34px;
+  bottom: auto;
+  left: auto;
+}
+.basket-nenek {
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  z-index: var(--layer-top);
+  width: 76px;
+  height: 95px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.basket-wide .basket-nenek {
+  width: 96px;
+  height: 121px;
+}
+.basket-nenek svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.basket-shelf .basket-here {
+  bottom: 108px;
+  left: 10px;
+  padding-right: 9px;
+  padding-left: 9px;
+  border-radius: var(--radius-hint);
+  background: var(--cream);
+}
+.basket-wide .basket-here.lm-note {
+  bottom: 134px;
+}
+.basket-shelf .basket-here svg {
+  left: 24px;
+  fill: var(--cream);
+}
+.basket-shelf .basket-here svg path:last-child {
+  stroke: var(--cream);
 }

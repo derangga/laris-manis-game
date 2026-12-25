@@ -9,7 +9,7 @@ import { NenekBlocks } from "../bread/NenekBlocks";
 import { OrderBubble } from "../order/Bubble";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
-import { scannerAt } from "./belt";
+import { scannerAt, searching } from "./belt";
 import { BeltView } from "./BeltView";
 import { nameIn } from "./goods";
 import { QueueView } from "./QueueView";
@@ -30,7 +30,13 @@ export const basket: OrderParts = {
   // The customer names only the bundle. Undefined where they say what every customer says.
   said({ index, customer }: Shift) {
     const [bundle] = customer.items;
-    if (!isWaiting(customer) || customer.misses > 0 || !bundle) {
+    if (!isWaiting(customer) || !bundle) {
+      return undefined;
+    }
+    if (searching(customer) !== undefined) {
+      return m.basket_shelf();
+    }
+    if (customer.misses > 0) {
       return undefined;
     }
     const goods = `${bundle.count} ${nameIn(bundle.kind)}`;
