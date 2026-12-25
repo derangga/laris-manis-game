@@ -1,15 +1,16 @@
 // The art that Solid screens show through <Art>, set up like the screens of the mockup.
 import { badge } from "@laris/art/badge";
+import { confetti, nenekCheer } from "@laris/art/cheer";
 import * as evening from "@laris/art/closed";
 import { bimo, tala } from "@laris/art/cousin-poses";
 import { avatar } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
 import { logo } from "@laris/art/logo";
-import { nenek, nenekCheer } from "@laris/art/nenek";
+import { nenek } from "@laris/art/nenek";
 import { apron, candy, nenekGive, nenekTired } from "@laris/art/opening";
 import { farQueue, road } from "@laris/art/opening-road";
 import * as screenIcons from "@laris/art/screen-icons";
-import { confetti, star, starEmpty, starGold } from "@laris/art/stars";
+import { star, starEmpty, starGold } from "@laris/art/stars";
 import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
 import { backdrop, calculator, cousin, figures, PLAIN, sum } from "../../opening/art";
 import type { Picture, Text } from "../../opening/art";

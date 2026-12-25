@@ -11,8 +11,8 @@ import {
   lampGlow,
   rollingDoor,
 } from "@laris/art/closed";
-import { nenek, nenekCheer } from "@laris/art/nenek";
-import { confetti } from "@laris/art/stars";
+import { confetti, nenekCheer } from "@laris/art/cheer";
+import { nenek } from "@laris/art/nenek";
 import type { StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import type { Element } from "solid-js";

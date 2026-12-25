@@ -1,8 +1,7 @@
 // The badge of a world, as BadgeScreen of the mockup: two customers and Nenek cheer.
 import { badge } from "@laris/art/badge";
-import { nenekCheer } from "@laris/art/nenek";
+import { confetti, nenekCheer } from "@laris/art/cheer";
 import { eyes, faceHappy, regulars } from "@laris/art/regulars";
-import { confetti } from "@laris/art/stars";
 import type { Look } from "@laris/game/customer";
 import { createUniqueId, onSettled, untrack } from "solid-js";
 import { Art } from "../art/Art";
