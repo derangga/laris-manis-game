@@ -43,7 +43,7 @@ export type Shift = {
   readonly index: number;
   readonly customer: Customer;
   readonly served: number;
-  // Customers whose first total was wrong. 0 also means no wrong try at all.
+  // Wrong first tries, of totals and of change together. 0 also means no wrong try at all.
   readonly wrongFirstTries: number;
   readonly clock: Clock;
   readonly wait: Wait;

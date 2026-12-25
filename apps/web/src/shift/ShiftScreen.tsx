@@ -371,6 +371,7 @@ export function ShiftScreen(props: {
         break;
       }
       case "takeMoney":
+      case "giveChange":
         play("money");
         update({ shift });
         break;

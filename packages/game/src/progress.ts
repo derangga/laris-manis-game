@@ -51,7 +51,7 @@ function starsFor({ minimum, target }: Stage, served: number, wrongFirstTries: n
 
 export function outcome({ stage, served, wrongFirstTries }: Shift): Outcome {
   const stars = starsFor(STAGES[stage], served, wrongFirstTries);
-  // A wrong total is always a wrong first try, so 0 of them means no wrong try at all.
+  // Any wrong total or change has a wrong first try, so 0 of them means no wrong try at all.
   return { served, wrongFirstTries, stars, gold: stars === 3 && wrongFirstTries === 0 };
 }
 

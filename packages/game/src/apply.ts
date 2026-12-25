@@ -1,5 +1,6 @@
-import { isAnswerShown, totalOf } from "./customer";
+import { changeDue, isCounted, totalOf } from "./customer";
 import type { Customer } from "./customer";
+import { money } from "./money";
 import type { Money } from "./money";
 import { expire, isOver, leave, stopPatience } from "./shift";
 import type { Seat, Shift, Step } from "./shift";
@@ -8,9 +9,15 @@ export type Action =
   // `item` is the position in customer.items.
   | { readonly kind: "reveal"; readonly item: number }
   | { readonly kind: "enterTotal"; readonly amount: Money }
-  | { readonly kind: "takeMoney" };
+  | { readonly kind: "takeMoney" }
+  // The coins and notes on the tray, sent once.
+  | { readonly kind: "giveChange"; readonly pieces: ReadonlyArray<Money> };
 
-export type Rejected = "wrongSeat" | "wrongMoment" | "noSuchItem" | "priceHidden";
+// The coins and notes of the drawer. It never runs out.
+export const DRAWER: ReadonlyArray<Money> = [1, 2, 5, 10, 20].map(money);
+export const MOST_PIECES = 10;
+
+export type Rejected = "wrongSeat" | "wrongMoment" | "noSuchItem" | "priceHidden" | "badChange";
 
 export type Result<T, E> =
   | { readonly ok: true; readonly value: T }
@@ -20,6 +27,7 @@ const SEATS = {
   reveal: "items",
   enterTotal: "money",
   takeMoney: "money",
+  giveChange: "money",
 } as const satisfies Record<Action["kind"], Seat>;
 
 const accept = (shift: Shift): Result<Step, Rejected> => ({ ok: true, value: { shift } });
@@ -48,6 +56,15 @@ export function apply(
     ...shift,
     customer: { ...customer, ...changes },
   });
+  // The one place where a sale ends and counts, with or without change.
+  const finish = (): Shift => ({
+    ...leave(shift, "leaving", now),
+    served: shift.served + (isCounted(customer) ? 1 : 0),
+  });
+  const miss = (changes: Partial<Customer>, first: boolean): Shift => ({
+    ...update(changes),
+    wrongFirstTries: shift.wrongFirstTries + (first ? 1 : 0),
+  });
 
   switch (action.kind) {
     case "reveal": {
@@ -73,19 +90,31 @@ export function apply(
       if (action.amount === totalOf(customer.items)) {
         return accept({ ...update({ phase: "paying" }), wait: stopPatience(shift, now) });
       }
-      return accept({
-        ...update({ misses: customer.misses + 1 }),
-        wrongFirstTries: shift.wrongFirstTries + (customer.misses === 0 ? 1 : 0),
-      });
+      return accept(miss({ misses: customer.misses + 1 }, customer.misses === 0));
     }
     case "takeMoney": {
       if (customer.phase !== "paying") {
         return reject("wrongMoment");
       }
-      return accept({
-        ...leave(shift, "leaving", now),
-        served: shift.served + (isAnswerShown(customer) ? 0 : 1),
-      });
+      // Patience is stopped since the right total, so change needs nothing from the clock.
+      return accept(customer.payment === null ? finish() : update({ phase: "change" }));
+    }
+    case "giveChange": {
+      if (customer.phase !== "change") {
+        return reject("wrongMoment");
+      }
+      const { pieces } = action;
+      if (
+        pieces.length === 0 ||
+        pieces.length > MOST_PIECES ||
+        !pieces.every((piece) => DRAWER.includes(piece))
+      ) {
+        return reject("badChange");
+      }
+      if (pieces.reduce<number>((sum, piece) => sum + piece, 0) === changeDue(customer)) {
+        return accept(finish());
+      }
+      return accept(miss({ changeMisses: customer.changeMisses + 1 }, customer.changeMisses === 0));
     }
   }
 }

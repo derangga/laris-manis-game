@@ -15,11 +15,13 @@ export type Item = { readonly kind: ItemKind; readonly price: Money; readonly re
 export type Customer = {
   readonly regular: Look;
   readonly items: ReadonlyArray<Item>;
-  // asking: patience runs. paying: the total was right. leaving: the money was taken.
-  // gaveUp: patience ran out, and they leave unserved.
-  readonly phase: "asking" | "paying" | "leaving" | "gaveUp";
+  // asking: patience runs. paying: the total was right. change: the money was taken and change is
+  // due. leaving: the sale is done. gaveUp: patience ran out, and they leave unserved.
+  readonly phase: "asking" | "paying" | "change" | "leaving" | "gaveUp";
   // Wrong totals. It keeps counting after the answer is shown.
   readonly misses: number;
+  // Wrong change, counted apart so that the change starts with three fresh tries.
+  readonly changeMisses: number;
   // The note they pay with. null: they pay the exact total.
   readonly payment: Money | null;
 };
@@ -40,8 +42,19 @@ const MARKET: ReadonlyArray<Look> = [
 export const totalOf = (items: ReadonlyArray<Item>): Money =>
   money(items.reduce((sum, item) => sum + item.price, 0));
 
-// From the third miss on, and the customer no longer counts as served.
-export const isAnswerShown = (customer: Customer): boolean => customer.misses >= 3;
+// From the third miss on, for the total and for the change alike.
+const shownAt = (misses: number): boolean => misses >= 3;
+
+// The answer to the total.
+export const isAnswerShown = (customer: Customer): boolean => shownAt(customer.misses);
+
+// A customer counts as served only when no answer was shown.
+export const isCounted = (customer: Customer): boolean =>
+  !shownAt(customer.misses) && !shownAt(customer.changeMisses);
+
+// Only for a customer who pays with a note.
+export const changeDue = ({ items, payment }: Customer): Money =>
+  money(present(payment, "a payment") - totalOf(items));
 
 type Random = ReturnType<typeof createRandom>;
 
@@ -58,6 +71,7 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
     items,
     phase: "asking",
     misses: 0,
+    changeMisses: 0,
     payment: paid?.note ?? null,
   };
 }

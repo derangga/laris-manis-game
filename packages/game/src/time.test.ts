@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { apply } from "./apply";
+import { apply, DRAWER } from "./apply";
 import type { Action } from "./apply";
-import { totalOf } from "./customer";
+import { changeDue, totalOf } from "./customer";
 import type { Customer } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
@@ -42,8 +42,25 @@ function payUp(shift: Shift, now: number): Shift {
   return send(ready, "money", { kind: "enterTotal", amount }, now);
 }
 
-const serve = (shift: Shift, now: number): Shift =>
-  send(payUp(shift, now), "money", { kind: "takeMoney" }, now);
+// Right change, in the largest pieces.
+function changeFor(customer: Customer): Action {
+  const pieces: Array<Money> = [];
+  let left: number = changeDue(customer);
+  for (const piece of DRAWER.toReversed()) {
+    while (left >= piece) {
+      pieces.push(piece);
+      left -= piece;
+    }
+  }
+  return { kind: "giveChange", pieces };
+}
+
+function serve(shift: Shift, now: number): Shift {
+  const taken = send(payUp(shift, now), "money", { kind: "takeMoney" }, now);
+  return taken.customer.phase === "change"
+    ? send(taken, "money", changeFor(taken.customer), now)
+    : taken;
+}
 
 // Fires the next deadline exactly on time.
 function tick(shift: Shift): [Shift, number] {
@@ -93,6 +110,26 @@ test("a right total stops patience", () => {
   const paying = payUp(start("1-1", timed, 1, 0), 9000);
   expect(patienceLeft(paying, 100_000)).toBe(0.8);
   expect(nextDeadline(paying)).toBe(120_000);
+});
+
+test("a customer who waits for change at 0:00 is served, and then the shift is over", () => {
+  for (const options of [timed, untimed, { ...timed, guided: true }]) {
+    const paying = payUp(start("2-1", options, 1, 0), 1000);
+    const waiting = send(paying, "money", { kind: "takeMoney" }, 1000);
+    expect([waiting.customer.phase, waiting.served, patienceLeft(waiting, 1e9)]).toEqual([
+      "change",
+      0,
+      patienceLeft(paying, 1000),
+    ]);
+    // Only the timed shift has a clock running here. The others never reach 0:00 by waiting.
+    const late = expire(waiting, 1e9).shift;
+    expect(late.customer).toEqual(waiting.customer);
+    expect(isOver(late)).toBe(false);
+    const done = send(late, "money", changeFor(late.customer), 1e9);
+    expect([done.served, done.customer.phase]).toEqual([1, "leaving"]);
+    expect(isOver(done)).toBe(options === timed);
+    expect(apply(done, "money", changeFor(late.customer), 1e9).ok).toBe(false);
+  }
 });
 
 test("1-3 has no arrival gap, but the leaving customer is still seen", () => {
@@ -214,6 +251,9 @@ test("a paused shift stands still", () => {
 function move(customer: Customer, hidden: number, amount: Money): [Seat, Action] {
   if (customer.phase === "paying") {
     return ["money", { kind: "takeMoney" }];
+  }
+  if (customer.phase === "change") {
+    return ["money", changeFor(customer)];
   }
   if (hidden >= 0) {
     return ["items", { kind: "reveal", item: hidden }];
