@@ -136,7 +136,10 @@ async function answer(request: Request, path: string) {
       return cached;
     }
     if (world) {
-      const response = await fetch(fresh(path, world.integrity));
+      // The page may have downloaded it already. The browser's copy will do, if it is the right file.
+      const response = await fetch(new Request(path, { integrity: world.integrity })).catch(() =>
+        fetch(fresh(path, world.integrity)),
+      );
       if (response.ok) {
         // A full storage still gives the player the file.
         await Promise.all([cache.put(path, response.clone()), mark(cache, world.worlds)]).catch(

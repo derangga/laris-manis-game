@@ -4,6 +4,29 @@
   inset: 0;
   outline: none;
 }
+/* The sky of the village, until the picture is in. */
+.title-picture,
+.title-fade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The scene shows the same width on every screen, and so does this. The height is the one that the
+   crop in ../village/backdrop.ts looks at: (1 + up * zoom) / 2. */
+.title-picture {
+  background: #a9dff0;
+  object-fit: cover;
+  object-position: 50% 37.7%;
+}
+.title-fade {
+  animation: title-fade 0.4s ease-out;
+}
+@keyframes title-fade {
+  from {
+    opacity: 0;
+  }
+}
 .title-stage {
   position: absolute;
 }

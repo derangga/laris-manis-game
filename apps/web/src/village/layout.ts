@@ -22,6 +22,7 @@ const EDGE = -0.33;
 // the smallest body, under the chin.
 const HEAD = 0.34;
 const EYES = 1.13;
+const FOREHEAD = 1.43;
 const WAIST = 0.5;
 // The middle of the note that is held out, from the feet.
 const HELD_OUT: Vec3 = [0.51, 0.77, 0.11];
@@ -69,6 +70,10 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
   const hintRight = width - nenek.x + TAIL;
   const money = far(BAG_WAITS, COUNTER);
   const low = wide && items.length < 4;
+  // As low as the goods allow.
+  const overGoods = height - present(items[0], "an item").y + 4;
+  // Between the customer's head and hers.
+  const between = width - hintRight - bubbleX + TAIL;
 
   return {
     ...base,
@@ -88,13 +93,28 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
     hint: {
       right: hintRight,
       // Right under the top bar on a small phone, and where five rows of blocks need all the room.
-      // Else as low as the goods allow.
       top: low ? undefined : 52,
-      bottom: low ? height - present(items[0], "an item").y + 4 : undefined,
+      bottom: low ? overGoods : undefined,
       // Over the customer's edge sooner than too narrow for the blocks.
-      maxWidth: Math.max(150, width - hintRight - bubbleX + TAIL),
+      maxWidth: Math.max(150, between),
     },
-    tips: { ...base.tips, money: { x: note.x + 6, y: note.y + 22 } },
+    // On a small phone it is too narrow there, so it goes over the customer's forehead.
+    guide: wide
+      ? { right: hintRight, bottom: overGoods, maxWidth: between }
+      : {
+          right: hintRight,
+          bottom: height - count(STATION.at, FOREHEAD).y,
+          maxWidth: width - hintRight - 6,
+        },
+    tips: {
+      ...base.tips,
+      // On the lower half of the good.
+      items: slots.map((slot) => {
+        const good = count(slot, TRAY + TALLEST / 4);
+        return { x: good.x + 14, y: good.y };
+      }),
+      money: { x: note.x + 6, y: note.y + 22 },
+    },
     // On the front of the counter, under the money.
     amount: { x: money.x - 34, y: money.y + 10 },
   };

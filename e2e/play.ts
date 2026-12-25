@@ -29,10 +29,11 @@ export async function checkPrices(page: Page) {
 
   // The items come when the customer has walked up, all at once.
   await expect(hidden.first()).toBeVisible();
-  const count = await hidden.count();
-  for (let left = count; left > 0; left--) {
+  const left = await hidden.count();
+  const count = left + (await priced.count());
+  for (let more = left; more > 0; more--) {
     await hidden.first().tap();
-    await expect(hidden).toHaveCount(left - 1);
+    await expect(hidden).toHaveCount(more - 1);
   }
   await expect(priced).toHaveCount(count);
 

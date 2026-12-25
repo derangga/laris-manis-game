@@ -5,13 +5,13 @@ import { totalOf } from "@laris/game/customer";
 import { expire, isOver, start } from "@laris/game/shift";
 import type { Seat, Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
-import { readGlb } from "@laris/renderer/3d/glb";
+import { readLook3 } from "@laris/renderer/look3/model";
 import { isStocked, observe, WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
-import { cameraAt, camerasOf } from "./camera";
+import { cameraAt, viewsOf } from "./camera";
 
-const cameras = camerasOf(
-  readGlb(await Bun.file(new URL("../world/warung.glb", import.meta.url)).arrayBuffer()),
+const cameras = viewsOf(
+  readLook3(await Bun.file(new URL("../world/village.glb", import.meta.url)).arrayBuffer()),
 );
 const FRAME = 16;
 

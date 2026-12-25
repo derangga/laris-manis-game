@@ -74,7 +74,7 @@ for (const viewport of TABLETS) {
     test.use({ viewport });
 
     test("the way from the title to a result fits", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await expect(button(page, "Main")).toBeVisible();
       await fits(page, "title");
       await tap(page, "Pengaturan");
@@ -138,7 +138,7 @@ for (const viewport of TABLETS) {
           profileId: null,
         }),
       );
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await tap(page, "Main");
       await fits(page, "minimarket map with every star");
       await tap(page, /^Segera buka/);
@@ -167,7 +167,7 @@ for (const viewport of TABLETS) {
     });
 
     test("the closed screen and Nenek's help fit", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await tap(page, "Main");
       await tap(page, "Lewati");
       await tap(page, "Tala");
@@ -215,7 +215,7 @@ for (const viewport of TABLETS) {
           profileId: null,
         }),
       );
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await tap(page, "Main");
       // 3-4 is passed with every star, so Main leads on to the minimarket.
       await tap(page, "Kembali ke Dunia 3");
@@ -265,7 +265,7 @@ for (const viewport of TABLETS) {
           profileId: null,
         }),
       );
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await tap(page, "Main");
       await tap(page, /^Minimarket 4-1,/);
       await tap(page, "Mulai");
@@ -289,7 +289,7 @@ for (const viewport of TABLETS) {
 
     test("a message card fits", async ({ page }) => {
       await saved(page, "broken");
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await expect(button(page, "Oke")).toBeVisible();
       await fits(page, "message card");
     });
@@ -301,7 +301,7 @@ for (const viewport of UPRIGHT) {
     test.use({ viewport });
 
     test("the turn-phone screen fits", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/?look=2d");
       await expect(page.getByRole("dialog", { name: "Putar HP-mu untuk main" })).toBeVisible();
       await expect(page.locator(".turn button")).toBeVisible();
       await fits(page, "turn the phone");

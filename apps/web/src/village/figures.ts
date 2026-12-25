@@ -10,7 +10,7 @@ import {
 } from "@laris/renderer/3d/math";
 import type { Mat4, Quat, Vec3, Vec4 } from "@laris/renderer/3d/math";
 import type { Look3Model } from "@laris/renderer/look3/model";
-import { pointOn, rowsOf } from "@laris/renderer/look3/moves";
+import { bend, mixStances, pointOn, rowsOf, stanceAt } from "@laris/renderer/look3/moves";
 import type { Stance } from "@laris/renderer/look3/moves";
 import type { Drawn3 } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
@@ -109,3 +109,38 @@ export function oyenOf(model: Look3Model, seconds: number): Array<Drawn3> {
     { part: partOf(model, "Oyen_Tail"), rows: rowsWith(multiplyTurns(rotation, swing)) },
   ];
 }
+
+export type Act = {
+  readonly move: string;
+  readonly frame: number;
+  readonly how: number;
+  readonly repeats?: boolean;
+};
+
+/** The matrices of a body that stands there and does these acts, the last one on top. */
+export function pose(
+  model: Look3Model,
+  name: string,
+  { at, turn }: { readonly at: Spot; readonly turn: number },
+  frame: number,
+  acts: ReadonlyArray<Act>,
+): Float32Array {
+  const { scale } = present(model.people.get(name), name);
+  const stance: Stance = stanceAt(model, name === "Tala" ? "Counter" : "Idle", frame, true);
+  for (const act of acts) {
+    if (act.how > 0) {
+      mixStances(
+        ...([stance, stanceAt(model, act.move, act.frame, act.repeats)] as const),
+        ...([act.how, stance] as const),
+      );
+      if (act.move === "Pay") {
+        turnWrist(model, stance, act.how);
+      }
+    }
+  }
+  return bend(model, stance, standAt(at, turn, scale));
+}
+
+// Each one blinks at a different moment.
+export const blinks = (seconds: number, who: number) =>
+  (((seconds + who * 1.7) % 4.6) + 4.6) % 4.6 < 0.14;

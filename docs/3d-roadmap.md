@@ -19,15 +19,15 @@ Steps 1 to 3 are cheap, and any of them can end the experiment. Nothing in the r
 
 ### Where we are, 25 December 2026
 
-The look changed to "look 3", the village. Its plan is [3d-look-3-plan.md](3d-look-3-plan.md), and its limits are 600 KB for the model and 112 KB for the JavaScript of 1-2.
+The look changed to "look 3", the village. Its first plan is [3d-look-3-plan.md](3d-look-3-plan.md), and the plan for all of World 1 is [3d-world-1-plan.md](3d-world-1-plan.md). The limits are 600 KB for the model and 112 KB for the JavaScript of a stage.
 
 | Step | State in the village look |
 |---|---|
 | 1. Phone test | Good on a Poco F4, by your own judgement, without a number. **Open:** a cheap phone. The Poco F4 has a fast chip (Snapdragon 870), so it does not show how a cheap one does. |
-| 2. One real order | **Done.** Stages 1-2 and 1-4 can be played with `?look=village`, and five items fit at 640 x 360. You played 1-2 and said 3D is more fun. |
-| 3. Children compare | Not started |
-| Decision | Not made |
-| 4 to 6 | Parts exist already, because 1-2 needed them: the renderer, the export script, the size check, the 2D fallback, all three customers, Nenek, faces, money and bag |
+| 2. One real order | **Done.** Stages 1-1 to 1-4 are in 3D for every player, `?look=2d` shows them in 2D, and five items fit at 640 x 360. You played 1-2 and said 3D is more fun. |
+| 3. Children compare | Not done. Still useful, because nobody knows yet if 3D helps children count. |
+| Decision | **3D for World 1**, for every player, and the title screen too. The owner chose this on 25 December 2026, before step 3. |
+| 4 to 6 | **Built for World 1:** the title, stages 1-1 to 1-4 and both result screens. All World 1 people, faces, money and bag exist. **Open:** a frame rate from a cheap phone, and the phone and tablet checks of #46 on 3D. |
 
 ## 1. Goal, today, and what we want
 
@@ -47,11 +47,11 @@ The look changed to "look 3", the village. Its plan is [3d-look-3-plan.md](3d-lo
 
 ### Only the shift becomes 3D
 
-The map, title, opening, badges and dialogs stay flat drawings. They are SVG in the page and do not use the renderer (`apps/web/src/art/Art.tsx`). The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
+The map, opening, badges and dialogs stay flat drawings. They are SVG in the page and do not use the renderer (`apps/web/src/art/Art.tsx`). The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
 
 This keeps the work to what the camera can improve.
 
-**One exception, decided on 25 December 2026:** both result screens, passed and not passed, become 3D too. After a 3D shift, the 2D shop on the result screen looks unfinished. Step 6 builds them.
+**One exception, decided on 25 December 2026:** both result screens, passed and not passed, become 3D too. After a 3D shift, the 2D shop on the result screen looks unfinished. Step 6 builds them. The title screen gets the village behind it too.
 
 ### Three camera views, and the camera rests while the child counts
 
@@ -138,6 +138,8 @@ The market comes first, then the bakery. Both exist in 2D and are made again as 
 
 Children go from one world to the next, so do not release a 3D World 1 beside a 2D World 2 to the public. Until all open worlds are 3D, the public version stays 2D.
 
+**Changed on 25 December 2026:** the owner wants World 1 in 3D for everyone right away, and accepts that the worlds after it are still 2D.
+
 ## 4. Choices
 
 ### Phones that are too slow for 3D
@@ -176,7 +178,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The title, map, badges, opening and ending. They stay 2D.
+- The map, badges, opening and ending. They stay 2D.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models
@@ -185,7 +187,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 
 - **3D may not help with sums.** It can be prettier and still distract. Step 3 is there to find out, so please do not skip it.
 - **The work grows with each world.** Every world has its own shop, items and customers. I expect the models to take longer than the code.
-- **Room in the model.** The village model has about 14 KB left of its 600 KB. The cheer and the evening light must fit, and nobody has measured them.
+- **Room in the model.** The village model has about 14 KB left of its 600 KB. The cheer took about 0.3 KB of it. The evening light is a change in the shader and takes none.
 
 Questions for you:
 

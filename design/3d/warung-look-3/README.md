@@ -4,11 +4,11 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 
 ## Where we are
 
-- The game has a finished 3D shift behind `?look=3d` on branch `3d-warung`. It copies the 2D drawing. The plan for it is in `docs/3d-roadmap.md`. Its base is `44d3044` on `master`.
+- The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it. The plan for 3D is in `docs/3d-roadmap.md`.
 - The owner saw it and asked for something much better, with Story of Seasons: Grand Bazaar as the reference: a raised camera, whole characters, a village around the stall, textures, real light and shadow. We use our own Indonesian characters and places and copy none of their art.
 - Look 3 is the answer. The owner saw the video on 2026-12-25 and loves it.
-- Stages 1-2 and 1-4 are playable in it: `/?look=village`. All other stages are 2D there. The plan is `docs/3d-look-3-plan.md`, the code is `apps/web/src/village` and `packages/renderer/src/look3`.
-- The model has a limit of 600 KB gzipped, and the JavaScript for stage 1-2 has 112 KB. `bun run size` checks both.
+- Stages 1-1 to 1-4 open in it for every player, and `?look=2d` in the address shows them in 2D. All other stages are 2D. The plan is `docs/3d-world-1-plan.md`, the code is `apps/web/src/village` and `packages/renderer/src/look3`.
+- The model has a limit of 600 KB gzipped, and the JavaScript for a stage in it has 112 KB. `bun run size` checks both.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, and no cheap phone has run it.
 
 ## Differences from the film
@@ -27,11 +27,12 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | `materials.blend` | All materials. They share one shader, the node group `Toon`. |
 | `skeleton.blend` | The one skeleton and the movements `Idle`, `Walk`, `Ask`, `Pay`, `Wave`, `Counter`. |
 | `scripts/` | Everything that builds the three files above. |
-| `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek. Run it after `light.py` and before `export3.py`. |
-| `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game. The first lines of `walks.ts` have the commands. |
+| `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
+| `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. The first lines of `walks.ts` have the commands. |
+| `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
 | `scripts/export3.py` | Writes `apps/web/src/world/village.glb` from the light scene. Its first lines have the command. |
 | `../warung-look-2.blend` | The first version of this look, without skeleton. |
-| `../warung.blend` | The model behind `?look=3d`. |
+| `../warung.blend` | The model of the first 3D shift. The game does not use it any more. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
 
@@ -55,6 +56,8 @@ $B -b --factory-startup ../warung-look-3.blend -P scripts/light.py             #
 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/stage.py       # adds what the game needs
 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/export3.py -- ../../../apps/web/src/world/village.glb
 ```
+
+Then run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.
 
 Run `hits.py` after you move a person, a tree or anything else on the ground. Only Tala touching the counter (`plank.002`, `base`) is fine.
 

@@ -1,13 +1,17 @@
 // Who walks through what in the game. The game uses its own ways, so hits.py on the film is not enough.
 // Writes every body of a played stage wherever someone moved, and hits_game.py checks them in Blender.
 // Run from the folder of the project:
-//   bun design/3d/warung-look-3/scripts/walks.ts /tmp/walks
+//   bun design/3d/warung-look-3/scripts/walks.ts /tmp/walks 1-2
+// `end` in place of the stage checks the title and both results.
 //   $B -b --factory-startup design/3d/warung-look-3-light.blend -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
 import { OFFSETS, readLook3, STRIDE } from "../../../../packages/renderer/src/look3/model";
 import type { Part } from "../../../../packages/renderer/src/look3/model";
+import type { Drawn3 } from "../../../../packages/renderer/src/look3/renderer";
 import { ROWS } from "../../../../packages/renderer/src/look3/moves";
+import { isStageId } from "../../../../packages/game/src/stages";
 import { layoutFor } from "../../../../apps/web/src/shift/layout";
 import { played } from "../../../../apps/web/src/village/played";
+import { backdropThings } from "../../../../apps/web/src/village/backdrop";
 import { createThings } from "../../../../apps/web/src/village/things";
 
 const out = process.argv[2] ?? "/tmp/walks";
@@ -15,8 +19,12 @@ const root = new URL("../../../../", import.meta.url);
 const model = readLook3(
   await Bun.file(new URL("apps/web/src/world/village.glb", root)).arrayBuffer(),
 );
-const stage = process.argv[3] === "1-4" ? "1-4" : "1-2";
-const things = createThings(model, stage);
+const asked = process.argv[3] ?? "1-2";
+if (asked !== "end" && !(isStageId(asked) && asked.startsWith("1-"))) {
+  throw new Error(`Not a stage of World 1: ${asked}`);
+}
+// 1: the first customer needs help.
+const ahead = process.argv[4] === "1" ? 1 : 0;
 const layout = layoutFor(844, 390, 3);
 const view = new DataView(model.vertices);
 
@@ -56,13 +64,28 @@ const bent = (name: string, rows: Float32Array) =>
 const frames: Array<{ now: number; bodies: Array<string> }> = [];
 const parts: Array<Float32Array> = [];
 let before = new Map<string, readonly [number, number]>();
-for (const { shift, moments, now } of played(80, stage)) {
-  const bodies = things(layout, shift, moments, now, false).flatMap(({ part, rows }) => {
+// Of a stage, or of the title and both results.
+function* scenes(): Generator<{ now: number; drawn: Array<Drawn3> }> {
+  if (asked === "end") {
+    for (let now = 0; now < 7000; now += 40) {
+      for (const backdrop of ["title", "cheer", "closing"] as const) {
+        yield { now, drawn: backdropThings(model, backdrop, now / 1000, false) };
+      }
+    }
+    return;
+  }
+  const things = createThings(model, asked);
+  for (const { shift, moments, now } of played(40, asked, ahead)) {
+    yield { now, drawn: things(layout, shift, moments, now, false) };
+  }
+}
+for (const { now, drawn } of scenes()) {
+  const bodies = drawn.flatMap(({ part, rows }) => {
     const name = names.get(part);
     return name ? [{ name, rows }] : [];
   });
   // The strolling ones never stand, so they count only every 30 cm.
-  const moved = bodies.some(({ name, rows }) => {
+  const moved = asked === "end" || bodies.some(({ name, rows }) => {
     const [x, z] = before.get(name) ?? [99, 99];
     const far = Math.hypot((rows[3] ?? 0) - x, (rows[11] ?? 0) - z);
     return far > (name.startsWith("Villager") ? 0.3 : 0.05);

@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
     };
   });
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/?look=2d");
 });
 
 test.afterEach(() => {

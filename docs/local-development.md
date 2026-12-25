@@ -156,9 +156,7 @@ number.
 
 **Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 
-**3D warung page:** `http://localhost:5173/dev/warung-3d` plays a 3D shift by itself. To play one yourself, add `?look=3d` to the address of the game. Only World 1 has a 3D scene. To change its model, see `design/3d/export.py`.
-
-**Village page:** `http://localhost:5173/dev/village` shows the new 3D look by itself, with the phone test. To play stage 1-2 or 1-4 in it, open `/dev/shift?stage=1-2&seed=42&look=village`, or add `?look=village` to the address of the game. The other stages are 2D there. To change its model, see `design/3d/warung-look-3/README.md`.
+**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and the stages of World 1 with their results are in 3D, and everything else is 2D. To see those in 2D too, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. To change the model, see `design/3d/warung-look-3/README.md`.
 
 **Sound page:** `http://localhost:5173/dev/sound` has a button for each effect, and the switches for effects and music.
 
@@ -168,7 +166,7 @@ number.
 
 Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
 
-For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then connect the phone as below and open `/dev/renderer` for 2D or `/dev/warung-3d` for 3D. It serves a minified build on port 5173, so the load time means something. It already serves your Wi-Fi network, so skip `dev:lan` in the table. The `dev` server does not minify, so its load time says nothing about the game.
+For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then connect the phone as below and open `/dev/renderer` for 2D or `/dev/village` for 3D. It serves a minified build on port 5173, so the load time means something. It already serves your Wi-Fi network, so skip `dev:lan` in the table. The `dev` server does not minify, so its load time says nothing about the game.
 
 | Phone | How | Good to know |
 |---|---|---|
@@ -187,7 +185,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
 | `bun run build` | Builds the client for production |
 | `bun run phone-test` | Builds and serves a minified client with the dev pages, for the phone test |
-| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript in 2D or in 3D, if stage 1-2 in the village look needs more than 112 KB, or if a 3D model is over 200 KB gzipped (600 KB for the village) |
+| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript in 2D or 112 KB in 3D, or if a 3D model is over 200 KB gzipped (600 KB for the village) |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |

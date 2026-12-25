@@ -1,5 +1,6 @@
 # Who walks through what in the game. Run walks.ts first; it says how.
-# Fine: Tala with 'plank.002' and 'base' (she stands at the counter). Anything else is a mistake.
+# Fine: Tala with 'plank.002' and 'base' (she stands at the counter), and Ibu with 'kecap.006',
+# 'pack.030' and 'soap.003' (only the film has them). Anything else is a mistake.
 import bpy,sys,json
 import numpy as np
 from mathutils.bvhtree import BVHTree

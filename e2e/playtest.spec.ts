@@ -56,7 +56,7 @@ async function saveAs(page: Page, answer: string) {
 }
 
 test("the tester saves a file that shows the first tries of each shift", async ({ page }) => {
-  await page.goto("/?playtest=1");
+  await page.goto("/?playtest=1&look=2d");
   await expect(label(page)).toBeVisible();
   await twoShifts(page);
   await expect(label(page)).toBeVisible();
@@ -100,7 +100,7 @@ test("without the parameter there is no label and no button, and the save is the
   page,
   context,
 }) => {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await twoShifts(page);
   await expect(label(page)).toHaveCount(0);
   await expect(save(page)).toHaveCount(0);
@@ -108,7 +108,7 @@ test("without the parameter there is no label and no button, and the save is the
   expect(plain.local["larismanis.save"]).toBeDefined();
 
   await page.evaluate(() => localStorage.clear());
-  await page.goto("/?playtest=1");
+  await page.goto("/?playtest=1&look=2d");
   await twoShifts(page);
   await expect(save(page)).toBeVisible();
   expect(await stored(page)).toEqual(plain);

@@ -14,11 +14,13 @@ import {
 import { confetti, nenekCheer } from "@laris/art/cheer";
 import { nenek } from "@laris/art/nenek";
 import type { StageId } from "@laris/game/stages";
-import { createUniqueId, onSettled, Show, untrack } from "solid-js";
+import { createSignal, createUniqueId, onSettled, Show, untrack } from "solid-js";
 import type { Element } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { present } from "../present";
+import { dropSolid, endOf } from "../shift/view";
+import type { Solid } from "../shift/view";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { at, Layers } from "../ui/layers";
@@ -28,6 +30,7 @@ import { ScaledScreen } from "../ui/ScaledScreen";
 import { shop } from "../ui/shop";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
+import { Village } from "../ui/Village";
 import { setFor } from "../world/load";
 import { SavingsJar } from "./SavingsJar";
 import "./result.css";
@@ -55,6 +58,8 @@ export function Stall(props: {
   // Nenek cheers, under confetti.
   party?: boolean;
   jar: number;
+  // Something hangs over the right side of the board, up to where the bubble is.
+  badge?: boolean;
   line: string;
   // The top of the board on a small and on a wide phone.
   boardTop: readonly [narrow: number, wide: number];
@@ -72,6 +77,13 @@ export function Stall(props: {
   const dusk = set.evening ?? WARUNG_EVENING;
   const art = set.endShops?.[untrack(() => props.stage)] ?? set.shop;
   const rope = set.rope && `var(--${set.rope})`;
+
+  const [solid, setSolid] = createSignal(endOf(untrack(() => props.stage)));
+  // It cannot draw, so this result is 2D, and the next shift too.
+  const fail = () => {
+    setSolid(undefined);
+    dropSolid().catch(() => {});
+  };
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
   onSettled(() => board.focus({ preventScroll: true }));
@@ -92,17 +104,44 @@ export function Stall(props: {
         const nenekWidth = () => sized(props.party ? [106, 142] : [116, 150]);
         const nenekLeft = () => sized(props.party ? [514, 678] : [512, 662]);
         const oyenWidth = () => (wide() ? 104 : 92);
+        const spots = () =>
+          solid()?.resultLayout(screen()) ?? {
+            bubble: {
+              left: wide() ? 486 : 376,
+              bottom: wide() ? 176 : 158,
+              width: sized(props.party ? [112, 150] : [126, 164]),
+            },
+            jar: { left: wide() ? 536 : 392, bottom: wide() ? 18 : 14, width: wide() ? 84 : 76 },
+            sign: { left: stageLeft() + (wide() ? 692 : 524), top: 26 },
+          };
+        // In 2D the bubble is under it.
+        const aside = () => (solid() && props.badge ? sized([28, 38]) : 0);
         return (
           <>
-            <Layers
-              layers={shop(
-                screen().view.width,
-                screen().view.height,
-                behind() + lift(),
-                props.closing ? dusk : false,
-                art,
+            <Show
+              when={solid()}
+              keyed
+              fallback={
+                <Layers
+                  layers={shop(
+                    screen().view.width,
+                    screen().view.height,
+                    behind() + lift(),
+                    props.closing ? dusk : false,
+                    art,
+                  )}
+                />
+              }
+            >
+              {(solid: Solid) => (
+                <Village
+                  solid={solid}
+                  backdrop={props.closing ? "closing" : "cheer"}
+                  screen={screen()}
+                  onFail={fail}
+                />
               )}
-            />
+            </Show>
             <Show when={props.party}>
               <Art drawings={[confetti]} class="result-confetti" preserveAspectRatio={TOP} />
             </Show>
@@ -119,7 +158,7 @@ export function Stall(props: {
             <Show when={props.closing}>
               <div
                 class="result-closed-sign"
-                style={{ left: `${stageLeft() + (wide() ? 692 : 524)}px` }}
+                style={{ left: `${spots().sign.left}px`, top: `${spots().sign.top}px` }}
               >
                 <Layers layers={[at([dusk.closedSign], 0, 0)]} />
                 <span>{m.closed_sign()}</span>
@@ -160,46 +199,50 @@ export function Stall(props: {
                 </h1>
                 {props.children(wide)}
               </section>
-              <div
-                class="result-nenek"
-                style={{
-                  left: `${nenekLeft()}px`,
-                  bottom: `${behind()}px`,
-                  width: `${nenekWidth()}px`,
-                  height: `${nenekWidth() * 1.3}px`,
-                  // Calm, she is cut to her box. Cheering, her arms reach past it.
-                  overflow: props.party ? "visible" : "hidden",
-                }}
-              >
-                <div class="lm-breathe result-breathe">
-                  <Layers
-                    layers={[at([props.party ? nenekCheer : nenek], 0, 0, nenekWidth() / 100)]}
-                  />
+              <Show when={!solid()}>
+                <div
+                  class="result-nenek"
+                  style={{
+                    left: `${nenekLeft()}px`,
+                    bottom: `${behind()}px`,
+                    width: `${nenekWidth()}px`,
+                    height: `${nenekWidth() * 1.3}px`,
+                    // Calm, she is cut to her box. Cheering, her arms reach past it.
+                    overflow: props.party ? "visible" : "hidden",
+                  }}
+                >
+                  <div class="lm-breathe result-breathe">
+                    <Layers
+                      layers={[at([props.party ? nenekCheer : nenek], 0, 0, nenekWidth() / 100)]}
+                    />
+                  </div>
                 </div>
-              </div>
+              </Show>
               <div
                 class="lm-abs"
                 style={{
-                  left: `${wide() ? 536 : 392}px`,
-                  bottom: `${wide() ? 18 : 14}px`,
+                  left: `${spots().jar.left}px`,
+                  bottom: `${spots().jar.bottom}px`,
                 }}
               >
-                <SavingsJar stars={props.jar} width={wide() ? 84 : 76} color={set.color} />
+                <SavingsJar stars={props.jar} width={spots().jar.width} color={set.color} />
               </div>
               <div
                 id={lineId}
                 class="lm-abs lm-narrow"
                 style={{
-                  left: `${wide() ? 486 : 376}px`,
-                  bottom: `${wide() ? 176 : 158}px`,
-                  width: `${sized(props.party ? [112, 150] : [126, 164])}px`,
+                  left: `${spots().bubble.left + aside()}px`,
+                  bottom: `${spots().bubble.bottom}px`,
+                  width: `${spots().bubble.width - aside()}px`,
                 }}
               >
                 <SpeechBubble speaker="nenek">{props.line}</SpeechBubble>
               </div>
-              <div class="lm-abs" style={{ right: `${wide() ? 26 : 8}px`, bottom: "14px" }}>
-                <Oyen width={oyenWidth()} />
-              </div>
+              <Show when={!solid()}>
+                <div class="lm-abs" style={{ right: `${wide() ? 26 : 8}px`, bottom: "14px" }}>
+                  <Oyen width={oyenWidth()} />
+                </div>
+              </Show>
               <div
                 class="result-buttons"
                 style={{

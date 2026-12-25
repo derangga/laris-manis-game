@@ -8,7 +8,7 @@ import { bend, pointOn, stanceAt } from "@laris/renderer/look3/moves";
 import { layoutFor, SMALLEST, targetsOf } from "../shift/layout";
 import { camerasOf, noteIn, partOf, standAt, turnWrist } from "./figures";
 import { villageLayout } from "./layout";
-import { slotsFor, STATION, TRAY } from "./places";
+import { HELPING, slotsFor, STATION, TRAY } from "./places";
 
 const model = readLook3(
   await Bun.file(new URL("../world/village.glb", import.meta.url)).arrayBuffer(),
@@ -44,6 +44,9 @@ const onBone = (name: string, bone: string, up = 0) => {
 };
 
 describe.each([
+  [640, 360, 2],
+  [844, 390, 2],
+  [1024, 768, 2],
   [640, 360, 3],
   [844, 390, 3],
   [1024, 768, 3],
@@ -62,15 +65,17 @@ describe.each([
   const smallest = SMALLEST / layout.scale;
 
   // The good on each tray, as it lands on the screen.
-  const goods = slotsFor(items).flatMap(([x, y], tray) =>
-    Object.entries(GOODS).map(([name, size3]) => ({
-      name,
-      tray,
-      points: placesOf(name).map(([px, py, pz]) =>
-        count([x + px * size3, TRAY + py * size3, -y + pz * size3]),
-      ),
-    })),
-  );
+  const goods = slotsFor(items)
+    .slice(0, items)
+    .flatMap(([x, y], tray) =>
+      Object.entries(GOODS).map(([name, size3]) => ({
+        name,
+        tray,
+        points: placesOf(name).map(([px, py, pz]) =>
+          count([x + px * size3, TRAY + py * size3, -y + pz * size3]),
+        ),
+      })),
+    );
 
   test("every item is easy to tap, and a tap on it finds it", () => {
     const { items: targets } = targetsOf(layout, {});
@@ -126,6 +131,42 @@ describe.each([
       // The eyes are in the middle of the face.
       const eyes = count(onBone(name, "head", 0.2));
       expect(bubble.x, name).toBeGreaterThan(eyes.x + (chin.y - eyes.y));
+    }
+  });
+
+  // The guide of 1-1 has two items on the counter.
+  test.if(items === 2)("the guide covers no face and no good, and its hand is on the good", () => {
+    const { guide, tips, scene } = layout;
+    const right = scene - guide.right;
+    const left = right - guide.maxWidth;
+    const bottom = layout.view.height - guide.bottom;
+    const nenek = bend(
+      ...([model, stanceAt(model, "Idle", 0)] as const),
+      standAt(HELPING.at(-1)!, 0, model.people.get("Nenek")!.scale),
+    );
+    const head = model.bones.findIndex(({ name }) => name === "head");
+    const [x, y, z] = model.bones[head]!.head;
+    const face = (rows: Float32Array) => count(pointOn(rows, head, [x, y + 0.2, z]));
+    const cheek = (rows: Float32Array) =>
+      count(pointOn(rows, head, [x, y + 0.05, z])).y - face(rows).y;
+    expect(right).toBeLessThan(face(nenek).x - cheek(nenek));
+    for (const name of CUSTOMERS) {
+      const body = paying(name);
+      const beside = left > face(body).x + cheek(body);
+      const above = bottom < face(body).y - cheek(body);
+      expect(beside || above, name).toBe(true);
+    }
+    // The longest line needs three rows of 20 in 150, or two in 190. Under the pills of the top bar.
+    expect(guide.maxWidth).toBeGreaterThan(150);
+    const rows = guide.maxWidth > 190 ? 2 : 3;
+    expect(bottom - rows * 20 - 23).toBeGreaterThan(48);
+    for (const [tray, tip] of tips.items.slice(0, items).entries()) {
+      const xs = goods.filter((good) => good.tray === tray).flatMap(({ points }) => points);
+      expect(tip.x).toBeGreaterThan(Math.min(...xs.map((point) => point.x)));
+      expect(tip.x).toBeLessThan(Math.max(...xs.map((point) => point.x)));
+      expect(tip.y).toBeGreaterThan(Math.min(...xs.map((point) => point.y)));
+      expect(tip.y).toBeLessThan(Math.max(...xs.map((point) => point.y)));
+      expect(Math.min(...xs.map((point) => point.y))).toBeGreaterThan(bottom);
     }
   });
 

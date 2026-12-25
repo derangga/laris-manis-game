@@ -264,7 +264,7 @@ for n,(src,) in WEAR.items():
 def quat(q): return (q.x,q.z,-q.y,q.w)
 bones=[dict(name=b.name,parent=BONES.index(b.parent.name) if b.parent else -1,head=[round(x,5) for x in y_up(b.head_local)]) for b in arm.bones]
 t=bpy.data.objects.new('tmp-moves',arm); s.collection.objects.link(t); t.animation_data_create(); MOVES={}; keys=[]
-for n,step in(('Idle',6),('Walk',2),('Ask',2),('Pay',2),('Wave',2),('Counter',6)):
+for n,step in(('Idle',6),('Walk',2),('Ask',2),('Pay',2),('Wave',2),('Counter',6),('Cheer',2)):
     act=bpy.data.actions[n]; t.animation_data.action=act; t.animation_data.action_slot=act.slots[0]; end=int(act.frame_range[1]); fr=list(range(0,end+1,step)); MOVES[n]=dict(first=len(keys),count=len(fr),step=step); prev={}
     for f in fr:
         s.frame_set(f); row=[]

@@ -114,6 +114,7 @@ export function ResultScreen(props: {
       title={title()}
       describedBy={`${starsId} ${rowsId}`}
       party={stars() === 3}
+      badge={props.outcome.gold}
       jar={props.saved || stars()}
       line={line()}
       boardTop={BOARD_TOP}

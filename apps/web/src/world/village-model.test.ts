@@ -29,6 +29,7 @@ test("has everything that the shift draws", () => {
   );
   expect([...model.moves.keys()].toSorted()).toEqual([
     "Ask",
+    "Cheer",
     "Counter",
     "Idle",
     "Pay",

@@ -1,38 +1,27 @@
 // The first screen, as TitleScreen of the mockup.
-import type { Drawing } from "@laris/art/format";
-import { soySauce, egg } from "@laris/art/goods";
 import { logo } from "@laris/art/logo";
-import { nenek } from "@laris/art/nenek";
-import { createUniqueId, onSettled } from "solid-js";
+import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { SettingsButton } from "../settings/SettingsButton";
+import { asked2d } from "../shift/view";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
-import { at, Layers } from "../ui/layers";
-import { Oyen } from "../ui/Oyen";
 import { ScaledScreen } from "../ui/ScaledScreen";
-import { shop } from "../ui/shop";
+import type * as Flat from "./FlatTitle";
+import { TitleVillage } from "./TitleVillage";
 import "./title.css";
-
-// One thing for sale, `width` wide, on its shadow.
-function Goods(props: { drawing: Drawing; width: number }) {
-  return (
-    <div
-      class="lm-shadowed"
-      style={{ width: `${props.width}px`, height: `${(props.width * 80) / 78}px` }}
-    >
-      <span class="lm-pool title-pool" />
-      <Art drawings={[props.drawing]} />
-    </div>
-  );
-}
 
 export function TitleScreen(props: { onPlay: () => void }) {
   const press = tapGuard();
   const nameId = createUniqueId();
   const subtitleId = createUniqueId();
   let title!: HTMLElement;
+
+  const [flat, setFlat] = createSignal<typeof Flat>();
+  if (asked2d) {
+    void import("./FlatTitle").then(setFlat, () => {});
+  }
 
   onSettled(() => title.focus({ preventScroll: true }));
 
@@ -41,8 +30,6 @@ export function TitleScreen(props: { onPlay: () => void }) {
       {(screen) => {
         const wide = () => screen().wide;
         const lift = () => screen().lift;
-        const behind = () => (wide() ? 106 : 98);
-        const nenekWidth = () => (wide() ? 178 : 142);
         const logoWidth = () => (wide() ? 400 : 336);
         const logoLeft = () => (wide() ? 74 : 40);
         // What a taller screen adds above the 390 or 360 the logo hangs in.
@@ -55,9 +42,13 @@ export function TitleScreen(props: { onPlay: () => void }) {
             aria-describedby={subtitleId}
             ref={(element) => (title = element)}
           >
-            <Layers
-              layers={shop(screen().view.width, screen().view.height, behind() + lift(), false)}
-            />
+            {asked2d ? (
+              <Show when={flat()} keyed>
+                {({ FlatTitle }: typeof Flat) => <FlatTitle screen={screen()} />}
+              </Show>
+            ) : (
+              <TitleVillage screen={screen()} />
+            )}
             <div
               class="title-stage"
               style={{
@@ -67,19 +58,6 @@ export function TitleScreen(props: { onPlay: () => void }) {
                 height: `${screen().base.height}px`,
               }}
             >
-              <div
-                class="title-nenek"
-                style={{
-                  left: `${wide() ? 556 : 432}px`,
-                  bottom: `${behind()}px`,
-                  width: `${nenekWidth()}px`,
-                  height: `${nenekWidth() * 1.3}px`,
-                }}
-              >
-                <div class="lm-breathe title-breathe">
-                  <Layers layers={[at([nenek], 0, 0, nenekWidth() / 100)]} />
-                </div>
-              </div>
               <div
                 class="title-logo lm-swing"
                 style={{
@@ -114,19 +92,6 @@ export function TitleScreen(props: { onPlay: () => void }) {
                 >
                   {m.title_subtitle()}
                 </p>
-              </div>
-              <div
-                class="title-goods"
-                style={{ left: `${wide() ? 500 : 384}px`, bottom: `${wide() ? 40 : 38}px` }}
-              >
-                <Goods drawing={soySauce} width={wide() ? 60 : 48} />
-                <Goods drawing={egg} width={wide() ? 60 : 48} />
-              </div>
-              <div
-                class="lm-abs"
-                style={{ right: `${wide() ? 44 : 18}px`, bottom: `${wide() ? 34 : 32}px` }}
-              >
-                <Oyen width={wide() ? 126 : 104} />
               </div>
               <div
                 class="title-play"

@@ -63,7 +63,7 @@ async function start(page: Page, save: Partial<SaveData> = {}) {
     ...save,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), text);
-  await page.goto("/");
+  await page.goto("/?look=2d");
 }
 
 async function play(page: Page, stage: string) {
@@ -317,7 +317,7 @@ test("the minimarket's closed shop", async ({ page }) => {
 
 test("Nenek's message about a damaged save", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("larismanis.save", "{"));
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "damaged");
 });
@@ -328,7 +328,7 @@ test("Nenek's messages about saving and resting", async ({ page }) => {
       throw new Error("full");
     };
   });
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await tap(page, "Main");
   await tap(page, "Lewati");
   await tap(page, "Tala");
@@ -343,7 +343,7 @@ test("Nenek's messages about saving and resting", async ({ page }) => {
 
 test("the turn-phone screen, sideways mode and the privacy page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "turn the phone");
   // A browser that cannot lock landscape draws the game sideways.
@@ -396,7 +396,7 @@ async function enter(page: Page, name: string | RegExp) {
 }
 
 test("stage 1-1 from the title to the map with only the keyboard", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await enter(page, "Main");
   for (let picture = 1; picture <= 4; picture++) {
     await enter(page, "Lanjut");

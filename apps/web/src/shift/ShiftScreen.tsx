@@ -197,7 +197,7 @@ export function ShiftScreen(props: {
   let root!: HTMLElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
-  let canvas!: HTMLCanvasElement;
+  const canvas = shiftView.solid?.canvas ?? document.createElement("canvas");
   // Draws the current state now. Set once the renderer is there.
   let draw = noDraw;
 
@@ -884,7 +884,7 @@ export function ShiftScreen(props: {
       ref={(element) => (root = element)}
     >
       <div class="shift-fit" ref={(element) => (fit = element)}>
-        <canvas ref={(element) => (canvas = element)} />
+        {canvas}
         <div
           class="lm lm-screen"
           style={{

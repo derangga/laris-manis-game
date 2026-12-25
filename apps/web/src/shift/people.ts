@@ -87,13 +87,15 @@ function stationHands(
   return phase === "asking" || step === "take" ? "rest" : "pay";
 }
 
-// Who is on screen, back to front.
+// Who is on screen, back to front. In 2D Nenek takes the place of the queue, and in the village
+// there is room for both.
 export function peopleOf(
   layout: Layout,
   shift: Shift,
   moments: Moments,
   time: number,
   still: boolean,
+  room = false,
 ): Array<Person> {
   const { index, customer } = shift;
   const { departure, arrivedAt, closedAt } = moments;
@@ -107,8 +109,7 @@ export function peopleOf(
   const step = moments.stepOf?.(shift, moments, time);
   const people: Array<Person> = [];
 
-  // Nenek takes the place of the queue.
-  const nenekThere = isNenekThere(shift, step);
+  const nenekThere = !room && isNenekThere(shift, step);
   const { line } = moments;
   const waiting = nenekThere || line ? 0 : queued(shift, closedAt, queue.length);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);

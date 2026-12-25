@@ -2,22 +2,22 @@
 // pause, a late frame or a resize can never leave it on the way.
 import { mixCameras } from "@laris/renderer/3d/camera";
 import type { Camera } from "@laris/renderer/3d/camera";
-import type { Model } from "@laris/renderer/3d/glb";
 import { inOut } from "@laris/renderer/easing";
+import type { Look3Model } from "@laris/renderer/look3/model";
 import type { Shift } from "@laris/game/shift";
-import { present } from "../present";
 import { WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
 import { progress } from "../shift/people";
+import { camerasOf } from "./figures";
 
-export const camerasOf = ({ cameras }: Model) => ({
-  customer: present(cameras.get("Camera_Customer"), "the customer camera"),
-  work: present(cameras.get("Camera_Work"), "the work camera"),
-  pay: present(cameras.get("Camera_Pay"), "the pay camera"),
-});
+// The camera stands still from the first item to the money.
+export function viewsOf(model: Look3Model) {
+  const { wide, count } = camerasOf(model);
+  return { customer: wide, work: count, pay: count };
+}
 
 export function cameraAt(
-  { customer, work, pay }: ReturnType<typeof camerasOf>,
+  { customer, work, pay }: ReturnType<typeof viewsOf>,
   { index }: Shift,
   { arrivedAt, payingAt, departure }: Moments,
   time: number,

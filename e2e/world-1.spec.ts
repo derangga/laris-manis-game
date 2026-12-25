@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   });
   // One clock for performance.now, animation frames and timers, so no test waits for a shift.
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/?look=2d");
 });
 
 test.afterEach(() => {

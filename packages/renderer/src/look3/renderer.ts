@@ -1,8 +1,8 @@
 // Draws the village look: toon light, sun shadows, pictures, bodies with bones and thin outlines.
 // The light is the node group `Toon` of design/3d/warung-look-3/materials.blend.
 import { viewProjection } from "../3d/camera";
-import type { Camera } from "../3d/camera";
-import { apply, compose, NO_MOVE, NO_SCALE } from "../3d/math";
+import type { Shot } from "../3d/camera";
+import { apply, compose, mixVec3, NO_MOVE, NO_SCALE } from "../3d/math";
 import type { Mat4, Vec3 } from "../3d/math";
 import { present } from "../present";
 import { OFFSETS, STRIDE, UV_STEPS } from "./model";
@@ -20,9 +20,10 @@ export type Drawn3 = {
 };
 
 export interface Look3Renderer {
-  // Matches the canvas to its layout size.
-  resize(): void;
-  draw(camera: Camera, things: ReadonlyArray<Drawn3>): void;
+  // Matches the canvas to its layout size, on a page that shows it `scale` times larger.
+  resize(scale?: number): void;
+  // `dusk` goes from 0, the day, to 1, the evening.
+  draw(camera: Shot, things: ReadonlyArray<Drawn3>, dusk?: number): void;
   dispose(): void;
 }
 
@@ -47,6 +48,7 @@ const SHINE: Vec3 = [-0.451, 0.5512, 0.7015];
 const LINE_BEHIND = "5.0";
 const LINE_COLOR = [0.357, 0.188, 0.251];
 const SKY = [0.663, 0.875, 0.941] as const;
+const EVENING_SKY = [0.93, 0.55, 0.42] as const;
 
 const SKIN = `
 uniform vec4 rows[54];
@@ -109,6 +111,7 @@ uniform sampler2DShadow movingShadow;
 uniform highp vec3 eye;
 uniform vec3 toSun;
 uniform vec3 shine;
+uniform float dusk;
 in highp vec3 vWorld;
 in vec3 vNormal;
 in vec4 vColor;
@@ -149,6 +152,11 @@ void main() {
     smoothstep(0.955, 0.975, dot(normal, shine)) * vEdge.z * (lit * 0.7 + 0.3));
   // What is far away gets paler.
   c = mix(c, vec3(0.744, 0.857, 0.621), smoothstep(13.0, 30.0, far) * 0.55);
+  // In the evening everything is purple, but for the warm light in the shop and at the street lamp.
+  highp vec3 lamp = vWorld - vec3(-3.55, 2.1, -0.55);
+  highp vec3 shop = (vWorld - vec3(0.3, 1.25, -0.4)) * vec3(0.75, 1, 1);
+  float glow = exp(-dot(lamp, lamp) * 0.5) + exp(-dot(shop, shop) * 0.9);
+  c *= mix(vec3(1), vec3(0.36, 0.25, 0.5) + vec3(1.0, 0.62, 0.28) * glow, dusk);
   color = vec4(sqrt(c), 1);
 }`;
 
@@ -387,7 +395,6 @@ export function createLook3(
     const moving = shadowOf(MOVING_SIZE);
 
     gl.enable(gl.DEPTH_TEST);
-    gl.clearColor(...SKY, 1);
     const { program, at } = main;
     gl.useProgram(program);
     gl.uniform1i(at("pictures"), 0);
@@ -431,8 +438,8 @@ export function createLook3(
   };
 
   return {
-    resize() {
-      const ratio = Math.min(devicePixelRatio, MOST_PIXELS);
+    resize(scale = 1) {
+      const ratio = Math.min(devicePixelRatio, MOST_PIXELS) * scale;
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       // Setting a canvas size clears it, even to the same value.
@@ -444,7 +451,7 @@ export function createLook3(
       }
     },
 
-    draw(camera, things) {
+    draw(camera, things, dusk = 0) {
       if (!gpu) {
         return;
       }
@@ -456,6 +463,8 @@ export function createLook3(
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
+      const [red, green, blue] = mixVec3(SKY, EVENING_SKY, dusk);
+      gl.clearColor(red, green, blue, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       bind(1, gl.TEXTURE_2D, still.texture);
       bind(2, gl.TEXTURE_2D, moving.texture);
@@ -467,6 +476,7 @@ export function createLook3(
       gl.uniformMatrix4fv(at("view"), false, inOne(view));
       gl.uniform3fv(at("eye"), camera.position);
       gl.uniform3f(at("shine"), x, y, z);
+      gl.uniform1f(at("dusk"), dusk);
       // What stands in front first, so that less is drawn twice.
       for (const { part, rows, mood = "calm" } of things) {
         gl.uniform4fv(at("rows"), rows);

@@ -59,7 +59,7 @@ test("portrait covers the title and an open dialog, and keeps what is under it",
   page,
 }) => {
   await page.setViewportSize(PORTRAIT);
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await expect(turnScreen(page)).toBeVisible();
   expect(await covers(page)).toBe(true);
   await page.keyboard.press("Escape");
@@ -86,7 +86,7 @@ test("portrait covers the title and an open dialog, and keeps what is under it",
 
 // From an empty save to the first customer of 1-1, with its clock running.
 async function startShift(page: Page) {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await tap(page, "Main");
   await tap(page, "Lewati");
   await tap(page, "Tala");

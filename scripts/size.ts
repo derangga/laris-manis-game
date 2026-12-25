@@ -14,7 +14,7 @@ const isManifest = (value: unknown): value is Manifest =>
   value !== null && typeof value === "object" && Object.values(value).every(isChunk);
 
 export const LIMIT = 100 * 1024;
-// Stage 1-2 in the village draws bodies with bones, shadows and pictures.
+// The village draws bodies with bones, shadows and pictures.
 const VILLAGE_JS_LIMIT = 112 * 1024;
 
 // A world's model, as Cloudflare sends it: gzipped.
@@ -26,12 +26,11 @@ const VILLAGE_LIMIT = 600 * 1024;
 export const modelLimit = (file: string): number =>
   /(^|\/)village[-.]/.test(file) ? VILLAGE_LIMIT : MODEL_LIMIT;
 
-// The chunks a child needs to play stage 1-1, or 1-2 in the village, loaded with import(): the shift, and the drawing of one
-// look.
+// The chunks a child needs to play stage 1-1, loaded with import(): the shift, and the drawing of
+// one look.
 const PLAY = "src/shift/Play.tsx";
 const LOOKS = {
   "2d": "src/shift/flat.ts",
-  "3d": "src/shift3d/solid.ts",
   village: "src/village/village.ts",
 };
 
@@ -84,14 +83,13 @@ if (import.meta.main) {
     console.log(`${what}: ${bytes} bytes gzipped, limit ${limit} (${limit / 1024} * 1024)`);
     tooLarge ||= bytes > limit;
   };
-  for (const [look, stage, limit] of [
-    ["2d", "1-1", LIMIT],
-    ["3d", "1-1", LIMIT],
-    ["village", "1-2", VILLAGE_JS_LIMIT],
+  for (const [look, limit] of [
+    ["2d", LIMIT],
+    ["village", VILLAGE_JS_LIMIT],
   ] as const) {
     const sizes = await Promise.all(chunksOf(manifest, look).map(gzipped));
     const total = sizes.reduce((sum, size) => sum + size, 0);
-    check(`JavaScript for stage ${stage} in ${look}`, total, limit);
+    check(`JavaScript for stage 1-1 in ${look}`, total, limit);
   }
   for (const model of await modelsOf(dist)) {
     check(`Model ${model}`, await gzipped(model), modelLimit(model));

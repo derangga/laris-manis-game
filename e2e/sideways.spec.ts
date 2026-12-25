@@ -44,7 +44,7 @@ const stage = (n: number) => new RegExp(`^Warung 1-${n}, `);
 
 // From the turn-phone screen to the sideways title.
 async function turnGame(page: Page) {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await tapWhenReady(page, turnScreen(page).getByRole("button", { name: "Main" }));
   await expect(turnScreen(page)).toHaveCount(0);
   await expect(game(page)).toHaveCSS("transform", /matrix/);
@@ -252,7 +252,7 @@ test("a turn to landscape keeps the shift, and a turn back asks nothing", async 
 
 test("a shift paused by portrait goes on with 3, 2, 1 when the game turns", async ({ page }) => {
   await page.setViewportSize(LANDSCAPE);
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await tap(page, "Main");
   await tap(page, "Lewati");
   await chooseTala(page);
@@ -267,7 +267,7 @@ test("a shift paused by portrait goes on with 3, 2, 1 when the game turns", asyn
 });
 
 test("a lock refused late turns nothing in a landscape window", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   // After the load: init scripts run in no set order.
   await page.evaluate(() => {
     Object.defineProperty(ScreenOrientation.prototype, "lock", {
@@ -287,7 +287,7 @@ test("a lock refused late turns nothing in a landscape window", async ({ page })
 });
 
 test("where the lock works, portrait still blocks", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await page.evaluate(() => {
     Object.defineProperty(ScreenOrientation.prototype, "lock", {
       configurable: true,

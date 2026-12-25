@@ -89,10 +89,10 @@ test("what only a later world's set reaches is left for when it is asked for", (
 
 test("a model is left for when it is asked for, under a name that an update keeps", () => {
   const [first, later] = precache(
-    ["assets/warung-Ab1_-xY9.glb", "assets/index-abc.js"].map((name) => [name, "x"]),
+    ["assets/village-Ab1_-xY9.glb", "assets/index-abc.js"].map((name) => [name, "x"]),
   );
   expect(first.map(([path]) => path)).toEqual(["/assets/index-abc.js"]);
   expect(later.map(([path, , of]) => [path, of])).toEqual([
-    ["/assets/warung-Ab1_-xY9.glb", ["assets/warung.glb"]],
+    ["/assets/village-Ab1_-xY9.glb", ["assets/village.glb"]],
   ]);
 });

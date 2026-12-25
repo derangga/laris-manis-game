@@ -9,18 +9,11 @@ import { compose, mix, mixVec3, multiplyTurns, turnAround } from "@laris/rendere
 import type { Quat, Vec3 } from "@laris/renderer/3d/math";
 import { fastStart, inOut } from "@laris/renderer/easing";
 import type { Look3Model } from "@laris/renderer/look3/model";
-import {
-  bend,
-  FRAMES_PER_SECOND,
-  mixStances,
-  pointOn,
-  rowsOf,
-  stanceAt,
-} from "@laris/renderer/look3/moves";
-import type { Stance } from "@laris/renderer/look3/moves";
+import { FRAMES_PER_SECOND, pointOn, rowsOf } from "@laris/renderer/look3/moves";
 import type { Drawn3, Mood } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
 import type { Layout } from "../shift/layout";
+import { isGuiding } from "../shift/guide";
 import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
 import { peopleOf, progress } from "../shift/people";
@@ -29,16 +22,16 @@ import { patienceLevel } from "../ui/patience";
 import {
   basketAt,
   basketOn,
+  blinks,
   facing,
   noteIn,
   oyenOf,
   partOf,
+  pose,
   ramp,
   sized,
-  standAt,
-  turnWrist,
 } from "./figures";
-import type { Spot } from "./figures";
+import type { Act, Spot } from "./figures";
 import {
   BAG_GIVEN,
   BAG_PACKS,
@@ -74,19 +67,17 @@ const ROUND_METERS = 0.97;
 // From this frame on the money is held out.
 const HELD = 20;
 const ASK_FRAMES = 44;
-// Who leaves is this much ahead of the walk of the game, because their way is longer.
-const EARLY_MS = 800;
+// How long the way out takes. It is longer than the walk of the game, so it starts before it. In 1-3
+// the next one comes at once, and it ends after it.
+const LEAVE_MS = 1400;
+// Then the next one lets them go first, and steps up this fast.
+const ROOM_MS = 300;
+const STEP_MS = 500;
 const HELP_MS = 700;
+const WAVE_MS = 1900;
 // The people who stroll by: how fast, in meters for each second, and how often they come.
 const STROLL_SPEED = 1.3;
 const STROLL_EVERY = 26_000;
-
-type Act = {
-  readonly move: string;
-  readonly frame: number;
-  readonly how: number;
-  readonly repeats?: boolean;
-};
 
 // Off a place slowly, and then at one speed.
 const setOff = (t: number) => (t < 0.2 ? (t * t) / 0.36 : (t - 0.1) / 0.9);
@@ -119,28 +110,6 @@ export function createThings(model: Look3Model, stage: StageId) {
 
   const atHand = (rows: Float32Array): Vec3 => pointOn(rows, hand.index, palm);
 
-  /** The matrices of a body that stands there and does these acts, the last one on top. */
-  const pose = (
-    name: string,
-    { at, turn }: Stand,
-    frame: number,
-    acts: ReadonlyArray<Act>,
-  ): Float32Array => {
-    const { scale } = present(model.people.get(name), name);
-    const stance: Stance = stanceAt(model, name === "Tala" ? "Counter" : "Idle", frame, true);
-    for (const act of acts) {
-      if (act.how > 0) {
-        mixStances(
-          ...([stance, stanceAt(model, act.move, act.frame, act.repeats)] as const),
-          ...([act.how, stance] as const),
-        );
-        if (act.move === "Pay") {
-          turnWrist(model, stance, act.how);
-        }
-      }
-    }
-    return bend(model, stance, standAt(at, turn, scale));
-  };
   const put = (
     name: string,
     position: Vec3,
@@ -174,9 +143,6 @@ export function createThings(model: Look3Model, stage: StageId) {
       return still ? Number(time >= since) : progress(time, since + delay, ms);
     };
     const breath = (who: number) => (still ? 0 : frames(0) + who * 13);
-    // Each one blinks at a different moment.
-    const blinking = (who: number) =>
-      !still && (((time / 1000 + who * 1.7) % 4.6) + 4.6) % 4.6 < 0.14;
     const person = (
       name: string,
       who: number,
@@ -184,9 +150,14 @@ export function createThings(model: Look3Model, stage: StageId) {
       mood: Mood,
       acts: ReadonlyArray<Act>,
     ) => {
-      const rows = pose(name, stand, breath(who), acts);
+      const rows = pose(model, name, stand, breath(who), acts);
       const { part } = present(model.people.get(name), name);
-      things.push({ part, rows, mood: blinking(who) ? "blink" : mood, moves: true });
+      things.push({
+        part,
+        rows,
+        mood: !still && blinks(time / 1000, who) ? "blink" : mood,
+        moves: true,
+      });
       return rows;
     };
     const waving = (since: number | undefined, how = 1): Act => {
@@ -203,10 +174,9 @@ export function createThings(model: Look3Model, stage: StageId) {
       const how = still ? Number(frame >= 0) : ramp(frame, 0, 4);
       return { move: "Pay", frame: still ? HELD : Math.min(HELD, frame), how };
     };
-    // The way out starts early, and ends with the walk of the game.
     const goingFrom = (since: number, hold: number) => {
-      const start = since + Math.max(0, hold - EARLY_MS);
-      return still ? 0 : setOff(progress(time, start, since + hold + WALK_MS - start));
+      const start = since + Math.max(0, hold + WALK_MS - LEAVE_MS);
+      return still ? 0 : setOff(progress(time, start, LEAVE_MS));
     };
 
     const comes = ({ from, to, walked }: Person) => {
@@ -281,13 +251,24 @@ export function createThings(model: Look3Model, stage: StageId) {
       return rows;
     };
 
-    for (const who of peopleOf(layout, shift, moments, time, still)) {
-      const { regular } = customerAt(stage, shift.seed, who.index);
-      const name = present(LOOKS[regular], regular);
-      if (who.index === departure?.index) {
-        leaves(name, who.index);
+    const nameOf = (index: number) => {
+      const { regular } = customerAt(stage, shift.seed, index);
+      return present(LOOKS[regular], regular);
+    };
+    // With reduced motion they are gone as soon as the next one is here.
+    const seen = (hold: number) => (still ? hold : Math.max(hold + WALK_MS, LEAVE_MS));
+    if (departure && time - departure.at < seen(departure.hold)) {
+      leaves(nameOf(departure.index), departure.index);
+    }
+    const rushed = !still && departure?.hold === 0 && departure.index !== here;
+    for (const one of peopleOf(layout, shift, moments, time, still, true)) {
+      if (one.index === departure?.index) {
         continue;
       }
+      const who = rushed
+        ? { ...one, walked: inOut(progress(time, arrivedAt + ROOM_MS, STEP_MS)) }
+        : one;
+      const name = nameOf(who.index);
       const rows = who.index > here ? waits(name, who) : buys(name, who);
       if (name === "Ibu") {
         things.push(basketOn(model, rows));
@@ -302,15 +283,22 @@ export function createThings(model: Look3Model, stage: StageId) {
       ...(served && leftAt !== undefined ? [waving(leftAt + 200)] : []),
     ]);
 
-    // Nenek helps from the second wrong total until the right one, and then walks back.
+    // Nenek helps from the second wrong total until the right one, and then walks back. The guided
+    // first customer finds her there already, and she stays until they leave.
+    const guides = isGuiding(shift);
     const leaver = departure && departure.customer.misses >= 2 ? departure : undefined;
-    const doneAt = misses >= 2 ? (payingAt ?? leftAt) : (leaver?.payingAt ?? leaver?.at);
-    const helps = misses >= 2 && phase === "asking";
-    const done = inOut(after(helps ? helpAt : doneAt, HELP_MS));
+    let doneAt = misses >= 2 ? (payingAt ?? leftAt) : (leaver?.payingAt ?? leaver?.at);
+    if (shift.options.guided && departure?.index === 0 && (shift.index === 0 || misses < 2)) {
+      doneAt = departure.at;
+    }
+    const helps = guides || (misses >= 2 && phase === "asking");
+    const done = guides ? 1 : inOut(after(helps ? helpAt : doneAt, HELP_MS));
     const { meters, ...stand } = helps
       ? walkOn(HELPING, done, NENEK.turn, 0)
       : walkOn(HELPING.toReversed(), doneAt === undefined ? 1 : done, 0, NENEK.turn);
-    const shows = helps && helpAt !== undefined && !still ? frames(helpAt + HELP_MS) : 0;
+    // She points at the goods as she starts to help, and not into the wave of Tala.
+    const showsAt = guides && misses < 2 ? arrivedAt + WAVE_MS : (helpAt ?? time) + HELP_MS;
+    const shows = helps && !still ? frames(showsAt) : 0;
     person("Nenek", 8, stand, helps ? "happy" : "calm", [
       walking(meters, Math.min(ramp(done, 0, 0.1), 1 - ramp(done, 0.85, 1))),
       {

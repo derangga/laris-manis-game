@@ -1,5 +1,5 @@
-# Adds what stage 1-2 needs and the film does not have: the egg, the bag, the note, more room between the
-# trays, a place for Nenek, a lighter face for the boy, and a rounder Tala. Changes
+# Adds what the game needs and the film does not have: the egg, the bag, the note, more room between the
+# trays, a place for Nenek, a lighter face for the boy, a rounder Tala, and the cheer. Changes
 # ../../warung-look-3-light.blend and saves it.
 # In Blender: open warung-look-3-light.blend, then Scripting > Open > this file > Run Script.
 # Or from this folder's parent, after light.py and before export3.py:
@@ -59,4 +59,12 @@ def boy():
 def tala(triangles=6500):
     "she is in every picture and close by, so she gets more triangles than the others"
     o=D['Tala_Body']; m=o.modifiers['less']; m.ratio=triangles/sum(len(p.vertices)-2 for p in o.data.polygons)
-tala(); new_egg(); new_bag(); new_note(); trays(); nenek_place(); boy(); bpy.context.view_layer.update(); bpy.ops.wm.save_mainfile(); print('STAGE saved',FILE)
+def cheer():
+    "both arms up and a hop, again and again, for the end of a good shift"
+    o=D.new('tmp-cheer',bpy.data.armatures[0]); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); K=[]
+    for f in range(0,17,2):
+        t=2*pi*f/16; w=sin(t); T={'chest':RX(-4)@RY(3*w),'head':RX(-5)@RY(5*w)}
+        for s in(-1,1): b=Vector((s*.2,1,.25)); arms(T,s,Vector((s*.86,-.22,.18+.10*cos(t))),Vector((s*(.34+.10*s*w),-.18,1)),b,b)
+        K.append((f,T,(0,0,.035*(1-cos(t)))))
+    action(o,'Cheer',K,True); D.remove(o)
+tala(); cheer(); new_egg(); new_bag(); new_note(); trays(); nenek_place(); boy(); bpy.context.view_layer.update(); bpy.ops.wm.save_mainfile(); print('STAGE saved',FILE)

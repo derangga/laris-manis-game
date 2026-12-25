@@ -59,7 +59,7 @@ test("with storage blocked, it says once on the map that stars cannot be saved",
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await toMap(page);
 
   await expect(card(page, CANNOT_SAVE)).toBeVisible();
@@ -77,7 +77,7 @@ test("with storage blocked, it says once on the map that stars cannot be saved",
 
 test("a damaged save is told on the title, and the opening plays", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("larismanis.save", "{broken"));
-  await page.goto("/");
+  await page.goto("/?look=2d");
 
   await expect(card(page, DAMAGED)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -87,7 +87,7 @@ test("a damaged save is told on the title, and the opening plays", async ({ page
 });
 
 test("30 minutes that end in a shift are told on the map, after it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?look=2d");
   await toMap(page);
   await startShift(page);
   await page.clock.fastForward("30:00");
