@@ -8,6 +8,7 @@ import { loadSet, setFor } from "./load";
 await mock.module("./change/ChangeView", () => ({ ChangeView: () => null, coins: () => null }));
 await mock.module("./change/ChangeBlocks", () => ({ ChangeBlocks: () => null }));
 await mock.module("./bread/BreadView", () => ({ BreadView: () => null, BreadBubble: () => null }));
+await mock.module("./bread/NenekBlocks", () => ({ NenekBlocks: () => null }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("every stage has its goods and customers in the set of its world", async () => {

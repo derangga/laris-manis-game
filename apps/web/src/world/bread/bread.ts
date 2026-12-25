@@ -8,6 +8,7 @@ import type { ReceiptState } from "../../ui/Receipt";
 import { BreadBubble, BreadView } from "./BreadView";
 import { breadOf } from "./goods";
 import { breadHelp } from "./help";
+import { NenekBlocks } from "./NenekBlocks";
 
 // The number of pieces comes first, as in school. A price is a "?" until it was looked at.
 function sumText(line: Line, items: Customer["items"]): string {
@@ -48,6 +49,7 @@ export const bread = {
     return { sum, label: m.receipt_total(), typed, state };
   },
   help: breadHelp,
+  Blocks: NenekBlocks,
   // The sum on screen, for the playtest log.
   sum({ index, customer }: Shift) {
     const line = currentLine(customer);

@@ -32,6 +32,6 @@ test("the receipt and the log follow the line on screen", () => {
 test("the customer says the pieces until a wrong answer, then Nenek hints", () => {
   expect(bread.said(at(1))).toBe(m.bread_guru({ bread: "13 donat" }));
   expect(bread.said(at(0, true, 1))).toBeUndefined();
-  expect(bread.help(at(0, true, 1).customer)).toBeUndefined();
-  expect(bread.help(at(0, true, 3).customer)?.kind).toBe("hint");
+  expect(bread.help(at(0, true, 1).customer, false)).toBeUndefined();
+  expect(bread.help(at(0, true, 3).customer, false)?.kind).toBe("own");
 });

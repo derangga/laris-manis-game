@@ -94,6 +94,62 @@
   white-space: nowrap;
   rotate: -2deg;
 }
+/* Nenek's rows and coins (design/bundle.css: lm-times). */
+.lm-times {
+  display: flex;
+  gap: var(--space-16);
+}
+.lm-times-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lm-times-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  height: 16px;
+}
+.lm-times-block {
+  height: 13px;
+  border-radius: 2px;
+}
+.lm-times-five {
+  margin-right: 3px;
+}
+.lm-times-n {
+  padding: 3px 0 0 4px;
+  font-size: 16px;
+  line-height: 16px;
+  font-weight: 800;
+}
+.lm-times-compact {
+  gap: var(--space-6);
+}
+.lm-times-compact .lm-times-row {
+  height: 14px;
+}
+.lm-times-compact .lm-times-block {
+  height: 11px;
+}
+.lm-times-compact .lm-times-n {
+  line-height: 14px;
+}
+.nenek-under {
+  padding-top: var(--space-6);
+}
+.nenek-give {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-top: 3px;
+}
+.nenek-give-many {
+  gap: 0;
+}
+.nenek-give-many > * + * {
+  margin-left: -5px;
+}
 @media (prefers-reduced-motion: reduce) {
   .lm-group-things {
     transition: none;

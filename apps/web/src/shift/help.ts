@@ -2,7 +2,13 @@
 // change come with the set of the world.
 import { isAnswerShown, totalOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
+import type { Money } from "@laris/game/money";
 import { m } from "../paraglide/messages.js";
+
+// What a world's own help draws over its text: rows to count, or jumps along a number line.
+export type Drawing =
+  | { readonly count: number; readonly price: number }
+  | { readonly jumps: ReadonlyArray<number>; readonly give?: ReadonlyArray<Money> };
 
 export type Help =
   | { readonly kind: "none" }
@@ -11,7 +17,9 @@ export type Help =
   // One row for each item, in the order on the counter.
   | { readonly kind: "blocks"; readonly prices: ReadonlyArray<number>; readonly answer: number }
   // Count up from the total to the money, in a world with change.
-  | { readonly kind: "count"; readonly total: number; readonly paid: number };
+  | { readonly kind: "count"; readonly total: number; readonly paid: number }
+  // Drawn by the Blocks of the world's set. The text may have more than one line.
+  | { readonly kind: "own"; readonly text: string; readonly drawing?: Drawing };
 
 // Nenek is there from the second miss of a sum until it is right or the customer gives up.
 export const isHelping = ({ phase, misses, changeMisses }: Customer): boolean =>

@@ -105,6 +105,7 @@ export function ShiftScreen(props: {
   const ChangeBlocks = set.change?.Blocks;
   const BreadView = set.bread?.View;
   const BreadBubble = set.bread?.Bubble;
+  const BreadBlocks = set.bread?.Blocks;
   // The sum to solve now, for the playtest log.
   const lineSum = (shift: Shift) => set.bread?.sum(shift) ?? sumOf(shift);
   // Held from the start and from "continue", its countdown too, until a pause or the end.
@@ -667,7 +668,10 @@ export function ShiftScreen(props: {
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
-    const help = set.change?.help(customer()) ?? set.bread?.help(customer()) ?? helpFor(customer());
+    const help =
+      set.change?.help(customer()) ??
+      set.bread?.help(customer(), layout().wide) ??
+      helpFor(customer());
     // A digit typed while the drawer is open gets the customer's answer first.
     return view().told || help.kind === "none" || help.kind === "puzzled" ? null : help;
   };
@@ -830,6 +834,7 @@ export function ShiftScreen(props: {
                       <div class="lm-abs shift-hint" style={hintBox()}>
                         <SpeechBubble speaker="nenek" maxWidth={layout().hint.maxWidth}>
                           {ChangeBlocks && <ChangeBlocks help={help()} compact={!layout().wide} />}
+                          {BreadBlocks && <BreadBlocks help={help()} compact={!layout().wide} />}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (
                               <AnswerBlocks
