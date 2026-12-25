@@ -52,12 +52,15 @@ const DIGITS = 3;
 const PRESS_MS = 120;
 const DIGIT_KEYS: ReadonlyArray<PadKey> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-const NAMES = {
+// The market's goods have no names yet.
+const NAMES: Partial<Record<ItemKind, () => string>> = {
   egg: m.item_egg,
   noodles: m.item_noodles,
   soap: m.item_soap,
   soySauce: m.item_soy_sauce,
-} satisfies Record<ItemKind, () => string>;
+};
+
+const nameOf = (kind: ItemKind) => present(NAMES[kind], "the name of an item")();
 
 const box = ({ x, y, width, height }: Rect) => ({
   left: `${x}px`,
@@ -347,7 +350,7 @@ export function ShiftScreen(props: {
         moments.pressed.set(action.item, now + PRESS_MS);
         const { kind, price, revealed } = present(before.items[action.item], "the pressed item");
         play(revealed ? "tap" : "price");
-        setNewPrice({ said: m.item_price({ item: NAMES[kind](), price }) });
+        setNewPrice({ said: m.item_price({ item: nameOf(kind), price }) });
         update({ shift });
         break;
       }
@@ -730,7 +733,7 @@ export function ShiftScreen(props: {
             </div>
             <For each={items()} keyed={false}>
               {(item, i) => {
-                const name = () => NAMES[item().kind]();
+                const name = () => nameOf(item().kind);
                 return (
                   <button
                     type="button"

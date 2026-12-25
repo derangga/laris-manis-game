@@ -16,7 +16,7 @@ import {
 } from "@laris/art/scene";
 import { toTile } from "@laris/art/tile";
 import { customerAt } from "@laris/game/customer";
-import type { Customer, Regular } from "@laris/game/customer";
+import type { Customer, Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import type { ItemKind } from "@laris/game/stages";
 import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
@@ -47,7 +47,9 @@ const sky: Drawing = {
   paths: [{ d: "M0 0H8V8H0Z", fill: "sky-top" }],
 };
 
-const GOODS = { egg, noodles, soap, soySauce } satisfies Record<ItemKind, Drawing>;
+// The market's goods and customers are not drawn yet.
+const GOODS: Partial<Record<ItemKind, Drawing>> = { egg, noodles, soap, soySauce };
+const LOOKS: Partial<Record<Look, typeof regulars.ibu>> = regulars;
 
 export const tiles: ReadonlyArray<Tile> = [
   sky,
@@ -231,8 +233,8 @@ function lidsAt(seconds: number, still: boolean) {
   return still || blink < 0.95 ? 1 : 1 - 0.9 * thereAndBack((blink - 0.95) / 0.05);
 }
 
-function puppet(regular: Regular) {
-  const art = regulars[regular];
+function puppet(look: Look) {
+  const art = present(LOOKS[look], `the drawing of ${look}`);
   const root = createPart({});
   // Parts share the 160 x 200 person box, whose bottom middle is the root.
   const under = (drawing: Drawing) =>
@@ -406,7 +408,7 @@ export function createScene(layout: Layout) {
         const lift = !still && time < (moments.pressed.get(i) ?? 0) ? 5 : 0;
         sprites.push(
           place(goodsPool, left, top, scale),
-          place(GOODS[item.kind], left, top - lift, scale),
+          place(present(GOODS[item.kind], "the drawing of an item"), left, top - lift, scale),
         );
       }
     }

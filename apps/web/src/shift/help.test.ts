@@ -12,6 +12,7 @@ const customer = (
   items: prices.map((price) => ({ kind: "egg", price: money(price), revealed: true })),
   phase,
   misses,
+  payment: null,
 });
 
 describe("helpFor", () => {
