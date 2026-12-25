@@ -1,0 +1,104 @@
+/* The groups of bread and the name sign (design/bundle.css: lm-group, lm-plate, lm-each, lm-name). */
+.bread-row {
+  position: absolute;
+  left: 4px;
+  bottom: 5px;
+  z-index: var(--layer-ui);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8);
+}
+.bread-row-wide {
+  left: 30px;
+  gap: 28px;
+}
+.lm.lm-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+}
+.lm-group-things {
+  position: relative;
+  display: block;
+  transition: transform 0.12s ease-out;
+}
+.lm-group:active .lm-group-things {
+  transform: translateY(-4px);
+}
+.lm-group .lm-pool {
+  left: 3%;
+  bottom: -9px;
+  width: 104%;
+  height: 26px;
+}
+.lm-plate {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: var(--radius-tag);
+  background: var(--tray-inside);
+  box-shadow:
+    inset 0 -5px 0 var(--tray),
+    inset -5px 0 0 var(--tray),
+    0 4px 0 var(--tray-shade);
+}
+.bread-piece {
+  display: block;
+}
+.lm-each {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--size-tag-height);
+  padding: 0 13px 0 9px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  box-shadow: var(--edge-tag);
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm-each > span:last-child {
+  padding-top: var(--nudge-6);
+}
+.lm-each-hidden {
+  border-style: dashed;
+  background: var(--tag-hidden);
+  box-shadow: none;
+}
+.bread-says {
+  z-index: var(--layer-ui);
+}
+/* Over the top edge of the bubble. `rotate`, so that the pop keeps the tilt. */
+.lm.lm-name {
+  z-index: calc(var(--layer-ui) + 1);
+  height: 30px;
+  width: max-content;
+  padding: 5px var(--space-10) 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--smile);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 18px;
+  white-space: nowrap;
+  rotate: -2deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-group-things {
+    transition: none;
+  }
+  .lm-group:active .lm-group-things {
+    transform: none;
+  }
+}

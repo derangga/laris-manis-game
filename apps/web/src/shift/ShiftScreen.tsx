@@ -1,6 +1,6 @@
 import { apply, DRAWER } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { changeDue, totalOf } from "@laris/game/customer";
+import { changeDue, currentLine, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import type { Money } from "@laris/game/money";
 import { outcome } from "@laris/game/progress";
@@ -61,10 +61,12 @@ const box = ({ x, y, width, height }: Rect) => ({
   height: `${height}px`,
 });
 
-// The sum at the counter, for the playtest log.
+// The order at the counter, for the playtest log.
 const sumOf = ({ index, customer }: Shift) => ({
   customer: index + 1,
-  prices: customer.items.map((item) => item.price),
+  prices: customer.items.flatMap(({ price, count = 1 }) =>
+    Array.from({ length: count }, () => price),
+  ),
   total: totalOf(customer.items),
 });
 
@@ -101,6 +103,10 @@ export function ShiftScreen(props: {
   const clock = createClock(speed);
   const ChangeView = set.change?.View;
   const ChangeBlocks = set.change?.Blocks;
+  const BreadView = set.bread?.View;
+  const BreadBubble = set.bread?.Bubble;
+  // The sum to solve now, for the playtest log.
+  const lineSum = (shift: Shift) => set.bread?.sum(shift) ?? sumOf(shift);
   // Held from the start and from "continue", its countdown too, until a pause or the end.
   const wake = createWakeLock(navigator.wakeLock);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -117,7 +123,7 @@ export function ShiftScreen(props: {
     seed,
     startedAt,
   );
-  record({ event: "sum", ...sumOf(first) });
+  record({ event: "sum", ...lineSum(first) });
   const initial = {
     shift: first,
     typed: "",
@@ -169,8 +175,10 @@ export function ShiftScreen(props: {
     const before = state.shift;
     const shift = changes.shift ?? before;
     const now = clock.now();
+    if (shift.index !== before.index || shift.customer.line !== before.customer.line) {
+      record({ event: "sum", ...lineSum(shift) });
+    }
     if (shift.index !== before.index) {
-      record({ event: "sum", ...sumOf(shift) });
       setNewPrice(undefined);
     }
     observe(moments, before, shift, now);
@@ -375,20 +383,26 @@ export function ShiftScreen(props: {
         update({ shift });
         break;
       }
+      case "fillBox":
+      case "takeBack":
+        update({ shift });
+        break;
       case "enterTotal": {
-        const right = shift.customer.phase === "paying";
-        if (right) {
+        const done = shift.customer.phase === "paying";
+        if (done) {
           moments.payingAt = now;
         }
+        // Also a line of an order that has more.
+        const right = done || shift.customer.line !== before.line;
         record({
           event: "answer",
-          ...sumOf(state.shift),
+          ...lineSum(state.shift),
           answer: action.amount,
           try: before.misses + 1,
           right,
         });
         play(right ? "right" : "again");
-        update({ shift, typed: right ? state.typed : "" });
+        update({ shift, typed: done ? state.typed : "" });
         break;
       }
       case "takeMoney":
@@ -501,7 +515,7 @@ export function ShiftScreen(props: {
     for (const _ of state.typed) {
       press("del");
     }
-    for (const digit of String(answer(totalOf(items)))) {
+    for (const digit of String(answer(currentLine(state.shift.customer).answer))) {
       press(present(DIGIT_KEYS[Number(digit)], "a digit key"));
     }
   };
@@ -624,15 +638,14 @@ export function ShiftScreen(props: {
     const { departure } = moments;
     return now.hud.step === "give" && departure ? { ...now, shift: departure } : now;
   };
-  const total = () => totalOf(customer().items);
   // The right total is in: they pay, or they paid.
   const settled = () => customer().phase !== "asking" && customer().phase !== "gaveUp";
   const sign = () => set.change?.sign(stage) ?? m.stage_warung({ stage });
   const say = () => {
     const { phase, misses } = customer();
-    const counting = set.change?.said(view());
-    if (counting) {
-      return counting;
+    const own = set.change?.said(view()) ?? set.bread?.said(view().shift);
+    if (own) {
+      return own;
     }
     if (phase === "asking") {
       if (misses > 0) {
@@ -654,7 +667,7 @@ export function ShiftScreen(props: {
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
-    const help = set.change?.help(customer()) ?? helpFor(customer());
+    const help = set.change?.help(customer()) ?? set.bread?.help(customer()) ?? helpFor(customer());
     // A digit typed while the drawer is open gets the customer's answer first.
     return view().told || help.kind === "none" || help.kind === "puzzled" ? null : help;
   };
@@ -716,6 +729,8 @@ export function ShiftScreen(props: {
     return "typing";
   };
 
+  const typed = () => (settled() ? String(currentLine(customer()).answer) : view().typed);
+
   const leaving = () => {
     const { patience } = view().hud;
     return !!patience && patienceLevel(patience) === "low";
@@ -774,16 +789,22 @@ export function ShiftScreen(props: {
                     <Show
                       when={guideLine()}
                       fallback={
-                        <div
-                          class="lm-abs"
-                          style={{
-                            left: `${bubbleLeft()}px`,
-                            top: `${layout().bubble.y}px`,
-                            "z-index": "var(--layer-ui)",
-                          }}
-                        >
-                          <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
-                        </div>
+                        BreadBubble ? (
+                          <BreadBubble shift={view().shift} layout={layout()}>
+                            {say()}
+                          </BreadBubble>
+                        ) : (
+                          <div
+                            class="lm-abs"
+                            style={{
+                              left: `${bubbleLeft()}px`,
+                              top: `${layout().bubble.y}px`,
+                              "z-index": "var(--layer-ui)",
+                            }}
+                          >
+                            <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
+                          </div>
+                        )
                       }
                     >
                       {(line) => (
@@ -826,30 +847,34 @@ export function ShiftScreen(props: {
                 </Show>
               </Show>
             </div>
-            <For each={items()} keyed={false}>
-              {(item, i) => {
-                const name = () => nameOf(item().kind);
-                return (
-                  <button
-                    type="button"
-                    class="lm lm-item"
-                    style={box(present(layout().items[i], "an item's place"))}
-                    aria-label={
-                      item().revealed
-                        ? m.item_price({ item: name(), price: item().price })
-                        : m.item_check({ item: name() })
-                    }
-                    onClick={onClick(() => reveal(i))}
-                  >
-                    <PriceTag
-                      price={item().revealed ? item().price : null}
-                      small={layout().small}
-                      pop
-                    />
-                  </button>
-                );
-              }}
-            </For>
+            {BreadView ? (
+              <BreadView items={items()} wide={layout().wide} onTap={reveal} />
+            ) : (
+              <For each={items()} keyed={false}>
+                {(item, i) => {
+                  const name = () => nameOf(item().kind);
+                  return (
+                    <button
+                      type="button"
+                      class="lm lm-item"
+                      style={box(present(layout().items[i], "an item's place"))}
+                      aria-label={
+                        item().revealed
+                          ? m.item_price({ item: name(), price: item().price })
+                          : m.item_check({ item: name() })
+                      }
+                      onClick={onClick(() => reveal(i))}
+                    >
+                      <PriceTag
+                        price={item().revealed ? item().price : null}
+                        small={layout().small}
+                        pop
+                      />
+                    </button>
+                  );
+                }}
+              </For>
+            )}
             <Show when={customer().phase === "paying"}>
               <button
                 type="button"
@@ -860,7 +885,9 @@ export function ShiftScreen(props: {
               />
             </Show>
             {/* Fixed for the whole screen, so it needs no Show. */}
-            {ChangeView && <ChangeView now={changing()} layout={layout()} onPick={pick} />}
+            {ChangeView && set.change && (
+              <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
+            )}
             <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"
@@ -891,9 +918,12 @@ export function ShiftScreen(props: {
           <div class="lm lm-panel">
             <Receipt
               prices={customer().items.map((item) => (item.revealed ? item.price : null))}
-              typed={settled() ? String(total()) : view().typed}
+              typed={typed()}
               state={receiptState()}
-              change={set.change?.receipt(view())}
+              change={
+                set.change?.receipt(view()) ??
+                set.bread?.receipt(customer(), typed(), receiptState())
+              }
             />
             <NumberPad
               canCheck={canCheck(view())}

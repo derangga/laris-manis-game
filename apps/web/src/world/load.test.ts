@@ -7,13 +7,11 @@ import { loadSet, setFor } from "./load";
 // Run from the root, bun test reads no JSX setting and would take the drawer for React's.
 await mock.module("./change/ChangeView", () => ({ ChangeView: () => null, coins: () => null }));
 await mock.module("./change/ChangeBlocks", () => ({ ChangeBlocks: () => null }));
+await mock.module("./bread/BreadView", () => ({ BreadView: () => null, BreadBubble: () => null }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("every stage has its goods and customers in the set of its world", async () => {
-  // The bakery has no set yet: #69 takes this filter out.
-  for (const stage of (Object.keys(STAGES) as Array<StageId>).filter(
-    (id) => !id.startsWith("3-"),
-  )) {
+  for (const stage of Object.keys(STAGES) as Array<StageId>) {
     const set = await loadSet(stage);
     expect(setFor(stage)).toBe(set);
     for (const [kind] of STAGES[stage].prices) {

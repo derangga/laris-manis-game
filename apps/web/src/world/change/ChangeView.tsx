@@ -1,10 +1,9 @@
 // The note on the counter, the drawer and the tray (design: MarketShiftScreen).
 import { tapHand } from "@laris/art/icons";
 import { cash } from "@laris/art/market-cash";
-import { take } from "@laris/art/market-customers";
 import { DRAWER } from "@laris/game/apply";
 import { changeDue } from "@laris/game/customer";
-import type { Customer, Look } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
@@ -18,6 +17,7 @@ import { picked, spread } from "./tray";
 import type { Tray } from "./tray";
 import { acrossOf } from "./guide";
 import { changeHelp, nextPiece } from "./help";
+import type { change } from "./change";
 import "./change.css";
 
 // In the receipt's box while the player picks.
@@ -155,10 +155,6 @@ function ChangeTray(props: { money: Tray; right: boolean; width: number }) {
   );
 }
 
-// Only those who have been drawn with an open hand.
-const hands: Partial<Record<Look, (typeof take)[keyof typeof take]>> = take;
-const handOf = (look: Look) => present(hands[look], `the open hand of ${look}`);
-
 export function ChangeView(props: {
   now: {
     readonly shift: { readonly customer: Customer };
@@ -166,6 +162,7 @@ export function ChangeView(props: {
     readonly hud: { readonly step: ChangeStep | undefined };
   };
   layout: Layout;
+  art: (typeof change)["art"];
   onPick: (tray: Tray) => void;
 }) {
   const step = () => props.now.hud.step;
@@ -182,9 +179,11 @@ export function ChangeView(props: {
   };
   // Where the customer stands, from the left.
   const left = () => props.layout.feet.x - props.layout.front / 2;
+  // Only those who have been drawn with an open hand.
+  const handOf = () => present(props.art.hands[look()], `the open hand of ${look()}`);
   // The hand of the person box, which is 160 x 200 above the middle of the feet.
   const hand = () => {
-    const { box } = handOf(look());
+    const { box } = handOf();
     const { feet, front } = props.layout;
     const scale = front / 160;
     return {
@@ -204,7 +203,11 @@ export function ChangeView(props: {
           }}
         >
           <span class="change-slide" role="img" aria-label={m.cash_label({ value: paid() })}>
-            <Cash value={paid()} width={wide() ? 88 : 80} />
+            <Art
+              drawings={[present(props.art.notes[paid()], `a note of ${paid()}`)]}
+              class="change-cash"
+              style={{ width: `${wide() ? 88 : 80}px` }}
+            />
           </span>
           <PaidAmount amount={paid()} />
         </div>
@@ -229,7 +232,7 @@ export function ChangeView(props: {
         </div>
       </Show>
       <Show when={step() === "give"}>
-        <Art drawings={[handOf(look())]} class="change-hand" style={hand()} />
+        <Art drawings={[handOf()]} class="change-hand" style={hand()} />
       </Show>
     </>
   );

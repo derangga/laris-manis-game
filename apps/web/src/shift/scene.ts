@@ -46,6 +46,10 @@ const goodOf = (set: WorldSet, kind: ItemKind) =>
 // Only what this shift can show, so that the atlas stays small.
 const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
   const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
+  const looks = set.bread?.looks(stage);
+  const people = looks
+    ? looks.map((look) => present(set.people[look], `the drawing of ${look}`))
+    : Object.values(set.people);
   return [
     sky,
     ...back,
@@ -59,8 +63,8 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     oyenTail,
     oyenBody,
     oyenEyes,
-    goodsPool,
-    ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind)),
+    // Groups of bread are in the DOM.
+    ...(set.bread ? [] : [goodsPool, ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind))]),
     bagPool,
     bag,
     moneyPool,
@@ -73,7 +77,7 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     faceHappy,
     ...Object.values(set.ownFaces).flatMap((faces) => Object.values(faces)),
     nenek,
-    ...Object.values(set.people).flatMap((parts) => Object.values(parts)),
+    ...people.flatMap((parts) => Object.values(parts)),
     ...Object.values(set.change?.held ?? {}),
   ].map(tileOf);
 };
@@ -422,7 +426,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       scaleY: catEyes.scaleY * lids,
     });
 
-    if (asking && isStocked(moments, time)) {
+    if (asking && !set.bread && isStocked(moments, time)) {
       for (const [i, item] of items.entries()) {
         const rect = present(layout.items[i], "an item's place");
         const scale = layout.artWidth / 78;
@@ -481,7 +485,10 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     // Every drawing that a frame can hold, for the renderer's atlas.
     tiles: tilesOf(set, stage),
     // In the order of the items, then the money.
-    targets: { items: layout.items.map(target), money: target(layout.money) },
+    targets: {
+      items: set.bread ? [] : layout.items.map(target),
+      money: target(layout.money),
+    },
     frame,
   };
 }

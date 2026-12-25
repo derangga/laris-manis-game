@@ -35,7 +35,7 @@ export function toCsv(events: ReadonlyArray<Row>): string {
     if (event.event === "start") {
       const { seed, timer, guided, help } = event;
       // A spreadsheet reads a bare 1-1 as a date.
-      const place = event.stage.startsWith("2-") ? "Pasar" : "Warung";
+      const place = { "2": "Pasar", "3": "Toko Roti" }[event.stage.charAt(0)] ?? "Warung";
       const stage = `${place} ${event.stage}`;
       shift = { shift: shift.shift + 1, stage, seed, timer, guided, help };
     }

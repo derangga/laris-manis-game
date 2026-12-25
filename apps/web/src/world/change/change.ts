@@ -1,8 +1,9 @@
 // What a world with change adds to the shift screen. It loads with the world's set.
 import type { Drawing } from "@laris/art/format";
-import { heldNotes } from "@laris/art/market-cash";
+import { cash, heldNotes } from "@laris/art/market-cash";
+import { take } from "@laris/art/market-customers";
 import { changeDue, totalOf } from "@laris/game/customer";
-import type { Customer } from "@laris/game/customer";
+import type { Customer, Look } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import type { StageId } from "@laris/game/stages";
 import { m } from "../../paraglide/messages.js";
@@ -20,6 +21,13 @@ import { keyed } from "./tray";
 import type { Tray } from "./tray";
 
 const heldByValue: Readonly<Record<number, Drawing>> = heldNotes;
+
+// The open hands and the notes on the counter. Another world adds its own.
+type Looks = {
+  readonly hands: Partial<Record<Look, Drawing>>;
+  readonly notes: Readonly<Record<number, Drawing>>;
+};
+const art: Looks = { hands: take, notes: cash };
 
 // What the screen knows while change is given.
 type Now = {
@@ -51,7 +59,8 @@ export const change = {
   },
   // The note in the customer's hand, in place of World 1's.
   held: heldByValue,
-  sign: (stage: StageId) => m.stage_market({ stage }),
+  art,
+  sign: (stage: StageId): string => m.stage_market({ stage }),
   takeLabel: ({ payment }: Customer) => m.take_note({ value: Number(payment) }),
   padLabels: (step: ChangeStep | undefined) =>
     step === "open" ? { del: m.key_delete_money(), ok: m.key_ok_change() } : undefined,

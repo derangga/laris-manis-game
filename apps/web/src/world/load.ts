@@ -7,6 +7,7 @@ import { warung } from "./warung";
 const loaded = new Map<string, WorldSet>([["1", warung]]);
 const downloads = new Map<string, () => Promise<WorldSet>>([
   ["2", async () => (await import("./market")).market],
+  ["3", async () => (await import("./bakery")).bakery],
 ]);
 
 const worldIn = (stage: StageId) => stage.slice(0, stage.indexOf("-"));

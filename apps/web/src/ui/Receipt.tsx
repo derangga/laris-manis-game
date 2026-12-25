@@ -11,7 +11,7 @@ export function Receipt(props: {
   prices: ReadonlyArray<number | null>;
   typed?: string;
   state?: ReceiptState;
-  // In place of all of it while change is counted.
+  // In place of all of it while change is counted, and for a multiplication.
   change?: { sum: string; label: string; typed: Element; state: ReceiptState } | undefined;
 }) {
   const shown = () =>

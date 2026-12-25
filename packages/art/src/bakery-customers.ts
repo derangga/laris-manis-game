@@ -739,3 +739,17 @@ export const bakeryCustomers = {
     pengantinCover,
   ),
 };
+
+// Picking up the change: the arm that pays, with nothing in the hand.
+const open = ({ payArm, thumb }: Record<"payArm" | "thumb", Drawing>): Drawing => ({
+  ...payArm,
+  paths: [...payArm.paths, ...thumb.paths],
+});
+
+export const takeBread = {
+  pos: open(bakeryCustomers.pos),
+  guru: open(bakeryCustomers.guru),
+  kribo: open(bakeryCustomers.kribo),
+  mempelai: open(bakeryCustomers.mempelai),
+  pengantin: open(bakeryCustomers.pengantin),
+};

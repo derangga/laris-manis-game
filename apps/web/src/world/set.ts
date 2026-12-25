@@ -7,6 +7,7 @@ import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
 import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
+import type { bread } from "./bread/bread";
 import type { change } from "./change/change";
 
 export type ShopArt = {
@@ -31,7 +32,7 @@ export type Evening = Pick<
 };
 
 // The awning's color, which the jar's lid has too (design/rules.md).
-export type AwningColor = "red" | "tarp";
+export type AwningColor = "red" | "tarp" | "pink";
 
 type Good = { readonly drawing: Drawing; readonly name: () => string };
 // The parts of the regulars. Only the names count, not the colors of each part.
@@ -97,6 +98,8 @@ export type WorldSet = {
   readonly pace?: (waiting: number) => void;
   // Absent: the customers pay the exact total.
   readonly change?: typeof change;
+  // Absent: each item is one piece, drawn on the counter with its price tag.
+  readonly bread?: typeof bread;
 };
 
 // A set that has all the goods and people of its world.
