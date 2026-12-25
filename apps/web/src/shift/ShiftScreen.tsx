@@ -718,10 +718,11 @@ export function ShiftScreen(props: {
       return () => duckMusic(false);
     },
   );
-  const guide = () =>
-    set.change
-      ? set.change.guide(view(), layout())
-      : guideFor(view().shift, view().typed, layout().wide);
+  const guide = () => {
+    // The bakery has change too, which its children know from the market.
+    const own = set.bread ?? set.change;
+    return own ? own.guide(view(), layout()) : guideFor(view().shift, view().typed, layout().wide);
+  };
   // Not on top of help: the customer and then Nenek have something else to say. Nor on the
   // customer's answer to a typed digit.
   const guideLine = () => {
@@ -850,7 +851,7 @@ export function ShiftScreen(props: {
                       }
                     >
                       {(line) => (
-                        <div class="lm-abs shift-hint" style={guideBox()}>
+                        <div class="lm-abs shift-hint shift-guide" style={guideBox()}>
                           <SpeechBubble speaker="nenek" maxWidth={layout().guide.maxWidth}>
                             {line()}
                           </SpeechBubble>

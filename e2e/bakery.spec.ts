@@ -144,3 +144,19 @@ test.describe("when the bakery cannot be downloaded", () => {
     await expect(region(page, "Dunia 2: Pasar")).toBeVisible();
   });
 });
+
+test("Nenek guides the first customer of 3-1, until the stage has a star", async ({ page }) => {
+  await start(page, 3);
+  await tap(page, "Toko Roti 3-1, main berikutnya, belum ada bintang");
+  await tap(page, "Mulai");
+  const line = page.getByText(/^Ada \d+\. Harga satunya berapa\? Ketuk\.$/);
+  await expect(line).toBeVisible();
+  await serveBread(page);
+  await serveBread(page);
+  await endShift(page);
+  await tap(page, "Lanjut");
+  await tap(page, "Toko Roti 3-1, sudah lulus, 1 bintang");
+  await tap(page, "Mulai");
+  await expect(page.getByRole("button", { name: /, lihat harga satu$/ })).toBeVisible();
+  await expect(line).toHaveCount(0);
+});

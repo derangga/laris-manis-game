@@ -140,6 +140,11 @@ export async function serveBread(page: Page) {
   await page.clock.runFor(1500);
   const drawer = page.getByRole("button", { name: /^Ambil \d+/ });
   await expect(drawer.first()).toBeVisible();
+  // It slides up in real time, which the game's clock does not move. A tap on the way can miss.
+  await drawer.first().evaluate(async (slot) => {
+    const sliding = slot.closest(".change-in")!.getAnimations();
+    await Promise.all(sliding.map((slide) => slide.finished));
+  });
   const values = (await drawer.evaluateAll((all) => all.map((one) => one.ariaLabel ?? "")))
     .map((name) => Number(name.match(/\d+/)![0]))
     .toSorted((a, b) => b - a);

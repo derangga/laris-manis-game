@@ -280,6 +280,10 @@
 .lm-scene:has(.pack-box) .lm-meter {
   translate: 0 -14px;
 }
+/* The guide's lines here are longer: lower, so that they stay under the top row. */
+.lm-scene:has(.bread-row) .shift-guide {
+  translate: 0 40px;
+}
 /* The wedding cake (design/bundle.css: lm-tier). Its parts share one box and lie on each other. */
 .bread-cake {
   aspect-ratio: 92 / 120;

@@ -11,6 +11,7 @@ import { isWaiting } from "../../shift/moments";
 import type { ReceiptState } from "../../ui/Receipt";
 import { BreadBubble, BreadView } from "./BreadView";
 import { breadOf } from "./goods";
+import { breadGuide } from "./guide";
 import { breadHelp } from "./help";
 import { NenekBlocks } from "./NenekBlocks";
 import { heard, parcel, solve } from "./packing";
@@ -90,6 +91,7 @@ export const bread = {
   },
   // Hapus takes back a tray, not a digit.
   padLabels: (packing: boolean) => (packing ? { del: m.pack_back() } : undefined),
+  guide: breadGuide,
   help: breadHelp,
   Blocks: NenekBlocks,
   // Packing (design: BakeryShiftScreen), and the closed boxes on the canvas.
