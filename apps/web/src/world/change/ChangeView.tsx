@@ -1,8 +1,10 @@
 // The note on the counter, the drawer and the tray (design: MarketShiftScreen).
+import { tapHand } from "@laris/art/icons";
 import { cash } from "@laris/art/market-cash";
 import { take } from "@laris/art/market-customers";
 import { DRAWER } from "@laris/game/apply";
-import type { Look } from "@laris/game/customer";
+import { changeDue } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
@@ -13,6 +15,7 @@ import { PaidAmount } from "../../ui/PaidAmount";
 import type { ChangeStep } from "../../shift/moments";
 import { picked, spread } from "./tray";
 import type { Tray } from "./tray";
+import { changeHelp, nextPiece } from "./help";
 import "./change.css";
 
 // In the receipt's box while the player picks.
@@ -33,7 +36,7 @@ const cashOf = (value: number) => {
   return cash[value];
 };
 
-function Cash(props: { value: number; width: number }) {
+export function Cash(props: { value: number; width: number }) {
   return (
     <Art
       drawings={[cashOf(props.value)]}
@@ -43,7 +46,13 @@ function Cash(props: { value: number; width: number }) {
   );
 }
 
-function MoneyDrawer(props: { wide: boolean; off: boolean; onPick: (piece: Money) => void }) {
+function MoneyDrawer(props: {
+  wide: boolean;
+  off: boolean;
+  // The piece that Nenek's ring and tap hand point at.
+  hint: Money | undefined;
+  onPick: (piece: Money) => void;
+}) {
   let first: HTMLButtonElement | undefined;
   // The button that took the money is gone, and the focus waits on the screen itself.
   onSettled(() => {
@@ -70,8 +79,12 @@ function MoneyDrawer(props: { wide: boolean; off: boolean; onPick: (piece: Money
           return (
             <button
               type="button"
-              class="change-slot"
-              aria-label={m.drawer_take({ value: piece })}
+              class={["change-slot", { "change-slot-hint": props.hint === piece }]}
+              aria-label={
+                props.hint === piece
+                  ? m.drawer_take_next({ value: piece })
+                  : m.drawer_take({ value: piece })
+              }
               disabled={props.off}
               ref={(element) => (first ??= element)}
               // A disabled button still gets pointer events.
@@ -94,6 +107,11 @@ function MoneyDrawer(props: { wide: boolean; off: boolean; onPick: (piece: Money
                 </span>
                 <Cash value={piece} width={width()} />
               </span>
+              <Show when={props.hint === piece}>
+                <span class="shift-hand change-point">
+                  <Art drawings={[tapHand]} class="lm-point" />
+                </span>
+              </Show>
             </button>
           );
         }}
@@ -137,9 +155,7 @@ function ChangeTray(props: { money: Tray; right: boolean; width: number }) {
 
 export function ChangeView(props: {
   now: {
-    readonly shift: {
-      readonly customer: { readonly regular: Look; readonly payment: Money | null };
-    };
+    readonly shift: { readonly customer: Customer };
     readonly tray: Tray;
     readonly hud: { readonly step: ChangeStep | undefined };
   };
@@ -151,6 +167,12 @@ export function ChangeView(props: {
   const paid = () => Number(props.now.shift.customer.payment);
   const tray = () => props.now.tray;
   const wide = () => props.layout.wide;
+  const hint = () => {
+    const { customer } = props.now.shift;
+    return step() === "open" && changeHelp(customer)?.kind === "count"
+      ? nextPiece(changeDue(customer), tray())
+      : undefined;
+  };
   // Where the customer stands, from the left.
   const left = () => props.layout.feet.x - props.layout.front / 2;
   // The hand of the person box, which is 160 x 200 above the middle of the feet.
@@ -188,6 +210,7 @@ export function ChangeView(props: {
           <MoneyDrawer
             wide={wide()}
             off={step() === "give"}
+            hint={hint()}
             onPick={(piece) => {
               const more = picked(tray(), piece);
               if (more !== tray()) {

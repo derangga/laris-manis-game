@@ -1,4 +1,5 @@
-// Nenek's three steps of help after wrong totals (game proposal: When an answer is wrong).
+// Nenek's three steps of help after wrong totals (game proposal: When an answer is wrong). Those for
+// change come with the set of the world.
 import { isAnswerShown, totalOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
 import { m } from "../paraglide/messages.js";
@@ -8,11 +9,13 @@ export type Help =
   | { readonly kind: "puzzled" }
   | { readonly kind: "hint"; readonly text: string }
   // One row for each item, in the order on the counter.
-  | { readonly kind: "blocks"; readonly prices: ReadonlyArray<number>; readonly answer: number };
+  | { readonly kind: "blocks"; readonly prices: ReadonlyArray<number>; readonly answer: number }
+  // Count up from the total to the money, in a world with change.
+  | { readonly kind: "count"; readonly total: number; readonly paid: number };
 
-// Nenek is there, from the second miss until the total is right or the customer gives up.
-export const isHelping = ({ phase, misses }: Customer): boolean =>
-  phase === "asking" && misses >= 2;
+// Nenek is there from the second miss of a sum until it is right or the customer gives up.
+export const isHelping = ({ phase, misses, changeMisses }: Customer): boolean =>
+  (phase === "asking" && misses >= 2) || (phase === "change" && changeMisses >= 2);
 
 // The next step, counted from the largest price. The texts are the mockup's.
 function hintFor(prices: ReadonlyArray<number>): string {

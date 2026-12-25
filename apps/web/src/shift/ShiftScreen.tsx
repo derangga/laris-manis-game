@@ -100,6 +100,7 @@ export function ShiftScreen(props: {
   const nameOf = (kind: ItemKind) => present(set.goods[kind], "the name of an item").name();
   const clock = createClock(speed);
   const ChangeView = set.change?.View;
+  const ChangeBlocks = set.change?.Blocks;
   // Held from the start and from "continue", its countdown too, until a pause or the end.
   const wake = createWakeLock(navigator.wakeLock);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -625,8 +626,9 @@ export function ShiftScreen(props: {
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
-    const help = helpFor(customer());
-    return help.kind === "hint" || help.kind === "blocks" ? help : null;
+    const help = set.change?.help(customer()) ?? helpFor(customer());
+    // A digit typed while the drawer is open gets the customer's answer first.
+    return view().told || help.kind === "none" || help.kind === "puzzled" ? null : help;
   };
   // Quieter while her help is on the screen. The cleanup also runs when the shift is left.
   createEffect(
@@ -763,6 +765,7 @@ export function ShiftScreen(props: {
                     return (
                       <div class="lm-abs shift-hint" style={hintBox()}>
                         <SpeechBubble speaker="nenek" maxWidth={layout().hint.maxWidth}>
+                          {ChangeBlocks && <ChangeBlocks help={help()} compact={!layout().wide} />}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (
                               <AnswerBlocks

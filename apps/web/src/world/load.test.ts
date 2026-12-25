@@ -6,6 +6,7 @@ import { loadSet, setFor } from "./load";
 
 // Run from the root, bun test reads no JSX setting and would take the drawer for React's.
 await mock.module("./change/ChangeView", () => ({ ChangeView: () => null, coins: () => null }));
+await mock.module("./change/ChangeBlocks", () => ({ ChangeBlocks: () => null }));
 
 test("every stage has its goods and customers in the set of its world", async () => {
   for (const stage of Object.keys(STAGES) as Array<StageId>) {

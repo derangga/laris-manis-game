@@ -11,7 +11,9 @@ import type { ChangeStep } from "../../shift/moments";
 import type { PlaytestEvent } from "../../playtest/playtest";
 import { play } from "../../sound/sound";
 import type { PadKey } from "../../ui/NumberPad";
+import { ChangeBlocks } from "./ChangeBlocks";
 import { ChangeView, coins } from "./ChangeView";
+import { changeHelp } from "./help";
 import { stepOf } from "./step";
 import { keyed } from "./tray";
 import type { Tray } from "./tray";
@@ -64,6 +66,9 @@ export const change = {
     }
     return shift.customer.changeMisses > 0 ? m.customer_again() : m.change_ask();
   },
+  // What Nenek says while change is given, and her blocks.
+  help: changeHelp,
+  Blocks: ChangeBlocks,
   // The receipt while the change is counted, and once it is right.
   receipt({ shift: { customer }, tray, hud }: Now) {
     const right = customer.phase === "leaving";

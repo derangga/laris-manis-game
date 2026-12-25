@@ -54,6 +54,19 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* After .change-slot, which it beats only by coming later. */
+.lm .change-slot-hint {
+  position: relative;
+  border-color: var(--yellow);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    inset 0 7px 0 var(--shade-slot);
+}
+/* The tip of the finger, just right of the middle of the money. */
+.change-point {
+  left: calc(50% + 22px);
+  top: 50%;
+}
 .change-money {
   position: relative;
   display: block;
@@ -102,6 +115,40 @@
 }
 .change-coins {
   margin-top: -5px;
+}
+/* Nenek's blocks, in her bubble. */
+.change-count {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.change-count-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.change-count-block {
+  width: 14px;
+  height: 15px;
+  border-radius: var(--radius-block);
+}
+.change-count-block:nth-child(5) {
+  margin-right: var(--space-4);
+}
+.change-count-compact .change-count-row {
+  gap: 1px;
+}
+.change-count-compact .change-count-block {
+  width: 8px;
+}
+.change-count .change-count-text {
+  padding-top: var(--space-4);
+  font-size: 16px;
+  white-space: pre;
+}
+.change-count-money {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 @starting-style {
   .change-in {
