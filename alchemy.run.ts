@@ -7,8 +7,11 @@ import * as Effect from "effect/Effect";
 // keeps Cloudflare's default and is checked again on each load.
 // shortcut: a 404 under /assets gets this header too, so before production check that no deploy brings
 // an old name back. Avoiding it needs a Worker script.
+// Cloudflare compresses no model/gltf-binary, so the 3D models go out under a type that it does.
 const CACHE = `/assets/*
   Cache-Control: public, max-age=31536000, immutable
+/assets/*.glb
+  Content-Type: application/wasm
 `;
 
 // Search engines must not list anything but production.

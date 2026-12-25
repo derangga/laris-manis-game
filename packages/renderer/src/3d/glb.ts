@@ -48,6 +48,11 @@ type Primitive = {
   indices: number;
   material: number;
 };
+// Written by scripts/pack-model.ts on each mesh of a packed file. A position is a whole number of
+// `step`s from `middle`, a normal is 8-bit, and these and the indices are stored as the difference
+// from the one before, which gzip shrinks far better.
+type Packed = { step: number; middle: Vec3 };
+type GltfMesh = { primitives: ReadonlyArray<Primitive>; extras?: Packed };
 type GltfNode = {
   name: string;
   children?: ReadonlyArray<number>;
@@ -62,7 +67,7 @@ type Gltf = {
   bufferViews: ReadonlyArray<BufferView>;
   cameras: ReadonlyArray<{ perspective: { yfov: number } }>;
   materials: ReadonlyArray<{ name: string; pbrMetallicRoughness: { baseColorFactor?: Vec4 } }>;
-  meshes: ReadonlyArray<{ primitives: ReadonlyArray<Primitive> }>;
+  meshes: ReadonlyArray<GltfMesh>;
   nodes: ReadonlyArray<GltfNode>;
   scenes: ReadonlyArray<{ nodes: ReadonlyArray<number> }>;
 };
@@ -123,7 +128,8 @@ const isGltf = hasFields<Gltf>({
     }),
   ),
   meshes: isListOf(
-    hasFields({
+    hasFields<GltfMesh>({
+      extras: isMissingOr(hasFields<Packed>({ step: isNumber, middle: isVec3 })),
       primitives: isListOf(
         hasFields<Primitive>({
           attributes: hasFields<Primitive["attributes"]>({
@@ -154,7 +160,7 @@ const isGltf = hasFields<Gltf>({
 const MAGIC = 0x46_54_6c_67;
 const JSON_CHUNK = 0x4e_4f_53_4a;
 const BIN_CHUNK = 0x00_4e_49_42;
-const PARTS: ReadonlyMap<string, number> = new Map([
+export const PARTS: ReadonlyMap<string, number> = new Map([
   ["SCALAR", 1],
   ["VEC3", 3],
   ["VEC4", 4],
@@ -167,7 +173,8 @@ function fail(what: string): never {
 const at = <T>(list: ReadonlyArray<T>, index: number, what: string): T =>
   list[index] ?? fail(`no ${what} ${index}`);
 
-function chunksOf(file: ArrayBuffer) {
+// Also for scripts/pack-model.ts.
+export function chunksOf(file: ArrayBuffer) {
   const data = new DataView(file);
   if (file.byteLength < 28 || data.getUint32(0, true) !== MAGIC || data.getUint32(4, true) !== 2) {
     fail("not a glTF 2.0 file");
@@ -185,6 +192,29 @@ function chunksOf(file: ArrayBuffer) {
   return { gltf: isGltf(json) ? json : fail("the JSON misses a field"), start: second + 8 };
 }
 
+// Adds up stored differences, `stride` numbers apart. A sum wraps around as its typed array does.
+function sums(
+  steps: ReturnType<typeof Float32Array.from> | Int8Array | Int16Array | Uint16Array | Uint32Array,
+  stride: number,
+) {
+  const values = steps.slice();
+  for (let i = stride; i < values.length; i++) {
+    values[i] = (values[i] ?? 0) + (values[i - stride] ?? 0);
+  }
+  return values;
+}
+
+// 8-bit normals, made of length 1 again.
+function unit(stored: ArrayLike<number>) {
+  const normals = Float32Array.from(stored);
+  for (let i = 0; i < normals.length; i += 3) {
+    const normal = normals.subarray(i, i + 3);
+    const length = Math.hypot(...normal);
+    normal.set(normal.map((value) => value / length));
+  }
+  return normals;
+}
+
 /** Throws on a file that it cannot read. */
 export function readGlb(file: ArrayBuffer): Model {
   const { gltf, start } = chunksOf(file);
@@ -198,6 +228,12 @@ export function readGlb(file: ArrayBuffer): Model {
     const offset = start + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
     const length = accessor.count * (PARTS.get(type) ?? fail(type));
     switch (accessor.componentType) {
+      case 5120:
+        return new Int8Array(file, offset, length);
+      case 5122:
+        return new Int16Array(file, offset, length);
+      case 5125:
+        return new Uint32Array(file, offset, length);
       case 5123:
         return new Uint16Array(file, offset, length);
       case 5126:
@@ -247,8 +283,19 @@ export function readGlb(file: ArrayBuffer): Model {
         Math.max(max[2], box.max[2]),
       ];
 
-      const positions = read(POSITION, "VEC3");
-      const normals = read(NORMAL, "VEC3");
+      const packed = mesh.extras;
+      let positions = read(POSITION, "VEC3");
+      let normals = read(NORMAL, "VEC3");
+      let corners = read(primitive.indices, "SCALAR");
+      if (packed) {
+        const { step, middle } = packed;
+        positions = Float32Array.from(
+          sums(positions, 3),
+          (value, i) => value * step + (middle[i % 3] ?? 0),
+        );
+        normals = unit(sums(normals, 3));
+        corners = sums(corners, 1);
+      }
       const colors = COLOR_0 === undefined ? undefined : readColors(COLOR_0);
       const plain = material.pbrMetallicRoughness.baseColorFactor ?? [1, 1, 1, 1];
       for (let i = 0; i < box.count; i++) {
@@ -257,7 +304,6 @@ export function readGlb(file: ArrayBuffer): Model {
         vertices.set(normals.subarray(i * 3, i * 3 + 3), to + 3);
         vertices.set(colors?.subarray(i * 4, i * 4 + 4) ?? plain, to + 6);
       }
-      const corners = read(primitive.indices, "SCALAR");
       const base = vertexCount;
       indices.set(
         Uint32Array.from(corners, (corner) => corner + base),

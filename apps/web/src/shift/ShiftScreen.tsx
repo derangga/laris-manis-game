@@ -11,7 +11,6 @@ import { tapHand } from "@laris/art/icons";
 import { STAGES } from "@laris/game/stages";
 import type { ItemKind, Stage, StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
-import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
@@ -39,7 +38,7 @@ import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
 import { answerLine, helpFor } from "./help";
-import { layoutFor, SMALLEST } from "./layout";
+import { SMALLEST, targetsOf } from "./layout";
 import type { Rect } from "./layout";
 import {
   beforeTap,
@@ -53,8 +52,10 @@ import {
 } from "./moments";
 import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
-import { createScene, queued } from "./scene";
+import { queued } from "./people";
 import "./shift.css";
+import { dropSolid, viewFor } from "./view";
+import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
 // The longest total that fits the answer box.
@@ -100,6 +101,8 @@ export function ShiftScreen(props: {
   speed?: number;
   // Called once, when the shift is over and everyone has gone home.
   onEnd: (outcome: Outcome) => void;
+  // The 3D view could not draw, and the 2D one is in: the same shift starts again.
+  onNoSolid: () => void;
   // From the pause dialog. Neither one ends the shift with a result.
   onRestart: () => void;
   onMap: () => void;
@@ -108,6 +111,8 @@ export function ShiftScreen(props: {
   const { stage, seed, speed = 1 } = props;
   // Only a stage whose set is in is shown.
   const set = present(setFor(stage), "the set of the stage");
+  // 2D or 3D, chosen before the shift opens and kept for all of it.
+  const shiftView = viewFor(stage);
   const nameOf = (kind: ItemKind) => present(set.goods[kind], "the name of an item").name();
   const clock = createClock(speed);
   const ChangeView = set.change?.View;
@@ -147,8 +152,14 @@ export function ShiftScreen(props: {
   let cues = [helloCue(first, startedAt)];
   const size = gameSize();
   const { waiting }: Stage = STAGES[stage];
-  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length, waiting);
-  let scene = createScene(liveLayout, set, stage);
+  let liveLayout = shiftView.layoutFor(
+    size.width,
+    size.height,
+    first.customer.items.length,
+    waiting,
+  );
+  // Set once the canvas can draw.
+  let screen: Screen | undefined;
 
   const [view, setView] = createSignal(initial);
   const [layout, setLayout] = createSignal(liveLayout);
@@ -175,8 +186,10 @@ export function ShiftScreen(props: {
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length, waiting);
-    scene = createScene(liveLayout, set, stage);
+    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, waiting);
+    // Set here, not in the JSX: the screen measures it now, and flush() is not allowed here.
+    canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
+    screen?.resize(liveLayout);
     setLayout(liveLayout);
   };
 
@@ -579,9 +592,16 @@ export function ShiftScreen(props: {
       queueMicrotask(onTurn);
     }
     deadline.set(state.shift);
-    const renderer = createRenderer(canvas, [scene.tiles]);
-    if (!renderer) {
-      setBlind(true);
+    screen = shiftView.open(canvas, set, stage, liveLayout);
+    const open = screen;
+    if (!open) {
+      // A shift always has a picture: without 3D it starts again in 2D.
+      if (shiftView.solid) {
+        deadline.stop();
+        void dropSolid().then(props.onNoSolid, () => setBlind(true));
+      } else {
+        setBlind(true);
+      }
       return () => {
         unwatch();
         wake.release();
@@ -589,15 +609,11 @@ export function ShiftScreen(props: {
       };
     }
     wake.hold();
-    const paint = (time: number) =>
-      renderer.draw(scene.frame(state.shift, moments, time, reducedMotion.matches));
+    const paint = (time: number) => open.draw(state.shift, moments, time, reducedMotion.matches);
     draw = () => paint(clock.now());
 
     const resize = () => {
       relayout();
-      // Set here, not in the JSX: the renderer measures it now, and flush() is not allowed here.
-      canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
-      renderer.resize(liveLayout.scene, liveLayout.view.height);
       // Resizing cleared the canvas.
       draw();
     };
@@ -622,11 +638,14 @@ export function ShiftScreen(props: {
       const smallest = SMALLEST / liveLayout.scale;
       const { phase } = state.shift.customer;
       if (phase === "asking") {
-        const item = hit(scene.targets.items, x, y, smallest);
+        const item = hit(targetsOf(liveLayout, set).items, x, y, smallest);
         if (item >= 0) {
           reveal(item);
         }
-      } else if (phase === "paying" && hit([scene.targets.money], x, y, smallest) === 0) {
+      } else if (
+        phase === "paying" &&
+        hit([targetsOf(liveLayout, set).money], x, y, smallest) === 0
+      ) {
         take();
       }
     };
@@ -660,7 +679,7 @@ export function ShiftScreen(props: {
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);
       observer.disconnect();
-      renderer.dispose();
+      open.dispose();
     };
   });
 
@@ -728,8 +747,12 @@ export function ShiftScreen(props: {
     const quiet = helpFor(customer()).kind !== "none" || changeMisses > 0 || view().told;
     return quiet ? undefined : guide()?.line;
   };
-  // The hand on the money is drawn on the canvas, for every customer.
+  // The hand on the money is for every customer. In 2D the canvas draws it.
   const tip = () => {
+    const onMoney = layout().tips.money;
+    if (onMoney && customer().phase === "paying") {
+      return onMoney;
+    }
     const step = guide();
     if (!view().hud.stocked || !step) {
       return undefined;
@@ -745,8 +768,9 @@ export function ShiftScreen(props: {
     return isItem(target) ? tips.items[target] : tips[target];
   };
   const guideBox = () => {
-    const { right, bottom } = layout().guide;
-    return { right: `${right}px`, bottom: `${bottom}px`, "z-index": "var(--layer-ui)" };
+    const { right, bottom, paying = right } = layout().guide;
+    const inset = customer().phase === "paying" ? paying : right;
+    return { right: `${inset}px`, bottom: `${bottom}px`, "z-index": "var(--layer-ui)" };
   };
   const hintBox = () => {
     const { right, top, bottom } = layout().hint;

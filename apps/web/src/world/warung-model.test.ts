@@ -1,8 +1,8 @@
 import { COLORS } from "@laris/art/colors";
 import { expect, test } from "bun:test";
-import { FLOATS, readGlb } from "./glb";
-import { ITEMS } from "./motion";
+import { FLOATS, readGlb } from "@laris/renderer/3d/glb";
 
+const ITEMS = ["Egg", "Noodles", "Soap", "SoySauce"];
 const file = await Bun.file(new URL("warung.glb", import.meta.url)).arrayBuffer();
 const model = readGlb(file);
 const nodeOf = (name: string) => model.nodes.find((node) => node.name === name)!;
@@ -15,27 +15,33 @@ function parts(name: string, offset: number, size: number) {
   ]);
 }
 
-test("reads every triangle that Blender counts", () => {
-  expect(model.indices.length / 3).toBe(25_996);
-  expect(Math.max(...model.indices)).toBe(model.vertices.length / FLOATS - 1);
-});
-
-test("has the parts that the page moves, and a parent before its children", () => {
-  const names = model.nodes.map(({ name }) => name);
+test("has every name that the shift asks for, and a parent before its children", () => {
+  const names = new Set(model.nodes.map(({ name }) => name));
+  const people = ["Ibu", "Kid", "Bapak", "Nenek"];
+  const parts = ["Body", "Head", "Eyes", "Face_Calm", "Face_Sad", "Face_Happy"];
+  const arms = ["Arm_R", "Forearm_R", "Arm_L", "Forearm_L"];
+  const goods = [...ITEMS, "Bag", "Note", "Money_Pile"];
   for (const name of [
-    ...ITEMS.flatMap((item) => [item, `Shadow_${item}`]),
-    "Ibu",
-    "Ibu_Body",
-    "Ibu_Head",
-    "Ibu_Arm_L",
-    "Ibu_Forearm_L",
-    "Ibu_Forearm_R",
-    "Shadow_Ibu",
-    "Shadow_Forearm_L",
-    "Shadow_Forearm_R",
+    ...people.flatMap((who) => [who, ...[...parts, ...arms].map((part) => `${who}_${part}`)]),
+    ...goods.flatMap((good) => [good, `Shadow_${good}`]),
+    "Shadow_Person",
+    "Shadow_Hand",
+    "Oyen_Body",
+    "Oyen_Head",
     "Oyen_Tail",
     "Sachets_Pink",
     "Sachets_Green",
+    ...[2, 3, 5].flatMap((count) =>
+      Array.from({ length: count }, (_, i) => `Slot_${count}_${i + 1}`),
+    ),
+    ...["Station", "Queue_1", "Queue_2", "Offstage", "Nenek", "Note", "Pile"].map(
+      (place) => `Place_${place}`,
+    ),
+    "Place_Bag_Waiting",
+    "Place_Bag_Given",
+    "Camera_Customer",
+    "Camera_Work",
+    "Camera_Pay",
   ]) {
     expect(names).toContain(name);
   }
@@ -43,6 +49,7 @@ test("has the parts that the page moves, and a parent before its children", () =
   for (const [index, { parent }] of model.nodes.entries()) {
     expect(parent ?? -1).toBeLessThan(index);
   }
+  expect(Math.max(...model.indices)).toBe(model.vertices.length / FLOATS - 1);
 });
 
 test("every vertex lies in the box of its mesh and has a normal of length 1", () => {

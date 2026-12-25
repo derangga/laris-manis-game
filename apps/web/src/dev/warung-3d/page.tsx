@@ -1,29 +1,83 @@
-import { inOut } from "@laris/renderer/easing";
-import { present } from "@laris/renderer/present";
-import { createTrack, moveTo, valueAt } from "@laris/renderer/timeline";
+// The real 3D shift scene of stage 1-4 (five items, two waiting, the most there is to draw), with
+// a shift that plays itself, and the 2-minute phone test.
+import { apply } from "@laris/game/apply";
+import type { Action } from "@laris/game/apply";
+import { totalOf } from "@laris/game/customer";
+import { expire, isOver, start } from "@laris/game/shift";
+import type { Seat, Shift } from "@laris/game/shift";
+import { hit } from "@laris/renderer/hit";
 import { createToGame } from "@laris/renderer/to-game";
-import { createSignal, For, onSettled } from "solid-js";
-import { itemAt, mixCameras, viewProjection } from "./camera";
-import { readGlb } from "./glb";
-import { HOP_SECONDS, ITEMS, posesAt, worldsOf } from "./motion";
-import { createRenderer3d } from "./renderer";
-import file from "./warung.glb?url";
+import { createSignal, onSettled } from "solid-js";
+import { present } from "../../present";
+import { SMALLEST, targetsOf } from "../../shift/layout";
+import { isStocked, observe } from "../../shift/moments";
+import type { Moments } from "../../shift/moments";
+import { loadSolid } from "../../shift3d/solid";
+import { setFor } from "../../world/load";
+import { createPhoneTest } from "../renderer/phone-test";
 
+const STAGE = "1-4";
+const set = present(setFor(STAGE), "the set of World 1");
 // The page draws at once, so the scene is loaded before it.
-const response = await fetch(file);
-if (!response.ok) {
-  throw new Error(`The scene did not load: ${response.status}`);
-}
-const model = readGlb(await response.arrayBuffer());
-const CAMERAS = [
-  present(model.cameras.get("Camera_1_Customer"), "camera 1"),
-  present(model.cameras.get("Camera_2_Items"), "camera 2"),
-] as const;
-const VIEWS = ["Customer", "Items"];
-const MOVE_MS = 900;
+const view = await loadSolid();
 
-// The smallest thing a player taps, in CSS pixels (rules: Layout).
-const SMALLEST = 48;
+// How long the shift that plays itself waits before each thing it does, in ms.
+const TAP_MS = 500;
+const PAY_MS = 2000;
+// After the last customer, until the shift starts again.
+const AGAIN_MS = 5000;
+
+function createScript() {
+  const options = { players: "solo", timer: false, patient: false, guided: false } as const;
+  let shift: Shift;
+  let moments: Moments;
+  let since = 0;
+  const restart = (now: number) => {
+    shift = start(STAGE, options, 42, now);
+    moments = { pressed: new Map(), arrivedAt: now };
+    since = now;
+  };
+  const to = (next: Shift, now: number) => {
+    observe(moments, shift, next, now);
+    shift = next;
+  };
+  const act = (seat: Seat, action: Action, now: number) => {
+    const result = apply(shift, seat, action, now);
+    if (result.ok) {
+      to(result.value.shift, now);
+      since = now;
+    }
+  };
+  const reveal = (item: number, now: number) => {
+    if (shift.customer.phase === "asking" && isStocked(moments, now)) {
+      moments.pressed.set(item, now + 120);
+      act("items", { kind: "reveal", item }, now);
+    }
+  };
+  const step = (now: number) => {
+    if (isOver(shift)) {
+      if (now - since >= AGAIN_MS) {
+        restart(now);
+      }
+      return;
+    }
+    to(expire(shift, now).shift, now);
+    const { phase, items } = shift.customer;
+    if (phase === "asking" && isStocked(moments, now) && now - since >= TAP_MS) {
+      const hidden = items.findIndex((item) => !item.revealed);
+      if (hidden >= 0) {
+        reveal(hidden, now);
+      } else {
+        moments.payingAt = now;
+        act("money", { kind: "enterTotal", amount: totalOf(items) }, now);
+      }
+    } else if (phase === "paying" && now - since >= PAY_MS) {
+      act("money", { kind: "takeMoney" }, now);
+    }
+  };
+  restart(performance.now());
+  return { step, reveal, state: () => ({ shift, moments }) };
+}
 
 const UPRIGHT = { top: "0", left: "0", width: "100dvw", height: "100dvh" };
 // A quarter turn clockwise about the top left corner, then moved back into the window.
@@ -36,86 +90,65 @@ const SIDEWAYS = {
   transform: "rotate(90deg)",
 };
 
-// The buttons stand where the game has its number panel.
-const CSS = `
-  .views { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; }
-  .views button { min-width: 88px; min-height: 48px; padding: 0 12px; border: 3px solid #12363a;
-    border-radius: 14px; background: #ffffff; color: #12363a; font: 700 16px system-ui, sans-serif;
-    touch-action: manipulation; }
-  .views button[aria-pressed=true] { background: #f4c542; }
-  .views :focus-visible { outline: 3px solid #12363a; outline-offset: 3px; }
-`;
+// On the test's panel, which covers what the number panel of the game covers.
+const CSS = `.panel { background: #0e4b4f; }`;
 
 export default function Warung3dPage() {
+  let main!: HTMLElement;
   let canvas!: HTMLCanvasElement;
   const sideways = new URLSearchParams(location.search).get("sideways") === "1";
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const [status, setStatus] = createSignal("");
-  const [tapped, setTapped] = createSignal("");
-  const [view, setView] = createSignal(0);
-  // 0 is the first camera and 1 the second.
-  const between = createTrack(0, inOut);
-
-  const look = (next: number) => {
-    setView(next);
-    moveTo(between, next, performance.now(), reducedMotion.matches ? 0 : MOVE_MS);
-  };
+  const [panel, setPanel] = createSignal("30%");
+  const test = createPhoneTest({ sideways });
 
   onSettled(() => {
-    const renderer = createRenderer3d(canvas, model);
-    if (!renderer) {
+    const script = createScript();
+    const layoutNow = () => view.layoutFor(main.clientWidth, main.clientHeight, 5, 2);
+    let layout = layoutNow();
+    const screen = view.open(canvas, set, STAGE, layout);
+    if (!screen) {
       setStatus("This browser has no WebGL2, so the scene cannot be drawn.");
       return;
     }
-
-    const start = performance.now();
-    const hops = new Map<string, number>();
     const drawAt = (time: number) => {
-      const size = { width: canvas.clientWidth, height: canvas.clientHeight };
-      const camera = mixCameras(...CAMERAS, valueAt(between, time));
-      const projection = viewProjection(camera, size);
-      const poses = posesAt((time - start) / 1000, hops, reducedMotion.matches);
-      const worlds = worldsOf(model.nodes, poses);
-      renderer.draw(projection, worlds, poses);
-      return { size, projection, worlds };
+      const { shift, moments } = script.state();
+      screen.draw(shift, moments, time, reducedMotion.matches);
     };
     const resize = () => {
-      renderer.resize();
+      layout = layoutNow();
+      const width = layout.scene * layout.scale;
+      canvas.style.width = `${width}px`;
+      setPanel(`${main.clientWidth - width}px`);
       // Resizing cleared the canvas, and this runs after the frame callback, so draw before paint.
-      last = drawAt(performance.now());
+      screen.resize(layout);
+      drawAt(performance.now());
     };
-    renderer.resize();
-    // A tap is about the frame that the player saw.
-    let last = drawAt(start);
     const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+    observer.observe(main);
 
     const onPointerDown = (event: PointerEvent) => {
-      const { size, projection, worlds } = last;
-      const targets = model.nodes.flatMap(({ name, mesh }, index) =>
-        mesh && ITEMS.includes(name)
-          ? [{ name, world: present(worlds[index], name), min: mesh.min, max: mesh.max }]
-          : [],
-      );
-      const point = createToGame(size, sideways, size)(event.clientX, event.clientY);
-      const item = itemAt(targets, projection, size, point, SMALLEST);
-      if (item === undefined) {
-        return;
-      }
-      setTapped(item);
-      const now = (performance.now() - start) / 1000;
-      // A hop is short, so a second tap waits for the ground instead of making the item jump back.
-      if (now - (hops.get(item) ?? -Infinity) >= HOP_SECONDS) {
-        hops.set(item, now);
+      const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+      const toGame = createToGame(size, sideways, {
+        width: layout.scene,
+        height: layout.view.height,
+      });
+      const { x, y } = toGame(event.clientX, event.clientY);
+      const item = hit(targetsOf(layout, set).items, x, y, SMALLEST / layout.scale);
+      if (item >= 0) {
+        script.reveal(item, performance.now());
       }
     };
     canvas.addEventListener("pointerdown", onPointerDown);
 
+    const endTest = test.watch(canvas);
     let frames = 0;
-    let since = start;
+    let since = performance.now();
     const frame = (time: number) => {
       request = requestAnimationFrame(frame);
-      last = drawAt(time);
+      script.step(time);
+      drawAt(time);
+      test.frame(time, reducedMotion.matches);
       frames++;
       if (time - since >= 500) {
         setStatus(`${Math.round((frames * 1000) / (time - since))} fps`);
@@ -127,32 +160,24 @@ export default function Warung3dPage() {
 
     return () => {
       cancelAnimationFrame(request);
+      endTest();
       observer.disconnect();
       canvas.removeEventListener("pointerdown", onPointerDown);
-      renderer.dispose();
+      screen.dispose();
     };
   });
 
   return (
-    <main style={{ position: "fixed", ...(sideways ? SIDEWAYS : UPRIGHT) }}>
+    <main
+      ref={(element) => (main = element)}
+      style={{ position: "fixed", ...(sideways ? SIDEWAYS : UPRIGHT) }}
+    >
       <canvas
         ref={(element) => (canvas = element)}
-        style={{ display: "block", width: "100%", height: "100%", "touch-action": "none" }}
+        style={{ display: "block", height: "100%", "touch-action": "none" }}
       />
+      <test.Panel width={panel()}>{null}</test.Panel>
       <style>{CSS}</style>
-      <div class="views" role="group" aria-label="Camera">
-        <For each={VIEWS}>
-          {(name, index) => (
-            <button
-              type="button"
-              aria-pressed={view() === index() ? "true" : "false"}
-              onClick={() => look(index())}
-            >
-              {name}
-            </button>
-          )}
-        </For>
-      </div>
       <output
         style={{
           position: "absolute",
@@ -166,7 +191,7 @@ export default function Warung3dPage() {
           "pointer-events": "none",
         }}
       >
-        {[status(), tapped()].filter(Boolean).join(" · ")}
+        {status()}
       </output>
     </main>
   );

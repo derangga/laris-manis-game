@@ -1,14 +1,20 @@
-import { present } from "@laris/renderer/present";
+import { present } from "../present";
 import { FLOATS } from "./glb";
-import type { Model } from "./glb";
+import type { Mesh, Model } from "./glb";
 import type { Mat4 } from "./math";
-import type { Poses } from "./motion";
+
+// One mesh at one place. The same mesh may be drawn more than once in a frame.
+export type Drawn = {
+  readonly mesh: Mesh;
+  readonly world: Mat4;
+  // How much of a shadow is left, from 0 to 1. Absent: all of it.
+  readonly fade?: number | undefined;
+};
 
 export interface Renderer3d {
   // Matches the canvas to its layout size.
   resize(): void;
-  // `worlds` has the place of each node of the model.
-  draw(view: Mat4, worlds: ReadonlyArray<Mat4>, poses: Poses): void;
+  draw(view: Mat4, things: ReadonlyArray<Drawn>): void;
   dispose(): void;
 }
 
@@ -122,6 +128,16 @@ export function createRenderer3d(canvas: HTMLCanvasElement, model: Model): Rende
 
   let gpu: ReturnType<typeof build> | undefined = build();
 
+  // One list for every matrix: flat() would make a new one for each thing in each frame.
+  const numbers = new Float32Array(16);
+  const inOne = ([a, b, c, d]: Mat4) => {
+    numbers.set(a);
+    numbers.set(b, 4);
+    numbers.set(c, 8);
+    numbers.set(d, 12);
+    return numbers;
+  };
+
   const onLost = (event: Event) => {
     event.preventDefault();
     gpu = undefined;
@@ -146,7 +162,7 @@ export function createRenderer3d(canvas: HTMLCanvasElement, model: Model): Rende
       }
     },
 
-    draw(view, worlds, poses) {
+    draw(view, things) {
       if (!gpu) {
         return;
       }
@@ -155,7 +171,7 @@ export function createRenderer3d(canvas: HTMLCanvasElement, model: Model): Rende
       // The depth is only cleared while it may be written.
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(gpu.view, false, view.flat());
+      gl.uniformMatrix4fv(gpu.view, false, inOne(view));
 
       // The shadows are see-through, so they come last.
       for (const kind of ["lit", "sky", "shadow"] as const) {
@@ -172,12 +188,12 @@ export function createRenderer3d(canvas: HTMLCanvasElement, model: Model): Rende
         } else {
           gl.enable(gl.BLEND);
         }
-        for (const [index, { name, mesh }] of model.nodes.entries()) {
-          if (mesh?.kind !== kind) {
+        for (const { mesh, world: place, fade: left = 1 } of things) {
+          if (mesh.kind !== kind) {
             continue;
           }
-          gl.uniform1f(fade, poses.get(name)?.fade ?? 1);
-          gl.uniformMatrix4fv(world, false, present(worlds[index], "world").flat());
+          gl.uniform1f(fade, left);
+          gl.uniformMatrix4fv(world, false, inOne(place));
           gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, mesh.first * 4);
         }
       }

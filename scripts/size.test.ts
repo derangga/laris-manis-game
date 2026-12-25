@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { firstChunks } from "./size";
+import { chunksOf } from "./size";
 
 const entry = {
   file: "index.js",
@@ -8,20 +8,28 @@ const entry = {
   dynamicImports: ["src/shift/Play.tsx", "c"],
 };
 
-test("follows static imports from the entry and from a shift, each chunk once", () => {
-  const chunks = firstChunks({
-    "index.html": entry,
-    a: { file: "a.js", imports: ["b"] },
-    b: { file: "b.js" },
-    c: { file: "c.js" },
-    "src/shift/Play.tsx": { file: "play.js", imports: ["index.html", "d"], dynamicImports: ["c"] },
-    d: { file: "d.js" },
-  });
-  expect(chunks).toEqual(["index.js", "a.js", "b.js", "play.js", "d.js"]);
+const manifest = {
+  "index.html": entry,
+  a: { file: "a.js", imports: ["b"] },
+  b: { file: "b.js" },
+  c: { file: "c.js" },
+  "src/shift/Play.tsx": { file: "play.js", imports: ["index.html", "d"], dynamicImports: ["c"] },
+  d: { file: "d.js" },
+  "src/shift/flat.ts": { file: "flat.js", imports: ["d"] },
+  "src/shift3d/solid.ts": { file: "solid.js", imports: ["e", "a"] },
+  e: { file: "e.js" },
+};
+
+test("follows static imports from the entry, a shift and its look, each chunk once", () => {
+  const shared = ["index.js", "a.js", "b.js", "play.js", "d.js"];
+  expect(chunksOf(manifest, "2d")).toEqual([...shared, "flat.js"]);
+  expect(chunksOf(manifest, "3d")).toEqual([...shared, "solid.js", "e.js"]);
 });
 
-test("fails when the chunk of a shift is missing", () => {
-  expect(() => firstChunks({ "index.html": { file: "index.js", isEntry: true } })).toThrow(
-    "src/shift/Play.tsx",
-  );
+test("fails when a chunk of a shift is missing", () => {
+  const index = { "index.html": { file: "index.js", isEntry: true } };
+  expect(() => chunksOf(index, "2d")).toThrow("src/shift/Play.tsx");
+  const play = { ...index, "src/shift/Play.tsx": { file: "play.js" } };
+  expect(() => chunksOf(play, "2d")).toThrow("src/shift/flat.ts");
+  expect(() => chunksOf(play, "3d")).toThrow("src/shift3d/solid.ts");
 });

@@ -8,7 +8,8 @@ import type { StageId } from "@laris/game/stages";
 import { layoutFor, QUEUE_SIZE } from "./layout";
 import { beforeTap, GOODBYE_MS, hudOf, observe, WALK_MS } from "./moments";
 import type { Moments } from "./moments";
-import { createScene, peopleOf } from "./scene";
+import { peopleOf } from "./people";
+import { createScene } from "./scene";
 import { warung } from "../world/warung";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;

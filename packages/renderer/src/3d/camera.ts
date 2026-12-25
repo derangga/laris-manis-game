@@ -20,8 +20,9 @@ export type Camera = {
 
 type Size = { readonly width: number; readonly height: number };
 
-// Both cameras are framed for this screen in Blender.
-const FRAMED = 844 / 390;
+// The cameras are framed in Blender for the scene of the large approved phone, without its number
+// panel.
+const FRAMED = 612 / 390;
 // The nearest thing is 2 away, and the sky at most 23.
 const NEAR = 0.5;
 const FAR = 40;

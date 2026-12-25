@@ -49,6 +49,8 @@ export type Moments = {
     readonly customer: Customer;
     // They got change, so no money of theirs lies on the counter.
     readonly changed: boolean;
+    // When they held out their money, for the 3D camera, which may still be on its way to it.
+    readonly payingAt?: number | undefined;
   };
   // 0:00 passed, so the people who wait go home.
   closedAt?: number;
@@ -97,6 +99,7 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
       total: totalOf(before.customer.items),
       changed,
       customer: before.customer,
+      payingAt: moments.payingAt,
     };
   }
   if (after.customer.phase === "change" && before.customer.phase !== "change") {

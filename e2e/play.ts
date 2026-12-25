@@ -9,6 +9,17 @@ export async function tapWhenReady(page: Page, button: Locator) {
   await button.tap();
 }
 
+// From the title of an empty save to the first customer of 1-1.
+export async function newPlayer(page: Page, story: () => Promise<void>) {
+  const tap = (name: string) => tapWhenReady(page, page.getByRole("button", { name, exact: true }));
+  await tap("Main");
+  await story();
+  await tap("Tala");
+  await tap("Pilih Tala");
+  await tap("Warung 1-1, main berikutnya, belum ada bintang");
+  await tap("Mulai");
+}
+
 const served = (page: Page) => page.getByLabel(/pelanggan terlayani$/);
 
 // Checks every price and gives back the total.

@@ -8,10 +8,18 @@ import { offer } from "../dev/panel/hooks";
 import { record } from "../playtest/playtest";
 import { present } from "../present";
 import type * as Results from "../result/results";
+import { loadSet as loadWorld } from "../world/load";
+import type { WorldSet } from "../world/set";
 import { ShiftScreen } from "./ShiftScreen";
+import { loadView } from "./view";
 
-// For whoever opens a stage: its set must be in first.
-export { loadSet, setFor } from "../world/load";
+export { setFor } from "../world/load";
+
+// For whoever opens a stage: its set and the view of its shift must be in first.
+export async function loadSet(stage: StageId): Promise<WorldSet> {
+  const [set] = await Promise.all([loadWorld(stage), loadView(stage)]);
+  return set;
+}
 
 // getRandomValues also works over plain HTTP, as in the phone test.
 const newSeed = () => present(crypto.getRandomValues(new Uint32Array(1))[0], "a random seed");
@@ -160,6 +168,8 @@ export function Play(props: {
               seed={shift.seed}
               speed={props.speed ?? 1}
               onEnd={end}
+              // The same seed and help, on a fresh canvas.
+              onNoSolid={() => setRound({ ...shift })}
               onRestart={restart}
               onMap={() => {
                 record({ event: "peta" });

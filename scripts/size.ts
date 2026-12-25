@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 // The fields read here, so the root needs no dependency on vite.
@@ -14,11 +15,16 @@ const isManifest = (value: unknown): value is Manifest =>
 
 export const LIMIT = 100 * 1024;
 
-// The chunk a child needs to play stage 1-1, loaded with import().
-const PLAY = "src/shift/Play.tsx";
+// A world's model, as Cloudflare sends it: gzipped.
+export const MODEL_LIMIT = 200 * 1024;
 
-// The JavaScript of the entry and of a shift, with their static imports.
-export function firstChunks(manifest: Manifest): Array<string> {
+// The chunks a child needs to play stage 1-1, loaded with import(): the shift, and the drawing of one
+// look.
+const PLAY = "src/shift/Play.tsx";
+const LOOKS = { "2d": "src/shift/flat.ts", "3d": "src/shift3d/solid.ts" };
+
+// The JavaScript of the entry and of a shift in one look, with their static imports.
+export function chunksOf(manifest: Manifest, look: keyof typeof LOOKS): Array<string> {
   const seen = new Set<string>();
   const visit = (key: string) => {
     const chunk = manifest[key];
@@ -39,11 +45,18 @@ export function firstChunks(manifest: Manifest): Array<string> {
   if (seen.size === 0) {
     throw new Error("The manifest has no entry");
   }
-  if (!manifest[PLAY]) {
-    throw new Error(`Not in the manifest: ${PLAY}, the chunk of stage 1-1`);
-  }
   visit(PLAY);
+  visit(LOOKS[look]);
   return [...seen].filter((file) => file.endsWith(".js"));
+}
+
+// Every model of a build, by its path in it.
+export async function modelsOf(dist: URL): Promise<Array<string>> {
+  const models = await Array.fromAsync(new Bun.Glob("**/*.glb").scan(fileURLToPath(dist)));
+  if (models.length === 0) {
+    throw new Error("The build has no .glb");
+  }
+  return models.toSorted();
 }
 
 if (import.meta.main) {
@@ -52,12 +65,22 @@ if (import.meta.main) {
   if (!isManifest(manifest)) {
     throw new Error("The manifest is not one of vite's");
   }
-  let total = 0;
-  for (const file of firstChunks(manifest)) {
-    total += gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;
+  const gzipped = async (file: string) =>
+    gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;
+  let tooLarge = false;
+  const check = (what: string, bytes: number, limit: number) => {
+    console.log(`${what}: ${bytes} bytes gzipped, limit ${limit} (${limit / 1024} * 1024)`);
+    tooLarge ||= bytes > limit;
+  };
+  for (const look of ["2d", "3d"] as const) {
+    const sizes = await Promise.all(chunksOf(manifest, look).map(gzipped));
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    check(`JavaScript for stage 1-1 in ${look}`, total, LIMIT);
   }
-  console.log(`JavaScript for stage 1-1: ${total} bytes gzipped, limit ${LIMIT} (100 * 1024)`);
-  if (total > LIMIT) {
+  for (const model of await modelsOf(dist)) {
+    check(`Model ${model}`, await gzipped(model), MODEL_LIMIT);
+  }
+  if (tooLarge) {
     process.exit(1);
   }
 }

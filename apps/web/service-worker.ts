@@ -76,7 +76,8 @@ const byPath = ([a]: [string, ...Array<unknown>], [b]: [string, ...Array<unknown
   a < b ? -1 : 1;
 
 // Every file the worker keeps, with the hash the browser checks it against: the ones it keeps from
-// the first visit, and the ones of later worlds, which it keeps once they are asked for.
+// the first visit, and the ones of later worlds and the 3D models, which it keeps once they are asked
+// for.
 export function precache(
   files: Iterable<[name: string, content: string | Uint8Array]>,
   later: ReadonlyMap<string, Array<string>> = new Map(),
@@ -90,7 +91,11 @@ export function precache(
     // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
     const path = name === "index.html" ? "/" : `/${name}`;
     const integrity = `sha256-${createHash("sha256").update(content).digest("base64")}`;
-    const worlds = later.get(name);
+    // A model is only for the 3D look. It counts as a world of its own, by its name without the
+    // hash, so a player who has it gets the new one at an update.
+    const worlds =
+      later.get(name) ??
+      (name.endsWith(".glb") ? [name.replace(/-[\w-]{8}(?=\.glb$)/, "")] : undefined);
     if (worlds) {
       rest.push([path, integrity, worlds]);
     } else {

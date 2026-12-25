@@ -7,3 +7,7 @@ test-results
 .alchemy
 apps/web/src/paraglide
 apps/web/project.inlang/cache
+
+# What Blender writes beside design/3d/warung.blend: its backup and the export before packing.
+design/3d/*.blend1
+design/3d/*.glb

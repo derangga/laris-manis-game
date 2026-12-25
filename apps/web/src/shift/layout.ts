@@ -1,5 +1,6 @@
 // Every position of the shift screen, in design units (CSS pixels on the approved phone).
 // The arithmetic is the mockup's: ShiftScreen in design/bundle.js.
+import type { Sprite } from "@laris/renderer/sprite";
 import { PANEL_WIDTH, screenFor } from "../ui/screen";
 
 export { PANEL_WIDTH };
@@ -13,6 +14,36 @@ export type Point = { readonly x: number; readonly y: number };
 export type Rect = Point & { readonly width: number; readonly height: number };
 
 export type Layout = ReturnType<typeof layoutFor>;
+
+export type Guide = {
+  readonly right: number;
+  readonly bottom: number;
+  readonly maxWidth: number;
+  // `right` while they pay, where that is another one.
+  readonly paying?: number;
+};
+
+// Where the middle of the tip of the guide's tap hand goes.
+export type Tips = {
+  readonly items: ReadonlyArray<Point>;
+  readonly answer: Point;
+  readonly ok: Point;
+  // Only where the canvas does not draw the hand on the money.
+  readonly money?: Point;
+};
+
+// What a tap on the canvas can hit, as hit() takes it: the items in their order, and the money.
+const target = ({ x, y, width, height }: Rect): Sprite => ({
+  tile: { box: [0, 0, width, height], pivot: [0, 0], paths: [] },
+  x,
+  y,
+});
+
+// A world with bread has its items in the DOM.
+export const targetsOf = (layout: Layout, { bread }: { readonly bread?: object | undefined }) => ({
+  items: bread ? [] : layout.items.map(target),
+  money: target(layout.money),
+});
 
 // The sizes of one item on the counter, tighter for more than three.
 function rowOf(many: boolean, wide: boolean) {
@@ -85,12 +116,19 @@ export function layoutFor(width: number, height: number, count: number, waiting 
   // Nenek's bubble ends this far from the right edge of the scene.
   const hintRight = 8 + (wide ? 96 : 86);
 
-  // Where the middle of the tip of the tap hand goes: just below what it points at.
-  const tips = {
+  // Just below what it points at.
+  const tips: Tips = {
     items: items.map((item): Point => ({ x: item.x + item.width / 2 + 14, y: item.y + 44 })),
     answer: { x: view.width - 47, y: 79 },
     // Right of the word on the key, so the palm may leave the screen.
     ok: { x: view.width - 20, y: view.height - 21 },
+  };
+
+  // Nenek's bubble while she guides: beside her face, and narrow on a small phone.
+  const guide: Guide = {
+    right: wide ? 111 : 99,
+    bottom: (wide ? 232 : 208) + counter,
+    maxWidth: wide ? 232 : 157,
   };
 
   return {
@@ -126,12 +164,7 @@ export function layoutFor(width: number, height: number, count: number, waiting 
       bottom: wide ? 190 + counter : undefined,
       maxWidth: scene - hintRight - phoneRight - (wide ? 6 : 2),
     },
-    // Nenek's bubble while she guides: beside her face, and narrow on a small phone.
-    guide: {
-      right: wide ? 111 : 99,
-      bottom: (wide ? 232 : 208) + counter,
-      maxWidth: wide ? 232 : 157,
-    },
+    guide,
     tips,
     oyen,
     // Its left edge and bottom, waiting in front of Oyen and then with the customer.

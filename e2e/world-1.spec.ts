@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
+import { endShift, newPlayer, passShift, serveCustomer, tapWhenReady } from "./play";
 
 let errors: Array<string>;
 
@@ -24,16 +24,6 @@ test.afterEach(() => {
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(page, name));
-
-// From the title of an empty save to the first customer of 1-1.
-async function newPlayer(page: Page, story: () => Promise<void>) {
-  await tap(page, "Main");
-  await story();
-  await tap(page, "Tala");
-  await tap(page, "Pilih Tala");
-  await tap(page, "Warung 1-1, main berikutnya, belum ada bintang");
-  await tap(page, "Mulai");
-}
 
 test("a new child passes 1-1, and the save is kept", async ({ page }) => {
   await newPlayer(page, async () => {
