@@ -9,7 +9,6 @@ import { m } from "../paraglide/messages.js";
 import { tapGuard } from "../ui/guard";
 import { SpeechBubble } from "../ui/SpeechBubble";
 import type { WorldMap } from "../world/set";
-import type { SoonGate } from "./SoonGate";
 
 // The lock is ink, and the gate's sign is dark.
 const PALE_LOCK = {
@@ -20,6 +19,8 @@ const PALE_LOCK = {
     ...(path.stroke && { stroke: { ...path.stroke, color: "paper" as const } }),
   })),
 };
+
+type Soon = NonNullable<WorldMap["gate"]["soon"]>;
 
 export function MapGate(props: {
   state: Gate;
@@ -34,10 +35,12 @@ export function MapGate(props: {
   const name = () => props.gate.name();
   // Centered on the gate. A button never passes the right edge of a small phone.
   const spot = () => {
-    const left = `${props.place.x(props.gate.x) - 75}px`;
+    const [width, room] = props.gate.box ?? [150, 154];
+    const left = `${props.place.x(props.gate.x) - width / 2}px`;
     const inside = props.state === "open" || props.gate.inside;
     return {
-      left: inside ? `min(${left}, 100% - 154px)` : left,
+      width: `${width}px`,
+      left: inside ? `min(${left}, 100% - ${room}px)` : left,
       top: `${Math.max(60, props.place.y(props.gate.y))}px`,
     };
   };
@@ -76,8 +79,8 @@ export function MapGate(props: {
         when={props.onNext}
         fallback={
           <Show when={props.gate.soon} keyed>
-            {(Soon: typeof SoonGate) => (
-              <Soon spot={spot()} wide={props.wide} bubble={SpeechBubble} />
+            {(soon: Soon) => (
+              <soon.Sign spot={spot()} wide={props.wide} bubble={SpeechBubble} line={soon.line} />
             )}
           </Show>
         }

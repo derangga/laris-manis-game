@@ -8,7 +8,6 @@ import {
   marketMapWalked,
 } from "@laris/art/market-map";
 import { WORLD_2 } from "@laris/game/progress";
-import { SoonGate } from "../map/SoonGate";
 import { m } from "../paraglide/messages.js";
 import type { WorldMap } from "./set";
 
@@ -39,5 +38,5 @@ export const marketMap: WorldMap = {
     front: marketMapFront,
   },
   badge: { art: marketBadge, label: m.badge_label_market },
-  gate: { x: 704, y: 60, name: m.gate_bakery, soon: SoonGate, inside: true },
+  gate: { x: 704, y: 60, name: m.gate_bakery, inside: true },
 };

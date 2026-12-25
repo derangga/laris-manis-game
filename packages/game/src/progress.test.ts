@@ -9,6 +9,7 @@ import {
   outcome,
   WORLD_1,
   WORLD_2,
+  WORLD_3,
   worldStars,
 } from "./progress";
 import type { Progress, World } from "./progress";
@@ -171,4 +172,15 @@ test("the market opens with 6 stars and a passed 1-4, and is then the newest wor
   expect(newestWorld(six)).toBe(WORLD_2);
   // Stars saved in the market before stay, and open nothing past the chain.
   expect(openStages({ ...six, "2-3": gold })).not.toContain("2-2");
+});
+
+test("the bakery opens with 6 market stars and a passed 2-4, and keeps the stars saved there", () => {
+  const warung = { "1-1": two, "1-2": two, "1-3": one, "1-4": one };
+  const five = { ...warung, "2-1": two, "2-2": one, "2-3": one, "2-4": one };
+  const six = { ...five, "2-2": two };
+  expect(openStages(five)).not.toContain("3-1");
+  expect(newestWorld(five)).toBe(WORLD_2);
+  expect(openStages(six)).toContain("3-1");
+  expect(newestWorld(six)).toBe(WORLD_3);
+  expect(worldStars({ ...six, "3-1": two }, WORLD_3)).toBe(2);
 });

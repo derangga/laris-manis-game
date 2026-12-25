@@ -69,3 +69,44 @@ export async function endShift(page: Page) {
   await page.clock.fastForward("03:00");
   await page.clock.runFor(6000);
 }
+
+// One customer of the bakery: the price of one, the pieces times it, the note, and the change.
+export async function serveBread(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const hidden = page.getByRole("button", { name: /, lihat harga satu$/ });
+  await expect(hidden.first()).toBeVisible();
+  for (let left = await hidden.count(); left > 0; left--) {
+    await hidden.first().tap();
+    await expect(hidden).toHaveCount(left - 1);
+  }
+  const groups = await page
+    .getByRole("button", { name: /, harga satu \d+$/ })
+    .evaluateAll((all) => all.map((one) => one.ariaLabel ?? ""));
+  const lines = groups.map((name) => {
+    const [, count, price] = name.match(/^(\d+) .*harga satu (\d+)$/)!;
+    return Number(count) * Number(price);
+  });
+  const total = lines.reduce((sum, line) => sum + line, 0);
+  // Two kinds of bread are added up after each one.
+  for (const sum of lines.length > 1 ? [...lines, total] : lines) {
+    await typeTotal(page, sum);
+    await page.clock.runFor(1000);
+  }
+  const note = page.getByRole("button", { name: /^Ambil uang \d+$/ });
+  let left = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - total;
+  await note.tap();
+  await page.clock.runFor(1500);
+  const drawer = page.getByRole("button", { name: /^Ambil \d+/ });
+  await expect(drawer.first()).toBeVisible();
+  const values = (await drawer.evaluateAll((all) => all.map((one) => one.ariaLabel ?? "")))
+    .map((name) => Number(name.match(/\d+/)![0]))
+    .toSorted((a, b) => b - a);
+  for (const value of values) {
+    for (; left >= value; left -= value) {
+      await page.getByRole("button", { name: new RegExp(`^Ambil ${value}(,|$)`) }).tap();
+    }
+  }
+  await page.getByRole("button", { name: "Oke, beri kembalian", exact: true }).tap();
+  await expect(served(page)).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
+  await page.clock.runFor(4000);
+}

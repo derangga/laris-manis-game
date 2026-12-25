@@ -97,7 +97,11 @@ export function MapScreen(props: {
               <Layers
                 layers={[
                   {
-                    ...badgeLayer(place().x(142), place().y(96), props.map.badge.art),
+                    ...badgeLayer(
+                      place().x(props.map.badge.spot?.[0] ?? 142),
+                      place().y(props.map.badge.spot?.[1] ?? 96),
+                      props.map.badge.art,
+                    ),
                     label: props.map.badge.label(),
                   },
                 ]}

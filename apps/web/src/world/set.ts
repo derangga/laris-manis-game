@@ -29,6 +29,8 @@ export type Evening = Pick<
 > & {
   // The lit windows over the village.
   readonly duskWindows?: Drawing;
+  // The frame of the shop's own window, over its dusk and under the blind.
+  readonly duskFrame?: Drawing;
 };
 
 // The awning's color, which the jar's lid has too (design/rules.md).
@@ -60,14 +62,21 @@ export type WorldMap = {
     readonly gate: Drawing;
     readonly front: Drawing;
   };
-  readonly badge: { readonly art: Drawing; readonly label: () => string };
+  readonly badge: {
+    readonly art: Drawing;
+    readonly label: () => string;
+    // Where it hangs on the shop. Absent: [142, 96].
+    readonly spot?: readonly [x: number, y: number];
+  };
   readonly gate: {
     readonly x: number;
     readonly y: number;
     // Of the next world.
     readonly name: () => string;
     // Shown while that world is not built, with Nenek's line about it. Absent: it is.
-    readonly soon?: typeof SoonGate;
+    readonly soon?: { readonly Sign: typeof SoonGate; readonly line: () => string };
+    // Its width, and how far from the right edge of a small phone its left side stops.
+    readonly box?: readonly [width: number, room: number];
     // The locked sign too stays inside a small phone.
     readonly inside?: boolean;
   };
@@ -85,7 +94,7 @@ export type WorldSet = {
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
   // The color of the ropes the board hangs on.
-  readonly rope?: "palm-trunk-shade";
+  readonly rope?: "palm-trunk-shade" | "bake-wood-shade";
   // Nenek's lines after 2 stars and after a failed shift.
   readonly tips?: { readonly two: () => string; readonly closed: () => string };
   readonly badge?: {

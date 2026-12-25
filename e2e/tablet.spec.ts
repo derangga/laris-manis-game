@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, passShift, serveCustomer, tapWhenReady } from "./play";
+import { endShift, passShift, serveBread, serveCustomer, tapWhenReady } from "./play";
 
 const TABLETS = [
   { width: 1024, height: 768 },
@@ -124,6 +124,10 @@ for (const viewport of TABLETS) {
             "2-2": earned(3),
             "2-3": earned(3),
             "2-4": earned(3),
+            "3-1": earned(3),
+            "3-2": earned(3),
+            "3-3": earned(3),
+            "3-4": earned(3),
           },
           failsInARow: {},
           settings: { timer: true, sound: true, music: true },
@@ -132,12 +136,14 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/");
       await tap(page, "Main");
-      await fits(page, "market map with every star");
+      await fits(page, "bakery map with every star");
       await tap(page, /^Segera buka/);
       await fits(page, "Nenek on the map");
       // The tap that sends Nenek away does nothing else.
       await page.clock.runFor(700);
-      await page.getByText(/^Toko rotinya/).tap();
+      await page.getByText(/^Minimarketnya/).tap();
+      await tap(page, "Kembali ke Dunia 2");
+      await fits(page, "market map with every star");
       await tap(page, "Kembali ke Dunia 1");
       await tap(page, /^Warung 1-4/);
       await tap(page, "Mulai");
@@ -176,6 +182,53 @@ for (const viewport of TABLETS) {
       await tap(page, "Coba lagi");
       await expect(button(page, "Tidak usah")).toBeVisible();
       await fits(page, "help");
+    });
+
+    test("the bakery's result, badge and closed screen fit", async ({ page }) => {
+      await saved(
+        page,
+        JSON.stringify({
+          version: 1,
+          player: "bimo",
+          progress: {
+            "1-1": earned(3),
+            "1-2": earned(3),
+            "1-3": earned(1),
+            "1-4": earned(1),
+            "2-1": earned(3),
+            "2-2": earned(3),
+            "2-3": earned(1),
+            "2-4": earned(1),
+            "3-1": earned(2),
+            "3-2": earned(3),
+            "3-3": earned(3),
+            "3-4": earned(3),
+          },
+          failsInARow: {},
+          settings: { timer: true, sound: false, music: false },
+          profileId: null,
+        }),
+      );
+      await page.goto("/");
+      await tap(page, "Main");
+      await tap(page, /^Toko Roti 3-1,/);
+      await tap(page, "Mulai");
+      for (let i = 0; i < 4; i++) {
+        await serveBread(page);
+      }
+      await endShift(page);
+      await expect(page.getByRole("heading", { name: "Laris manis!" })).toBeVisible();
+      await fits(page, "bakery result");
+      await tap(page, "Lanjut");
+      await expect(page.getByRole("heading", { name: "Jagoan Toko Roti!" })).toBeVisible();
+      await fits(page, "bakery badge");
+      await tap(page, "Lanjut");
+      await tap(page, /^Toko Roti 3-1,/);
+      await tap(page, "Mulai");
+      await serveBread(page);
+      await endShift(page);
+      await expect(button(page, "Coba lagi")).toBeVisible();
+      await fits(page, "bakery closed");
     });
 
     test("a message card fits", async ({ page }) => {

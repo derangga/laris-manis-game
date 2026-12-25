@@ -3,7 +3,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { SaveData } from "../apps/web/src/save/check";
-import { checkPrices, endShift, passShift, serveCustomer, tapWhenReady, typeTotal } from "./play";
+import {
+  checkPrices,
+  endShift,
+  passShift,
+  serveBread,
+  serveCustomer,
+  tapWhenReady,
+  typeTotal,
+} from "./play";
 
 let errors: Array<string>;
 
@@ -82,7 +90,7 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "chosen");
 });
 
-test("both maps, a stage card and Nenek at the bakery", async ({ page }) => {
+test("the maps, stage cards and Nenek at the minimarket", async ({ page }) => {
   await start(page, {
     progress: {
       "1-1": { stars: 3, gold: true },
@@ -93,19 +101,28 @@ test("both maps, a stage card and Nenek at the bakery", async ({ page }) => {
       "2-2": THREE,
       "2-3": THREE,
       "2-4": THREE,
+      "3-1": THREE,
+      "3-2": THREE,
+      "3-3": THREE,
+      "3-4": THREE,
     },
   });
   await tap(page, "Main");
+  await check(page, "bakery map");
+  await tap(page, /^Toko Roti 3-1, /);
+  await check(page, "bakery stage card");
+  await tap(page, "Tutup");
+  await tap(page, "Segera buka. Dengar kata Nenek.");
+  await expect(page.getByText(/^Minimarketnya masih dibangun/)).toBeVisible();
+  await check(page, "Nenek on the map");
+  // The tap that sends Nenek away does nothing else.
+  await page.clock.runFor(700);
+  await page.getByText(/^Minimarketnya/).tap();
+  await tap(page, "Kembali ke Dunia 2");
   await check(page, "market map");
   await tap(page, /^Pasar 2-1, /);
   await check(page, "market stage card");
   await tap(page, "Tutup");
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Toko rotinya masih dibangun/)).toBeVisible();
-  await check(page, "Nenek on the map");
-  // The tap that sends Nenek away does nothing else.
-  await page.clock.runFor(700);
-  await page.getByText(/^Toko rotinya/).tap();
   await tap(page, "Kembali ke Dunia 1");
   await expect(button(page, "Buka Pasar")).toBeVisible();
   await check(page, "map");
@@ -180,6 +197,58 @@ test("the closed shop and Nenek's help", async ({ page }) => {
   await check(page, "closed");
   await tap(page, "Coba lagi");
   await check(page, "help");
+});
+
+// The bakery, with the market and the warung behind it.
+const BAKERY = {
+  "1-1": THREE,
+  "1-2": THREE,
+  "1-3": THREE,
+  "1-4": THREE,
+  "2-1": THREE,
+  "2-2": THREE,
+  "2-3": THREE,
+  "2-4": THREE,
+} as const;
+
+async function playBakery(page: Page) {
+  await tap(page, "Main");
+  await tap(page, /^Toko Roti 3-1, /);
+  await tap(page, "Mulai");
+  await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+}
+
+test("the bakery's result and badge", async ({ page }) => {
+  await start(page, {
+    progress: {
+      ...BAKERY,
+      "3-1": { stars: 2, gold: false },
+      "3-2": THREE,
+      "3-3": THREE,
+      "3-4": THREE,
+    },
+  });
+  await playBakery(page);
+  // 3-1 asks for 4 customers to reach the target.
+  for (let i = 0; i < 4; i++) {
+    await serveBread(page);
+  }
+  await endShift(page);
+  await expect(heading(page, "Laris manis!")).toBeVisible();
+  await check(page, "bakery result");
+  await tap(page, "Lanjut");
+  await expect(heading(page, "Jagoan Toko Roti!")).toBeVisible();
+  await check(page, "bakery badge");
+});
+
+test("the bakery's closed shop", async ({ page }) => {
+  await start(page, { progress: BAKERY });
+  await playBakery(page);
+  // The guided customer comes before the clock starts.
+  await serveBread(page);
+  await endShift(page);
+  await expect(heading(page, "Besok kita coba lagi!")).toBeVisible();
+  await check(page, "bakery closed");
 });
 
 test("Nenek's message about a damaged save", async ({ page }) => {
