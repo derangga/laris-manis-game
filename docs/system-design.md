@@ -203,7 +203,7 @@ The seed picks the items, their prices and the size of the bundle.
 - The customer pays with one note, the smallest above the total. The total is never exactly 20 or 50. Change is at least 1 and at most 49.
 - An order becomes two or three lines. 3 biscuits at 8, oil for 18 and detergent for 14 become 3 × 8, 24 + 18 and 42 + 14.
 - `enterTotal` is rejected until the item of the current line has a price. This is not a miss.
-- In 4-4 one item in every order has no price in the computer. It can be the bundle or a single item. `start()` also picks the six items on the shelf, and one of them is the missing item.
+- In 4-4 one item in every order has no price in the computer. It can be the bundle or a single item. After the order, the seed also picks which item that is, and the six different kinds on the shelf. One of them is the missing item. Other items of the order keep their price there.
 - The new customer of a stage always comes first. In 4-4 Om Koper stands first in one queue and Tante Pantai first in the other.
 
 ### Orders and payment in World 5
@@ -317,6 +317,12 @@ A passed shift in World 6 ends with one more sum, before the stars.
 - If the other front customer runs out of patience, they leave and the next person in that queue steps up. The current order goes on.
 - A deadline depends on the speed. `apply()` works out the patience that is left, and sets a new deadline each time the speed changes.
 - People behind the front customers do not lose patience.
+- The customers are numbered as with one queue, and customer n stands in queue n % 2. A shift starts with the choice.
+- The goodbye comes first, with both meters stopped. Then the queue of the one who left has its next person at the front, with full patience.
+- Grandma helps from the second wrong answer to a sum until that sum is right.
+- At 0:00 every front customer who is not being served goes home uncounted. During the choice, the shift is over then.
+- With no timer, the shift ends after target + 2 customers who were chosen, and the other front customer goes home uncounted.
+- In a guided shift, time stands still until the first chosen customer leaves.
 
 A customer leaves in one of three ways:
 
@@ -330,9 +336,9 @@ A customer leaves in one of three ways:
 
 | Action | Seat | Notes |
 |---|---|---|
-| `reveal(item)` | items | Shows the item's price. From World 4 this is a scan. A bundle needs one scan. A discounted item shows its old price. If the price is missing, the scanner shows "?". |
-| `openShelf()`, `closeShelf()` | items | World 4, stage 4-4. Actions, because the other queue stops waiting while the shelf is open. |
-| `lookUp(item)` | items | World 4, stage 4-4. The item tapped on the shelf. The same item reveals the price. Another item is a lookup miss. |
+| `reveal(item)` | items | Shows the item's price. From World 4 this is a scan. A bundle needs one scan. A discounted item shows its old price. If the price is missing, the scanner shows "?" and the item stays hidden. |
+| `openShelf()`, `closeShelf()` | items | World 4, stage 4-4. Actions, because the other queue stops waiting while the shelf is open. The shelf opens only after a scan found no price, and while it is open `reveal` and `enterTotal` are rejected. |
+| `lookUp(item)` | items | World 4, stage 4-4. The item tapped on the shelf. The same item reveals the price and closes the shelf. Another item is a lookup miss. |
 | `pickQueue(queue)` | items | World 4, stages 4-3 and 4-4. Chooses the next customer. |
 | `sendPrice(line, amount)` | items | Co-op only. For several of the same item, the player works out the combined price. In World 5 the player also works out the discount, and sends the price after it. In World 6 also percentages, boxes and shells. |
 | `pack(item)` | items | One tap puts an item in the bag, after its price is sent. Oyen does this in solo. |

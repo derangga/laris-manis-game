@@ -29,6 +29,8 @@ export type PlaytestEvent =
       readonly try: number;
       readonly right: boolean;
     }
+  // A customer chosen from two queues.
+  | { readonly event: "pick"; readonly customer: number }
   // A tray that did not fit in the box. `try` counts them for this customer.
   | { readonly event: "pack"; readonly customer: number; readonly try: number }
   // The change given. `answer` is the sum of the tray, and `paid - total` was due.

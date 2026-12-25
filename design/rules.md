@@ -117,6 +117,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Packing box | 280 x 56, 10 from the left | 446 x 56, 22 from the left |
 | Bread trays | At most 84 x 82, 4 apart | At most 104 x 82, 4 apart |
 | Wedding cake | 84 wide, 212 from the left | 104 wide, 318 from the left |
+| Beside the wedding cake | One person waits, bubble 62 from the top | Two people wait, bubble 56 from the top |
 | Conveyor belt | 286 x 52, 42 from the bottom | 458 x 52, 42 from the bottom |
 | Scanner | 44 wide, 236 from the left | 48 wide, 404 from the left |
 | Three belt items | From 4, 6 apart | From 34, 18 apart |

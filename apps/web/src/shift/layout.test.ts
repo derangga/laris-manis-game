@@ -68,6 +68,13 @@ describe("layoutFor", () => {
     expect(meter.x).toBeGreaterThan(0);
   });
 
+  test("leaves one waiting behind a wedding cake on a small phone, two on a wide one", () => {
+    const [small, wide] = [layoutFor(640, 360, 2, 2, true), layoutFor(844, 390, 2, 2, true)];
+    expect(small.queue).toEqual([layoutFor(640, 360, 2).queue[1]!]);
+    expect(wide.queue).toEqual(layoutFor(844, 390, 2).queue);
+    expect(wide.bubble.y).toBe(56);
+  });
+
   test.each(SIZES)("closes up a crowd of four, clear of the customer, at %i x %i", (w, h) => {
     const { wide, queue, feet, front, scene, bubble } = layoutFor(w, h, 2, 4);
     const apart = wide ? 66 : 43;

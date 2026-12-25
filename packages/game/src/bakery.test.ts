@@ -93,7 +93,7 @@ test("the new customer comes first and only once, then the market's take turns",
   expect(who("3-2")[0]).toBe("guru");
   expect(who("3-3")[0]).toBe("kribo");
   expect(who("3-4")).toEqual(["mempelai", "pengantin", ...round, "ojek"]);
-  expect(Object.values<Stage>(STAGES).filter((stage) => stage.first)).toHaveLength(4);
+  expect(Object.values<Stage>(STAGES).filter((stage) => stage.first)).toHaveLength(8);
 });
 
 function send(shift: Shift, seat: Seat, action: Parameters<typeof apply>[2]): Shift {

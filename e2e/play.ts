@@ -81,11 +81,53 @@ export async function endShift(page: Page) {
   await page.clock.runFor(6000);
 }
 
-// One customer of the bakery: the price of one, the pieces times it, the note, and the change.
+// The first tray of those that make `room` together.
+const leading = (sizes: Array<number>, room: number): number =>
+  sizes.findIndex(
+    (size, i) => size === room || (size < room && leading(sizes.slice(i + 1), room - size) >= 0),
+  );
+
+// Fills each box to 10 from what the trays say, and gives back how many there were.
+export async function packBoxes(page: Page) {
+  const trays = page.getByRole("button", { name: /^Loyang isi / });
+  await expect(trays.first()).toBeVisible();
+  const box = page.getByRole("group", { name: /^Kotak/ });
+  const boxes = (await box.getAttribute("aria-label"))!.includes("dari 2") ? 2 : 1;
+  let boxed = "";
+  for (let left = boxes; left > 0; left--) {
+    for (let room = 10; room > 0;) {
+      const held = await trays.evaluateAll((all) =>
+        all.map((one) => {
+          const [, size, kind] = one.ariaLabel!.match(/(\d+) (.+)$/)!;
+          return { size: Number(size), kind: kind! };
+        }),
+      );
+      // In a wedding order one tray holds the other kind, too few for a box.
+      const piecesOf = (kind: string) =>
+        held.reduce((sum, tray) => sum + (tray.kind === kind ? tray.size : 0), 0);
+      boxed ||= held.find(({ kind }) => piecesOf(kind) >= 10)!.kind;
+      const sizes = held.map(({ size, kind }) => (kind === boxed ? size : Infinity));
+      const at = leading(sizes, room);
+      await trays.nth(at).tap();
+      await expect(trays).toHaveCount(sizes.length - 1);
+      room -= sizes[at]!;
+    }
+    await expect(box).toHaveAccessibleName(/penuh$/);
+    // It stays green for a second.
+    await page.clock.runFor(1100);
+  }
+  return boxes;
+}
+
+// One customer of the bakery: the boxes if the order is large, the price of one, the pieces times it, the note, and the change.
 export async function serveBread(page: Page) {
   const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
   const hidden = page.getByRole("button", { name: /, lihat harga satu$/ });
-  await expect(hidden.first()).toBeVisible();
+  const trays = page.getByRole("button", { name: /^Loyang isi / });
+  await expect(trays.or(hidden).first()).toBeVisible();
+  if ((await trays.count()) > 0) {
+    await packBoxes(page);
+  }
   for (let left = await hidden.count(); left > 0; left--) {
     await hidden.first().tap();
     await expect(hidden).toHaveCount(left - 1);
@@ -103,12 +145,45 @@ export async function serveBread(page: Page) {
     await typeTotal(page, sum);
     await page.clock.runFor(1000);
   }
+  await giveChange(page, total, before);
+}
+
+// One customer of the minimarket who needs no price looked up: a scan of each, the bundle's pieces
+// times its price, each other price added to that, the note, and the change.
+export async function serveBasket(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const unscanned = page.getByRole("button", { name: /^Pindai / });
+  await expect(unscanned.first()).toBeVisible();
+  for (let left = await unscanned.count(); left > 0; left--) {
+    await unscanned.first().tap();
+    await expect(unscanned).toHaveCount(left - 1);
+  }
+  const names = await page
+    .getByRole("button", { name: /, harga (satu )?\d+$/ })
+    .evaluateAll((all) => all.map((one) => one.ariaLabel ?? ""));
+  let total = 0;
+  for (const name of names) {
+    // Only the bundle's name starts with how many there are.
+    total += Number(name.match(/^\d+/)?.[0] ?? 1) * Number(name.match(/\d+$/)![0]);
+    await typeTotal(page, total);
+    await page.clock.runFor(1000);
+  }
+  await giveChange(page, total, before);
+}
+
+// Takes the note and gives the change from the drawer. `before` is how many were served.
+async function giveChange(page: Page, total: number, before: number) {
   const note = page.getByRole("button", { name: /^Ambil uang \d+$/ });
   let left = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - total;
   await note.tap();
   await page.clock.runFor(1500);
   const drawer = page.getByRole("button", { name: /^Ambil \d+/ });
   await expect(drawer.first()).toBeVisible();
+  // It slides up in real time, which the game's clock does not move. A tap on the way can miss.
+  await drawer.first().evaluate(async (slot) => {
+    const sliding = slot.closest(".change-in")!.getAnimations();
+    await Promise.all(sliding.map((slide) => slide.finished));
+  });
   const values = (await drawer.evaluateAll((all) => all.map((one) => one.ariaLabel ?? "")))
     .map((name) => Number(name.match(/\d+/)![0]))
     .toSorted((a, b) => b - a);

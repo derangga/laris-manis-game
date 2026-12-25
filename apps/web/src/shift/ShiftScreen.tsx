@@ -1,6 +1,6 @@
 import { apply, DRAWER } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { changeDue, currentLine, totalOf } from "@laris/game/customer";
+import { changeDue, currentLine, isReady, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import type { Money } from "@laris/game/money";
 import { outcome } from "@laris/game/progress";
@@ -38,7 +38,7 @@ import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
-import { answerLine, helpFor } from "./help";
+import { answerLine, helpFor, isHelping } from "./help";
 import { SMALLEST, targetsOf } from "./layout";
 import type { Rect } from "./layout";
 import {
@@ -48,6 +48,7 @@ import {
   hasLeft,
   helloCue,
   hudOf,
+  isNewCustomer,
   isStocked,
   isWaiting,
   observe,
@@ -81,6 +82,9 @@ const sumOf = ({ index, customer }: Shift) => ({
   ),
   total: totalOf(customer.items),
 });
+
+// Two queues, and nobody is served yet.
+const choosing = ({ customer }: Shift) => customer.phase === "choosing";
 
 const noDraw = () => {};
 
@@ -119,19 +123,26 @@ export function ShiftScreen(props: {
   const clock = createClock(speed);
   const ChangeView = set.change?.View;
   const ChangeBlocks = set.change?.Blocks;
-  const BreadView = set.bread?.View;
-  const BreadBubble = set.bread?.Bubble;
-  const BreadBlocks = set.bread?.Blocks;
+  const OrderView = set.order?.View;
+  const OrderBubble = set.order?.Bubble;
+  const OrderBlocks = set.order?.Blocks;
+  const Cake = set.wedding?.(stage)?.Cake;
+  const { waiting, queues }: Stage = STAGES[stage];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // What only a stage with two queues has.
+  const two = queues ? set.order?.queues : undefined;
+  const line = two?.lineUp(record, reducedMotion);
+  const QueueView = two?.View;
   // The sum to solve now, for the playtest log.
-  const lineSum = (shift: Shift) => set.bread?.sum(shift) ?? sumOf(shift);
+  const lineSum = (shift: Shift) => set.order?.sum(shift) ?? sumOf(shift);
   // Held from the start and from "continue", its countdown too, until a pause or the end.
   const wake = createWakeLock(navigator.wakeLock);
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const startedAt = clock.now();
   const moments: Moments = {
     pressed: new Map(),
     arrivedAt: startedAt,
     stepOf: set.change?.stepOf,
+    line,
   };
   const first = start(
     stage,
@@ -140,7 +151,11 @@ export function ShiftScreen(props: {
     seed,
     startedAt,
   );
-  record({ event: "sum", ...lineSum(first) });
+  line?.observe(undefined, first, startedAt);
+  // During the choice nobody is served: no sum to log, and nobody to say hello.
+  if (!choosing(first)) {
+    record({ event: "sum", ...lineSum(first) });
+  }
   const initial = {
     shift: first,
     typed: "",
@@ -151,14 +166,14 @@ export function ShiftScreen(props: {
     hud: hudOf(first, moments, startedAt, reducedMotion.matches),
   };
   let state = initial;
-  let cues = [helloCue(first, startedAt)];
+  let cues = choosing(first) ? [] : [helloCue(first, startedAt)];
   const size = gameSize();
-  const { waiting }: Stage = STAGES[stage];
   let liveLayout = shiftView.layoutFor(
     size.width,
     size.height,
     first.customer.items.length,
     waiting,
+    !!Cake,
   );
   // Set once the canvas can draw.
   let screen: Screen | undefined;
@@ -188,7 +203,7 @@ export function ShiftScreen(props: {
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, waiting);
+    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, waiting, !!Cake);
     // Set here, not in the JSX: the screen measures it now, and flush() is not allowed here.
     canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
     screen?.resize(liveLayout);
@@ -200,18 +215,20 @@ export function ShiftScreen(props: {
     const before = state.shift;
     const shift = changes.shift ?? before;
     const now = clock.now();
-    if (shift.index !== before.index || shift.customer.line !== before.customer.line) {
+    // First, so that the log has the pick before its sum.
+    observe(moments, before, shift, now);
+    const next = isNewCustomer(before, shift);
+    if (!choosing(shift) && (next || shift.customer.line !== before.customer.line)) {
       record({ event: "sum", ...lineSum(shift) });
     }
     if (shift.index !== before.index) {
       setNewPrice(undefined);
     }
-    observe(moments, before, shift, now);
-    cues = cuesAfter(cues, before, shift, now);
+    cues = cuesAfter(cues, before, shift, now, !!Cake);
     state = {
       ...state,
       ...changes,
-      ...(shift.index !== before.index && { typed: "", told: false }),
+      ...(next && { typed: "", told: false }),
       hud: hudOf(shift, moments, now, reducedMotion.matches),
     };
     if (shift.customer.items.length !== before.customer.items.length) {
@@ -266,7 +283,10 @@ export function ShiftScreen(props: {
         return -1;
       }
       // At 0:00 they go home.
-      return moments.closedAt === undefined ? queued(shift, undefined, layout().queue.length) : 0;
+      if (moments.closedAt !== undefined) {
+        return 0;
+      }
+      return line?.waiting(shift) ?? queued(shift, undefined, layout().queue.length);
     },
     (count) => {
       playMusic(count < 0 ? null : set.music);
@@ -393,6 +413,9 @@ export function ShiftScreen(props: {
     if (due.stale || (action.kind === "reveal" && !isStocked(moments, now))) {
       return;
     }
+    if (action.kind === "pickQueue" && !line?.ready(state.shift, action.queue, now)) {
+      return;
+    }
     const before = state.shift.customer;
     const result = apply(state.shift, seat, action, now);
     if (!result.ok) {
@@ -400,17 +423,42 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
+      case "pickQueue":
+        update({ shift });
+        break;
+      case "openShelf":
+      case "closeShelf":
+        play("shelf");
+        update({ shift });
+        break;
+      case "lookUp": {
+        // Only the right one reveals the item, whose price is then said.
+        const sought = shift.customer.items[shift.customer.missing?.item ?? 0];
+        play(sought?.revealed ? "scan" : "tap");
+        if (sought?.revealed) {
+          setNewPrice({ said: m.item_price({ item: nameOf(sought.kind), price: sought.price }) });
+        }
+        update({ shift });
+        break;
+      }
       case "reveal": {
         moments.pressed.set(action.item, now + PRESS_MS);
         const { kind, price, revealed } = present(before.items[action.item], "the pressed item");
-        play(revealed ? "tap" : "price");
+        // The computer has no price for it, so there is none to say yet.
+        if (before.missing?.item === action.item && !revealed) {
+          play("nofind");
+          update({ shift });
+          break;
+        }
+        play(revealed ? "tap" : (set.order?.scan ?? "price"));
         setNewPrice({ said: m.item_price({ item: nameOf(kind), price }) });
         update({ shift });
         break;
       }
       case "fillBox":
       case "takeBack": {
-        const sound = present(set.bread, "bread").heard(before, shift.customer, moments, now);
+        const heard = present(set.order?.heard, "the sounds of packing");
+        const sound = heard(before, shift.customer, moments, now);
         if (sound === "slide") {
           record({
             event: "pack",
@@ -456,15 +504,22 @@ export function ShiftScreen(props: {
     }
   };
 
-  const reveal = (item: number) => act("items", { kind: "reveal", item });
+  // The next tap on an item that has no price opens the shelf.
+  const reveal = (item: number) => {
+    const { missing, items } = state.shift.customer;
+    const search = missing?.item === item && missing.noPrice && !items[item]?.revealed;
+    act("items", search ? { kind: "openShelf" } : { kind: "reveal", item });
+  };
   const take = () => act("money", { kind: "takeMoney" });
+  const pickQueue = (queue: 0 | 1) => act("items", { kind: "pickQueue", queue });
 
   const canCheck = (now: typeof initial) =>
     now.hud.step === "open"
       ? now.tray.length > 0
       : now.shift.customer.phase === "asking" &&
+        !now.shift.customer.missing?.open &&
         now.typed !== "" &&
-        now.shift.customer.items.every((item) => item.revealed);
+        isReady(now.shift.customer);
 
   // A tap on the drawer, which is there only once it is open.
   const pick = (tray: ReadonlyArray<Money>) => {
@@ -474,7 +529,8 @@ export function ShiftScreen(props: {
   };
 
   const press = (key: PadKey) => {
-    if (clock.stopped()) {
+    // The pad does nothing while nobody is served, or while the shelf is open.
+    if (clock.stopped() || choosing(state.shift) || state.shift.customer.missing?.open) {
       return;
     }
     // Only Hapus works on the trays.
@@ -531,9 +587,13 @@ export function ShiftScreen(props: {
 
   // The dev panel plays through the same calls as a finger, so the rules stay in charge.
   const fill: NonNullable<Offers["fill"]> = (answer) => {
+    if (line && choosing(state.shift)) {
+      pickQueue(line.toPick(state.shift, answer(0) === 0));
+      return;
+    }
     if (state.shift.customer.phase === "packing") {
       // One tray for each press.
-      const action = set.bread?.solve(state.shift.customer, answer(0) === 0);
+      const action = set.order?.solve?.(state.shift.customer, answer(0) === 0);
       if (action) {
         act("items", action);
       }
@@ -553,13 +613,26 @@ export function ShiftScreen(props: {
       return;
     }
     state.shift.customer.items.forEach((item, i) => {
-      if (!item.revealed) {
+      const { missing } = state.shift.customer;
+      // A second scan of an item with no price would open the shelf in the middle of this.
+      if (!item.revealed && !(missing?.item === i && missing.noPrice)) {
         reveal(i);
       }
     });
-    const { phase, items } = state.shift.customer;
+    const { missing, items } = state.shift.customer;
+    const sought = missing && items[missing.item];
+    if (missing && sought && !sought.revealed) {
+      reveal(missing.item);
+      const right = missing.shelf.findIndex(({ kind }) => kind === sought.kind);
+      const wrong = answer(0) !== 0;
+      act("items", { kind: "lookUp", item: wrong ? (right + 1) % missing.shelf.length : right });
+      if (wrong) {
+        return;
+      }
+    }
+    const { customer } = state.shift;
     // A reveal was refused, so digits typed now could belong to nobody.
-    if (phase !== "asking" || !items.every((item) => item.revealed)) {
+    if (customer.phase !== "asking" || !isReady(customer)) {
       return;
     }
     for (const _ of state.typed) {
@@ -695,11 +768,12 @@ export function ShiftScreen(props: {
     return now.hud.step === "give" && departure ? { ...now, shift: departure } : now;
   };
   // The right total is in: they pay, or they paid.
-  const settled = () => !isWaiting(customer()) && customer().phase !== "gaveUp";
+  const settled = () =>
+    !isWaiting(customer()) && customer().phase !== "gaveUp" && !choosing(view().shift);
   const sign = () => set.change?.sign(stage) ?? m.stage_warung({ stage });
   const say = () => {
     const { phase, misses } = customer();
-    const own = set.change?.said(view()) ?? set.bread?.said(view().shift);
+    const own = set.change?.said(view()) ?? set.order?.said(view().shift);
     if (own) {
       return own;
     }
@@ -726,7 +800,7 @@ export function ShiftScreen(props: {
   const nenekSays = () => {
     const help =
       set.change?.help(customer()) ??
-      set.bread?.help(customer(), layout().wide) ??
+      set.order?.help(customer(), layout().wide) ??
       helpFor(customer());
     // A digit typed while the drawer is open gets the customer's answer first.
     return view().told || help.kind === "none" || help.kind === "puzzled" ? null : help;
@@ -739,10 +813,11 @@ export function ShiftScreen(props: {
       return () => duckMusic(false);
     },
   );
-  const guide = () =>
-    set.change
-      ? set.change.guide(view(), layout())
-      : guideFor(view().shift, view().typed, layout().wide);
+  const guide = () => {
+    // The later worlds have change too, which their children know from the market.
+    const own = set.order ?? set.change;
+    return own ? own.guide(view(), layout()) : guideFor(view().shift, view().typed, layout().wide);
+  };
   // Not on top of help: the customer and then Nenek have something else to say. Nor on the
   // customer's answer to a typed digit.
   const guideLine = () => {
@@ -819,6 +894,9 @@ export function ShiftScreen(props: {
           }}
         >
           <div class="lm-scene">
+            {Cake && (
+              <Cake served={view().shift.served} layout={layout()} hidden={isHelping(customer())} />
+            )}
             <div class="lm-top">
               <PauseButton
                 onClick={() => {
@@ -847,17 +925,18 @@ export function ShiftScreen(props: {
             </div>
             {/* Always there, so a screen reader hears each new thing said, once. */}
             <div aria-live="polite" aria-atomic="true">
-              <Show when={view().hud.talking}>
+              {/* On a small phone "Maaf" of the other queue takes the bubble's place. */}
+              <Show when={view().hud.talking && !(view().hud.queues?.sorry && !layout().wide)}>
                 <Show
                   when={nenekSays()}
                   fallback={
                     <Show
                       when={guideLine()}
                       fallback={
-                        BreadBubble ? (
-                          <BreadBubble shift={view().shift} layout={layout()}>
+                        OrderBubble ? (
+                          <OrderBubble shift={view().shift} layout={layout()}>
                             {say()}
-                          </BreadBubble>
+                          </OrderBubble>
                         ) : (
                           <div
                             class="lm-abs"
@@ -869,7 +948,7 @@ export function ShiftScreen(props: {
                       }
                     >
                       {(line) => (
-                        <div class="lm-abs shift-hint" style={guideBox()}>
+                        <div class="lm-abs shift-hint shift-guide" style={guideBox()}>
                           <SpeechBubble speaker="nenek" maxWidth={layout().guide.maxWidth}>
                             {line()}
                           </SpeechBubble>
@@ -891,7 +970,7 @@ export function ShiftScreen(props: {
                       <div class="lm-abs shift-hint" style={hintBox()}>
                         <SpeechBubble speaker="nenek" maxWidth={layout().hint.maxWidth}>
                           {ChangeBlocks && <ChangeBlocks help={help()} compact={!layout().wide} />}
-                          {BreadBlocks && <BreadBlocks help={help()} compact={!layout().wide} />}
+                          {OrderBlocks && <OrderBlocks help={help()} compact={!layout().wide} />}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (
                               <AnswerBlocks
@@ -909,11 +988,12 @@ export function ShiftScreen(props: {
                 </Show>
               </Show>
             </div>
-            {BreadView ? (
-              <BreadView
+            {OrderView ? (
+              <OrderView
                 now={view()}
                 wide={layout().wide}
                 onTap={reveal}
+                onShelf={(action) => act("items", action)}
                 onTray={(tray) => act("items", { kind: "fillBox", tray })}
               />
             ) : (
@@ -955,6 +1035,7 @@ export function ShiftScreen(props: {
             {ChangeView && set.change && (
               <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
             )}
+            {QueueView && <QueueView now={view()} layout={layout()} onPick={pickQueue} />}
             <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"
@@ -988,15 +1069,16 @@ export function ShiftScreen(props: {
               typed={typed()}
               state={receiptState()}
               change={
+                line?.receipt(view().shift) ??
                 set.change?.receipt(view()) ??
-                set.bread?.receipt(customer(), typed(), receiptState(), view().hud)
+                set.order?.receipt(customer(), typed(), receiptState(), view().hud)
               }
             />
             <NumberPad
               canCheck={canCheck(view())}
               onKey={press}
               labels={
-                set.change?.padLabels(view().hud.step) ?? set.bread?.padLabels(view().hud.packing)
+                set.change?.padLabels(view().hud.step) ?? set.order?.padLabels(view().hud.packing)
               }
             />
           </div>

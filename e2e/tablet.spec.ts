@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, passShift, serveBread, serveCustomer, tapWhenReady } from "./play";
+import { endShift, passShift, serveBasket, serveBread, serveCustomer, tapWhenReady } from "./play";
 
 const TABLETS = [
   { width: 1024, height: 768 },
@@ -128,6 +128,10 @@ for (const viewport of TABLETS) {
             "3-2": earned(3),
             "3-3": earned(3),
             "3-4": earned(3),
+            "4-1": earned(3),
+            "4-2": earned(3),
+            "4-3": earned(3),
+            "4-4": earned(3),
           },
           failsInARow: {},
           settings: { timer: true, sound: true, music: true },
@@ -136,12 +140,14 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/");
       await tap(page, "Main");
-      await fits(page, "bakery map with every star");
+      await fits(page, "minimarket map with every star");
       await tap(page, /^Segera buka/);
       await fits(page, "Nenek on the map");
       // The tap that sends Nenek away does nothing else.
       await page.clock.runFor(700);
-      await page.getByText(/^Minimarketnya/).tap();
+      await page.getByText(/^Hypermarketnya/).tap();
+      await tap(page, "Kembali ke Dunia 3");
+      await fits(page, "bakery map with every star");
       await tap(page, "Kembali ke Dunia 2");
       await fits(page, "market map with every star");
       await tap(page, "Kembali ke Dunia 1");
@@ -211,6 +217,8 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/");
       await tap(page, "Main");
+      // 3-4 is passed with every star, so Main leads on to the minimarket.
+      await tap(page, "Kembali ke Dunia 3");
       await tap(page, /^Toko Roti 3-1,/);
       await tap(page, "Mulai");
       for (let i = 0; i < 4; i++) {
@@ -229,6 +237,54 @@ for (const viewport of TABLETS) {
       await endShift(page);
       await expect(button(page, "Coba lagi")).toBeVisible();
       await fits(page, "bakery closed");
+      await tap(page, "Peta");
+      await tap(page, /^Toko Roti 3-4,/);
+      await tap(page, "Mulai");
+      await expect(button(page, /^Loyang isi /).first()).toBeVisible();
+      await fits(page, "wedding trays");
+    });
+
+    test("the minimarket's result, badge and closed screen fit", async ({ page }) => {
+      const earlier = ["1", "2", "3"].flatMap((world) =>
+        [1, 2, 3, 4].map((stage) => [`${world}-${stage}`, earned(3)]),
+      );
+      await saved(
+        page,
+        JSON.stringify({
+          version: 1,
+          player: "bimo",
+          progress: {
+            ...Object.fromEntries(earlier),
+            "4-1": earned(2),
+            "4-2": earned(3),
+            "4-3": earned(3),
+            "4-4": earned(3),
+          },
+          failsInARow: {},
+          settings: { timer: true, sound: false, music: false },
+          profileId: null,
+        }),
+      );
+      await page.goto("/");
+      await tap(page, "Main");
+      await tap(page, /^Minimarket 4-1,/);
+      await tap(page, "Mulai");
+      for (let i = 0; i < 3; i++) {
+        await serveBasket(page);
+      }
+      await endShift(page);
+      await expect(page.getByRole("heading", { name: "Laris manis!" })).toBeVisible();
+      await fits(page, "minimarket result");
+      await tap(page, "Lanjut");
+      await expect(page.getByRole("heading", { name: "Jagoan Minimarket!" })).toBeVisible();
+      await fits(page, "minimarket badge");
+      await tap(page, "Lanjut");
+      await tap(page, /^Minimarket 4-1,/);
+      await tap(page, "Mulai");
+      await serveBasket(page);
+      await endShift(page);
+      await expect(button(page, "Coba lagi")).toBeVisible();
+      await fits(page, "minimarket closed");
     });
 
     test("a message card fits", async ({ page }) => {

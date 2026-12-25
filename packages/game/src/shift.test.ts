@@ -25,6 +25,14 @@ const PRICES: Record<ItemKind, [number, number]> = {
   cokelat: [4, 4],
   tawar: [5, 5],
   bolu: [10, 10],
+  apel: [2, 4],
+  susu: [4, 7],
+  biskuit: [5, 9],
+  tisu: [8, 10],
+  sampo: [11, 15],
+  deterjen: [12, 17],
+  minyak: [15, 20],
+  beras: [25, 40],
 };
 
 const ORDERS = [
@@ -94,11 +102,15 @@ test("the shift length and the solo targets", () => {
     [120_000, 45_000, 2, 4],
     [180_000, 75_000, 2, 3],
     [180_000, 75_000, 2, 3],
+    [180_000, 60_000, 2, 3],
+    [180_000, 75_000, 2, 3],
+    [180_000, 75_000, 2, 3],
+    [180_000, 75_000, 2, 3],
   ]);
   expect(Object.values(STAGES).map((s) => s.gap)).toEqual([
-    2000, 2000, 0, 2000, 2000, 2000, 2000, 0, 2000, 2000, 2000, 2000,
+    2000, 2000, 0, 2000, 2000, 2000, 2000, 0, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
   ]);
-  expect(["1-1", "3-4", "4-1", "toString"].map(isStageId)).toEqual([true, true, false, false]);
+  expect(["1-1", "3-4", "5-1", "toString"].map(isStageId)).toEqual([true, true, false, false]);
 });
 
 const MARKET_ORDERS = [
@@ -225,7 +237,7 @@ test("World 1 orders are what they were", () => {
   }
 });
 
-test("the stages that teach something new are 1-1, 2-1, 3-1 and 3-3", () => {
+test("the stages that teach something new are 1-1, 2-1, 3-1, 3-3, 4-1, 4-3 and 4-4", () => {
   const guided = Object.entries<Stage>(STAGES).filter(([, stage]) => stage.guided);
-  expect(guided.map(([id]) => id)).toEqual(["1-1", "2-1", "3-1", "3-3"]);
+  expect(guided.map(([id]) => id)).toEqual(["1-1", "2-1", "3-1", "3-3", "4-1", "4-3", "4-4"]);
 });

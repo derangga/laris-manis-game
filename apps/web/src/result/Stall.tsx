@@ -11,8 +11,8 @@ import {
   lampGlow,
   rollingDoor,
 } from "@laris/art/closed";
-import { nenek, nenekCheer } from "@laris/art/nenek";
-import { confetti } from "@laris/art/stars";
+import { confetti, nenekCheer } from "@laris/art/cheer";
+import { nenek } from "@laris/art/nenek";
 import type { StageId } from "@laris/game/stages";
 import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import type { Element } from "solid-js";
@@ -70,6 +70,7 @@ export function Stall(props: {
   // The shift before it had the set.
   const set = present(setFor(untrack(() => props.stage)), "the set of the stage");
   const dusk = set.evening ?? WARUNG_EVENING;
+  const art = set.endShops?.[untrack(() => props.stage)] ?? set.shop;
   const rope = set.rope && `var(--${set.rope})`;
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
@@ -99,7 +100,7 @@ export function Stall(props: {
                 screen().view.height,
                 behind() + lift(),
                 props.closing ? dusk : false,
-                set.shop,
+                art,
               )}
             />
             <Show when={props.party}>

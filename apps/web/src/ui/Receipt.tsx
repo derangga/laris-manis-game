@@ -1,3 +1,4 @@
+import { Show } from "solid-js";
 import type { Element } from "solid-js";
 import { m } from "../paraglide/messages.js";
 
@@ -36,18 +37,21 @@ export function Receipt(props: {
       </div>
       <div class="lm-total">
         <span class="lm-total-label">{shown().label}</span>
-        <span
-          class={[
-            "lm-answer",
-            {
-              "lm-answer-right": shown().state === "right",
-              "lm-answer-wrong": shown().state === "wrong",
-            },
-          ]}
-          aria-live="polite"
-        >
-          {shown().typed}
-        </span>
+        {/* No box where there is nothing to type. */}
+        <Show when={shown().typed !== undefined}>
+          <span
+            class={[
+              "lm-answer",
+              {
+                "lm-answer-right": shown().state === "right",
+                "lm-answer-wrong": shown().state === "wrong",
+              },
+            ]}
+            aria-live="polite"
+          >
+            {shown().typed}
+          </span>
+        </Show>
       </div>
     </div>
   );

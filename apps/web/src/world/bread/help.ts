@@ -1,4 +1,4 @@
-// Nenek's help in the bakery (game proposal: When an answer is wrong). Loaded with the bakery.
+// Nenek's help in the bakery and the minimarket (game proposal: When an answer is wrong).
 import { nextTray } from "@laris/game/bread";
 import { currentLine, isAnswerShown, totalOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";
@@ -101,7 +101,7 @@ export function breadHelp(customer: Customer, wide: boolean): Help | undefined {
 // From a 50 the blocks of World 2 do not fit, so she jumps. A 10 and a 20 keep them.
 export function breadChangeHelp(customer: Customer): Help | undefined {
   const help = changeHelp(customer);
-  if (!help || customer.payment !== 50) {
+  if (!help || (customer.payment ?? 0) < 50) {
     return help;
   }
   const total = totalOf(customer.items);

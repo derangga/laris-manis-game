@@ -2,7 +2,8 @@ import type { Drawing } from "@laris/art/format";
 import { egg, goodsPool, noodles, soap, soySauce } from "@laris/art/goods";
 import { iconBag, iconClock, iconPause, tapHand } from "@laris/art/icons";
 import { bag, bagPool, moneyPool, note, pile } from "@laris/art/money";
-import { nenek, nenekCheer } from "@laris/art/nenek";
+import { nenekCheer } from "@laris/art/cheer";
+import { nenek } from "@laris/art/nenek";
 import { oyenBody, oyenEyes, oyenPool, oyenTail } from "@laris/art/oyen";
 import { eyes, faceCalm, faceHappy, faceSad, regulars } from "@laris/art/regulars";
 import {

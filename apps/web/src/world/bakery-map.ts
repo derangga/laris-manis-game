@@ -8,7 +8,6 @@ import {
   minimarketGate,
 } from "@laris/art/bakery-map";
 import { WORLD_3 } from "@laris/game/progress";
-import { SoonGate } from "../map/SoonGate";
 import { m } from "../paraglide/messages.js";
 import type { WorldMap } from "./set";
 
@@ -41,7 +40,6 @@ export const bakeryMap: WorldMap = {
     x: 704,
     y: 60,
     name: m.gate_minimarket,
-    soon: { Sign: SoonGate, line: m.gate_minimarket_soon },
     inside: true,
     box: [160, 168],
   },

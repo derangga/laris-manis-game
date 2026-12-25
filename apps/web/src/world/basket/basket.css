@@ -1,0 +1,398 @@
+/* The items on the belt and the scanner (design/bundle.css: lm-belt). */
+.basket-scanner {
+  position: absolute;
+  bottom: 50px;
+  width: 54px;
+  height: 92px;
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.basket-scanner svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 54px;
+  height: 92px;
+}
+.basket-scanner text {
+  font-size: 20px;
+  font-weight: 900;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.basket-row {
+  position: absolute;
+  bottom: 5px;
+  z-index: var(--layer-ui);
+  display: flex;
+  align-items: flex-end;
+  animation: lm-belt 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes lm-belt {
+  from {
+    transform: translateX(-300px);
+  }
+}
+.lm.lm-belt-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+}
+/* A tap goes to the button under it, never to a picture that slides past. */
+.lm-belt-art {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.lm-belt-item .lm-pool {
+  left: 6%;
+  bottom: -8px;
+  width: 100%;
+  height: 22px;
+}
+.basket-wrap,
+.basket-piece {
+  display: block;
+}
+/* To the scanner and back, 0.28s each way, over the other items. */
+.lm-belt-slide {
+  animation: lm-slide 0.56s;
+}
+@keyframes lm-slide {
+  0% {
+    z-index: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  50% {
+    z-index: 1;
+    transform: translateX(var(--slide));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    z-index: 1;
+  }
+}
+.lm-belt-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: var(--size-tag-small);
+  height: var(--size-tag-height);
+  padding: 0 9px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  box-shadow: var(--edge-tag);
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm-belt-tag > span:last-child {
+  padding-top: var(--nudge-6);
+}
+.lm-belt-tag-hidden {
+  border-style: dashed;
+  background: var(--tag-hidden);
+  box-shadow: none;
+}
+.lm-belt-tag-search {
+  background: var(--key-soft);
+}
+.basket-lens circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3.4;
+}
+.basket-lens path {
+  stroke: var(--ink);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+}
+/* A pause holds what moves. */
+.shift-still .basket-row,
+.shift-still .lm-belt-slide {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .basket-row,
+  .lm-belt-slide {
+    animation: none;
+  }
+}
+
+/* Two queues (design/bundle.css: lm-pick and lm-note). */
+.lm.lm-pick {
+  z-index: var(--layer-ui);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+  cursor: pointer;
+}
+.lm-note {
+  z-index: var(--layer-ui);
+  padding: 9px var(--space-14) var(--space-6);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-speech);
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.lm-note svg {
+  position: absolute;
+  bottom: -15px;
+  left: 44%;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.lm-note svg path:last-child {
+  stroke: var(--paper);
+  stroke-width: 4;
+}
+
+/* The minimarket's sign is long: a narrow scene closes up its top bar (lm-screen-tight). The
+   scanner is there for every stage of this world, and only there. */
+.lm-scene:has(.basket-tight) .lm-top {
+  left: 6px;
+  right: 6px;
+  gap: 5px;
+}
+.lm-scene:has(.basket-tight) .lm-sign {
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
+}
+.lm-scene:has(.basket-tight) .lm-pill {
+  padding-left: 7px;
+  padding-right: var(--space-8);
+  gap: var(--space-4);
+}
+
+/* During the choice the top bar lets taps through to the heads under it. */
+.lm-scene:has(.lm-pick) .lm-top {
+  pointer-events: none;
+}
+.lm-scene:has(.lm-pick) .lm-pause {
+  pointer-events: auto;
+}
+
+/* The price shelf (design: PriceShelf, bundle.css lm-price-shelf). It covers the scene, never the
+   top bar or the number panel. */
+.basket-shelf {
+  display: contents;
+}
+.basket-shelf-card {
+  position: absolute;
+  z-index: var(--layer-top);
+  top: 50px;
+  right: 4px;
+  bottom: 6px;
+  left: 150px;
+  /* A tall screen has more sky: the shelf keeps the phone's height. */
+  max-height: 334px;
+  margin-top: auto;
+  overflow: hidden;
+  border: var(--outline-dialog) solid var(--ink);
+  border-radius: var(--radius-speech);
+  background: var(--mini-wall);
+  animation: lm-shelf 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.basket-wide .basket-shelf-card {
+  right: 12px;
+  left: 219px;
+}
+/* Slides in from the right, cut at its own edge so that it never lies on the number panel. */
+@keyframes lm-shelf {
+  from {
+    transform: translateX(60%);
+    clip-path: inset(0 60% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basket-shelf-card {
+    animation: none;
+  }
+}
+.basket-shelf-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 52px;
+  padding-left: var(--space-12);
+  border-bottom: var(--outline) solid var(--ink);
+  background: var(--cream);
+}
+.basket-shelf-top h2 {
+  flex: 1;
+  margin: 0;
+  padding-top: var(--nudge-4);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm .basket-shelf-close {
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-key);
+  background: none;
+  cursor: pointer;
+}
+.basket-shelf-close svg {
+  width: 24px;
+  height: 24px;
+}
+.basket-shelf-grid {
+  position: absolute;
+  inset: 52px 4px 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.basket-shelf-board {
+  position: absolute;
+  right: -4px;
+  left: -4px;
+  height: 46px;
+  border-top: 6px solid var(--mini-shelf);
+  border-bottom: 3px solid var(--mini-shelf-shade);
+  background: var(--mini-strip);
+}
+.lm .basket-shelf-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+  border: var(--outline) solid transparent;
+  border-radius: var(--radius-key);
+  background: none;
+  cursor: pointer;
+}
+.lm .basket-shelf-point {
+  border-color: var(--ink);
+  background: var(--smile);
+}
+/* What was said before the shelf came stands behind it, and would peek out. */
+.lm-scene:has(.basket-shelf) :is(.order-says, .lm-name, .shift-hint) {
+  visibility: hidden;
+}
+.basket-shelf .lm-note {
+  left: 6px;
+  z-index: var(--layer-top);
+}
+.basket-shelf .basket-lost {
+  bottom: 44px;
+  width: 142px;
+  padding-right: 11px;
+  padding-left: 11px;
+  white-space: normal;
+}
+.basket-wide .basket-lost.lm-note {
+  bottom: 58px;
+  width: 190px;
+}
+/* Its tail points up, at the shelf. */
+.basket-shelf .basket-lost svg {
+  top: -15px;
+  right: 34px;
+  bottom: auto;
+  left: auto;
+}
+.basket-nenek {
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  z-index: var(--layer-top);
+  width: 76px;
+  height: 95px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.basket-wide .basket-nenek,
+.basket-nenek.basket-wide {
+  width: 96px;
+  height: 121px;
+}
+.basket-nenek svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.basket-shelf .basket-here {
+  bottom: 108px;
+  left: 10px;
+  padding-right: 9px;
+  padding-left: 9px;
+  border-radius: var(--radius-hint);
+  background: var(--cream);
+}
+.basket-wide .basket-here.lm-note {
+  bottom: 134px;
+}
+.basket-shelf .basket-here svg {
+  left: 24px;
+  fill: var(--cream);
+}
+.basket-shelf .basket-here svg path:last-child {
+  stroke: var(--cream);
+}
+
+/* Nenek's words for the guided customer (design: lm-note). On the shelf, above her head. */
+.basket-shelf .basket-look {
+  width: 142px;
+  padding-right: 11px;
+  padding-left: 11px;
+  white-space: normal;
+}
+.basket-wide .basket-look.lm-note {
+  width: 190px;
+}
+/* At the first choice of 4-3, beside her on the counter. Its tail points left, at her. */
+.lm-note.basket-ask {
+  bottom: 24px;
+  left: 92px;
+  width: 172px;
+  white-space: normal;
+  pointer-events: none;
+}
+.lm-note.basket-ask svg {
+  bottom: 40%;
+  left: -17px;
+  rotate: 90deg;
+}
+/* On a small phone her longest lines are too tall to end where the guide of 1-1 does: they start
+   under the top bar and grow down, beside the faces. A short one still ends there. */
+.lm-scene:has(.basket-tight) .shift-guide {
+  top: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lm-scene:has(.basket-tight) .shift-guide::before {
+  content: "";
+  flex: 1;
+}
+.lm-scene:has(.basket-tight) .shift-guide .lm-speech {
+  flex: none;
+}

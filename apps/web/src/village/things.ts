@@ -153,7 +153,7 @@ export function createThings(model: Look3Model, stage: StageId) {
 
   /** `close`: the camera stands at the counter, where nobody of the street is in the picture. */
   return (
-    layout: Pick<Layout, "feet" | "front" | "queue" | "offstage">,
+    layout: Layout,
     shift: Shift,
     moments: Moments,
     time: number,

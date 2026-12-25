@@ -2,13 +2,18 @@
 import type * as Closed from "@laris/art/closed";
 import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
-import type { Look } from "@laris/game/customer";
+import type { Look, ShelfAction } from "@laris/game/customer";
 import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
+import type { Element } from "solid-js";
+import type { Layout } from "../shift/layout";
+import type { EffectId } from "../sound/effects";
 import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
-import type { bread } from "./bread/bread";
+import type { bread, wedding } from "./bread/bread";
 import type { change } from "./change/change";
+import type { QueueView } from "./basket/QueueView";
+import type { lineUp } from "./basket/queues";
 
 export type ShopArt = {
   // Back to front, each placed by the middle of a 612 x 250 sky.
@@ -21,6 +26,8 @@ export type ShopArt = {
   readonly counter: Drawing;
   // Repeated across a screen that is wider than it.
   readonly awning: Drawing;
+  // Strung under the awning, for a holiday.
+  readonly flags?: Drawing;
 };
 
 export type Evening = Pick<
@@ -34,12 +41,32 @@ export type Evening = Pick<
 };
 
 // The awning's color, which the jar's lid has too (design/rules.md).
-export type AwningColor = "red" | "tarp" | "pink";
+export type AwningColor = "red" | "tarp" | "pink" | "purple";
 
 type Good = { readonly drawing: Drawing; readonly name: () => string };
 // The parts of the regulars. Only the names count, not the colors of each part.
 type Person = Readonly<Record<keyof typeof regulars.ibu, Drawing>>;
 type Faces = Readonly<Record<"calm" | "sad" | "happy", Drawing>>;
+
+type Bakery = typeof bread;
+// What a world with sums of its own puts on the shift screen, in place of the items on the counter.
+export type OrderParts = Pick<
+  Bakery,
+  "Bubble" | "looks" | "said" | "receipt" | "padLabels" | "guide" | "help" | "Blocks" | "sum"
+> &
+  // Only where the order is packed first.
+  Partial<Pick<Bakery, "gift" | "heard" | "parcel" | "solve">> & {
+    // onShelf: only where a price may be missing.
+    readonly View: (
+      props: Parameters<Bakery["View"]>[0] & { readonly onShelf: (action: ShelfAction) => void },
+    ) => Element;
+    // The sound of a first tap on an item. Absent: `price`.
+    readonly scan?: EffectId;
+    // Drawn on the counter, under the bag and the money. It ends at `end` from the left.
+    readonly belt?: { readonly drawing: Drawing; readonly end: (layout: Layout) => number };
+    // What the stages with two queues need.
+    readonly queues?: { readonly lineUp: typeof lineUp; readonly View: typeof QueueView };
+  };
 
 // What the map screen shows of one world, on an 844 x 390 drawing.
 export type WorldMap = {
@@ -84,6 +111,10 @@ export type WorldMap = {
 
 export type WorldSet = {
   readonly shop: ShopArt;
+  // The stages whose shop looks different during the shift.
+  readonly shops?: Readonly<Partial<Record<StageId, ShopArt>>>;
+  // The same for the result and closed screens.
+  readonly endShops?: Readonly<Partial<Record<StageId, ShopArt>>>;
   // Absent: the warung's, which comes with the results and is not in the first download.
   readonly evening?: Evening;
   readonly goods: Readonly<Partial<Record<ItemKind, Good>>>;
@@ -94,7 +125,7 @@ export type WorldSet = {
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
   // The color of the ropes the board hangs on.
-  readonly rope?: "palm-trunk-shade" | "bake-wood-shade";
+  readonly rope?: "palm-trunk-shade" | "bake-wood-shade" | "tray-shade";
   // Nenek's lines after 2 stars and after a failed shift.
   readonly tips?: { readonly two: () => string; readonly closed: () => string };
   readonly badge?: {
@@ -108,7 +139,9 @@ export type WorldSet = {
   // Absent: the customers pay the exact total.
   readonly change?: typeof change;
   // Absent: each item is one piece, drawn on the counter with its price tag.
-  readonly bread?: typeof bread;
+  readonly order?: OrderParts;
+  // Absent: no stage of this world is a wedding.
+  readonly wedding?: typeof wedding;
 };
 
 // A set that has all the goods and people of its world.

@@ -1,4 +1,4 @@
-/* The groups of bread and the name sign (design/bundle.css: lm-group, lm-plate, lm-each, lm-name). */
+/* The groups of bread and the name sign (design/bundle.css: lm-group, lm-plate, lm-each). */
 .bread-row {
   position: absolute;
   left: 4px;
@@ -76,24 +76,6 @@
   background: var(--tag-hidden);
   box-shadow: none;
 }
-.bread-says {
-  z-index: var(--layer-ui);
-}
-/* Over the top edge of the bubble. `rotate`, so that the pop keeps the tilt. */
-.lm.lm-name {
-  z-index: calc(var(--layer-ui) + 1);
-  height: 30px;
-  width: max-content;
-  padding: 5px var(--space-10) 0;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius-tag);
-  background: var(--smile);
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 18px;
-  white-space: nowrap;
-  rotate: -2deg;
-}
 /* Nenek's rows and coins (design/bundle.css: lm-times). */
 .lm-times {
   display: flex;
@@ -147,8 +129,19 @@
 .nenek-give-many {
   gap: 0;
 }
-.nenek-give-many > * + * {
+.nenek-give-many > * {
   margin-left: -5px;
+}
+.nenek-give-tight {
+  gap: 1px;
+}
+/* Two rows of change: closer, so that the bubble stays above the tray. */
+.nenek-under:has(~ .nenek-give + .nenek-give) {
+  padding-top: 0;
+}
+.nenek-give:has(+ .nenek-give),
+.nenek-give + .nenek-give {
+  padding-top: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
   .lm-group-things {
@@ -238,28 +231,6 @@
   position: relative;
   display: block;
 }
-.lm-sum:has(.pack-dots) {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.pack-dots {
-  display: flex;
-  gap: 5px;
-}
-.pack-dots span {
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-}
-.pack-dots .pack-dot-done {
-  background: var(--patience-good);
-}
-.pack-dots .pack-dot-now {
-  background: var(--smile);
-}
 @media (prefers-reduced-motion: reduce) {
   .pack-metal {
     transition: none;
@@ -279,4 +250,32 @@
 /* The patience bar stands higher over the box. */
 .lm-scene:has(.pack-box) .lm-meter {
   translate: 0 -14px;
+}
+/* The guide's lines here are longer: lower, so that they stay under the top row. */
+.lm-scene:has(.bread-row) .shift-guide {
+  translate: 0 40px;
+}
+/* The wedding cake (design/bundle.css: lm-tier). Its parts share one box and lie on each other. */
+.bread-cake {
+  aspect-ratio: 92 / 120;
+  pointer-events: none;
+}
+.bread-cake svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lm-tier {
+  animation: lm-tier 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes lm-tier {
+  from {
+    transform: translateY(-46px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-tier {
+    animation: none;
+  }
 }

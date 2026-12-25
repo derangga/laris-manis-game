@@ -116,3 +116,58 @@ describe("change from a 50", () => {
     expect(due(12, 1, 20)).toBeUndefined();
   });
 });
+
+// Every sum of 4-1 to 4-4 that adds one price to the last answer.
+const sums = Array.from({ length: 95 }, (_, i) => i + 4).flatMap((last) =>
+  Array.from({ length: Math.min(95, 99 - last) }, (_, i) => [last, i + 1] as const),
+);
+
+test("every addition to the last answer is counted truly and completely", () => {
+  for (const [last, price] of sums) {
+    const total = last + price;
+    const two = customer(
+      [last, price].map((each) => ({ kind: "egg", price: money(each), revealed: true })),
+      {},
+    );
+    const rest = price % 10;
+    const split = price > 10 && rest > 0;
+    const numbers = split ? [last, total - rest, total] : [last, total];
+    let text = `Mulai dari ${last}. Tambah ${price} lagi.`;
+    if (split) {
+      text = `Mulai dari ${last}. Tambah ${price - rest} jadi ${total - rest}. Lalu tambah ${rest}.`;
+    } else if (price < 10) {
+      text = `Mulai dari ${last}. Lalu hitung ${price} lagi.`;
+    }
+    expect(breadHelp(two, false)).toEqual({ kind: "own", text });
+    expect(breadHelp({ ...two, misses: 3 }, false)).toEqual({
+      kind: "own",
+      drawing: { jumps: numbers },
+      text: `Jadi ${total}.\nKetik ${total}, ya!`,
+    });
+    expect(numbers).toEqual([...new Set(numbers)].toSorted((a, b) => a - b));
+  }
+});
+
+test("change from a 100 goes to the next ten, then straight on, with at most five pieces", () => {
+  // The totals of 4-2 to 4-4 that pay with a 100.
+  for (let total = 51; total < 100; total += 1) {
+    const paying = customer([bread(total, 1)], { phase: "change", payment: money(100) });
+    const ten = Math.ceil(total / 10) * 10;
+    const stops = ten > total && ten < 100;
+    expect(breadChangeHelp({ ...paying, changeMisses: 2 })).toEqual({
+      kind: "hint",
+      text: stops
+        ? `Mulai dari ${total}. Hitung ke ${ten}, lalu ke 100.`
+        : `Mulai dari ${total}. Hitung sampai 100.`,
+    });
+    const third = breadChangeHelp({ ...paying, changeMisses: 3 });
+    expect(third).toMatchObject({
+      text: "Beri:",
+      drawing: { jumps: stops ? [total, ten, 100] : [total, 100] },
+    });
+    const drawing = third?.kind === "own" ? third.drawing : undefined;
+    const give: Array<number> = drawing && "jumps" in drawing ? [...(drawing.give ?? [])] : [];
+    expect(give.length).toBeLessThanOrEqual(5);
+    expect(give.reduce((sum, piece) => sum + piece, 0)).toBe(100 - total);
+  }
+});

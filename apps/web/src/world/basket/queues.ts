@@ -1,0 +1,354 @@
+// Who stands where with two queues, and how they get there. The one who is served is the scene's
+// own, as with one queue. It loads with the world's set.
+import { frontPatience } from "@laris/game/queues";
+import type { Shift } from "@laris/game/shift";
+import { inOut } from "@laris/renderer/easing";
+import { m } from "../../paraglide/messages.js";
+import type { PlaytestEvent } from "../../playtest/playtest";
+import { QUEUE_SIZE } from "../../shift/layout";
+import type { Layout } from "../../shift/layout";
+import { GOODBYE_MS, WALK_MS } from "../../shift/moments";
+import type { Person } from "../../shift/people";
+
+export const QUEUES = [0, 1] as const;
+// By queue, where its front customer stands during the choice.
+export const SIDES = ["left", "right"] as const;
+// How long one who gave up stands there before walking off.
+export const LEAVE_MS = 1500;
+
+// left, right: the two to choose from. other: the front of the other queue while an order is
+// solved, and behind: the next one of that queue.
+type Slot = (typeof SIDES)[number] | "other" | "behind";
+
+// The middle of the feet in a slot, and how the person stands there (design: MinimarketShiftScreen).
+export function spotOf({ feet, wide, scene, front, queue, offstage }: Layout, slot: Slot | "off") {
+  const last = queue.at(-1) ?? offstage;
+  switch (slot) {
+    case "left":
+      return { x: feet.x, size: 1, front: true };
+    case "right":
+      return { x: wide ? 246 + front / 2 : scene - front / 2 - 3, size: 1, front: true };
+    case "other":
+      return { x: last - (wide ? 122 : 84), size: QUEUE_SIZE, front: false };
+    case "behind":
+      return { x: last, size: QUEUE_SIZE, front: false };
+    case "off":
+      return { x: offstage, size: QUEUE_SIZE, front: false };
+  }
+}
+
+// With no timer, the shift has a last customer.
+const toCome = ({ clock, queues }: Shift): number =>
+  clock.kind === "off" ? clock.limit - (queues?.picked ?? 0) : Infinity;
+
+// Everyone who is not served, by their number, back to front.
+function slotsOf(shift: Shift): Map<number, Slot> {
+  const slots = new Map<number, Slot>();
+  const fronts = shift.queues?.fronts ?? [];
+  if (shift.customer.phase === "choosing") {
+    for (const queue of QUEUES) {
+      const front = fronts[queue];
+      if (front) {
+        slots.set(front.index, SIDES[queue]);
+      }
+    }
+    return slots;
+  }
+  const other = fronts.find((front) => front !== null);
+  const room = toCome(shift);
+  if (other && room > 0) {
+    if (room > 1) {
+      slots.set(other.index + 2, "behind");
+    }
+    slots.set(other.index, "other");
+  }
+  return slots;
+}
+
+const between = (from: number, to: number, t: number) => from + (to - from) * t;
+
+// A place on a screen of any size.
+type Where = (layout: Layout) => ReturnType<typeof spotOf>;
+const at =
+  (slot: Slot | "off"): Where =>
+  (layout) =>
+    spotOf(layout, slot);
+
+type Walk = {
+  readonly from: Where;
+  readonly to: Where;
+  at: number;
+  // Where they are bound. sad: they gave up, and wave: they go home. Both are gone for good.
+  readonly aim: Slot | "off" | "sad" | "wave";
+  // They have not come yet: `from` is off the screen.
+  readonly off: boolean;
+  // Stepping up behind one who gave up.
+  readonly late?: boolean;
+};
+
+const unseen = ({ off, at: start }: Walk, now: number) => off && now <= start;
+
+// One for each shift. All times are of the game clock. The screen gives the log, which needs a page,
+// and the setting for reduced motion.
+export function lineUp(
+  record: (event: PlaytestEvent) => void,
+  motion: { readonly matches: boolean },
+) {
+  // The last walk of everyone who is not served, by their number.
+  const walks = new Map<number, Walk>();
+  // The numbers of those who gave up last, and when one did that beside an order.
+  let gone: ReadonlyArray<number> = [];
+  let beside = -Infinity;
+
+  const duration = () => (motion.matches ? 0 : WALK_MS);
+  // How far a walk is, from 0 to 1, as the scene has it.
+  const walked = ({ at: start }: Walk, now: number) =>
+    motion.matches
+      ? Number(now >= start)
+      : inOut(Math.min(1, Math.max(0, (now - start) / WALK_MS)));
+  // Where they are at `now`, so that a new walk starts there.
+  const where = (walk: Walk, now: number): Where => {
+    const t = walked(walk, now);
+    if (t <= 0 || t >= 1) {
+      return t <= 0 ? walk.from : walk.to;
+    }
+    const { from, to } = walk;
+    return (layout) => {
+      const a = from(layout);
+      const b = to(layout);
+      return {
+        x: between(a.x, b.x, t),
+        size: between(a.size, b.size, t),
+        front: a.front && b.front,
+      };
+    };
+  };
+  const there = (index: number, now: number) => {
+    const walk = walks.get(index);
+    return !!walk && now - walk.at >= duration();
+  };
+
+  // They stand sad where they are, and then walk off by the nearer side, so that the left one does
+  // not walk through the right one.
+  const giveUp = (index: number, now: number) => {
+    const walk = walks.get(index);
+    if (!walk || unseen(walk, now)) {
+      walks.delete(index);
+      return;
+    }
+    if (walk.aim === "other") {
+      beside = now;
+    }
+    const from = where(walk, now);
+    const left = walk.aim === "left";
+    walks.set(index, {
+      from,
+      to: (layout) => ({ ...from(layout), x: left ? -layout.front : layout.offstage }),
+      at: now + LEAVE_MS,
+      aim: "sad",
+      off: false,
+    });
+  };
+
+  // At 0:00 they wave where they are, and then go.
+  const goHome = (now: number) => {
+    for (const [index, walk] of walks) {
+      if (walk.aim === "sad" || walk.aim === "wave") {
+        continue;
+      }
+      if (unseen(walk, now) || (walk.aim === "off" && now >= walk.at + WALK_MS)) {
+        walks.delete(index);
+        continue;
+      }
+      const from = where(walk, now);
+      walks.set(index, {
+        from,
+        to: (layout) => {
+          const spot = from(layout);
+          return { ...spot, x: spot.x + layout.offstage - spotOf(layout, "left").x };
+        },
+        at: now + GOODBYE_MS,
+        aim: "wave",
+        off: false,
+      });
+    }
+  };
+
+  // Everyone walks to the slot they have now. Those with none walk off.
+  const stepTo = (shift: Shift, now: number, stepped: ReadonlySet<number>) => {
+    const slots = slotsOf(shift);
+    for (const [index, slot] of slots) {
+      const walk = walks.get(index);
+      if (walk?.aim !== slot) {
+        // The next one steps up once the one who gave up is on the way.
+        const late = stepped.has(index % 2);
+        walks.set(index, {
+          from: walk ? where(walk, now) : at("off"),
+          to: at(slot),
+          at: now + (late ? LEAVE_MS : 0),
+          aim: slot,
+          off: !walk || unseen(walk, now),
+          late,
+        });
+      }
+    }
+    for (const [index, walk] of walks) {
+      if (slots.has(index) || walk.aim === "off" || walk.aim === "sad" || walk.aim === "wave") {
+        continue;
+      }
+      // The one who is served now is the scene's own.
+      const served = shift.customer.phase !== "choosing" && index === shift.index;
+      if (served || unseen(walk, now)) {
+        walks.delete(index);
+      } else {
+        walks.set(index, {
+          from: where(walk, now),
+          to: at("off"),
+          at: now,
+          aim: "off",
+          off: false,
+        });
+      }
+    }
+  };
+
+  return {
+    // `before` is undefined as the shift starts.
+    observe(before: Shift | undefined, after: Shift, now: number): void {
+      if (before?.customer.phase === "choosing" && after.customer.phase !== "choosing") {
+        record({ event: "pick", customer: after.index + 1 });
+        // The one picked comes to the station, so one who gave up there does not wait any longer.
+        for (const walk of walks.values()) {
+          if (walk.aim === "sad") {
+            walk.at = Math.min(walk.at, now);
+          }
+        }
+      }
+      // The queues whose front customer gave up, and who they are.
+      const stepped = new Set<number>();
+      const left: Array<number> = [];
+      for (const queue of QUEUES) {
+        const old = before?.queues?.fronts[queue];
+        const next = after.queues?.fronts[queue];
+        if (old && next && old.index !== next.index) {
+          stepped.add(queue);
+          left.push(old.index);
+          giveUp(old.index, now);
+        }
+      }
+      if (left.length > 0) {
+        gone = left;
+      }
+      if (before && before.clock.kind !== "closing" && after.clock.kind === "closing") {
+        goHome(now);
+      } else {
+        stepTo(after, now, stepped);
+      }
+    },
+
+    // Everyone who is on the way or stands in a slot, back to front.
+    people(layout: Layout, now: number) {
+      const people: Array<Person> = [];
+      for (const [index, walk] of walks) {
+        const t = walked(walk, now);
+        const { aim } = walk;
+        // Walked off.
+        if (t >= 1 && (aim === "off" || aim === "sad" || aim === "wave")) {
+          continue;
+        }
+        const { x, size, front } = where(walk, now)(layout);
+        let hands: Person["hands"] = front && (aim !== "sad" || t === 0) ? "rest" : "none";
+        if (aim === "wave") {
+          hands = "wave";
+        }
+        people.push({
+          index,
+          x,
+          size,
+          mood: aim === "sad" ? "sad" : "calm",
+          hands,
+          front,
+          // Only a 3D view reads these, and no 3D view has two queues.
+          ...({ from: 0, to: 0, walked: 1, home: 0 } as const),
+        });
+      }
+      return people.toSorted((a, b) => a.size - b.size || b.x - a.x);
+    },
+
+    // Where the one who is served walks from.
+    from: (layout: Layout, index: number) => spotOf(layout, SIDES[index % 2] ?? "left"),
+
+    // A front customer can be picked once they are there, also with reduced motion, so a tap
+    // meant for something else never picks somebody.
+    ready(shift: Shift, queue: 0 | 1, now: number): boolean {
+      const front = shift.queues?.fronts[queue];
+      const walk = front && walks.get(front.index);
+      return !!walk && now - walk.at >= WALK_MS;
+    },
+
+    // What the DOM shows that changes with time alone. `hidden` while Nenek is there.
+    hud(shift: Shift, now: number, hidden: boolean) {
+      const slots = slotsOf(shift);
+      const fronts = QUEUES.map((queue) => {
+        const front = shift.queues?.fronts[queue];
+        if (!front) {
+          return { level: null, bar: null, waits: false };
+        }
+        const left = frontPatience(shift, queue, now);
+        const level = left === null ? null : Math.ceil(left * 100);
+        const here = there(front.index, now);
+        return {
+          level,
+          bar: !hidden && here && slots.has(front.index) ? level : null,
+          // Not here yet, while the one before them still is.
+          waits: !here && !!walks.get(front.index)?.late,
+        };
+      });
+      return {
+        // 100 to 0, by queue. null: no bar, or no patience at all.
+        bars: fronts.map(({ bar }) => bar),
+        levels: fronts.map(({ level }) => level),
+        waits: fronts.map(({ waits }) => waits),
+        // "Maaf" of one who left from beside an order.
+        sorry:
+          !hidden && shift.customer.phase !== "choosing" && now < beside + LEAVE_MS + duration(),
+        gone,
+      };
+    },
+
+    // The people of both queues who are not served, for the music: the front of each and one
+    // behind each.
+    waiting: (shift: Shift): number =>
+      Math.min(shift.customer.phase === "choosing" ? 4 : 3, toCome(shift)),
+
+    // On the receipt while nobody is served: there is no sum, and no box to type in. It says
+    // nothing once both have gone home.
+    receipt({ customer, queues }: Shift) {
+      if (customer.phase !== "choosing") {
+        return undefined;
+      }
+      const open = !!queues?.fronts.some(Boolean);
+      return {
+        sum: open ? m.who_first() : "",
+        label: open ? m.pick_queue() : "",
+        typed: undefined,
+        state: "typing" as const,
+      };
+    },
+
+    // For the dev panel, the queue to pick: the urgent one, with less patience, or the other.
+    toPick(shift: Shift, urgently: boolean): 0 | 1 {
+      const [sooner = 0, later = 0] = (shift.queues?.fronts ?? []).map((front) => {
+        const meter = front?.meter;
+        return meter?.kind === "half" ? meter.endsAt : (meter?.left ?? Infinity);
+      });
+      const urgent = later < sooner ? 1 : 0;
+      if (urgently) {
+        return urgent;
+      }
+      return urgent === 0 ? 1 : 0;
+    },
+  };
+}
+
+export type Line = ReturnType<typeof lineUp>;

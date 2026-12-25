@@ -42,8 +42,12 @@ export const WORLD_3 = {
   stages: ["3-1", "3-2", "3-3", "3-4"],
 } as const satisfies World<StageId>;
 
+export const WORLD_4 = {
+  stages: ["4-1", "4-2", "4-3", "4-4"],
+} as const satisfies World<StageId>;
+
 // The built worlds, in the order they open. A world that is not listed cannot open.
-export const WORLDS: ReadonlyArray<World<StageId>> = [WORLD_1, WORLD_2, WORLD_3];
+export const WORLDS: ReadonlyArray<World<StageId>> = [WORLD_1, WORLD_2, WORLD_3, WORLD_4];
 
 const GATE_STARS = 6;
 

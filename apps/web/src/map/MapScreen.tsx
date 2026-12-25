@@ -98,7 +98,8 @@ export function MapScreen(props: {
                 layers={[
                   {
                     ...badgeLayer(
-                      place().x(props.map.badge.spot?.[0] ?? 142),
+                      // Half the badge and a margin: a small phone cuts the shop of World 4 at the left edge.
+                      Math.max(35, place().x(props.map.badge.spot?.[0] ?? 142)),
                       place().y(props.map.badge.spot?.[1] ?? 96),
                       props.map.badge.art,
                     ),

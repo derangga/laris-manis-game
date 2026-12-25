@@ -5,6 +5,7 @@ import { expire, isOver, patienceLeft, shiftLeft } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
 import type { EffectId, Variant } from "../sound/effects";
+import type { Line } from "../world/basket/queues";
 import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 
@@ -27,6 +28,8 @@ export type Moments = {
   readonly stepOf?:
     | ((shift: Shift, moments: Moments, now: number) => ChangeStep | undefined)
     | undefined;
+  // Who stands where, only with two queues.
+  readonly line?: Line | undefined;
   // Item position to the end of its press.
   readonly pressed: Map<number, number>;
   payingAt?: number | undefined;
@@ -71,9 +74,28 @@ export const isPacking = ({ customer, index }: Shift, moments: Moments, time: nu
   isBoxClosed(moments, time) ||
   (moments.departure?.index === index && moments.departure.customer.phase === "packing");
 
-// The customer at the station paid and went, or ran out of patience. The next one may be there already.
-const wentAway = (before: Shift, after: Shift) =>
-  !hasLeft(before.customer) && (after.index > before.index || hasLeft(after.customer));
+// A new customer is at the station. With two queues the number also goes down or stays, so there
+// it is the end of the choice.
+export const isNewCustomer = (before: Shift, after: Shift) =>
+  after.queues
+    ? before.customer.phase === "choosing" && after.customer.phase !== "choosing"
+    : after.index > before.index;
+
+// The customer at the station paid and went, or ran out of patience. The next one, or the choice,
+// may be there already.
+const wentAway = ({ customer, index }: Shift, after: Shift) =>
+  customer.phase !== "choosing" &&
+  !hasLeft(customer) &&
+  (hasLeft(after.customer) ||
+    after.customer.phase === "choosing" ||
+    (!after.queues && after.index > index));
+
+// The guide of 4-4 comes in once a scan finds no price. She may be there already, to help.
+const guideCame = (before: Shift, after: Shift) =>
+  !isNewCustomer(before, after) &&
+  !isHelping(before.customer) &&
+  !isGuiding(before) &&
+  isGuiding(after);
 
 // How long the one who left stands before walking off.
 function holdOf(after: Shift, arrived: boolean): number {
@@ -86,7 +108,8 @@ function holdOf(after: Shift, arrived: boolean): number {
 
 // Notes what changed. `after` may be several deadlines later than `before`.
 export function observe(moments: Moments, before: Shift, after: Shift, now: number): void {
-  const arrived = after.index > before.index;
+  const arrived = isNewCustomer(before, after);
+  moments.line?.observe(before, after, now);
   if (wentAway(before, after)) {
     const changed = before.customer.phase === "change";
     moments.departure = {
@@ -111,6 +134,9 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
   }
   // A guide is there already when help follows.
   if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
+    moments.helpAt = now;
+  }
+  if (guideCame(before, after)) {
     moments.helpAt = now;
   }
   if (arrived) {
@@ -145,8 +171,10 @@ export function cuesAfter(
   before: Shift,
   after: Shift,
   now: number,
+  // A cake gets a tier with each customer served, up to three.
+  cake = false,
 ): Array<Cue> {
-  const arrived = after.index > before.index;
+  const arrived = isNewCustomer(before, after);
   const left = wentAway(before, after);
   const paid = before.customer.phase === "asking" && after.customer.phase === "paying";
   // What was to come for a customer who has paid or gone is no longer said.
@@ -171,11 +199,25 @@ export function cuesAfter(
       cue("bye", 400, before.customer.regular);
     }
   }
+  // Once, for whoever gave up in the other queue.
+  const gaveUp = before.queues?.fronts.some((front, queue) => {
+    const next = after.queues?.fronts[queue];
+    return front && next && next.index !== front.index;
+  });
+  if (gaveUp) {
+    cue("leave", 0);
+  }
+  if (cake && after.served > before.served && after.served <= 3) {
+    cue("tier", 0, after.served - 1);
+  }
   if (arrived) {
     cues.push(helloCue(after, now));
   }
   // The guide of the first customer is there already, so she does not come in.
   if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
+    cue("nenek", 400);
+  }
+  if (guideCame(before, after)) {
     cue("nenek", 400);
   }
   if (before.customer.phase !== "change" && after.customer.phase === "change") {
@@ -196,11 +238,15 @@ export function dueCues(cues: ReadonlyArray<Cue>, time: number) {
   };
 }
 
+const fronts = ({ queues }: Shift) => queues?.fronts.map((front) => front?.index).join();
+
 // A tap can come before a late timer. It was meant for the customer on screen, so it is stale
 // once the next one is due.
 export function beforeTap(shift: Shift, now: number) {
   const next = expire(shift, now).shift;
-  return { shift: next, stale: next.index !== shift.index };
+  // During the choice, also when another one has stepped up to it.
+  const stepped = shift.customer.phase === "choosing" && fronts(next) !== fronts(shift);
+  return { shift: next, stale: next.index !== shift.index || stepped };
 }
 
 // The items of a customer who stepped up come after WALK_MS, also with reduced motion, so a
@@ -249,8 +295,9 @@ export function hudOf(shift: Shift, moments: Moments, now: number, still: boolea
         ? null
         : Math.ceil(patience * 100),
     // The customer at the station stands there to speak.
-    talking: step === "give" || (arrived && !walking),
+    talking: step === "give" || (arrived && !walking && shift.customer.phase !== "choosing"),
     step,
+    queues: moments.line?.hud(shift, now, isHelping(shift.customer) || isGuiding(shift, step)),
     packing: isPacking(shift, moments, now),
     closed: isBoxClosed(moments, now),
     stocked: isStocked(moments, now),

@@ -45,9 +45,9 @@ const target = ({ x, y, width, height }: Rect): Sprite => ({
   y,
 });
 
-// A world with bread has its items in the DOM.
-export const targetsOf = (layout: Layout, { bread }: { readonly bread?: object | undefined }) => ({
-  items: bread ? [] : layout.items.map(target),
+// A world with an order of its own has its items in the DOM.
+export const targetsOf = (layout: Layout, { order }: { readonly order?: object | undefined }) => ({
+  items: order ? [] : layout.items.map(target),
   money: target(layout.money),
 });
 
@@ -62,8 +62,8 @@ function rowOf(many: boolean, wide: boolean) {
 }
 
 // `width` and `height` are of the whole screen in CSS pixels, `count` is the items on the counter,
-// `waiting` the people behind the customer at the station.
-export function layoutFor(width: number, height: number, count: number, waiting = 2) {
+// `waiting` the people behind the customer at the station, `cake` whether a wedding cake stands there.
+export function layoutFor(width: number, height: number, count: number, waiting = 2, cake = false) {
   const { wide, base, scale, view, lift: counter } = screenFor(width, height);
   const scene = view.width - PANEL_WIDTH;
   // Spare height goes to the sky, and `counter` of it to the counter.
@@ -87,17 +87,18 @@ export function layoutFor(width: number, height: number, count: number, waiting 
   const pay = { x: left + (front * 151) / 160, y: up(146 + counter - (46 * front) / 160) };
 
   // The middles of those who wait, the next one first, and where one comes in from or goes home
-  // to. A crowd closes up, and the bubble goes higher on a wide phone (rules: Layout).
+  // to. A crowd closes up, and the bubble goes higher on a wide phone (rules: Layout). So does it
+  // over a cake, which leaves room for only one on a small phone.
   const waiter = front * QUEUE_SIZE;
+  const behind = cake && !wide ? 1 : waiting;
   let apart = waiter - 4;
-  let wideBubble = 100;
-  if (waiting > 2) {
+  if (behind > 2) {
     apart = wide ? 66 : 43;
-    wideBubble = 56;
   }
+  const wideBubble = cake || behind > 2 ? 56 : 100;
   const queue = Array.from(
-    { length: waiting },
-    (_, i) => scene - waiter / 2 + 2 - (waiting - 1 - i) * apart,
+    { length: behind },
+    (_, i) => scene - waiter / 2 + 2 - (behind - 1 - i) * apart,
   );
   const offstage = scene + waiter;
   // PatienceBar, in front of the customer at the edge of the counter.

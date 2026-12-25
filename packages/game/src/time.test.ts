@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
 import { apply, DRAWER } from "./apply";
 import type { Action } from "./apply";
+import "./basket";
 import { nextTray } from "./bread";
 import { changeDue, currentLine, totalOf } from "./customer";
 import type { Customer } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { present } from "./present";
+import { frontPatience } from "./queues";
 import { createRandom } from "./random";
 import {
   expire,
@@ -45,6 +47,13 @@ function payUp(shift: Shift, now: number): Shift {
     (next, _, item) => send(next, "items", { kind: "reveal", item }, now),
     boxed,
   );
+  const { missing, items } = ready.customer;
+  if (missing) {
+    const wanted = items[missing.item]?.kind;
+    const item = missing.shelf.findIndex(({ kind }) => kind === wanted);
+    ready = send(ready, "items", { kind: "openShelf" }, now);
+    ready = send(ready, "items", { kind: "lookUp", item }, now);
+  }
   while (ready.customer.phase === "asking") {
     const amount = currentLine(ready.customer).answer;
     ready = send(ready, "money", { kind: "enterTotal", amount }, now);
@@ -66,7 +75,12 @@ function changeFor(customer: Customer): Action {
 }
 
 function serve(shift: Shift, now: number): Shift {
-  const taken = send(payUp(shift, now), "money", { kind: "takeMoney" }, now);
+  // With two queues, the left one first.
+  const picked =
+    shift.customer.phase === "choosing"
+      ? send(shift, "items", { kind: "pickQueue", queue: 0 }, now)
+      : shift;
+  const taken = send(payUp(picked, now), "money", { kind: "takeMoney" }, now);
   return taken.customer.phase === "change"
     ? send(taken, "money", changeFor(taken.customer), now)
     : taken;
@@ -83,7 +97,7 @@ for (const stage of STAGE_IDS) {
     let shift = start(stage, timed, 1, 0);
     let now = 0;
     while (!isOver(shift)) {
-      if (shift.customer.phase === "packing" || shift.customer.phase === "asking") {
+      if (["choosing", "packing", "asking"].includes(shift.customer.phase)) {
         now += 10_000;
         shift = serve(shift, now);
       } else {
@@ -271,12 +285,26 @@ function move(customer: Customer, hidden: number, amount: Money): [Seat, Action]
   return ["money", { kind: "enterTotal", amount }];
 }
 
+// What to do about a missing price, or undefined to go on as with every price known. A tap beside
+// the shelf is tried too.
+function shelfMove({ phase, missing }: Customer, tap: number): [Seat, Action] | undefined {
+  if (phase !== "asking" || !missing?.noPrice) {
+    return undefined;
+  }
+  if (!missing.open) {
+    return tap < 5 ? ["items", { kind: "openShelf" }] : undefined;
+  }
+  return tap < 7 ? ["items", { kind: "lookUp", item: tap }] : ["items", { kind: "closeShelf" }];
+}
+
+type Seen = { readonly customer: Customer; readonly [key: string]: unknown };
+
 // One seeded game of random taps and waits. With `pauses`, the same game is paused now and then,
 // and every later moment moves by the time spent paused. Returns what the screen saw.
-function play(seed: number, pauses: boolean): Array<unknown> {
+function play(seed: number, pauses: boolean, stages = STAGE_IDS): Array<Seen> {
   const random = createRandom(seed, 0);
   const pauseRandom = createRandom(seed, 1);
-  const stage = STAGE_IDS[random([0, STAGE_IDS.length - 1])]!;
+  const stage = stages[random([0, stages.length - 1])]!;
   const options = {
     ...timed,
     timer: random([0, 4]) > 0,
@@ -286,7 +314,7 @@ function play(seed: number, pauses: boolean): Array<unknown> {
   let shift = start(stage, options, seed, 0);
   let now = 0;
   let paused = 0;
-  const seen: Array<unknown> = [];
+  const seen: Array<Seen> = [];
   for (let step = 0; step < 300 && !isOver(shift); step++) {
     const wait = random([0, 3]) === 0 ? random([0, 60_000]) : random([0, 3000]);
     if (pauses) {
@@ -304,7 +332,8 @@ function play(seed: number, pauses: boolean): Array<unknown> {
     const at = now + paused;
     const choice = random([0, 20]);
     let result: string | undefined;
-    if (choice === 0) {
+    // Rarer with two queues, so that their timed states are reached.
+    if (choice === 0 && (!shift.queues || random([0, 9]) === 0)) {
       shift = stopTimer(shift, at);
     } else if (choice < 5) {
       shift = expire(shift, at).shift;
@@ -313,8 +342,13 @@ function play(seed: number, pauses: boolean): Array<unknown> {
       const { customer } = expire(shift, at).shift;
       const { items } = customer;
       const hidden = items.findIndex((item) => !item.revealed);
-      const amount = money(totalOf(items) + (random([0, 3]) === 0 ? 1 : 0));
-      const [seat, action] = move(customer, hidden, amount);
+      const answer = customer.phase === "asking" ? currentLine(customer).answer : totalOf(items);
+      const amount = money(answer + (random([0, 3]) === 0 ? 1 : 0));
+      const [seat, action]: [Seat, Action] =
+        customer.phase === "choosing"
+          ? ["items", { kind: "pickQueue", queue: random([0, 1]) > 0 ? 1 : 0 }]
+          : ((customer.missing && shelfMove(customer, random([0, 9]))) ??
+            move(customer, hidden, amount));
       const applied = apply(shift, seat, action, at);
       if (applied.ok) {
         shift = applied.value.shift;
@@ -332,6 +366,8 @@ function play(seed: number, pauses: boolean): Array<unknown> {
       wrongFirstTries,
       over: isOver(shift),
       patience: patienceLeft(shift, at),
+      fronts: shift.queues?.fronts.map((front) => front?.index),
+      others: [frontPatience(shift, 0, at), frontPatience(shift, 1, at)],
       clock: shiftLeft(shift, at),
     });
   }
@@ -342,4 +378,21 @@ test("a pause of any length, at any moment, gives the same result as no pause", 
   for (let seed = 0; seed < 500; seed++) {
     expect({ seed, seen: play(seed, true) }).toEqual({ seed, seen: play(seed, false) });
   }
+});
+
+test("the same with two queues, in 4-3 and 4-4", () => {
+  const shelf = new Set<string>();
+  for (let seed = 0; seed < 500; seed++) {
+    const run = (pauses: boolean) => play(seed, pauses, ["4-3", "4-4"]);
+    const seen = run(false);
+    expect({ seed, seen: run(true) }).toEqual({ seed, seen });
+    for (const { customer } of seen) {
+      const { missing } = customer;
+      if (missing) {
+        shelf.add(`${missing.open} ${Math.min(missing.wrong, 1)}`);
+      }
+    }
+  }
+  // The random player did open it, close it and tap wrong on it.
+  expect(shelf.size).toBe(4);
 });

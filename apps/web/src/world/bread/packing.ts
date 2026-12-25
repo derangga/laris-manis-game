@@ -10,6 +10,16 @@ import type { Moments } from "../../shift/moments";
 
 const BOX = 10;
 
+// Where the box and the row of trays lie across the screen (mockup's numbers, and bread.css).
+export const boxAcross = (wide: boolean) =>
+  wide ? { left: 22, width: 446 } : { left: 10, width: 280 };
+
+// Five trays leave 75 for each on a small phone.
+export const trayRow = (trays: number, wide: boolean) => ({
+  left: wide ? 22 : 4,
+  width: Math.min(wide ? 104 : 84, Math.floor((wide ? 440 : 398) / trays) - 4),
+});
+
 const packingOf = ({ packing }: Customer) => present(packing, "trays");
 
 // The box on screen. A green one is the last to close, with the trays that closed it.

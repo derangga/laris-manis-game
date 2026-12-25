@@ -23,6 +23,7 @@ export function shop(
           (drawing) => (drawing ? [fill([drawing], [0, 0, width, sky], view)] : []),
         )
       : [fill(art.back, [0, 0, width, sky], view)]),
+    ...(art.flags && !closing ? [at([art.flags], 0, 4, Math.max(1, width / 612))] : []),
     ...(closing ? [at([closing.rollingDoor], 0, 30 + shutter - closing.rollingDoor.box[3])] : []),
     fill([art.postLeft], [0, 0, 30, sky], "none"),
     fill([art.postRight], [width - art.postRight.box[2], 0, art.postRight.box[2], sky], "none"),

@@ -15,7 +15,7 @@ import { fastStart, inOut, thereAndBack } from "@laris/renderer/easing";
 import { createPart, worldSprites } from "@laris/renderer/puppet";
 import type { Sprite, Tile } from "@laris/renderer/sprite";
 import { present } from "../present";
-import type { WorldSet } from "../world/set";
+import type { ShopArt, WorldSet } from "../world/set";
 import { targetsOf } from "./layout";
 import type { Layout, Point } from "./layout";
 import { isBoxClosed, isPacking, isPaidShown, isStocked } from "./moments";
@@ -44,15 +44,18 @@ const goodOf = (set: WorldSet, kind: ItemKind) =>
   present(set.goods[kind], "the drawing of an item").drawing;
 
 // Only what this shift can show, so that the atlas stays small.
-const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
-  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
-  const looks = set.bread?.looks(stage);
+const tilesOf = (set: WorldSet, stage: StageId, art: ShopArt): ReadonlyArray<Tile> => {
+  const { back, postLeft, postRight, awningShade, hang, counter, awning, flags } = art;
+  const looks = set.order?.looks(stage);
+  const garland = set.wedding?.(stage)?.garland;
   const people = looks
     ? looks.map((look) => present(set.people[look], `the drawing of ${look}`))
     : Object.values(set.people);
   return [
     sky,
     ...back,
+    ...(garland ? [garland] : []),
+    ...(flags ? [flags] : []),
     postLeft,
     postRight,
     awningShade,
@@ -63,9 +66,9 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     oyenTail,
     oyenBody,
     oyenEyes,
-    // Groups of bread are in the DOM, and closed boxes of them are not.
-    ...(set.bread
-      ? [set.bread.gift]
+    // An order of its own is in the DOM. The belt and the closed boxes of bread are not.
+    ...(set.order
+      ? [set.order.gift, set.order.belt?.drawing].flatMap((drawing) => (drawing ? [drawing] : []))
       : [goodsPool, ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind))]),
     bagPool,
     bag,
@@ -169,11 +172,19 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   // One puppet for each customer on screen, by their number.
   const puppets = new Map<number, ReturnType<typeof puppet>>();
   const unit = layout.front / 160;
-  const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
+  const art = set.shops?.[stage] ?? set.shop;
+  const { back, postLeft, postRight, awningShade, hang, counter, awning, flags } = art;
   const behind: Array<Sprite> = [
     place(sky, 0, 0, width / 8, height / 8),
     ...back.map((drawing) => place(drawing, width / 2 - 306 * cover, floor - 250 * cover, cover)),
   ];
+  const garland = set.wedding?.(stage)?.garland;
+  if (garland) {
+    behind.push(place(garland, 0, 6, cover));
+  }
+  if (flags) {
+    behind.push(place(flags, 0, 4, cover));
+  }
   const shop: Array<Sprite> = [
     place(postLeft, 0, 0, 1, floor / 216),
     // Its pivot is the right edge of its box.
@@ -239,12 +250,13 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     const { phase, items } = shift.customer;
     const asking = phase === "asking";
     const lids = lidsAt(seconds, still);
+    const there = peopleOf(layout, shift, moments, time, still);
     for (const index of puppets.keys()) {
-      if (index < shift.index - 1) {
+      if (!there.some((person) => person.index === index)) {
         puppets.delete(index);
       }
     }
-    const people = peopleOf(layout, shift, moments, time, still).map((person) => ({
+    const people = there.map((person) => ({
       person,
       parts: pose(shift, person, moments, seconds, still),
     }));
@@ -276,6 +288,11 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       }
     }
     sprites.push(table);
+    const belt = set.order?.belt;
+    if (belt) {
+      const { drawing, end } = belt;
+      sprites.push(place(drawing, end(layout) - drawing.box[2], height - 94));
+    }
     for (const { person, parts } of people) {
       if (person.front) {
         worldSprites(parts.arms, sprites);
@@ -286,7 +303,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       scaleY: catEyes.scaleY * lids,
     });
 
-    if (asking && !set.bread && isStocked(moments, time)) {
+    if (asking && !set.order && isStocked(moments, time)) {
       for (const [i, item] of items.entries()) {
         const rect = present(layout.items[i], "an item's place");
         const scale = layout.artWidth / 78;
@@ -313,7 +330,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       green?: boolean,
     ) => {
       const to = (tucked && bagAt.tucked) || given;
-      const parcel = set.bread?.parcel(layout, customer, pushed, tucked, green);
+      const parcel = set.order?.parcel?.(layout, customer, pushed, tucked, green);
       const x = waiting.x + (to.x + (parcel?.bag ?? 0) - waiting.x) * pushed + shifted;
       const y = waiting.y + (to.y - waiting.y) * pushed - 116 * scale;
       const at = tucked ? sprites.indexOf(table) : sprites.length;
@@ -333,7 +350,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       drawBag(departure.customer, 1, leaver.person.x - feet.x, departure.changed);
     }
     // The bag for the customer at the station.
-    if (departure?.index !== shift.index || !departure.served) {
+    if (phase !== "choosing" && (departure?.index !== shift.index || !departure.served)) {
       const packing = isPacking(shift, moments, time);
       const pushed = asking || phase === "gaveUp" || packing ? 0 : 1;
       const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
@@ -359,7 +376,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
 
   return {
     // Every drawing that a frame can hold, for the renderer's atlas.
-    tiles: tilesOf(set, stage),
+    tiles: tilesOf(set, stage, art),
     targets: targetsOf(layout, set),
     frame,
   };

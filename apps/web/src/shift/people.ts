@@ -70,7 +70,8 @@ function moodOf(customer: Customer): Person["mood"] {
   if (!isWaiting(customer)) {
     return "happy";
   }
-  return misses > 0 ? "sad" : "calm";
+  // Also puzzled after a wrong one on the shelf.
+  return misses > 0 || (customer.missing?.open && customer.missing.wrong) ? "sad" : "calm";
 }
 
 // The hands of the customer at the station, `arrival` from 0 to 1.
@@ -88,7 +89,7 @@ function stationHands(
 
 // Who is on screen, back to front.
 export function peopleOf(
-  layout: Pick<Layout, "feet" | "front" | "queue" | "offstage">,
+  layout: Layout,
   shift: Shift,
   moments: Moments,
   time: number,
@@ -107,7 +108,9 @@ export function peopleOf(
   const people: Array<Person> = [];
 
   // Nenek takes the place of the queue.
-  const waiting = isNenekThere(shift, step) ? 0 : queued(shift, closedAt, queue.length);
+  const nenekThere = isNenekThere(shift, step);
+  const { line } = moments;
+  const waiting = nenekThere || line ? 0 : queued(shift, closedAt, queue.length);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
   const places = [...queue, offstage];
   const [first = offstage] = queue;
@@ -130,6 +133,10 @@ export function peopleOf(
       walked: arrival,
       home,
     });
+  }
+
+  if (line && !nenekThere) {
+    people.push(...line.people(layout, time));
   }
 
   if (departure) {
@@ -155,14 +162,19 @@ export function peopleOf(
     }
   }
 
-  if (departure?.index !== index) {
+  // Nobody is at the station during the choice between two queues.
+  if (departure?.index !== index && customer.phase !== "choosing") {
+    const from = line?.from(layout, index) ?? { x: first, size: QUEUE_SIZE };
     people.push({
       index,
-      x: between(first, feet.x, arrival),
-      size: between(QUEUE_SIZE, 1, arrival),
+      x: between(from.x, feet.x, arrival),
+      size: between(from.size, 1, arrival),
       mood: moodOf(customer),
       // Off the counter while the trays lie there.
-      hands: isPacking(shift, moments, time) ? "none" : stationHands(customer, arrival, step),
+      // With two queues they come along the counter, their hands on it.
+      hands: isPacking(shift, moments, time)
+        ? "none"
+        : stationHands(customer, line ? 1 : arrival, step),
       front: true,
       from: 0,
       to: "station",
