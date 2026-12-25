@@ -11,6 +11,8 @@ import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
 import type { bread, wedding } from "./bread/bread";
 import type { change } from "./change/change";
+import type { QueueView } from "./basket/QueueView";
+import type { lineUp } from "./basket/queues";
 
 export type ShopArt = {
   // Back to front, each placed by the middle of a 612 x 250 sky.
@@ -64,6 +66,8 @@ export type OrderParts = Pick<
     readonly scan?: EffectId;
     // Drawn on the counter, under the bag and the money. It ends at `end` from the left.
     readonly belt?: { readonly drawing: Drawing; readonly end: (layout: Layout) => number };
+    // What the stages with two queues need.
+    readonly queues?: { readonly lineUp: typeof lineUp; readonly View: typeof QueueView };
   };
 
 // What the map screen shows of one world, on an 844 x 390 drawing.

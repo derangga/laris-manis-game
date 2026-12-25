@@ -257,5 +257,22 @@
   "settings_privacy": "Privasi",
   "settings_version": "Versi {version}",
   "iphone_silent": "Di iPhone, matikan mode hening dulu, ya.",
-  "iphone_home": "Di iPhone, tambahkan ke Layar Utama supaya layarnya penuh."
+  "iphone_home": "Di iPhone, tambahkan ke Layar Utama supaya layarnya penuh.",
+  "who_first": "Siapa dulu?",
+  "pick_queue": "Pilih antrean",
+  "queue_left": "Layani antrean kiri",
+  "queue_right": "Layani antrean kanan",
+  "queue_good": "masih sabar",
+  "queue_mid": "mulai tidak sabar",
+  "queue_low": "hampir pergi",
+  "queue_other": "Antrean sebelah: {name}",
+  "queue_gone": "{name} sudah pergi.",
+  "name_ibu": "Ibu",
+  "name_kid": "Adik Topi",
+  "name_bapak": "Bapak",
+  "name_ojek": "Bang Ojek",
+  "name_koki": "Mas Koki",
+  "name_tante": "Tante Rol",
+  "name_kakek": "Kakek Caping",
+  "name_adik": "Adik Kuncir"
 }

@@ -11,6 +11,7 @@ await mock.module("./bread/BreadView", () => ({ BreadView: () => null }));
 await mock.module("./order/Bubble", () => ({ OrderBubble: () => null }));
 await mock.module("./order/dots", () => ({ dots: () => null }));
 await mock.module("./basket/BeltView", () => ({ BeltView: () => null }));
+await mock.module("./basket/QueueView", () => ({ QueueView: () => null }));
 await mock.module("./bread/WeddingCake", () => ({ WeddingCake: () => null }));
 await mock.module("./bread/PackingView", () => ({ PackingView: () => null }));
 await mock.module("./bread/NenekBlocks", () => ({ NenekBlocks: () => null }));

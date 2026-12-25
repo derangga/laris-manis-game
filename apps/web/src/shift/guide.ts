@@ -15,10 +15,11 @@ export type GuideStep = {
 // Nenek stands there while there is a new step to teach the first customer: all of 1-1, the open
 // drawer where change is new, and in the bakery the packing and the first sum.
 export const isGuiding = (
-  { options, index, stage, customer }: Shift,
+  { options, index, stage, customer, queues }: Shift,
   step?: ChangeStep,
 ): boolean => {
-  if (!options.guided || index !== 0) {
+  // With two queues, the first one picked.
+  if (!options.guided || (queues ? queues.picked !== 1 : index !== 0)) {
     return false;
   }
   const { phase, payment, line } = customer;

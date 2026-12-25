@@ -115,3 +115,61 @@
     animation: none;
   }
 }
+
+/* Two queues (design/bundle.css: lm-pick and lm-note). */
+.lm.lm-pick {
+  z-index: var(--layer-ui);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+  cursor: pointer;
+}
+.lm-note {
+  z-index: var(--layer-ui);
+  padding: 9px var(--space-14) var(--space-6);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-speech);
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.lm-note svg {
+  position: absolute;
+  bottom: -15px;
+  left: 44%;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.lm-note svg path:last-child {
+  stroke: var(--paper);
+  stroke-width: 4;
+}
+
+/* The minimarket's sign is long: a narrow scene closes up its top bar (lm-screen-tight). The
+   scanner is there for every stage of this world, and only there. */
+.lm-scene:has(.basket-tight) .lm-top {
+  left: 6px;
+  right: 6px;
+  gap: 5px;
+}
+.lm-scene:has(.basket-tight) .lm-sign {
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
+}
+.lm-scene:has(.basket-tight) .lm-pill {
+  padding-left: 7px;
+  padding-right: var(--space-8);
+  gap: var(--space-4);
+}
+
+/* During the choice the top bar lets taps through to the heads under it. */
+.lm-scene:has(.lm-pick) .lm-top {
+  pointer-events: none;
+}
+.lm-scene:has(.lm-pick) .lm-pause {
+  pointer-events: auto;
+}

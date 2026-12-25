@@ -181,7 +181,9 @@ export function peopleOf(
   const people: Array<Person> = [];
 
   // Nenek takes the place of the queue.
-  const waiting = isNenekThere(shift, step) ? 0 : queued(shift, closedAt, queue.length);
+  const nenekThere = isNenekThere(shift, step);
+  const { line } = moments;
+  const waiting = nenekThere || line ? 0 : queued(shift, closedAt, queue.length);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
   const places = [...queue, offstage];
   const [first = offstage] = queue;
@@ -200,6 +202,10 @@ export function peopleOf(
       hands: closedAt === undefined ? "none" : "wave",
       front: false,
     });
+  }
+
+  if (line && !nenekThere) {
+    people.push(...line.people(layout, time));
   }
 
   if (departure) {
@@ -221,14 +227,19 @@ export function peopleOf(
     }
   }
 
-  if (departure?.index !== index) {
+  // Nobody is at the station during the choice between two queues.
+  if (departure?.index !== index && customer.phase !== "choosing") {
+    const from = line?.from(layout, index) ?? { x: first, size: QUEUE_SIZE };
     people.push({
       index,
-      x: between(first, feet.x, arrival),
-      size: between(QUEUE_SIZE, 1, arrival),
+      x: between(from.x, feet.x, arrival),
+      size: between(from.size, 1, arrival),
       mood: moodOf(customer),
       // Off the counter while the trays lie there.
-      hands: isPacking(shift, moments, time) ? "none" : stationHands(customer, arrival, step),
+      // With two queues they come along the counter, their hands on it.
+      hands: isPacking(shift, moments, time)
+        ? "none"
+        : stationHands(customer, line ? 1 : arrival, step),
       front: true,
     });
   }
@@ -400,12 +411,13 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     const { phase, items } = shift.customer;
     const asking = phase === "asking";
     const lids = lidsAt(seconds, still);
+    const there = peopleOf(layout, shift, moments, time, still);
     for (const index of puppets.keys()) {
-      if (index < shift.index - 1) {
+      if (!there.some((person) => person.index === index)) {
         puppets.delete(index);
       }
     }
-    const people = peopleOf(layout, shift, moments, time, still).map((person) => ({
+    const people = there.map((person) => ({
       person,
       parts: pose(shift, person, moments, seconds, still),
     }));
@@ -499,7 +511,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       drawBag(departure.customer, 1, leaver.person.x - feet.x, departure.changed);
     }
     // The bag for the customer at the station.
-    if (departure?.index !== shift.index || !departure.served) {
+    if (phase !== "choosing" && (departure?.index !== shift.index || !departure.served)) {
       const packing = isPacking(shift, moments, time);
       const pushed = asking || phase === "gaveUp" || packing ? 0 : 1;
       const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));

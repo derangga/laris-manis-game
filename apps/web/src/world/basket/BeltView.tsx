@@ -106,7 +106,7 @@ function Scanner(props: { reading: number | undefined; wide: boolean }) {
   const at = () => scannerAt(props.wide);
   return (
     <div
-      class="basket-scanner"
+      class={["basket-scanner", { "basket-tight": !props.wide }]}
       aria-hidden="true"
       style={{ left: `${at().x}px`, scale: `${at().width / 54}` }}
     >
@@ -157,7 +157,9 @@ export function BeltView(props: {
   // The price of the item scanned last, of this customer.
   const scanned = createMemo(
     (before?: { index: number; seen: ReadonlyArray<boolean>; price: number | undefined }) => {
-      const { index, customer } = props.now.shift;
+      const { customer } = props.now.shift;
+      // Each customer is another, also with two queues, where the choice shows one of them.
+      const index = customer.phase === "choosing" ? -1 : props.now.shift.index;
       const same = before?.index === index ? before : undefined;
       const fresh = customer.items.find((item, i) => item.revealed && !same?.seen[i]);
       return {

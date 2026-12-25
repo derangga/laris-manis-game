@@ -5,24 +5,11 @@ import { STAGES } from "@laris/game/stages";
 import type { Stage } from "@laris/game/stages";
 import { Show } from "solid-js";
 import type { Element } from "solid-js";
-import { m } from "../../paraglide/messages.js";
 import type { Layout } from "../../shift/layout";
 import { isWaiting } from "../../shift/moments";
 import { SpeechBubble } from "../../ui/SpeechBubble";
+import { NAMES } from "./names";
 import "./order.css";
-
-const NAMES: Partial<Record<Look, () => string>> = {
-  pos: m.name_pos,
-  guru: m.name_guru,
-  kribo: m.name_kribo,
-  mempelai: m.name_mempelai,
-  pengantin: m.name_pengantin,
-  satpam: m.name_satpam,
-  dino: m.name_dino,
-  lari: m.name_lari,
-  koper: m.name_koper,
-  pantai: m.name_pantai,
-};
 
 // Heads and hats that reach further right, and by how much on a wide and a small phone.
 const BRIM = [10, 5] as const;
@@ -47,7 +34,7 @@ export function OrderBubble(props: { shift: Shift; layout: Layout; children: Ele
     const { stage, customer } = props.shift;
     const { first }: Stage = STAGES[stage];
     const asks = isWaiting(customer) && !customer.misses && !customer.worstMisses;
-    return asks && first?.includes(look()) ? NAMES[look()]?.() : undefined;
+    return asks && first?.includes(look()) ? NAMES[look()]() : undefined;
   };
   const left = () => props.layout.bubble.x + brim();
   return (

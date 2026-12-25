@@ -12,6 +12,8 @@ import type { OrderParts } from "../set";
 import { scannerAt } from "./belt";
 import { BeltView } from "./BeltView";
 import { nameIn } from "./goods";
+import { QueueView } from "./QueueView";
+import { lineUp } from "./queues";
 
 // The new faces with words of their own (design: MinimarketShiftScreen).
 const WORDS: Partial<Record<Look, typeof m.basket_satpam>> = {
@@ -42,6 +44,7 @@ export const basket: OrderParts = {
   Blocks: NenekBlocks,
   sum: sumOfLine,
   scan: "scan",
+  queues: { lineUp, View: QueueView },
   belt: {
     // As wide as the widest one: a narrow screen cuts it off at the left.
     drawing: conveyorBelt(scannerAt(true).end),
