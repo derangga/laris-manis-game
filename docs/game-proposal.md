@@ -153,6 +153,43 @@ The hand never points at the right number. A wrong answer gets the same three st
 
 Co-op has no guided customer. In a player's first co-op shift, the tap hand shows the first tap of their job.
 
+### Guides in Worlds 2 to 6
+
+These guides teach only the new step. The steps the child already knows get no hand and no line. The rules of the guide in 1-1 still hold: one hand at a time, one short line, the clock stands still, and the hand never points at the right number, coin or tray. Numbers and items in the table are examples, and the game puts in the real ones.
+
+| Stage | The hand points at | Nenek says |
+|---|---|---|
+| 2-1 | The drawer, not one coin | "Uangnya lebih. Ambil kembaliannya di laci, ya." |
+| 2-1 | The tray, after the first coin | "Hitung uangnya di sini. Mau ganti? Ketuk Hapus." |
+| 2-1 | **Oke** | "Sudah pas? Ketuk Oke." |
+| 3-1 | The group of items | "Ada 6. Harga satunya berapa? Ketuk." |
+| 3-1 | The answer box | "6 kali 2 jadi berapa? Ketik di sini." |
+| 3-3 | The row of trays, not one tray | "Isi kotaknya sampai 10. Ketuk nampannya." |
+| 3-3 | The box, after the first tray | "Hitung isinya. Kurang berapa lagi?" |
+| 3-3 | The answer box, after the box closes | "Kotaknya penuh! Sekarang hitung harganya." |
+| 4-1 | The bundle | "Ketuk barangnya. Harganya muncul di alat ini." |
+| 4-1 | The answer box | "Yang ini dulu. 2 kali 6 jadi berapa?" |
+| 4-1 | The next item | "Sekarang ketuk yang ini." |
+| 4-1 | The answer box | "12 tambah 18 jadi berapa?" |
+| 4-3 | Between the two front customers | "Ada dua antrean. Siapa dulu? Kamu yang pilih." |
+| 4-4 | The tag with the magnifier | "Harganya tidak ada. Ketuk ini, cari di rak." |
+| 4-4 | Nothing, while the shelf is open | "Cari barang yang sama, ya." |
+| 5-1 | The half price item | "Yang ini setengah harga. Ketuk dulu." |
+| 5-1 | The answer box | "Setengah dari 24 berapa? Ketik di sini." |
+| 5-2 | The bundle | "Beli 2, gratis 1. Ketuk dulu." |
+| 5-2 | The answer box | "Ada 6. Yang dibayar berapa?" |
+| 5-2 | The answer box | "Sekarang 4 kali 7 jadi berapa?" |
+| 6-1 | The item with the discount | "Yang ini diskon 25%. Ketuk dulu." |
+| 6-1 | The answer box | "Potongannya berapa? Ketik di sini." With 50%: "Setengahnya berapa? Ketik di sini." |
+| 6-1 | The answer box, not with 50% | "80 dikurangi 20. Itu harga barunya." |
+| 6-2 | The group with boxes | "Satu kotak isi 10. Ketuk dulu." |
+| 6-2 | The answer box | "Kotaknya dulu. 20 kali 6 jadi berapa?" |
+| 6-2 | The answer box | "Sekarang yang lepas. 4 kali 6?" |
+| 6-3 | The bracelets | "Harganya pakai kerang. Ketuk dulu." |
+| 6-3 | The answer box | "5 kerang jadi 1 koin. 40 kerang jadi berapa?" |
+
+In 4-3 and 4-4 a shift starts with the question "Siapa dulu?". In 4-3 the guide covers that first choice and the customer who is chosen. Both patience meters stand still until that customer leaves.
+
 ### Scanning
 
 From World 4, the items lie on a conveyor belt.
