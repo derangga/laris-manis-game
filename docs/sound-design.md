@@ -1,6 +1,6 @@
 # Laris Manis: sound design
 
-Draft 1, 24 December 2026. This lists every sound of World 1 and co-op. How sound is made is in [the tech stack](tech-stack.md), section 7.
+Draft 2, 25 December 2026. This lists every sound of the six worlds and co-op. How sound is made is in [the tech stack](tech-stack.md), section 7.
 
 ## Rules
 
@@ -59,7 +59,50 @@ All music comes from our own sequencer, with marimba, soft plucked strings and a
 - A loop lasts at least 45 seconds, so it does not get tiring quickly.
 - Music stops during a pause and fades in after "3, 2, 1".
 - Tempo depends on the queue, never on the clock.
-- Each later world gets its own track when we build it.
+- Each later world has its own track, listed below.
+
+## Worlds 2 to 6
+
+All sounds of World 1 stay. Each new customer gets their own pitch for `hello` and `bye`. A coin that goes back to the drawer with Hapus uses `key`.
+
+### New effects
+
+| ID | World | When | How it sounds | Varies |
+|---|---|---|---|---|
+| `drawer` | 2 | The money drawer opens | Wooden slide with a few loose coins | No |
+| `tray` | 3 | Bread lands in the box | Soft pat | Yes |
+| `slide` | 3 | A tray that does not fit goes back | Short metal slide, no low note | Yes |
+| `box` | 3 | A box closes at 10 | Paper fold, then one warm note | No |
+| `tier` | 3 | A cake tier lands | Soft thump, then a chime that is higher for each tier | No |
+| `scan` | 4 | The scanner finds a price | One short, round beep | No |
+| `nofind` | 4 | The scanner shows "?" | The same beep, lower, like a question | No |
+| `belt` | 4 | New items arrive on the belt | Soft low roll | No |
+| `shelf` | 4 | The price shelf opens or closes | Light wooden slide | No |
+| `free` | 5 | The "Gratis" ribbon appears | Paper pop with a small bell | No |
+| `speaker` | 5 | "Sebentar lagi ramai!" and "Fiuh, sepi lagi." | Three soft notes, like a shop speaker | No |
+| `rush` | 5 | "Serbu!" | A quick wooden roll going up | No |
+| `heavy` | 5 | A big item is put on the counter | Deep, soft thump | No |
+| `cloth` | 6 | A cloth falls from the sign in 6-4 | Light swoosh | Yes |
+| `ticket` | 6 | The bus ticket appears | Paper tear, then a small bell | No |
+| `bus` | 6 | The first picture of the ending | Two soft horn notes, at most 1 second | No |
+
+### New music
+
+Every track uses the same sequencer. "Lead" is what plays the melody. The faster tempo is for three or more people waiting, as in World 1. In 4-3 and 4-4, count the people of both queues who are not being served.
+
+| Track | Where | Lead | Tempo |
+|---|---|---|---|
+| `market` | World 2 | Plucked strings, busy and short | 104, or 116 |
+| `bakery` | World 3 | Marimba, in three beats | 96, or 108 |
+| `minimarket` | World 4 | A light bell over plucked strings | 104, or 116 |
+| `hypermarket` | World 5 | Marimba and strings together | 108, or 120 |
+| `branches` | World 6 | One lead for each city: a soft flute in Bandung, a metallophone in Yogyakarta, two metallophones that take turns in Bali, a round horn in Jakarta | 100, or 112 |
+| `home` | The ending | The melody of `warung`, played by the strings | 80 |
+
+- The four versions of `branches` share one melody.
+- The profit report plays no music, so the child can think.
+- 4-4 and 5-4 use the track of their world. Only a failed shift plays `night`.
+- Write new melodies. Do not copy a folk song or a known tune.
 
 ## Voice
 
