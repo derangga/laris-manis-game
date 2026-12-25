@@ -109,6 +109,24 @@ test("grandma's help stops the other meter until the sum is right", () => {
   expect(meters(right, 45_000)).toEqual([0.4, null, 0.8]);
 });
 
+test("the price shelf stops the other meter, however it closes", () => {
+  let shift = start("4-4", timed, 1, 0);
+  shift = scan(pick(shift, 0, 0), 0);
+  const { item, shelf } = present(shift.customer.missing, "a missing price");
+  const right = shelf.findIndex(({ kind }) => kind === shift.customer.items[item]?.kind);
+  const opened = send(shift, "items", { kind: "openShelf" }, 15_000);
+  expect(meters(opened, 30_000)).toEqual([0.6, null, 0.9]);
+  for (const action of [{ kind: "closeShelf" }, { kind: "lookUp", item: right }] as const) {
+    const closed = send(opened, "items", action, 30_000);
+    expect(meters(closed, 45_000)).toEqual([0.4, null, 0.8]);
+  }
+  // Giving up with the shelf open: the goodbye stops both, and then they drop again.
+  const gone = expire(opened, 76_000).shift;
+  expect([gone.customer.phase, frontPatience(gone, 1, 76_000)]).toEqual(["gaveUp", 0.9]);
+  expect(apply(gone, "items", { kind: "closeShelf" }, 76_000).ok).toBe(false);
+  expect(frontPatience(expire(gone, 78_000).shift, 1, 93_000)).toBe(0.8);
+});
+
 test("money and change stop both, and so does the goodbye", () => {
   const paying = payUp(pick(open(), 0, 0), 15_000);
   expect(meters(paying, 60_000)).toEqual([0.8, null, 0.9]);

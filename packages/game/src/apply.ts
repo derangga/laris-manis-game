@@ -1,5 +1,13 @@
-import { changeDue, currentLine, isCounted, isReady, linesOf, theBread } from "./customer";
-import type { Customer, BoxAction } from "./customer";
+import {
+  changeDue,
+  currentLine,
+  isCounted,
+  isReady,
+  linesOf,
+  theBasket,
+  theBread,
+} from "./customer";
+import type { BoxAction, Customer, ShelfAction } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { expire, isOver, leave, stopPatience, theQueues } from "./shift";
@@ -7,6 +15,7 @@ import type { Seat, Shift, Step } from "./shift";
 
 export type Action =
   | BoxAction
+  | ShelfAction
   // Who is next, with two queues: 0 the left one, 1 the right one.
   | { readonly kind: "pickQueue"; readonly queue: 0 | 1 }
   // `item` is the position in customer.items.
@@ -34,6 +43,9 @@ const SEATS = {
   giveChange: "money",
   fillBox: "items",
   takeBack: "items",
+  openShelf: "items",
+  closeShelf: "items",
+  lookUp: "items",
 } as const satisfies Record<Action["kind"], Seat>;
 
 const reject = (error: Rejected): Result<Step, Rejected> => ({ ok: false, error });
@@ -90,12 +102,33 @@ export function apply(
       const changes = theBread().pack(customer, action);
       return changes ? accept(update(changes)) : reject("noSuchItem");
     }
-    case "reveal": {
-      if (customer.phase !== "asking") {
+    case "openShelf":
+    case "closeShelf":
+    case "lookUp": {
+      if (customer.phase !== "asking" || !customer.missing) {
         return reject("wrongMoment");
       }
-      if (!customer.items[action.item]) {
+      const changes = theBasket().look(customer, action);
+      if (changes) {
+        return accept(update(changes));
+      }
+      // With the shelf open, only a tap beside it can fail to look something up.
+      return reject(
+        action.kind === "lookUp" && customer.missing.open ? "noSuchItem" : "wrongMoment",
+      );
+    }
+    case "reveal": {
+      const { missing } = customer;
+      // The open shelf covers the belt, and would hold the other meter still for free.
+      if (customer.phase !== "asking" || missing?.open) {
+        return reject("wrongMoment");
+      }
+      const scanned = customer.items[action.item];
+      if (!scanned) {
         return reject("noSuchItem");
+      }
+      if (missing?.item === action.item && !scanned.revealed) {
+        return accept(update({ missing: { ...missing, noPrice: true } }));
       }
       // Tapping a shown price again is harmless, so it is not rejected.
       const items = customer.items.map((item, position) =>
@@ -104,7 +137,7 @@ export function apply(
       return accept(update({ items }));
     }
     case "enterTotal": {
-      if (customer.phase !== "asking") {
+      if (customer.phase !== "asking" || customer.missing?.open) {
         return reject("wrongMoment");
       }
       if (!isReady(customer)) {

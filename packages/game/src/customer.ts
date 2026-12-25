@@ -50,6 +50,18 @@ export type Packing = {
   readonly misses: number;
 };
 
+// The one item of an order whose price is looked up on a shelf.
+export type Missing = {
+  // Position in customer.items.
+  readonly item: number;
+  // The price of one piece each.
+  readonly shelf: ReadonlyArray<Pick<Item, "kind" | "price">>;
+  // The scan found no price, so the shelf may be opened until the item is revealed. It stays true.
+  readonly noPrice: boolean;
+  readonly open: boolean;
+  readonly wrong: number;
+};
+
 export type Customer = {
   readonly regular: Look;
   readonly items: ReadonlyArray<Item>;
@@ -69,6 +81,8 @@ export type Customer = {
   readonly payment: Money | null;
   // Absent: nothing to pack.
   readonly packing?: Packing;
+  // Absent: every price is in the computer.
+  readonly missing?: Missing;
 };
 
 const WARUNG: ReadonlyArray<Look> = ["ibu", "kid", "bapak"];
@@ -172,10 +186,15 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
 }
 
 export type Order = Pick<Customer, "items" | "payment"> &
-  Partial<Pick<Customer, "phase" | "packing">>;
+  Partial<Pick<Customer, "phase" | "packing" | "missing">>;
 export type BoxAction =
   // `tray` is the position in customer.packing.trays.
   { readonly kind: "fillBox"; readonly tray: number } | { readonly kind: "takeBack" };
+export type ShelfAction =
+  | { readonly kind: "openShelf" }
+  | { readonly kind: "closeShelf" }
+  // `item` is the position in customer.missing.shelf.
+  | { readonly kind: "lookUp"; readonly item: number };
 type Bread = {
   readonly pick: (stage: Extract<Stage, { pieces: object }>, random: Random) => Order;
   // What changes, or undefined when there is no such tray to move.
@@ -193,6 +212,8 @@ type Basket = {
   readonly pick: (stage: Extract<Stage, { bundle: object }>, random: Random) => Order;
   // Who comes after the new ones.
   readonly people: ReadonlyArray<Look>;
+  // What changes, or undefined when the shelf does not allow it.
+  readonly look: (customer: Customer, action: ShelfAction) => Partial<Customer> | undefined;
 };
 
 // basket.ts adds itself here, as bread.ts does.

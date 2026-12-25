@@ -83,6 +83,8 @@ export type Stage = Ordering & {
   readonly guided?: true;
   // Two queues, and the player chooses who is next.
   readonly queues?: true;
+  // One price of every order is not in the computer, and is looked up on a shelf.
+  readonly missing?: true;
   // Customers served, for a solo shift.
   readonly minimum: number;
   readonly target: number;
@@ -271,6 +273,7 @@ export const STAGES = {
     first: ["koper", "pantai"],
     guided: true,
     queues: true,
+    missing: true,
   },
 } satisfies Record<string, Stage>;
 

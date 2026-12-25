@@ -47,6 +47,13 @@ function payUp(shift: Shift, now: number): Shift {
     (next, _, item) => send(next, "items", { kind: "reveal", item }, now),
     boxed,
   );
+  const { missing, items } = ready.customer;
+  if (missing) {
+    const wanted = items[missing.item]?.kind;
+    const item = missing.shelf.findIndex(({ kind }) => kind === wanted);
+    ready = send(ready, "items", { kind: "openShelf" }, now);
+    ready = send(ready, "items", { kind: "lookUp", item }, now);
+  }
   while (ready.customer.phase === "asking") {
     const amount = currentLine(ready.customer).answer;
     ready = send(ready, "money", { kind: "enterTotal", amount }, now);
@@ -278,9 +285,23 @@ function move(customer: Customer, hidden: number, amount: Money): [Seat, Action]
   return ["money", { kind: "enterTotal", amount }];
 }
 
+// What to do about a missing price, or undefined to go on as with every price known. A tap beside
+// the shelf is tried too.
+function shelfMove({ phase, missing }: Customer, tap: number): [Seat, Action] | undefined {
+  if (phase !== "asking" || !missing?.noPrice) {
+    return undefined;
+  }
+  if (!missing.open) {
+    return tap < 5 ? ["items", { kind: "openShelf" }] : undefined;
+  }
+  return tap < 7 ? ["items", { kind: "lookUp", item: tap }] : ["items", { kind: "closeShelf" }];
+}
+
+type Seen = { readonly customer: Customer; readonly [key: string]: unknown };
+
 // One seeded game of random taps and waits. With `pauses`, the same game is paused now and then,
 // and every later moment moves by the time spent paused. Returns what the screen saw.
-function play(seed: number, pauses: boolean, stages = STAGE_IDS): Array<unknown> {
+function play(seed: number, pauses: boolean, stages = STAGE_IDS): Array<Seen> {
   const random = createRandom(seed, 0);
   const pauseRandom = createRandom(seed, 1);
   const stage = stages[random([0, stages.length - 1])]!;
@@ -293,7 +314,7 @@ function play(seed: number, pauses: boolean, stages = STAGE_IDS): Array<unknown>
   let shift = start(stage, options, seed, 0);
   let now = 0;
   let paused = 0;
-  const seen: Array<unknown> = [];
+  const seen: Array<Seen> = [];
   for (let step = 0; step < 300 && !isOver(shift); step++) {
     const wait = random([0, 3]) === 0 ? random([0, 60_000]) : random([0, 3000]);
     if (pauses) {
@@ -326,7 +347,8 @@ function play(seed: number, pauses: boolean, stages = STAGE_IDS): Array<unknown>
       const [seat, action]: [Seat, Action] =
         customer.phase === "choosing"
           ? ["items", { kind: "pickQueue", queue: random([0, 1]) > 0 ? 1 : 0 }]
-          : move(customer, hidden, amount);
+          : ((customer.missing && shelfMove(customer, random([0, 9]))) ??
+            move(customer, hidden, amount));
       const applied = apply(shift, seat, action, at);
       if (applied.ok) {
         shift = applied.value.shift;
@@ -359,8 +381,18 @@ test("a pause of any length, at any moment, gives the same result as no pause", 
 });
 
 test("the same with two queues, in 4-3 and 4-4", () => {
+  const shelf = new Set<string>();
   for (let seed = 0; seed < 500; seed++) {
     const run = (pauses: boolean) => play(seed, pauses, ["4-3", "4-4"]);
-    expect({ seed, seen: run(true) }).toEqual({ seed, seen: run(false) });
+    const seen = run(false);
+    expect({ seed, seen: run(true) }).toEqual({ seed, seen });
+    for (const { customer } of seen) {
+      const { missing } = customer;
+      if (missing) {
+        shelf.add(`${missing.open} ${Math.min(missing.wrong, 1)}`);
+      }
+    }
   }
+  // The random player did open it, close it and tap wrong on it.
+  expect(shelf.size).toBe(4);
 });

@@ -15,9 +15,8 @@ const leftOf = (meter: Meter, now: number): number =>
 
 // How fast the meters of the front customers run: the table of "Two queues" in the system design.
 function speedOf({ clock, customer }: Shift): Meter["kind"] {
-  // An open price shelf will stop them too.
-  const working =
-    customer.phase === "choosing" || (customer.phase === "asking" && !isHelping(customer));
+  const solving = customer.phase === "asking" && !isHelping(customer) && !customer.missing?.open;
+  const working = customer.phase === "choosing" || solving;
   return clock.kind === "running" && working ? "half" : "stopped";
 }
 
