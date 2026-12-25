@@ -56,11 +56,14 @@ function Press(props: {
 export function Shelf(props: {
   customer: Customer;
   wide: boolean;
+  // The first customer of 4-4, whom Nenek guides.
+  guided: boolean;
   onShelf: (action: ShelfAction) => void;
 }) {
   let root!: HTMLDivElement;
   let close!: HTMLButtonElement;
   const titleId = createUniqueId();
+  const guideId = createUniqueId();
   const shownAt = performance.now();
   const guarded = (action: () => void) => () => {
     if (performance.now() - shownAt >= GUARD_MS) {
@@ -71,6 +74,8 @@ export function Shelf(props: {
   const sought = () => shortName(present(props.customer.items[missing().item], "the item").kind);
   const point = () => pointed(props.customer);
   const lost = () => missing().wrong > 0 && point() === undefined;
+  // Not beside her words about a wrong tap.
+  const asked = () => props.guided && missing().wrong === 0;
   const closeShelf = () => props.onShelf({ kind: "closeShelf" });
   // Tab goes round inside the shelf, and Escape closes it.
   const onKeyDown = (event: KeyboardEvent) => {
@@ -126,7 +131,13 @@ export function Shelf(props: {
       ref={(element) => (root = element)}
       class={["basket-shelf", { "basket-wide": props.wide }]}
     >
-      <div class="lm basket-shelf-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        class="lm basket-shelf-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={asked() ? guideId : undefined}
+      >
         <div class="basket-shelf-top">
           <h2 id={titleId}>{m.shelf_title({ item: sought() })}</h2>
           <Press
@@ -177,10 +188,21 @@ export function Shelf(props: {
           </svg>
         </div>
       </Show>
-      <Show when={point() !== undefined}>
+      <Show when={asked() || point() !== undefined}>
         <div class="basket-nenek" aria-hidden="true">
           <Art drawings={[nenek]} />
         </div>
+      </Show>
+      <Show when={asked()}>
+        <div id={guideId} class="lm lm-abs lm-note basket-here basket-look" aria-hidden="true">
+          {m.guide_shelf()}
+          <svg viewBox="0 0 22 16" width="22" height="16">
+            <path d="M2 0L10 14L18 0" />
+            <path d="M1 0H20" />
+          </svg>
+        </div>
+      </Show>
+      <Show when={point() !== undefined}>
         <div class="lm lm-abs lm-note basket-here" aria-hidden="true">
           {m.shelf_here()}
           <svg viewBox="0 0 22 16" width="22" height="16">

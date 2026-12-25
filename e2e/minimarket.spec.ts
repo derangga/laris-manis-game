@@ -64,6 +64,10 @@ test("Minimarket leads to 4-1, and Main there after a star", async ({ page }) =>
   await expect(region(page, "Dunia 4: Minimarket")).toBeFocused();
   await tap(page, "Minimarket 4-1, main berikutnya, belum ada bintang");
   await tap(page, "Mulai");
+  // With no star yet, Nenek guides the first customer.
+  const line = page.getByText("Ketuk barangnya. Harganya muncul di alat ini.");
+  await page.clock.runFor(1000);
+  await expect(line).toBeVisible();
   // The two that pass 4-1.
   await serveBasket(page);
   await serveBasket(page);
@@ -72,6 +76,11 @@ test("Minimarket leads to 4-1, and Main there after a star", async ({ page }) =>
   await tap(page, "Lanjut");
   const passed = button(page, "Minimarket 4-1, sudah lulus, 1 bintang");
   await expect(passed).toBeVisible();
+  await tap(page, "Minimarket 4-1, sudah lulus, 1 bintang");
+  await tap(page, "Mulai");
+  await page.clock.runFor(1000);
+  await expect(button(page, /^Pindai /).first()).toBeVisible();
+  await expect(line).toHaveCount(0);
 
   await page.reload();
   await tap(page, "Main");

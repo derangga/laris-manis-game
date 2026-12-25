@@ -88,6 +88,13 @@ const wentAway = ({ customer, index }: Shift, after: Shift) =>
     after.customer.phase === "choosing" ||
     (!after.queues && after.index > index));
 
+// The guide of 4-4 comes in once a scan finds no price. She may be there already, to help.
+const guideCame = (before: Shift, after: Shift) =>
+  !isNewCustomer(before, after) &&
+  !isHelping(before.customer) &&
+  !isGuiding(before) &&
+  isGuiding(after);
+
 // How long the one who left stands before walking off.
 function holdOf(after: Shift, arrived: boolean): number {
   // The next one is here already, or coming, or nobody is.
@@ -124,6 +131,9 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
   }
   // A guide is there already when help follows.
   if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
+    moments.helpAt = now;
+  }
+  if (guideCame(before, after)) {
     moments.helpAt = now;
   }
   if (arrived) {
@@ -202,6 +212,9 @@ export function cuesAfter(
   }
   // The guide of the first customer is there already, so she does not come in.
   if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
+    cue("nenek", 400);
+  }
+  if (guideCame(before, after)) {
     cue("nenek", 400);
   }
   if (before.customer.phase !== "change" && after.customer.phase === "change") {

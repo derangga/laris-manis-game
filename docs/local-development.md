@@ -141,7 +141,7 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 | `seed` | Gives the same customers and prices each time. Add it to every bug report. |
 | `speed` | Runs time faster or slower |
 | `timer=off` | Turns on no-timer mode |
-| `guide=on` | Makes the first customer a guided one, in a stage that has a guide (1-1, 2-1, 3-1 and 3-3) |
+| `guide=on` | Makes the first customer a guided one, in a stage that has a guide (1-1, 2-1, 3-1, 3-3, 4-1, 4-3 and 4-4) |
 
 **Dev panel**, opened and closed with the `` ` `` key on every screen of the game, and on
 `/dev/shift`. A button that means nothing on the screen is disabled.

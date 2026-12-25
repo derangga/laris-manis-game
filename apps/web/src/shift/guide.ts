@@ -13,7 +13,8 @@ export type GuideStep = {
 };
 
 // Nenek stands there while there is a new step to teach the first customer: all of 1-1, the open
-// drawer where change is new, and in the bakery the packing and the first sum.
+// drawer where change is new, in the bakery the packing and the first sum, and in the minimarket
+// the first two sums of 4-1 and the look for a price in 4-4. The choice of 4-3 is the queues' own.
 export const isGuiding = (
   { options, index, stage, customer, queues }: Shift,
   step?: ChangeStep,
@@ -22,9 +23,13 @@ export const isGuiding = (
   if (!options.guided || (queues ? queues.picked !== 1 : index !== 0)) {
     return false;
   }
-  const { phase, payment, line } = customer;
+  const { phase, payment, line, missing, items } = customer;
   if (stage.startsWith("3-")) {
     return phase === "packing" || (phase === "asking" && line === 0);
+  }
+  if (stage.startsWith("4-")) {
+    const sought = !!missing?.noPrice && !items[missing.item]?.revealed;
+    return phase === "asking" && (stage === "4-1" ? line < 2 : sought);
   }
   return payment === null
     ? phase === "asking" || phase === "paying"

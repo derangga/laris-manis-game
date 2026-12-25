@@ -12,6 +12,7 @@ import type { OrderParts } from "../set";
 import { scannerAt, searching } from "./belt";
 import { BeltView } from "./BeltView";
 import { nameIn } from "./goods";
+import { basketGuide } from "./guide";
 import { QueueView } from "./QueueView";
 import { lineUp } from "./queues";
 
@@ -44,8 +45,7 @@ export const basket: OrderParts = {
   },
   receipt: sumReceipt,
   padLabels: () => undefined,
-  // The guide of 4-1 is not written yet (#87).
-  guide: () => null,
+  guide: basketGuide,
   help: breadHelp,
   Blocks: NenekBlocks,
   sum: sumOfLine,

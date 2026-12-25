@@ -1,12 +1,15 @@
 // What only two queues need over the scene: the choice, the bars beside an order, the note of one
-// who gives up, and what a screen reader hears of them.
+// who gives up, what a screen reader hears of them, and Nenek's words at the first choice of 4-3.
+import { nenek } from "@laris/art/nenek";
 import { customerAt } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { createEffect, For, onSettled, Show } from "solid-js";
+import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import type { Layout } from "../../shift/layout";
 import { PatienceBar, patienceLevel } from "../../ui/PatienceBar";
 import { NAMES } from "../order/names";
+import { basketGuide } from "./guide";
 import { QUEUES, SIDES, spotOf } from "./queues";
 import type { Line } from "./queues";
 
@@ -117,6 +120,8 @@ export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 |
     };
   };
   const front = (queue: 0 | 1) => props.now.shift.queues?.fronts[queue];
+  // The screen's own guide bubble waits for a customer at the station, and there is none yet.
+  const asked = () => (choosing() ? basketGuide(props.now, props.layout)?.line : undefined);
   return (
     <>
       <For each={QUEUES}>
@@ -159,9 +164,26 @@ export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 |
           </svg>
         </div>
       </Show>
+      <Show when={asked()}>
+        {(line) => (
+          <>
+            {/* On the empty counter: beside the two faces there is no room for her. */}
+            <div class={["basket-nenek", { "basket-wide": props.layout.wide }]} aria-hidden="true">
+              <Art drawings={[nenek]} />
+            </div>
+            <div class="lm lm-abs lm-note basket-ask" aria-hidden="true">
+              {line()}
+              <svg viewBox="0 0 22 16" width="22" height="16">
+                <path d="M2 0L10 14L18 0" />
+                <path d="M1 0H20" />
+              </svg>
+            </div>
+          </>
+        )}
+      </Show>
       {/* Always there, so a screen reader hears each one. */}
       <p class="lm-heard" aria-live="polite">
-        {choosing() ? m.who_first() : ""}
+        {choosing() ? (asked() ?? m.who_first()) : ""}
       </p>
       <p class="lm-heard" aria-live="polite">
         <For each={props.now.hud.queues?.gone ?? []}>

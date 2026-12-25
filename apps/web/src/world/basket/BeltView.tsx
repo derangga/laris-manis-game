@@ -6,6 +6,7 @@ import type { Shift } from "@laris/game/shift";
 import { createMemo, For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
+import { isGuiding } from "../../shift/guide";
 import { play } from "../../sound/sound";
 import { beltRow, scannerAt, searching } from "./belt";
 import { nameIn } from "./goods";
@@ -215,7 +216,12 @@ export function BeltView(props: {
         <Row customer={props.now.shift.customer} wide={props.wide} onTap={props.onTap} />
       </Show>
       <Show when={open()}>
-        <Shelf customer={props.now.shift.customer} wide={props.wide} onShelf={props.onShelf} />
+        <Shelf
+          customer={props.now.shift.customer}
+          wide={props.wide}
+          guided={isGuiding(props.now.shift)}
+          onShelf={props.onShelf}
+        />
       </Show>
     </>
   );

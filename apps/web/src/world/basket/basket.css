@@ -329,7 +329,8 @@
   overflow: hidden;
   pointer-events: none;
 }
-.basket-wide .basket-nenek {
+.basket-wide .basket-nenek,
+.basket-nenek.basket-wide {
   width: 96px;
   height: 121px;
 }
@@ -355,4 +356,43 @@
 }
 .basket-shelf .basket-here svg path:last-child {
   stroke: var(--cream);
+}
+
+/* Nenek's words for the guided customer (design: lm-note). On the shelf, above her head. */
+.basket-shelf .basket-look {
+  width: 142px;
+  padding-right: 11px;
+  padding-left: 11px;
+  white-space: normal;
+}
+.basket-wide .basket-look.lm-note {
+  width: 190px;
+}
+/* At the first choice of 4-3, beside her on the counter. Its tail points left, at her. */
+.lm-note.basket-ask {
+  bottom: 24px;
+  left: 92px;
+  width: 172px;
+  white-space: normal;
+  pointer-events: none;
+}
+.lm-note.basket-ask svg {
+  bottom: 40%;
+  left: -17px;
+  rotate: 90deg;
+}
+/* On a small phone her longest lines are too tall to end where the guide of 1-1 does: they start
+   under the top bar and grow down, beside the faces. A short one still ends there. */
+.lm-scene:has(.basket-tight) .shift-guide {
+  top: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.lm-scene:has(.basket-tight) .shift-guide::before {
+  content: "";
+  flex: 1;
+}
+.lm-scene:has(.basket-tight) .shift-guide .lm-speech {
+  flex: none;
 }
