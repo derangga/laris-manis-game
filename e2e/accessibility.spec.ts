@@ -92,7 +92,7 @@ test("map, stage card and Nenek at the gate", async ({ page }) => {
   await check(page, "stage card");
   await tap(page, "Tutup");
   await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Pasarnya belum buka/)).toBeVisible();
+  await expect(page.getByText(/^Pasarnya masih dibangun/)).toBeVisible();
   await check(page, "Nenek on the map");
 });
 
