@@ -25,6 +25,8 @@ import { bakeryScreens } from "./bakery-screen-views";
 import { bakeryShift } from "./bakery-shift-views";
 import { marketScreens } from "./market-screen-views";
 import { marketShift } from "./market-shift-views";
+import { minimarketScreens } from "./minimarket-screen-views";
+import { minimarketShift } from "./minimarket-shift-views";
 
 export type ArtView = {
   readonly label: string;
@@ -235,4 +237,6 @@ export const artGroups: ReadonlyArray<ArtGroup> = [
   ...marketScreens,
   ...bakeryShift,
   ...bakeryScreens,
+  ...minimarketShift,
+  ...minimarketScreens,
 ];
