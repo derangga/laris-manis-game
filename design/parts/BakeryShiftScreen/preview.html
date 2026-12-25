@@ -1,0 +1,16 @@
+<!-- @dsCard group="Screens" height=2678 width=1328 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>BakeryShiftScreen</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--paper)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+var six=[{kind:'donat',count:6,price:3}],box=[{kind:'donat',count:13,price:3}],trays=function(a,b){return [{kind:'donat',count:6,box:a},{kind:'donat',count:3},{kind:'donat',count:4,box:b}]};
+function s(p){return h(L.BakeryShiftScreen,Object.assign({stage:'3-2',people:['guru','kid','tante'],paid:20,served:1,items:six},p))}
+function k(p){return s(Object.assign({stage:'3-3',people:['kribo','adik','ojek'],served:0,target:3,clock:'2:51',items:box,boxes:1,say:'Asyik! 13 donat, dong!'},p))}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'640px 640px',gap:16}},s({items:[{kind:'donat',count:6,price:3,known:false}],say:'Buat kelas, 6 donat.',name:'Bu Guru',patience:92}),s({typed:'18',say:'Buat kelas, 6 donat.',patience:80}),s({miss:2}),s({miss:3}),k({step:'pack',trays:trays(0,0),nextTray:0,guide:true,name:'Kak Kribo',patience:94}),k({step:'pack',trays:trays(1,0),nextTray:2,miss:3}),k({step:'pack',trays:trays(1,1),closed:true,patience:76}),k({sum:1,patience:60}),s({items:[{kind:'cokelat',count:9,price:4}],paid:50,step:'pay',say:'Ini uangnya.'}),s({items:[{kind:'cokelat',count:9,price:4}],paid:50,step:'change',miss:3}),s({stage:'3-4',people:['pengantin','ibu','kribo'],target:3,items:[{kind:'donat',count:10,price:3},{kind:'tawar',count:3,price:5}],boxes:1,sum:2,typed:'4',say:'Pesan 10 donat, 3 roti.',name:'Mas Bagus'}),s({stage:'3-4',people:['kakek','tante','guru'],served:3,target:3,items:[{kind:'cokelat',count:10,price:4},{kind:'sus',count:4,price:2}],boxes:1,paid:50,step:'done',say:'Terima kasih!'}),h('div',{style:{gridColumn:'1 / 3'}},s({width:844,height:390,stage:'3-4',people:['mempelai','pengantin','ibu'],served:0,target:3,step:'pack',boxes:1,items:[{kind:'sus',count:10,price:2},{kind:'donat',count:4,price:3}],trays:[{kind:'sus',count:7},{kind:'donat',count:4},{kind:'sus',count:3}],say:'Pesan 10 sus, 4 donat.',name:'Mbak Ayu',patience:95}))));
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!-- @dsCard group="Screens" height=1926 width=1328 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>MarketShiftScreen</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--paper)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+function s(p){return h(L.MarketShiftScreen,Object.assign({stage:'2-2',paid:20,served:1,items:[{kind:'pisang',price:8},{kind:'tomat',price:4}]},p))}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'640px 640px',gap:16}},s({step:'ask',typed:'12',say:'Buat jualan siang.',patience:80}),s({step:'pay',typed:'12',say:'Ini uangnya.'}),s({step:'take',typed:'12',say:'Minta kembalian, ya.'}),s({step:'change',tray:[5,2],say:'Minta kembalian, ya.'}),s({step:'right',tray:[5,2,1],say:'Nah, pas!'}),s({step:'change',miss:2}),s({step:'change',miss:3}),s({stage:'2-4',step:'ask',people:['tante','ibu','ojek','koki','adik'],served:3,target:6,say:'Aduh, belum sisiran!',items:[{kind:'kelapa',price:6},{kind:'wortel',price:4,known:false}]}),h('div',{style:{gridColumn:'1 / 3'}},s({width:844,height:390,step:'change',say:'Minta kembalian, ya.'}))));
+</script>
+</body>
+</html>

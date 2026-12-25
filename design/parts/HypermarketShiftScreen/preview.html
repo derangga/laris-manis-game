@@ -1,0 +1,19 @@
+<!-- @dsCard group="Screens" height=2678 width=1328 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>HypermarketShiftScreen</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--paper)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+var I=function(a){return a.map(function(x){return {kind:x[0],count:x[1],price:x[2],known:x[3]!==0}})};
+var A=[['payung',1,24],['sampo',1,14],['minyak',1,18]],B=[['kaus',6,7],['deterjen',1,15]],C=[['bola',1,16],['deterjen',1,13]],D=[['tas',1,48],['kipas',1,125],['beras',1,35]];
+function s(p){return h(L.HypermarketShiftScreen,Object.assign({stage:'5-1',people:['kupon','bapak','adik'],items:I(A),paid:50,say:'Ada diskon! 1 payung.'},p))}
+function f(p){return s(Object.assign({stage:'5-2',deal:'free',people:['kembar','kakek','guru'],items:I(B),say:'6 kaus... ya, 6!',reading:7},p))}
+function r(p){return s(Object.assign({stage:'5-3',people:['gamer','satpam','koki','tante','bapak'],served:1,target:4,items:I(C),say:'Misi baru: 1 bola!'},p))}
+function k(p){return s(Object.assign({stage:'5-4',people:['kuat','dino','pos','kakek','kribo'],served:1,items:I(D),paid:200,shopClock:'23.56',say:'Permisi... 1 kipas.'},p))}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'640px 640px',gap:16}},s({items:I(A.map(function(x){return x.concat(0)})),name:'Bu Kupon',patience:97,guide:0}),s({typed:'12',correct:true,reading:24}),s({sum:2,typed:'4',reading:18}),s({miss:3,reading:24}),f({}),f({typed:'4',correct:true}),f({miss:3}),f({sum:1,miss:3}),r({announce:'start',arriving:true}),r({hurry:true,patience:70,reading:16}),k({step:'pay',say:'Ini uangnya.'}),k({step:'change',miss:3}),h('div',{style:{gridColumn:'1 / 3'}},k({width:844,height:390,reading:48,patience:92,say:'Permisi... 1 kipas.'}))));
+</script>
+</body>
+</html>

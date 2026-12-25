@@ -1,0 +1,14 @@
+<!-- @dsCard group="Screens" height=1610 width=876 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>MarketMapScreen</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:var(--paper)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'844px',gap:16}},h(L.MarketMapScreen,{width:844,height:390}),h(L.MarketMapScreen,{width:844,height:390,stages:['2-1','2-2','2-3','2-4'].map(function(s,i){return {stage:s,stars:[3,2,1,0][i],gold:false,state:i<3?'played':'next'}})}),h(L.MarketMapScreen,{width:844,height:390,stages:['2-1','2-2','2-3','2-4'].map(function(s,i){return {stage:s,stars:i<2?2:1,gold:false,state:'played'}})}),h(L.MarketMapScreen,{width:640,height:360,badge:true,stages:['2-1','2-2','2-3','2-4'].map(function(s,i){return {stage:s,stars:3,gold:i<2,state:'played'}})})));
+</script>
+</body>
+</html>

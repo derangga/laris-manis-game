@@ -1,6 +1,6 @@
-# World 1 design source
+# Design source
 
-A copy of the World 1 part of the Laris Manis design system, taken on 24 December 2026. The original is a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ), so build from this folder.
+A copy of the solo screens of all six worlds from the Laris Manis design system, taken on 25 December 2026. The original is a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ), so build from this folder.
 
 | Read | For |
 |---|---|
@@ -15,8 +15,9 @@ A copy of the World 1 part of the Laris Manis design system, taken on 24 Decembe
 | [`fonts/`](fonts) | Grandstander and its license |
 
 - The game uses Solid. `bundle.js` and `lib/` are for looking things up and never ship.
-- `rules.md`, `art.json` and `bundle.js` also cover Worlds 2 to 6. Step 1 needs only the parts in `parts/`.
+- The parts for accounts and co-op are not copied yet. `bundle.js` already holds them.
+- `docs/design-system.md` lists which parts belong to which world.
 - Some art in `art.json` has slots such as `{{p.brow}}`, or is one layer of a figure. The function that draws it in `bundle.js` shows how the layers fit together.
-- Some pictures also show looks from later worlds, such as customers in `Customer`. World 1 uses only `ibu`, `kid` and `bapak`.
+- `parts/Customer/README.md` says in which world each customer first comes.
 - The pictures were taken with reduced motion on.
 - The rules of the game come from [`docs/`](../docs). When a mockup and a document differ on a rule, the document wins.
