@@ -1,3 +1,4 @@
+import "./later-colors";
 import type { ColorName } from "./colors";
 import type { Drawing } from "./format";
 

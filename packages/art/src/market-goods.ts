@@ -1,3 +1,4 @@
+import "./later-colors";
 import type { Drawing } from "./format";
 
 // The goods of World 2, in the box of goods.ts, which also has the soft shadow under them.

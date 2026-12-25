@@ -1,3 +1,4 @@
+import "./later-colors";
 import type { Drawing } from "./format";
 
 // The counter and the awning's shadow are the warung's.

@@ -1,3 +1,4 @@
+import "./later-colors";
 import type { Drawing } from "./format";
 
 // Coins and notes by value, around the middle of the design's 48 x 48 and 84 x 48 boxes.

@@ -1,3 +1,4 @@
+import "./later-colors";
 import type { ColorName } from "./colors";
 import { isColorName, isGradient } from "./format";
 import type { Color, Drawing, Path } from "./format";

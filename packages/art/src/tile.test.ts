@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import tokens from "../../../design/tokens.json";
 import { COLORS } from "./colors";
+import { LATER_COLORS } from "./later-colors";
 import { isColorName, isGradient } from "./format";
 import type { Color, Drawing } from "./format";
 import { badge } from "./badge";
@@ -75,7 +76,7 @@ const resolve = (value: string): string =>
 
 const names = (color: Color) => (isColorName(color) ? color : color[0]);
 
-test("every color name in the art is a token", () => {
+test("World 1 uses only the colors of the first download", () => {
   for (const { paths } of drawings) {
     for (const { fill, stroke } of paths) {
       const used: Array<Color> = [];
@@ -88,14 +89,14 @@ test("every color name in the art is a token", () => {
         used.push(fill);
       }
       for (const name of used.map(names)) {
-        expect(values.has(name)).toBe(true);
+        expect(Object.hasOwn(COLORS, name)).toBe(true);
       }
     }
   }
 });
 
 test("the color map matches the tokens", () => {
-  for (const [name, value] of Object.entries(COLORS)) {
+  for (const [name, value] of Object.entries({ ...COLORS, ...LATER_COLORS })) {
     expect(values.has(name)).toBe(true);
     expect<string>(value).toBe(resolve(values.get(name)!));
   }

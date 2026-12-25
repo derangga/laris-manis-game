@@ -1,13 +1,22 @@
-import { COLORS } from "./colors";
+import { colors } from "./colors";
+import type { ColorName } from "./colors";
 import { isColorName, isGradient } from "./format";
 import type { Color, Drawing, Gradient, Path } from "./format";
 
+function valueOf(name: ColorName) {
+  const value = colors[name];
+  if (!value) {
+    throw new Error(`No color ${name}: its drawing must import later-colors`);
+  }
+  return value;
+}
+
 function css(color: Color) {
   if (isColorName(color)) {
-    return COLORS[color];
+    return valueOf(color);
   }
   const [name, opacity] = color;
-  const value = COLORS[name];
+  const value = valueOf(name);
   // A token is either #rrggbb or rgba().
   const [red, green, blue, alpha = 1] = value.startsWith("#")
     ? [1, 3, 5].map((at) => Number.parseInt(value.slice(at, at + 2), 16))
