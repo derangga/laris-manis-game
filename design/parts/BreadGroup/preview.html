@@ -1,0 +1,13 @@
+<!-- @dsCard group="Items" height=485 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>BreadGroup</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:linear-gradient(180deg,var(--wood-far),var(--wood-mid) 35%,var(--wood-near))}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:24,alignItems:'flex-end',flexWrap:'wrap'}},h(L.BreadGroup,{kind:'bolu',count:3,price:10}),h(L.BreadGroup,{kind:'donat',count:6}),h(L.BreadGroup,{kind:'tawar',count:9,price:5}),h(L.BreadGroup,{kind:'donat',count:13,boxes:1,price:3}),h(L.BreadGroup,{kind:'sus',count:24,boxes:2,price:2}),h(L.BreadGroup,{kind:'donat',count:10,price:3,wide:true})));
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!-- @dsCard group="Items" height=325 -->
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>DealItem</title>
+<style>html,body{margin:0}#root{box-sizing:border-box;padding:16px;border-radius:12px;background:linear-gradient(180deg,var(--wood-far),var(--wood-mid) 35%,var(--wood-near))}</style></head>
+<body>
+<div id="root"></div>
+<script>
+var L=window.LarisManis,h=React.createElement;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexWrap:'wrap',alignItems:'flex-end',gap:'20px 24px',paddingTop:8}},h(L.DealItem,{kind:'payung',deal:'half',wide:true}),h(L.DealItem,{kind:'payung',deal:'half',price:24,wide:true}),h(L.DealItem,{kind:'payung',deal:'half',price:24,solved:true,wide:true}),h(L.DealItem,{kind:'kaus',count:3,deal:'free',price:7,wide:true}),h(L.DealItem,{kind:'kaus',count:6,deal:'free',price:7,solved:true,wide:true}),h(L.DealItem,{kind:'penanak',price:140,wide:true}),h(L.DealItem,{kind:'sampo',price:14,wide:true})));
+</script>
+</body>
+</html>
