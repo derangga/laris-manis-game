@@ -1,0 +1,41 @@
+/* The name sign and the dots of the sums (design/bundle.css: lm-name, lm-dots). */
+.order-says {
+  z-index: var(--layer-ui);
+}
+/* Over the top edge of the bubble. `rotate`, so that the pop keeps the tilt. */
+.lm.lm-name {
+  z-index: calc(var(--layer-ui) + 1);
+  height: 30px;
+  width: max-content;
+  padding: 5px var(--space-10) 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--smile);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 18px;
+  white-space: nowrap;
+  rotate: -2deg;
+}
+.lm-sum:has(.pack-dots) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pack-dots {
+  display: flex;
+  gap: 5px;
+}
+.pack-dots span {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.pack-dots .pack-dot-done {
+  background: var(--patience-good);
+}
+.pack-dots .pack-dot-now {
+  background: var(--smile);
+}

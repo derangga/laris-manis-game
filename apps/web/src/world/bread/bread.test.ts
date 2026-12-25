@@ -6,8 +6,10 @@ import "@laris/game/bread";
 import { m } from "../../paraglide/messages.js";
 
 // Run from the root, bun test reads no JSX setting and would take the groups for React's.
-await mock.module("./BreadView", () => ({ BreadView: () => null, BreadBubble: () => null }));
-await mock.module("./PackingView", () => ({ dots: () => null }));
+await mock.module("./BreadView", () => ({ BreadView: () => null }));
+await mock.module("../order/Bubble", () => ({ OrderBubble: () => null }));
+await mock.module("../order/dots", () => ({ dots: () => null }));
+await mock.module("./PackingView", () => ({ PackingView: () => null }));
 const { bread } = await import("./bread");
 
 const first = start("3-2", { players: "solo", timer: true, patient: false, guided: false }, 1, 0);

@@ -1,8 +1,9 @@
-// Nenek's help with bread, in her bubble (design: MultiplyBlocks, JumpLine).
+// Nenek's blocks, jumps and coins, in her bubble (design: MultiplyBlocks, JumpLine).
 import { For, Repeat, Show } from "solid-js";
 import { m } from "../../paraglide/messages.js";
 import type { Help, Drawing } from "../../shift/help";
 import { Cash } from "../change/ChangeView";
+import "./bread.css";
 
 // Rows with a running total. The text under them says the result, so they are only a picture.
 function MultiplyBlocks(props: { count: number; price: number; compact: boolean }) {

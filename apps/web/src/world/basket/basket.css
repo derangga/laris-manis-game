@@ -1,0 +1,117 @@
+/* The items on the belt and the scanner (design/bundle.css: lm-belt). */
+.basket-scanner {
+  position: absolute;
+  bottom: 50px;
+  width: 54px;
+  height: 92px;
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+.basket-scanner svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 54px;
+  height: 92px;
+}
+.basket-scanner text {
+  font-size: 20px;
+  font-weight: 900;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.basket-row {
+  position: absolute;
+  bottom: 5px;
+  z-index: var(--layer-ui);
+  display: flex;
+  align-items: flex-end;
+  animation: lm-belt 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes lm-belt {
+  from {
+    transform: translateX(-300px);
+  }
+}
+.lm.lm-belt-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+}
+/* A tap goes to the button under it, never to a picture that slides past. */
+.lm-belt-art {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.lm-belt-item .lm-pool {
+  left: 6%;
+  bottom: -8px;
+  width: 100%;
+  height: 22px;
+}
+.basket-wrap,
+.basket-piece {
+  display: block;
+}
+/* To the scanner and back, 0.28s each way, over the other items. */
+.lm-belt-slide {
+  animation: lm-slide 0.56s;
+}
+@keyframes lm-slide {
+  0% {
+    z-index: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  50% {
+    z-index: 1;
+    transform: translateX(var(--slide));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    z-index: 1;
+  }
+}
+.lm-belt-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: var(--size-tag-small);
+  height: var(--size-tag-height);
+  padding: 0 9px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  box-shadow: var(--edge-tag);
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm-belt-tag > span:last-child {
+  padding-top: var(--nudge-6);
+}
+.lm-belt-tag-hidden {
+  border-style: dashed;
+  background: var(--tag-hidden);
+  box-shadow: none;
+}
+/* A pause holds what moves. */
+.shift-still .basket-row,
+.shift-still .lm-belt-slide {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .basket-row,
+  .lm-belt-slide {
+    animation: none;
+  }
+}

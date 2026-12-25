@@ -1,16 +1,10 @@
-// The groups of bread on the counter, and what stands over the customer (design: BakeryShiftScreen).
-import type { Customer, Look } from "@laris/game/customer";
+// The groups of bread on the counter (design: BakeryShiftScreen).
+import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import { STAGES } from "@laris/game/stages";
-import type { Stage } from "@laris/game/stages";
 import { For, Repeat, Show } from "solid-js";
-import type { Element } from "solid-js";
 import { openBox } from "@laris/art/bakery-packing";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
-import type { Layout } from "../../shift/layout";
-import { isWaiting } from "../../shift/moments";
-import { SpeechBubble } from "../../ui/SpeechBubble";
 import { breadOf } from "./goods";
 import { PackingView } from "./PackingView";
 import { Piece } from "./Piece";
@@ -235,60 +229,6 @@ export function BreadView(props: {
             />
           )}
         </For>
-      </div>
-    </>
-  );
-}
-
-const NAMES: Partial<Record<Look, () => string>> = {
-  pos: m.name_pos,
-  guru: m.name_guru,
-  kribo: m.name_kribo,
-  mempelai: m.name_mempelai,
-  pengantin: m.name_pengantin,
-};
-
-// Heads and hats that reach further right.
-const WIDE_HEADS: ReadonlySet<Look> = new Set(["kid", "kakek", "adik", "tante", "pos", "kribo"]);
-
-export function BreadBubble(props: { shift: Shift; layout: Layout; children: Element }) {
-  const look = () => props.shift.customer.regular;
-  const brim = () => {
-    if (!WIDE_HEADS.has(look())) {
-      return 0;
-    }
-    return props.layout.wide ? 10 : 5;
-  };
-  // Only while the new customer of the stage asks, before a wrong answer.
-  const name = () => {
-    const { stage, customer } = props.shift;
-    const { first }: Stage = STAGES[stage];
-    const asks = isWaiting(customer) && !customer.misses && !customer.worstMisses;
-    return asks && first?.includes(look()) ? NAMES[look()]?.() : undefined;
-  };
-  const left = () => props.layout.bubble.x + brim();
-  return (
-    <>
-      <Show when={name()}>
-        {(shown) => (
-          <div
-            class="lm lm-abs lm-name lm-pop"
-            style={{
-              left: `${left() + (props.layout.wide ? 14 : 12)}px`,
-              top: `${props.layout.bubble.y - 9}px`,
-            }}
-          >
-            {shown()}
-          </div>
-        )}
-      </Show>
-      <div
-        class="lm-abs bread-says"
-        style={{ left: `${left()}px`, top: `${props.layout.bubble.y + (name() ? 18 : 0)}px` }}
-      >
-        <SpeechBubble maxWidth={props.layout.bubble.maxWidth - (props.layout.wide ? 0 : brim())}>
-          {props.children}
-        </SpeechBubble>
       </div>
     </>
   );

@@ -5,6 +5,8 @@ import type { regulars } from "@laris/art/regulars";
 import type { Look } from "@laris/game/customer";
 import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
+import type { Layout } from "../shift/layout";
+import type { EffectId } from "../sound/effects";
 import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
 import type { bread, wedding } from "./bread/bread";
@@ -34,12 +36,35 @@ export type Evening = Pick<
 };
 
 // The awning's color, which the jar's lid has too (design/rules.md).
-export type AwningColor = "red" | "tarp" | "pink";
+export type AwningColor = "red" | "tarp" | "pink" | "purple";
 
 type Good = { readonly drawing: Drawing; readonly name: () => string };
 // The parts of the regulars. Only the names count, not the colors of each part.
 type Person = Readonly<Record<keyof typeof regulars.ibu, Drawing>>;
 type Faces = Readonly<Record<"calm" | "sad" | "happy", Drawing>>;
+
+type Bakery = typeof bread;
+// What a world with sums of its own puts on the shift screen, in place of the items on the counter.
+export type OrderParts = Pick<
+  Bakery,
+  | "View"
+  | "Bubble"
+  | "looks"
+  | "said"
+  | "receipt"
+  | "padLabels"
+  | "guide"
+  | "help"
+  | "Blocks"
+  | "sum"
+> &
+  // Only where the order is packed first.
+  Partial<Pick<Bakery, "gift" | "heard" | "parcel" | "solve">> & {
+    // The sound of a first tap on an item. Absent: `price`.
+    readonly scan?: EffectId;
+    // Drawn on the counter, under the bag and the money. It ends at `end` from the left.
+    readonly belt?: { readonly drawing: Drawing; readonly end: (layout: Layout) => number };
+  };
 
 // What the map screen shows of one world, on an 844 x 390 drawing.
 export type WorldMap = {
@@ -108,7 +133,7 @@ export type WorldSet = {
   // Absent: the customers pay the exact total.
   readonly change?: typeof change;
   // Absent: each item is one piece, drawn on the counter with its price tag.
-  readonly bread?: typeof bread;
+  readonly order?: OrderParts;
   // Absent: no stage of this world is a wedding.
   readonly wedding?: typeof wedding;
 };
