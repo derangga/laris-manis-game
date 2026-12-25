@@ -35,12 +35,22 @@ export type Line = { readonly answer: Money } & (
   | { readonly op: "×"; readonly item: number; readonly count: number; readonly price: Money }
 );
 
+// The trays of an order that goes in boxes of ten.
+export type Packing = {
+  readonly trays: ReadonlyArray<{ readonly kind: ItemKind; readonly count: number }>;
+  readonly boxes: number;
+  // Positions in `trays`, in the order they went in. A box closes at exactly ten.
+  readonly placed: ReadonlyArray<number>;
+  readonly misses: number;
+};
+
 export type Customer = {
   readonly regular: Look;
   readonly items: ReadonlyArray<Item>;
-  // asking: patience runs. paying: the total was right. change: the money was taken and change is
-  // due. leaving: the sale is done. gaveUp: patience ran out, and they leave unserved.
-  readonly phase: "asking" | "paying" | "change" | "leaving" | "gaveUp";
+  // packing: the boxes are filled. asking: the sums. Patience runs in both. paying: the total was
+  // right. change: the money was taken and change is due. leaving: the sale is done. gaveUp:
+  // patience ran out, and they leave unserved.
+  readonly phase: "packing" | "asking" | "paying" | "change" | "leaving" | "gaveUp";
   // The position of the sum to solve now, in linesOf(items).
   readonly line: number;
   // Wrong answers to that sum. It keeps counting after the answer is shown.
@@ -51,6 +61,8 @@ export type Customer = {
   readonly changeMisses: number;
   // The note they pay with. null: they pay the exact total.
   readonly payment: Money | null;
+  // Absent: nothing to pack.
+  readonly packing?: Packing;
 };
 
 const WARUNG: ReadonlyArray<Look> = ["ibu", "kid", "bapak"];
@@ -116,11 +128,10 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   const people = rules.notes || rules.pieces ? MARKET : WARUNG;
   const first = rules.first ?? [];
   return {
-    ...(rules.pieces
-      ? present(bread, "the bakery's rules")(rules, random)
-      : pickGoods(rules, random)),
-    regular: first[index] ?? present(people[(index - first.length) % people.length], "regular"),
+    // Before the order, which may start with packing instead.
     phase: "asking",
+    ...(rules.pieces ? theBread().pick(rules, random) : pickGoods(rules, random)),
+    regular: first[index] ?? present(people[(index - first.length) % people.length], "regular"),
     line: 0,
     misses: 0,
     worstMisses: 0,
@@ -128,14 +139,23 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   };
 }
 
-export type Order = Pick<Customer, "items" | "payment">;
-type PickBread = (stage: Extract<Stage, { pieces: object }>, random: Random) => Order;
+export type Order = Pick<Customer, "items" | "payment"> &
+  Partial<Pick<Customer, "phase" | "packing">>;
+export type BoxAction =
+  // `tray` is the position in customer.packing.trays.
+  { readonly kind: "fillBox"; readonly tray: number } | { readonly kind: "takeBack" };
+type Bread = {
+  readonly pick: (stage: Extract<Stage, { pieces: object }>, random: Random) => Order;
+  // What changes, or undefined when there is no such tray to move.
+  readonly pack: (customer: Customer, action: BoxAction) => Partial<Customer> | undefined;
+};
 
 // bread.ts adds itself here, so that its rules are not in the first download.
-let bread: PickBread | undefined;
-export const addBread = (pick: PickBread): void => {
-  bread = pick;
+let bread: Bread | undefined;
+export const addBread = (rules: Bread): void => {
+  bread = rules;
 };
+export const theBread = (): Bread => present(bread, "the bakery's rules");
 
 const pickPayment = (notes: ReadonlyArray<Note>, random: Random): Note =>
   present(notes[random([0, notes.length - 1])], "a note");

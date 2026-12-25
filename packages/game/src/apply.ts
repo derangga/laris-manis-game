@@ -1,11 +1,12 @@
-import { changeDue, currentLine, isCounted, linesOf } from "./customer";
-import type { Customer } from "./customer";
+import { changeDue, currentLine, isCounted, linesOf, theBread } from "./customer";
+import type { Customer, BoxAction } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { expire, isOver, leave, stopPatience } from "./shift";
 import type { Seat, Shift, Step } from "./shift";
 
 export type Action =
+  | BoxAction
   // `item` is the position in customer.items.
   | { readonly kind: "reveal"; readonly item: number }
   | { readonly kind: "enterTotal"; readonly amount: Money }
@@ -28,6 +29,8 @@ const SEATS = {
   enterTotal: "money",
   takeMoney: "money",
   giveChange: "money",
+  fillBox: "items",
+  takeBack: "items",
 } as const satisfies Record<Action["kind"], Seat>;
 
 const accept = (shift: Shift): Result<Step, Rejected> => ({ ok: true, value: { shift } });
@@ -67,6 +70,14 @@ export function apply(
   });
 
   switch (action.kind) {
+    case "fillBox":
+    case "takeBack": {
+      if (customer.phase !== "packing") {
+        return reject("wrongMoment");
+      }
+      const changes = theBread().pack(customer, action);
+      return changes ? accept(update(changes)) : reject("noSuchItem");
+    }
     case "reveal": {
       if (customer.phase !== "asking") {
         return reject("wrongMoment");

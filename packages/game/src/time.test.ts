@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
 import { apply, DRAWER } from "./apply";
 import type { Action } from "./apply";
-import "./bread";
+import { nextTray } from "./bread";
 import { changeDue, currentLine, totalOf } from "./customer";
 import type { Customer } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
+import { present } from "./present";
 import { createRandom } from "./random";
 import {
   expire,
@@ -35,9 +36,14 @@ function send(shift: Shift, seat: Seat, action: Action, now: number): Shift {
 }
 
 function payUp(shift: Shift, now: number): Shift {
-  let ready = shift.customer.items.reduce(
+  let boxed = shift;
+  while (boxed.customer.phase === "packing") {
+    const tray = present(nextTray(boxed.customer), "a tray");
+    boxed = send(boxed, "items", { kind: "fillBox", tray }, now);
+  }
+  let ready = boxed.customer.items.reduce(
     (next, _, item) => send(next, "items", { kind: "reveal", item }, now),
-    shift,
+    boxed,
   );
   while (ready.customer.phase === "asking") {
     const amount = currentLine(ready.customer).answer;
@@ -77,7 +83,7 @@ for (const stage of STAGE_IDS) {
     let shift = start(stage, timed, 1, 0);
     let now = 0;
     while (!isOver(shift)) {
-      if (shift.customer.phase === "asking") {
+      if (shift.customer.phase === "packing" || shift.customer.phase === "asking") {
         now += 10_000;
         shift = serve(shift, now);
       } else {
