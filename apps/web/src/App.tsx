@@ -16,7 +16,7 @@ import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
 import { blocked, drawSideways, watchTurn } from "./turn/portrait";
-import { TurnPhoneScreen } from "./turn/TurnPhoneScreen";
+import type * as Turn from "./turn/TurnPhoneScreen";
 import type { WorldMap } from "./world/set";
 
 // A screen downloaded on its own, and kept here once it is in.
@@ -199,14 +199,26 @@ export function App() {
     }
   });
 
+  // Most children hold the phone sideways already, so it is not in the first download.
+  const [turn, setTurn] = createSignal<typeof Turn>();
+  const loadTurn = () => {
+    if (!turn()) {
+      void import("./turn/TurnPhoneScreen").then(setTurn, () => {});
+    }
+  };
+
   onSettled(() => {
+    loadTurn();
     // Fetched before they are asked for, so that nobody waits for them.
     void choosingScreen.load().catch(() => {});
     void playScreen.load().catch(() => {});
     if (!data().player) {
       void openingScreen.load().catch(() => {});
     }
-    const unwatch = watchTurn(() => setUpright(blocked()));
+    const unwatch = watchTurn(() => {
+      loadTurn();
+      setUpright(blocked());
+    });
     // Capture runs before the button's own handler, so the tap that asks is already counted.
     addEventListener("click", count, true);
     // Escape and Android Back close a card without a click. `close` does not bubble.
@@ -313,16 +325,18 @@ export function App() {
       {/* A preview deploy says so too, though it records nothing by itself. */}
       {(playtest || import.meta.env.VITE_PREVIEW === "true") && <TestLabel />}
       {/* After the screen, so that the screen takes the focus first and gets it back. */}
-      <Show when={upright()}>
-        <TurnPhoneScreen
-          onPlay={() =>
-            void enterLandscape().then((locked) => {
-              if (!locked) {
-                drawSideways();
-              }
-            })
-          }
-        />
+      <Show when={upright() && turn()} keyed>
+        {({ TurnPhoneScreen }: typeof Turn) => (
+          <TurnPhoneScreen
+            onPlay={() =>
+              void enterLandscape().then((locked) => {
+                if (!locked) {
+                  drawSideways();
+                }
+              })
+            }
+          />
+        )}
       </Show>
     </>
   );
