@@ -15,6 +15,9 @@ export function stepOf(
   if (customer.phase === "change") {
     return now - takenAt < TAKE_MS ? "take" : "open";
   }
-  const giving = departure?.changed && departure.index === index && now - departure.at < GIVE_MS;
+  // With the next one here already, the one who left holds the tray only as long as they stand.
+  const giving =
+    departure?.changed &&
+    now - departure.at < (departure.index === index ? GIVE_MS : departure.hold);
   return giving ? "give" : undefined;
 }

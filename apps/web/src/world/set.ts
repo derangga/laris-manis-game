@@ -50,6 +50,8 @@ export type WorldSet = {
   readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
   readonly color: AwningColor;
   readonly music: TrackName;
+  // Sets the music's tempo for how many wait. Absent: no stage of this world has a crowd.
+  readonly pace?: (waiting: number) => void;
   // Absent: the customers pay the exact total.
   readonly change?: typeof change;
 };

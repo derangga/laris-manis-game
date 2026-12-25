@@ -61,11 +61,22 @@ describe("layoutFor", () => {
     }
     // Behind and to the right of the served customer, and on screen.
     const half = (front * QUEUE_SIZE) / 2;
-    expect(queue[0] - half).toBeGreaterThan(feet.x + front / 2);
-    expect(queue[1]).toBeGreaterThan(queue[0]);
+    expect(queue[0]! - half).toBeGreaterThan(feet.x + front / 2);
+    expect(queue[1]).toBeGreaterThan(queue[0]!);
     // The mockup lets the last one touch the right post.
-    expect(queue[1] + half).toBeLessThanOrEqual(scene + 2);
+    expect(queue[1]! + half).toBeLessThanOrEqual(scene + 2);
     expect(meter.x).toBeGreaterThan(0);
+  });
+
+  test.each(SIZES)("closes up a crowd of four, clear of the customer, at %i x %i", (w, h) => {
+    const { wide, queue, feet, front, scene, bubble } = layoutFor(w, h, 2, 4);
+    const apart = wide ? 66 : 43;
+    expect(queue.map((x) => Math.round(x - queue[0]!))).toEqual([0, 1, 2, 3].map((i) => i * apart));
+    const half = (front * QUEUE_SIZE) / 2;
+    expect(queue[0]! - half).toBeGreaterThan(feet.x);
+    expect(queue[3]! + half).toBeLessThanOrEqual(scene + 2);
+    const two = layoutFor(w, h, 2).bubble;
+    expect(two.y - bubble.y).toBe(wide ? 44 : 0);
   });
 
   test.each(SIZES)("keeps everything on screen and big enough to tap at %i x %i", (w, h) => {

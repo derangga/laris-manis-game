@@ -9,7 +9,7 @@ import { expire, isOver, start, stopTimer } from "@laris/game/shift";
 import type { Seat, Shift, ShiftOptions } from "@laris/game/shift";
 import { tapHand } from "@laris/art/icons";
 import { STAGES } from "@laris/game/stages";
-import type { ItemKind, StageId } from "@laris/game/stages";
+import type { ItemKind, Stage, StageId } from "@laris/game/stages";
 import { hit } from "@laris/renderer/hit";
 import { createRenderer } from "@laris/renderer/renderer";
 import { createToGame } from "@laris/renderer/to-game";
@@ -44,7 +44,7 @@ import type { Rect } from "./layout";
 import { beforeTap, cuesAfter, dueCues, helloCue, hudOf, isStocked, observe } from "./moments";
 import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
-import { createScene } from "./scene";
+import { createScene, queued } from "./scene";
 import "./shift.css";
 import { createWakeLock } from "./wake-lock";
 
@@ -130,7 +130,8 @@ export function ShiftScreen(props: {
   let state = initial;
   let cues = [helloCue(first, startedAt)];
   const size = gameSize();
-  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length);
+  const { waiting }: Stage = STAGES[stage];
+  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length, waiting);
   let scene = createScene(liveLayout, set, stage);
 
   const [view, setView] = createSignal(initial);
@@ -158,7 +159,7 @@ export function ShiftScreen(props: {
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length);
+    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length, waiting);
     scene = createScene(liveLayout, set, stage);
     setLayout(liveLayout);
   };
@@ -177,7 +178,7 @@ export function ShiftScreen(props: {
     state = {
       ...state,
       ...changes,
-      ...(shift.index !== before.index && { typed: "", tray: [], told: false }),
+      ...(shift.index !== before.index && { typed: "", told: false }),
       hud: hudOf(shift, moments, now, reducedMotion.matches),
     };
     if (shift.customer.items.length !== before.customer.items.length) {
@@ -223,8 +224,22 @@ export function ShiftScreen(props: {
     },
   );
 
-  // Music only while the shift runs: not in a pause, nor under "3, 2, 1".
-  createEffect(halt, (how) => playMusic(how === "no" ? set.music : null));
+  // Music only while the shift runs: not in a pause, nor under "3, 2, 1". A set with a crowd
+  // is told how many wait, for its tempo.
+  createEffect(
+    () => {
+      const { shift } = view();
+      if (halt() !== "no") {
+        return -1;
+      }
+      // At 0:00 they go home.
+      return moments.closedAt === undefined ? queued(shift, undefined, layout().queue.length) : 0;
+    },
+    (count) => {
+      playMusic(count < 0 ? null : set.music);
+      set.pace?.(count);
+    },
+  );
 
   let ended = false;
   const end = () => {
@@ -378,7 +393,8 @@ export function ShiftScreen(props: {
       }
       case "takeMoney":
         play("money");
-        update({ shift });
+        // Emptied only here, so the right coins stay while they are taken.
+        update({ shift, tray: [] });
         break;
       case "giveChange": {
         const right = shift.customer.phase === "leaving";
@@ -489,8 +505,14 @@ export function ShiftScreen(props: {
       press(present(DIGIT_KEYS[Number(digit)], "a digit key"));
     }
   };
+  // Only where change is given, and only while it is due.
+  const change: NonNullable<Offers["change"]> = (answer) => {
+    if (state.shift.customer.phase === "change") {
+      fill(answer);
+    }
+  };
   if (import.meta.env.DEV) {
-    onSettled(() => offer({ fill }));
+    onSettled(() => offer({ fill, ...(set.change && { change }) }));
   }
 
   onSettled(() => {
@@ -596,6 +618,12 @@ export function ShiftScreen(props: {
   const customer = () => view().shift.customer;
   const asking = () => customer().phase === "asking";
   const items = () => (asking() && view().hud.stocked ? customer().items : []);
+  // The hand that takes the change is the leaver's, also once the next one is here.
+  const changing = () => {
+    const now = view();
+    const { departure } = moments;
+    return now.hud.step === "give" && departure ? { ...now, shift: departure } : now;
+  };
   const total = () => totalOf(customer().items);
   // The right total is in: they pay, or they paid.
   const settled = () => customer().phase !== "asking" && customer().phase !== "gaveUp";
@@ -817,7 +845,7 @@ export function ShiftScreen(props: {
               />
             </Show>
             {/* Fixed for the whole screen, so it needs no Show. */}
-            {ChangeView && <ChangeView now={view()} layout={layout()} onPick={pick} />}
+            {ChangeView && <ChangeView now={changing()} layout={layout()} onPick={pick} />}
             <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"

@@ -11,6 +11,8 @@ import { isHelping } from "./help";
 // How long a goodbye wave takes when nobody is waiting to step up, and how long a walk takes.
 export const GOODBYE_MS = 2000;
 export const WALK_MS = 600;
+// How long change is taken when the next one comes at once. It must end before their items come.
+const HANDOVER_MS = 350;
 
 // Where the giving of change is: the note on the counter, the drawer open, then the customer
 // taking it. Undefined at every other moment.
@@ -38,6 +40,7 @@ export type Moments = {
     // false: their patience ran out.
     readonly served: boolean;
     readonly total: number;
+    readonly customer: Customer;
     // They got change, so no money of theirs lies on the counter.
     readonly changed: boolean;
   };
@@ -64,13 +67,17 @@ function holdOf(after: Shift, arrived: boolean): number {
 export function observe(moments: Moments, before: Shift, after: Shift, now: number): void {
   const arrived = after.index > before.index;
   if (wentAway(before, after)) {
+    const changed = before.customer.phase === "change";
     moments.departure = {
       index: before.index,
       at: now,
-      hold: holdOf(after, arrived),
-      served: !arrived && after.customer.phase === "leaving",
+      // Change is taken for a moment, also where the next one comes at once.
+      hold: holdOf(after, arrived) || (changed ? HANDOVER_MS : 0),
+      // Only one who was still asking can have given up, also with the next one here already.
+      served: before.customer.phase !== "asking",
       total: totalOf(before.customer.items),
-      changed: before.customer.phase === "change",
+      changed,
+      customer: before.customer,
     };
   }
   if (after.customer.phase === "change" && before.customer.phase !== "change") {
@@ -195,20 +202,22 @@ export function clockText(ms: number): string {
 // What the DOM shows that changes with time alone.
 export function hudOf(shift: Shift, moments: Moments, now: number, still: boolean) {
   const { arrivedAt, departure } = moments;
+  const step = moments.stepOf?.(shift, moments, now);
   const arrived = still || now - arrivedAt >= WALK_MS;
   const walking = departure?.index === shift.index && now - departure.at >= departure.hold;
   const left = shiftLeft(shift, now);
   const patience = patienceLeft(shift, now);
   return {
     clock: left === null ? null : clockText(left),
-    // 100 to 0. Gone as soon as the total is right.
+    // 100 to 0. Gone as soon as the total is right, and not there yet while the last one takes
+    // their change.
     patience:
-      patience === null || !arrived || shift.customer.phase !== "asking"
+      patience === null || !arrived || step === "give" || shift.customer.phase !== "asking"
         ? null
         : Math.ceil(patience * 100),
     // The customer at the station stands there to speak.
-    talking: arrived && !walking,
-    step: moments.stepOf?.(shift, moments, now),
+    talking: step === "give" || (arrived && !walking),
+    step,
     stocked: isStocked(moments, now),
     // The total beside the money.
     paid: departure && isPaidShown(moments, now) ? departure.total : null,

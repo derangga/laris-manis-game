@@ -103,17 +103,13 @@ export type Person = {
 
 const between = (from: number, to: number, t: number) => from + (to - from) * t;
 
-// Nenek takes the place of the queue. In no-timer mode the shift has a last customer, so the
-// queue gets shorter.
-function waitingIn(shift: Shift, closedAt: number | undefined): number {
-  const { index, clock } = shift;
-  if (isNenekThere(shift)) {
-    return 0;
-  }
+// How many of `most` wait. In no-timer mode the shift has a last customer, so the queue gets
+// shorter.
+export function queued({ index, clock }: Shift, closedAt: number | undefined, most: number) {
   if (closedAt === undefined && clock.kind === "off") {
-    return Math.max(0, Math.min(2, clock.limit - index - 1));
+    return Math.max(0, Math.min(most, clock.limit - index - 1));
   }
-  return 2;
+  return most;
 }
 
 function leaverHands(served: boolean, walked: number): Person["hands"] {
@@ -158,14 +154,19 @@ export function peopleOf(
   const { departure, arrivedAt, closedAt } = moments;
   const { feet, front, queue, offstage } = layout;
   // How far a walk that starts at `at` is. With reduced motion it is over at once.
-  const walk = (at: number) => (still ? Number(time >= at) : inOut(progress(time, at, WALK_MS)));
-  const arrival = walk(arrivedAt);
+  const walk = (at: number, ms = WALK_MS) =>
+    still ? Number(time >= at) : inOut(progress(time, at, ms));
+  // Change is taken first, so the next one walks up in the time that is left.
+  const taking = departure?.changed && departure.hold < WALK_MS ? departure.hold : 0;
+  const arrival = walk(arrivedAt + taking, WALK_MS - taking);
   const step = moments.stepOf?.(shift, moments, time);
   const people: Array<Person> = [];
 
-  const waiting = waitingIn(shift, closedAt);
+  // Nenek takes the place of the queue.
+  const waiting = isNenekThere(shift) ? 0 : queued(shift, closedAt, queue.length);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
-  const places = [queue[0], queue[1], offstage] as const;
+  const places = [...queue, offstage];
+  const [first = offstage] = queue;
   for (let place = waiting; place > 0 && home < 1; place--) {
     people.push({
       index: index + place,
@@ -175,7 +176,7 @@ export function peopleOf(
           present(places[place - 1], "a place in the queue"),
           arrival,
         ) +
-        (offstage - queue[0]) * home,
+        (offstage - first) * home,
       size: QUEUE_SIZE,
       mood: "calm",
       hands: closedAt === undefined ? "none" : "wave",
@@ -202,7 +203,7 @@ export function peopleOf(
   if (departure?.index !== index) {
     people.push({
       index,
-      x: between(queue[0], feet.x, arrival),
+      x: between(first, feet.x, arrival),
       size: between(QUEUE_SIZE, 1, arrival),
       mood: moodOf(customer),
       hands: stationHands(customer, arrival, step),

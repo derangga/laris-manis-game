@@ -55,6 +55,20 @@ function Panel() {
         >
           Fill wrong
         </button>
+        <button
+          type="button"
+          disabled={!offers().change}
+          onClick={() => offers().change?.((due) => due)}
+        >
+          Right change
+        </button>
+        <button
+          type="button"
+          disabled={!offers().change}
+          onClick={() => offers().change?.((due) => due + 1)}
+        >
+          Wrong change
+        </button>
       </div>
       <div>
         Finish

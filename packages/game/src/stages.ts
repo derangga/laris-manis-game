@@ -35,6 +35,8 @@ export type Stage = Paying & {
   readonly length: number;
   // From one customer leaving to the next one arriving.
   readonly gap: number;
+  // Customers seen behind the first. Absent: 2.
+  readonly waiting?: number;
   // Customers served, for a solo shift.
   readonly minimum: number;
   readonly target: number;
@@ -112,7 +114,15 @@ export const STAGES = {
   "2-2": { ...stall, notes: [twenty], patience: 45_000, minimum: 2, target: 4 },
   "2-3": { ...stall, notes: [ten, twenty], patience: 25_000, minimum: 3, target: 5 },
   // The boss: the morning rush.
-  "2-4": { ...stall, notes: [ten, twenty], patience: 25_000, gap: 0, minimum: 3, target: 6 },
+  "2-4": {
+    ...stall,
+    notes: [ten, twenty],
+    patience: 25_000,
+    gap: 0,
+    waiting: 4,
+    minimum: 3,
+    target: 6,
+  },
 } satisfies Record<string, Stage>;
 
 export type StageId = keyof typeof STAGES;

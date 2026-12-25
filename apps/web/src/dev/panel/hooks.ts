@@ -15,6 +15,8 @@ export type Offers = {
     | undefined;
   // Types the amount that `answer` makes of the right total.
   readonly fill?: ((answer: (total: number) => number) => void) | undefined;
+  // Gives the change that `answer` makes of the right one, if change is due.
+  readonly change?: ((answer: (due: number) => number) => void) | undefined;
   readonly mapShown?: boolean | undefined;
   // For this visit only: a reload closes the stages again.
   readonly allOpen?: boolean | undefined;

@@ -24,8 +24,9 @@ function rowOf(many: boolean, wide: boolean) {
   return wide ? { itemWidth: 96, gap: 28, itemsLeft: 30 } : { itemWidth: 86, gap: 6, itemsLeft: 4 };
 }
 
-// `width` and `height` are of the whole screen in CSS pixels, `count` is the items on the counter.
-export function layoutFor(width: number, height: number, count: number) {
+// `width` and `height` are of the whole screen in CSS pixels, `count` is the items on the counter,
+// `waiting` the people behind the customer at the station.
+export function layoutFor(width: number, height: number, count: number, waiting = 2) {
   const { wide, base, scale, view, lift: counter } = screenFor(width, height);
   const scene = view.width - PANEL_WIDTH;
   // Spare height goes to the sky, and `counter` of it to the counter.
@@ -48,10 +49,20 @@ export function layoutFor(width: number, height: number, count: number) {
   // The middle of the note they hold out.
   const pay = { x: left + (front * 151) / 160, y: up(146 + counter - (46 * front) / 160) };
 
-  // The middles of the two who wait, and where one comes in from or goes home to.
-  const waiting = front * QUEUE_SIZE;
-  const queue = [scene - waiting * 1.5 + 6, scene - waiting / 2 + 2] as const;
-  const offstage = scene + waiting;
+  // The middles of those who wait, the next one first, and where one comes in from or goes home
+  // to. A crowd closes up, and the bubble goes higher on a wide phone (rules: Layout).
+  const waiter = front * QUEUE_SIZE;
+  let apart = waiter - 4;
+  let wideBubble = 100;
+  if (waiting > 2) {
+    apart = wide ? 66 : 43;
+    wideBubble = 56;
+  }
+  const queue = Array.from(
+    { length: waiting },
+    (_, i) => scene - waiter / 2 + 2 - (waiting - 1 - i) * apart,
+  );
+  const offstage = scene + waiter;
   // PatienceBar, in front of the customer at the edge of the counter.
   const meterWidth = wide ? 90 : 72;
   const meter = { x: feet.x - meterWidth / 2, y: up(137 + counter + 26) };
@@ -103,7 +114,7 @@ export function layoutFor(width: number, height: number, count: number) {
     bubble: {
       x: phoneRight - (wide ? 14 : 6),
       // Stays by the head when the screen or the customer is taller.
-      y: (wide ? 100 : 62) + spare - counter - taller,
+      y: (wide ? wideBubble : 62) + spare - counter - taller,
       maxWidth: wide ? 260 : scene - 5 - phoneRight - 9,
     },
     // The middle of her feet. Her 100 x 130 box is 8 from the right edge, on every phone.

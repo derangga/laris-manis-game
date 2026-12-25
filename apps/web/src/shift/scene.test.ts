@@ -13,7 +13,9 @@ import { warung } from "../world/warung";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 const layout = layoutFor(640, 360, 2);
-const { feet, queue, offstage } = layout;
+const { feet, offstage } = layout;
+const [near = 0, far = 0] = layout.queue;
+const queue = [near, far] as const;
 const { tiles } = createScene(layout, warung, "1-1");
 
 // Plays `shift` on to `now`, noting it as the screen does.
@@ -146,6 +148,26 @@ describe("peopleOf", () => {
     }
     // 7 customers: the target and two more.
     expect(g.people(60_000).map(({ index }) => index)).toEqual([6, 5]);
+  });
+});
+
+describe("a crowd", () => {
+  const crowd = layoutFor(640, 360, 2, 4);
+  const moments: Moments = { pressed: new Map(), arrivedAt: 0 };
+  const waiting = (shift: Shift) =>
+    peopleOf(crowd, shift, moments, WALK_MS, false).filter(({ front }) => !front);
+
+  test("has four waiting, the next one in front", () => {
+    const people = waiting(start("2-4", options, 42, 0));
+    expect(people.map(({ index, x }) => [index, x])).toEqual(
+      [4, 3, 2, 1].map((index) => [index, crowd.queue[index - 1]!]),
+    );
+  });
+
+  test("shortens near the last customer of a shift with no timer", () => {
+    const shift = start("2-4", { ...options, timer: false }, 42, 0);
+    // 8 customers: the target and two more.
+    expect(waiting({ ...shift, index: 5 })).toHaveLength(2);
   });
 });
 

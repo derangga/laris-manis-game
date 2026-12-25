@@ -168,4 +168,32 @@ describe("giving change", () => {
     expect(g.hud(3000)).toMatchObject({ step: "give", paid: null });
     expect(g.hud(3000 + GIVE_MS).step).toBeUndefined();
   });
+
+  test.each([false, true])(
+    "shows the handover while the next one is already in, reduced motion %p",
+    (still) => {
+      const moments: Moments = { pressed: new Map(), arrivedAt: 0, stepOf };
+      let shift = start("2-4", options, 42, 0);
+      const to = (next: Shift, now: number) => {
+        observe(moments, shift, next, now);
+        shift = next;
+      };
+      to({ ...shift, customer: { ...shift.customer, phase: "change" } }, 1000);
+      const result = apply(shift, "money", { kind: "giveChange", pieces: paidBack(shift) }, 3000);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+      // The right change and the next customer in one update.
+      to(expire(result.value.shift, 3000).shift, 3000);
+      expect(shift.index).toBe(1);
+      expect(moments.departure).toMatchObject({ served: true, changed: true });
+      const hud = (now: number) => hudOf(shift, moments, now, still);
+      expect(hud(3000)).toMatchObject({ step: "give", talking: true, patience: null });
+      const { hold } = moments.departure!;
+      expect(hud(3000 + hold).step).toBeUndefined();
+      // The handover is over before the items, which come when they always did.
+      expect(hold).toBeLessThan(WALK_MS);
+      expect(hud(3000 + WALK_MS)).toMatchObject({ stocked: true, patience: 98 });
+    },
+  );
 });
