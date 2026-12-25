@@ -47,6 +47,7 @@ function MoneyDrawer(props: { wide: boolean; off: boolean; onPick: (piece: Money
   let first: HTMLButtonElement | undefined;
   // The button that took the money is gone, and the focus waits on the screen itself.
   onSettled(() => {
+    play("drawer");
     if (document.activeElement?.matches(".shift")) {
       first?.focus({ preventScroll: true });
     }
@@ -190,7 +191,7 @@ export function ChangeView(props: {
             onPick={(piece) => {
               const more = picked(tray(), piece);
               if (more !== tray()) {
-                play("coin");
+                play("coin", piece);
               }
               props.onPick(more);
             }}

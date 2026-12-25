@@ -1,4 +1,5 @@
 import { For } from "solid-js";
+import "../../sound/market";
 import {
   EFFECT_IDS,
   duckMusic,
@@ -18,8 +19,10 @@ const VARIANTS: Partial<Record<EffectId, ReadonlyArray<Variant>>> = {
   count: [0, 3],
 };
 
-const TRACKS: ReadonlyArray<TrackName> = ["warung", "map", "night"];
-const TEMPOS = [66, 88, 100, 112];
+const TRACKS: ReadonlyArray<TrackName> = ["warung", "map", "night", "market"];
+const TEMPOS = [66, 88, 100, 104, 112, 116];
+const VALUES = [1, 2, 5, 10, 20];
+const MARKET_VOICES = ["ojek", "koki", "tante", "kakek", "adik"] as const;
 
 const CSS = `
   main { font: 18px system-ui, sans-serif; padding: 16px; }
@@ -72,6 +75,30 @@ export default function SoundPage() {
               {(variant) => (
                 <button type="button" onClick={() => play(id, variant)}>
                   {id} {variant}
+                </button>
+              )}
+            </For>
+          )}
+        </For>
+      </div>
+      <h2>Market</h2>
+      <div class="row">
+        <button type="button" onClick={() => play("drawer")}>
+          drawer
+        </button>
+        <For each={VALUES}>
+          {(value) => (
+            <button type="button" onClick={() => play("coin", value)}>
+              coin {value}
+            </button>
+          )}
+        </For>
+        <For each={["hello", "bye"] as const}>
+          {(id) => (
+            <For each={MARKET_VOICES}>
+              {(who) => (
+                <button type="button" onClick={() => play(id, who)}>
+                  {id} {who}
                 </button>
               )}
             </For>

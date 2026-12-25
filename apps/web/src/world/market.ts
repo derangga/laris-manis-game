@@ -15,6 +15,7 @@ import { regulars } from "@laris/art/regulars";
 import type { Look } from "@laris/game/customer";
 import { m } from "../paraglide/messages.js";
 import { change } from "./change/change";
+import "../sound/market";
 import type { SetWith } from "./set";
 
 type Kind = "banana" | "fish" | "coconut" | "corn" | "carrot" | "tomato" | "chili";
@@ -41,5 +42,6 @@ export const market: SetWith<Kind, Look> = {
   people: { ...regulars, ...marketCustomers },
   ownFaces,
   color: "tarp",
+  music: "market",
   change,
 };

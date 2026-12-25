@@ -1,6 +1,6 @@
 // When things happened on the game clock, for the drawing. The shift itself holds no animation.
 import { totalOf } from "@laris/game/customer";
-import type { Customer, Look } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
 import { expire, isOver, patienceLeft, shiftLeft } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
@@ -97,18 +97,11 @@ const LATE_MS = 500;
 // The next customer says hello once they are there, after the last one's goodbye.
 const HELLO_MS = WALK_MS + 150;
 
-// Only the regulars have a voice of their own so far.
-function voiceOf(look: Look): Variant | undefined {
-  if (look === "ibu" || look === "kid" || look === "bapak") {
-    return look;
-  }
-  return undefined;
-}
-
-export function helloCue({ customer }: Shift, now: number): Cue {
-  const variant = voiceOf(customer.regular);
-  return { id: "hello", ...(variant !== undefined && { variant }), at: now + HELLO_MS };
-}
+export const helloCue = ({ customer }: Shift, now: number): Cue => ({
+  id: "hello",
+  variant: customer.regular,
+  at: now + HELLO_MS,
+});
 
 // The cues still to come after a change of the shift. The answers to a tap (`right`, `again`,
 // `money`) play with the tap itself.
@@ -140,7 +133,7 @@ export function cuesAfter(
     if (before.customer.phase === "asking") {
       cue("leave", 0);
     } else {
-      cue("bye", 400, voiceOf(before.customer.regular));
+      cue("bye", 400, before.customer.regular);
     }
   }
   if (arrived) {

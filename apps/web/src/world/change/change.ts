@@ -41,7 +41,7 @@ export const change = {
     if (done?.kind === "give") {
       give(tray);
     } else if (done?.kind === "tray") {
-      play(key === "del" ? "tap" : "key");
+      play("key");
       show(done);
     }
   },

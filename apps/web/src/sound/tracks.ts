@@ -1,7 +1,7 @@
 import { present } from "../present";
 
-// The three tracks as data. One entry is one bar of 4 beats: the chord, then the melody in eighths.
-export type TrackName = "warung" | "map" | "night";
+// The tracks as data. One entry is one bar of 4 beats: the chord, then the melody in eighths.
+export type TrackName = "warung" | "map" | "night" | "market";
 export type Instrument = "marimba" | "pluck" | "shaker";
 export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
@@ -115,6 +115,22 @@ export const TRACKS: Record<TrackName, Track> = {
       "Fmaj7 ........", "Em ....3.5.", "Dm7 6...5...", "Cmaj7 3.......",
       "Am7 ........", "Fmaj7 ....8...", "Cmaj7 5.......", "G6 ....2...",
       "Fmaj7 3...5...", "G6 6...5...", "Am7 3...2...", "Cmaj7 3.......",
+    ],
+  }),
+  // A A' B A''
+  market: track({
+    bpm: 104,
+    strings: "0..c5.c.",
+    shaker: "x.oxx.ox",
+    lead: "pluck",
+    // oxfmt-ignore
+    bars: [
+      "C 5.356.5.", "F 6.468.6.", "G 7.572.4.", "C 3.21.1..",
+      "C 5.356.5.", "Am 8.68a.8.", "Dm 9.86.42.", "G 5.77.2..",
+      "F 88.6.46.", "C 55.3.13.", "Dm 99.8.68.", "G 77.5.2..",
+      "F 8.8a9.8.", "Em 7.79.5..", "Am 6.65.36.", "G 5.4.2...",
+      "C 5.356.5.", "F 6.468.9.", "G a.97.75.", "C 8..5.3..",
+      "F 46.68.4.", "C 35.58.3.", "G 24.57.9.", "C 8.8.1...",
     ],
   }),
 };

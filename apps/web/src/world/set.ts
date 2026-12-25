@@ -4,6 +4,7 @@ import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
 import type { Look } from "@laris/game/customer";
 import type { ItemKind } from "@laris/game/stages";
+import type { TrackName } from "../sound/sound";
 import type { change } from "./change/change";
 
 export type ShopArt = {
@@ -48,6 +49,7 @@ export type WorldSet = {
   // For those who do not have the shared faces.
   readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
   readonly color: AwningColor;
+  readonly music: TrackName;
   // Absent: the customers pay the exact total.
   readonly change?: typeof change;
 };

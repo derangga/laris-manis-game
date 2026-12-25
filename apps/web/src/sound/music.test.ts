@@ -57,6 +57,11 @@ test.each(NAMES)("%s loops for at least 45 seconds", (name) => {
   expect(notes.every((n) => Number.isFinite(n.midi) && n.beat >= 0 && n.beat < beats)).toBe(true);
 });
 
+test("market still loops for 45 seconds at its faster tempo", () => {
+  expect(TRACKS.market.bpm).toBe(104);
+  expect((TRACKS.market.beats * 60) / 116).toBeGreaterThanOrEqual(45);
+});
+
 test("night has only the strings", () => {
   expect(new Set(TRACKS.night.notes.map((n) => n.instrument))).toEqual(new Set(["pluck"]));
 });

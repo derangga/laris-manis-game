@@ -17,4 +17,5 @@ export const warung: SetWith<"egg" | "noodles" | "soap" | "soySauce", Regular> =
   people: regulars,
   ownFaces: {},
   color: "red",
+  music: "warung",
 };

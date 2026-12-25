@@ -223,7 +223,7 @@ export function ShiftScreen(props: {
   );
 
   // Music only while the shift runs: not in a pause, nor under "3, 2, 1".
-  createEffect(halt, (how) => playMusic(how === "no" ? "warung" : null));
+  createEffect(halt, (how) => playMusic(how === "no" ? set.music : null));
 
   let ended = false;
   const end = () => {

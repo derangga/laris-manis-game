@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
 import type { EffectId } from "./effects";
+import "./market";
 import { play, setEffects, setMusic } from "./sound";
 import { SAMPLE_RATE } from "./zzfx";
 
@@ -23,7 +24,7 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each(EFFECT_IDS)("%s is clean, in the family and repeatable", (id) => {
+test.each([...EFFECT_IDS, "drawer" as const])("%s is clean, in the family and repeatable", (id) => {
   const samples = renderEffect(id);
   const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
   expect(samples.every(Number.isFinite)).toBe(true);
@@ -73,4 +74,24 @@ test("every call succeeds where there is no AudioContext", () => {
     setMusic(false);
     setEffects(true);
   }).not.toThrow();
+});
+
+test("a coin is lower for a larger value, also with the variation", () => {
+  const rates = [20, 10, 5, 2, 1].flatMap((value) => [
+    playbackRate("coin", value, 0),
+    playbackRate("coin", value, 1),
+  ]);
+  expect(rates).toEqual(rates.toSorted((a, b) => a - b));
+  expect(new Set(rates).size).toBe(rates.length);
+  expect(playbackRate("coin", undefined, 0.5)).toBe(1);
+});
+
+test("the eight voices of the market queue stay apart, and leave is the same for all", () => {
+  const queue = ["kakek", "bapak", "ojek", "koki", "ibu", "tante", "kid", "adik"] as const;
+  for (const id of ["hello", "bye"] as const) {
+    const rates = queue.flatMap((who) => [playbackRate(id, who, 0), playbackRate(id, who, 1)]);
+    expect(rates).toEqual(rates.toSorted((a, b) => a - b));
+    expect(new Set(rates).size).toBe(rates.length);
+  }
+  expect(new Set(queue.map((who) => playbackRate("leave", who))).size).toBe(1);
 });

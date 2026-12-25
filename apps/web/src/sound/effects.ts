@@ -1,4 +1,4 @@
-import type { Regular } from "@laris/game/customer";
+import type { Look, Regular } from "@laris/game/customer";
 import { present } from "../present";
 import { buildSamples, SAMPLE_RATE } from "./zzfx";
 
@@ -7,27 +7,38 @@ export const EFFECT_IDS = [
   "tap", "key", "price", "right", "again", "nenek", "bag", "money", "coin",
   "hello", "bye", "leave", "meow", "count", "close", "star", "gold", "fail", "badge",
 ] as const;
-export type EffectId = (typeof EFFECT_IDS)[number];
+export type EffectId = (typeof EFFECT_IDS)[number] | Later;
+// Added by the set of their world with addSounds, so they are not in the first download.
+type Later = "drawer";
+type LaterVoice = Exclude<Look, Regular>;
 
-// Which regular speaks for hello and bye, the star from 0 to 2, or the count from 0 to 3 (go).
-export type Variant = Regular | number;
+// Who speaks for hello and bye, the star from 0 to 2, the count from 0 to 3 (go), or the value of a coin.
+export type Variant = Look | number;
 
 const VARIATION = 0.04;
 
 // oxfmt-ignore
 const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "bag", "coin", "hello", "bye", "meow"] as const);
 
-// Far enough apart that the variation never makes one regular sound like another.
-const VOICES: Record<Regular, number> = { ibu: 1.08, kid: 1.4, bapak: 0.76 };
+// Far enough apart that the variation never makes one customer sound like another.
+const VOICES: Record<Regular, number> & Partial<Record<LaterVoice | number, number>> = {
+  ibu: 1.08,
+  kid: 1.4,
+  bapak: 0.76,
+};
 // C, E, G.
 const STAR_STEPS = [1, 1.26, 1.5];
 
-const isRegular = (variant: Variant): variant is Regular => typeof variant === "string";
+const isLook = (variant: Variant): variant is Look => typeof variant === "string";
 
 // No variant sounds as star or count 0.
 function pitchOf(id: EffectId, variant: Variant = 0) {
-  if (isRegular(variant)) {
-    return id === "hello" || id === "bye" ? VOICES[variant] : 1;
+  if (isLook(variant)) {
+    return id === "hello" || id === "bye" ? (VOICES[variant] ?? 1) : 1;
+  }
+  // The pitch of each value comes with the market.
+  if (id === "coin") {
+    return VOICES[variant] ?? 1;
   }
   if (id === "star") {
     return STAR_STEPS[variant] ?? 1;
@@ -42,7 +53,8 @@ export function playbackRate(id: EffectId, variant?: Variant, random = Math.rand
 // ZzFX order: volume, randomness, frequency, attack, sustain, release, shape, shapeCurve, slide,
 // deltaSlide, pitchJump, pitchJumpTime, repeatTime, noise, modulation, bitCrush, delay,
 // sustainVolume, decay, tremolo, filter. Randomness stays 0 so a render is repeatable.
-const RENDER: Record<EffectId, () => Float32Array> = {
+const RENDER: Record<Exclude<EffectId, Later>, () => Float32Array> &
+  Partial<Record<Later, () => Float32Array>> = {
   tap: () => buildSamples(0.5, 0, 420, 0.002, 0.005, 0.06, 1, 2, -3),
   key: () => buildSamples(0.35, 0, 680, 0.002, 0.003, 0.04, 1, 2, -4),
   price: () => buildSamples(0.4, 0, 620, 0.005, 0.02, 0.08, 0, 1, 10),
@@ -110,10 +122,22 @@ const RENDER: Record<EffectId, () => Float32Array> = {
   },
 };
 
-export const renderEffect = (id: EffectId) => RENDER[id]();
+// Throws for a sound that was not added, and play() then stays silent.
+export const renderEffect = (id: EffectId) => present(RENDER[id], id)();
+
+export function addSounds(recipes: Partial<typeof RENDER>, voices: Partial<typeof VOICES>) {
+  Object.assign(RENDER, recipes);
+  Object.assign(VOICES, voices);
+}
 
 // A plain sine note.
-function tone(frequency: number, sustain: number, release: number, volume: number, attack = 0.005) {
+export function tone(
+  frequency: number,
+  sustain: number,
+  release: number,
+  volume: number,
+  attack = 0.005,
+) {
   return buildSamples(volume, 0, frequency, attack, sustain, release);
 }
 
@@ -132,7 +156,7 @@ type Part = [at: number, samples: Float32Array];
 
 const offset = (at: number) => Math.round(at * SAMPLE_RATE);
 
-function mix(...parts: Array<Part>) {
+export function mix(...parts: Array<Part>) {
   const length = Math.max(...parts.map(([at, samples]) => offset(at) + samples.length));
   const out = new Float32Array(length);
   for (const [at, samples] of parts) {
