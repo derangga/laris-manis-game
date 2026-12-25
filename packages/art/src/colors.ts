@@ -152,6 +152,7 @@ export const COLORS = {
   "town-b-shade": "#b9cfd1",
   "town-c-shade": "#dcb5a8",
   "town-window": "#a9cfd3",
+  plaza: "#a8d9b4",
 } as const;
 
 export type ColorName = keyof typeof COLORS;

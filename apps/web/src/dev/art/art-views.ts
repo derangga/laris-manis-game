@@ -20,6 +20,7 @@ import { at, fill } from "../../ui/layers";
 import type { Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
+import { marketScreens } from "./market-screen-views";
 import { marketShift } from "./market-shift-views";
 
 export type ArtView = {
@@ -228,4 +229,5 @@ export const artGroups: ReadonlyArray<ArtGroup> = [
     views: Object.entries(screenIcons).map(([name, drawing]) => alone(name, [drawing], 48)),
   },
   ...marketShift,
+  ...marketScreens,
 ];
