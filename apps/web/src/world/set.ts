@@ -113,6 +113,8 @@ export type WorldSet = {
   readonly shop: ShopArt;
   // The stages whose shop looks different during the shift.
   readonly shops?: Readonly<Partial<Record<StageId, ShopArt>>>;
+  // The same for the result and closed screens.
+  readonly endShops?: Readonly<Partial<Record<StageId, ShopArt>>>;
   // Absent: the warung's, which comes with the results and is not in the first download.
   readonly evening?: Evening;
   readonly goods: Readonly<Partial<Record<ItemKind, Good>>>;
@@ -123,7 +125,7 @@ export type WorldSet = {
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
   // The color of the ropes the board hangs on.
-  readonly rope?: "palm-trunk-shade" | "bake-wood-shade";
+  readonly rope?: "palm-trunk-shade" | "bake-wood-shade" | "tray-shade";
   // Nenek's lines after 2 stars and after a failed shift.
   readonly tips?: { readonly two: () => string; readonly closed: () => string };
   readonly badge?: {

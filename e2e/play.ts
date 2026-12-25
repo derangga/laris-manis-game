@@ -134,6 +134,34 @@ export async function serveBread(page: Page) {
     await typeTotal(page, sum);
     await page.clock.runFor(1000);
   }
+  await giveChange(page, total, before);
+}
+
+// One customer of the minimarket who needs no price looked up: a scan of each, the bundle's pieces
+// times its price, each other price added to that, the note, and the change.
+export async function serveBasket(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const unscanned = page.getByRole("button", { name: /^Pindai / });
+  await expect(unscanned.first()).toBeVisible();
+  for (let left = await unscanned.count(); left > 0; left--) {
+    await unscanned.first().tap();
+    await expect(unscanned).toHaveCount(left - 1);
+  }
+  const names = await page
+    .getByRole("button", { name: /, harga (satu )?\d+$/ })
+    .evaluateAll((all) => all.map((one) => one.ariaLabel ?? ""));
+  let total = 0;
+  for (const name of names) {
+    // Only the bundle's name starts with how many there are.
+    total += Number(name.match(/^\d+/)?.[0] ?? 1) * Number(name.match(/\d+$/)![0]);
+    await typeTotal(page, total);
+    await page.clock.runFor(1000);
+  }
+  await giveChange(page, total, before);
+}
+
+// Takes the note and gives the change from the drawer. `before` is how many were served.
+async function giveChange(page: Page, total: number, before: number) {
   const note = page.getByRole("button", { name: /^Ambil uang \d+$/ });
   let left = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - total;
   await note.tap();

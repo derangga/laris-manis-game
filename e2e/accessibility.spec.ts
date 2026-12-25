@@ -7,6 +7,7 @@ import {
   checkPrices,
   endShift,
   passShift,
+  serveBasket,
   serveBread,
   serveCustomer,
   tapWhenReady,
@@ -90,7 +91,7 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "chosen");
 });
 
-test("the maps, stage cards and Nenek at the minimarket", async ({ page }) => {
+test("the maps, stage cards and Nenek at the hypermarket", async ({ page }) => {
   await start(page, {
     progress: {
       "1-1": { stars: 3, gold: true },
@@ -105,19 +106,28 @@ test("the maps, stage cards and Nenek at the minimarket", async ({ page }) => {
       "3-2": THREE,
       "3-3": THREE,
       "3-4": THREE,
+      "4-1": THREE,
+      "4-2": THREE,
+      "4-3": THREE,
+      "4-4": THREE,
     },
   });
   await tap(page, "Main");
+  await check(page, "minimarket map");
+  await tap(page, /^Minimarket 4-1, /);
+  await check(page, "minimarket stage card");
+  await tap(page, "Tutup");
+  await tap(page, "Segera buka. Dengar kata Nenek.");
+  await expect(page.getByText(/^Hypermarketnya masih dibangun/)).toBeVisible();
+  await check(page, "Nenek on the map");
+  // The tap that sends Nenek away does nothing else.
+  await page.clock.runFor(700);
+  await page.getByText(/^Hypermarketnya/).tap();
+  await tap(page, "Kembali ke Dunia 3");
   await check(page, "bakery map");
   await tap(page, /^Toko Roti 3-1, /);
   await check(page, "bakery stage card");
   await tap(page, "Tutup");
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Minimarketnya masih dibangun/)).toBeVisible();
-  await check(page, "Nenek on the map");
-  // The tap that sends Nenek away does nothing else.
-  await page.clock.runFor(700);
-  await page.getByText(/^Minimarketnya/).tap();
   await tap(page, "Kembali ke Dunia 2");
   await check(page, "market map");
   await tap(page, /^Pasar 2-1, /);
@@ -213,6 +223,11 @@ const BAKERY = {
 
 async function playBakery(page: Page) {
   await tap(page, "Main");
+  await expect(page.getByRole("region", { name: /^Dunia / })).toBeVisible();
+  // With every star there, Main leads on to the minimarket.
+  if (await button(page, "Kembali ke Dunia 3").isVisible()) {
+    await tap(page, "Kembali ke Dunia 3");
+  }
   await tap(page, /^Toko Roti 3-1, /);
   await tap(page, "Mulai");
   await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
@@ -249,6 +264,55 @@ test("the bakery's closed shop", async ({ page }) => {
   await endShift(page);
   await expect(heading(page, "Besok kita coba lagi!")).toBeVisible();
   await check(page, "bakery closed");
+});
+
+// The minimarket, with the three worlds before it.
+const MINIMARKET = {
+  ...BAKERY,
+  "3-1": THREE,
+  "3-2": THREE,
+  "3-3": THREE,
+  "3-4": THREE,
+} as const;
+
+async function playMinimarket(page: Page) {
+  await tap(page, "Main");
+  await tap(page, /^Minimarket 4-1, /);
+  await tap(page, "Mulai");
+  await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+}
+
+test("the minimarket's result and badge", async ({ page }) => {
+  await start(page, {
+    progress: {
+      ...MINIMARKET,
+      "4-1": { stars: 2, gold: false },
+      "4-2": THREE,
+      "4-3": THREE,
+      "4-4": THREE,
+    },
+  });
+  await playMinimarket(page);
+  // 4-1 asks for 3 customers to reach the target.
+  for (let i = 0; i < 3; i++) {
+    await serveBasket(page);
+  }
+  await endShift(page);
+  await expect(heading(page, "Laris manis!")).toBeVisible();
+  await check(page, "minimarket result");
+  await tap(page, "Lanjut");
+  await expect(heading(page, "Jagoan Minimarket!")).toBeVisible();
+  await check(page, "minimarket badge");
+});
+
+test("the minimarket's closed shop", async ({ page }) => {
+  await start(page, { progress: MINIMARKET });
+  await playMinimarket(page);
+  // The guided customer comes before the clock starts.
+  await serveBasket(page);
+  await endShift(page);
+  await expect(heading(page, "Besok kita coba lagi!")).toBeVisible();
+  await check(page, "minimarket closed");
 });
 
 test("Nenek's message about a damaged save", async ({ page }) => {

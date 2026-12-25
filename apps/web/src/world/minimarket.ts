@@ -2,8 +2,11 @@
 import type { Drawing } from "@laris/art/format";
 import { heldNote50, uang50 } from "@laris/art/bakery-cash";
 import { bakeryCustomers, takeBread } from "@laris/art/bakery-customers";
+import { duskShade, lampGlow } from "@laris/art/closed";
 import { marketCustomers, ownFaces } from "@laris/art/market-customers";
+import { minimarketBadge } from "@laris/art/minimarket-badge";
 import { heldNote100, uang100 } from "@laris/art/minimarket-cash";
+import * as dusk from "@laris/art/minimarket-closed";
 import { minimarketCustomers, takeMinimarket } from "@laris/art/minimarket-customers";
 import {
   minimarketAwning,
@@ -31,6 +34,7 @@ import { basket } from "./basket/basket";
 import { basketGoods } from "./basket/goods";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
+import { minimarketMap } from "./minimarket-map";
 import type { SetWith } from "./set";
 
 // The room and what stands in its door in one tile, as in the bakery.
@@ -55,6 +59,9 @@ const holiday = {
   flags: minimarketFlags,
 };
 
+// Longer than any window is tall, with its hem where a shutter's hem would be.
+const shutter = { ...dusk.minimarketShutter(300), box: [0, 8, 918, 300] as const };
+
 export const minimarket: SetWith<
   keyof typeof basketGoods,
   | Regular
@@ -64,10 +71,29 @@ export const minimarket: SetWith<
 > = {
   shop,
   shops: { "4-4": holiday },
+  // Without the sign, which the board would cut in half.
+  endShops: {
+    "4-4": { ...holiday, back: [roomWith(minimarketDoorEvening, minimarketGlow)] },
+  },
   goods: basketGoods,
   people: { ...regulars, ...marketCustomers, ...bakeryCustomers, ...minimarketCustomers },
   ownFaces,
   color: "purple",
+  map: minimarketMap,
+  rope: "tray-shade",
+  evening: {
+    closedSign: dusk.minimarketClosedSign,
+    duskShade,
+    duskSky: dusk.minimarketDuskRoom,
+    duskVillage: dusk.minimarketDuskSky,
+    duskWindows: dusk.minimarketDuskTown,
+    duskFrame: minimarketDoor,
+    lamp: dusk.minimarketLamp,
+    lampGlow,
+    rollingDoor: shutter,
+  },
+  tips: { two: m.nenek_two_minimarket, closed: m.closed_tip_minimarket },
+  badge: { art: minimarketBadge, title: m.badge_title_minimarket, people: ["satpam", "dino"] },
   music: "minimarket",
   // Faster while three or more wait (docs/sound-design.md).
   pace: (count) => setTempo(count >= 3 ? 116 : 104),

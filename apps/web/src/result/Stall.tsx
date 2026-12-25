@@ -70,6 +70,7 @@ export function Stall(props: {
   // The shift before it had the set.
   const set = present(setFor(untrack(() => props.stage)), "the set of the stage");
   const dusk = set.evening ?? WARUNG_EVENING;
+  const art = set.endShops?.[untrack(() => props.stage)] ?? set.shop;
   const rope = set.rope && `var(--${set.rope})`;
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
@@ -99,7 +100,7 @@ export function Stall(props: {
                 screen().view.height,
                 behind() + lift(),
                 props.closing ? dusk : false,
-                set.shop,
+                art,
               )}
             />
             <Show when={props.party}>
