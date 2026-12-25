@@ -1,4 +1,5 @@
 // Nenek's blocks, jumps and coins, in her bubble (design: MultiplyBlocks, JumpLine).
+import type { Money } from "@laris/game/money";
 import { For, Repeat, Show } from "solid-js";
 import { m } from "../../paraglide/messages.js";
 import type { Help, Drawing } from "../../shift/help";
@@ -151,12 +152,49 @@ function Drawn(props: { drawing: Drawing; compact: boolean }) {
   );
 }
 
+// Four or five pieces from a 100 stand in two rows on a small phone, notes then coins.
+function Give(props: { pieces: ReadonlyArray<Money>; fromHundred: boolean; compact: boolean }) {
+  const many = () => props.pieces.length > 3;
+  const tight = () => props.fromHundred && props.compact && !many();
+  const width = (note: boolean) => {
+    if (note) {
+      return tight() ? 40 : 44;
+    }
+    return tight() ? 24 : 26;
+  };
+  const rows = () =>
+    props.fromHundred && props.compact && many()
+      ? [props.pieces.filter((piece) => piece >= 10), props.pieces.filter((piece) => piece < 10)]
+      : [props.pieces];
+  return (
+    <>
+      {/* The coins are pictures. A child who only listens needs the numbers. */}
+      <span class="lm-heard">{props.pieces.join(", ")}</span>
+      <For each={rows()}>
+        {(row) => (
+          <div
+            class={[
+              "nenek-give",
+              {
+                "nenek-give-many": !props.fromHundred && many(),
+                "nenek-give-tight": tight(),
+              },
+            ]}
+          >
+            <For each={row}>{(piece) => <Cash value={piece} width={width(piece >= 10)} />}</For>
+          </div>
+        )}
+      </For>
+    </>
+  );
+}
+
 /** Nothing until Nenek has a help of the bakery's own. */
 export function NenekBlocks(props: { help: Help; compact: boolean }) {
   const own = () => (props.help.kind === "own" ? props.help : null);
-  const give = () => {
+  const jumps = () => {
     const drawing = own()?.drawing;
-    return drawing && "jumps" in drawing ? drawing.give : undefined;
+    return drawing && "jumps" in drawing ? drawing : undefined;
   };
   return (
     <Show when={own()}>
@@ -166,15 +204,13 @@ export function NenekBlocks(props: { help: Help; compact: boolean }) {
             {(drawing) => <Drawn drawing={drawing()} compact={props.compact} />}
           </Show>
           <div class={["lm-blocks-text", { "nenek-under": !!help().drawing }]}>{help().text}</div>
-          <Show when={give()}>
+          <Show when={jumps()?.give}>
             {(pieces) => (
-              <div class={["nenek-give", { "nenek-give-many": pieces().length > 3 }]}>
-                {/* The coins are pictures. A child who only listens needs the numbers. */}
-                <span class="lm-heard">{pieces().join(", ")}</span>
-                <For each={pieces()}>
-                  {(piece) => <Cash value={piece} width={piece >= 10 ? 44 : 26} />}
-                </For>
-              </div>
+              <Give
+                pieces={pieces()}
+                fromHundred={jumps()?.jumps.at(-1) === 100}
+                compact={props.compact}
+              />
             )}
           </Show>
         </>

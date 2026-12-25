@@ -129,8 +129,19 @@
 .nenek-give-many {
   gap: 0;
 }
-.nenek-give-many > * + * {
+.nenek-give-many > * {
   margin-left: -5px;
+}
+.nenek-give-tight {
+  gap: 1px;
+}
+/* Two rows of change: closer, so that the bubble stays above the tray. */
+.nenek-under:has(~ .nenek-give + .nenek-give) {
+  padding-top: 0;
+}
+.nenek-give:has(+ .nenek-give),
+.nenek-give + .nenek-give {
+  padding-top: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
   .lm-group-things {
