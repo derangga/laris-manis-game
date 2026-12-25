@@ -4,16 +4,19 @@ import type { Action } from "@laris/game/apply";
 import { changeDue, totalOf } from "@laris/game/customer";
 import { expire, start } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
-import { GIVE_MS, stepOf, TAKE_MS } from "../world/change/step";
-import { cuesAfter, dueCues, helloCue, hudOf, observe, WALK_MS } from "./moments";
+import type { StageId } from "@laris/game/stages";
+import { GIVE_MS, stepOf } from "../world/change/step";
+import { cuesAfter, dueCues, helloCue, hudOf, observe, TAKE_MS, WALK_MS } from "./moments";
 import type { Cue, Moments } from "./moments";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 
-function game(guided = false) {
-  let shift = start("1-1", { ...options, guided }, 42, 0);
+function game(guided = false, stage: StageId = "1-1") {
+  let shift = start(stage, { ...options, guided }, 42, 0);
   let cues: Array<Cue> = [];
+  const moments: Moments = { pressed: new Map(), arrivedAt: 0, stepOf };
   const to = (next: Shift, now: number) => {
+    observe(moments, shift, next, now);
     cues = cuesAfter(cues, shift, next, now);
     shift = next;
   };
@@ -26,6 +29,7 @@ function game(guided = false) {
   };
   return {
     shift: () => shift,
+    helpAt: () => moments.helpAt,
     expire: (now: number) => to(expire(shift, now).shift, now),
     answer(now: number, right: boolean) {
       const items = shift.customer.items.map((item) => ({ ...item, revealed: true }));
@@ -93,6 +97,19 @@ describe("cuesAfter", () => {
     g.answer(1000, false);
     g.answer(2000, false);
     expect(g.cues()).toEqual([]);
+  });
+
+  test("lets her come in for help and again with the drawer, where the guide is for change", () => {
+    const g = game(true, "2-1");
+    g.answer(1000, false);
+    g.answer(2000, false);
+    expect(g.cues()).toEqual(["nenek@2400"]);
+    expect(g.helpAt()).toBe(2000);
+    g.answer(3000, true);
+    g.cues();
+    g.take(5000);
+    expect(g.cues()).toContain(`nenek@${5000 + TAKE_MS + 400}`);
+    expect(g.helpAt()).toBe(5000 + TAKE_MS);
   });
 
   test("gives leave when patience ran out, and close once at 0:00", () => {

@@ -1,5 +1,6 @@
 import type { Outcome } from "@laris/game/progress";
 import { isStageId, STAGES } from "@laris/game/stages";
+import type { Stage } from "@laris/game/stages";
 import { createSignal, Show } from "solid-js";
 import { ClosedScreen } from "../../result/ClosedScreen";
 import { ResultScreen } from "../../result/ResultScreen";
@@ -22,6 +23,7 @@ export default function ShiftPage() {
   const speed = Number(query.get("speed") ?? 1);
   const guide = query.get("guide");
   const result = query.get("result");
+  const guided = Object.entries<Stage>(STAGES).flatMap(([id, one]) => (one.guided ? [id] : []));
   const findProblem = () => {
     if (!isStageId(stage)) {
       return `Unknown stage "${stage}". Use one of: ${Object.keys(STAGES).join(", ")}.`;
@@ -37,6 +39,9 @@ export default function ShiftPage() {
     }
     if (guide !== null && guide !== "on") {
       return `Unknown guide "${guide}". Use guide=on, or leave it out.`;
+    }
+    if (guide === "on" && !guided.includes(stage)) {
+      return `No guide for stage ${stage}. Use guide=on with ${guided.join(" or ")}.`;
     }
     if (result !== null && !RESULTS.includes(result)) {
       return `Unknown result "${result}". Use one of: ${RESULTS.join(", ")}, or leave it out.`;

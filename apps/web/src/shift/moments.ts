@@ -13,6 +13,8 @@ export const GOODBYE_MS = 2000;
 export const WALK_MS = 600;
 // How long change is taken when the next one comes at once. It must end before their items come.
 const HANDOVER_MS = 350;
+// The note lies on the counter this long before the drawer opens.
+export const TAKE_MS = 1000;
 
 // Where the giving of change is: the note on the counter, the drawer open, then the customer
 // taking it. Undefined at every other moment.
@@ -28,7 +30,7 @@ export type Moments = {
   payingAt?: number | undefined;
   // The money was taken, and change is due.
   takenAt?: number;
-  // Nenek came in.
+  // Nenek came in, or comes in then.
   helpAt?: number;
   // The customer at the station stepped up, the first one as the shift starts.
   arrivedAt: number;
@@ -82,8 +84,13 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
   }
   if (after.customer.phase === "change" && before.customer.phase !== "change") {
     moments.takenAt = now;
+    // A guide of change comes in as the drawer opens.
+    if (isGuiding(after, "open")) {
+      moments.helpAt = now + TAKE_MS;
+    }
   }
-  if (!isHelping(before.customer) && isHelping(after.customer)) {
+  // A guide is there already when help follows.
+  if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
     moments.helpAt = now;
   }
   if (arrived) {
@@ -147,8 +154,13 @@ export function cuesAfter(
     cues.push(helloCue(after, now));
   }
   // The guide of the first customer is there already, so she does not come in.
-  if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after)) {
+  if (!isHelping(before.customer) && isHelping(after.customer) && !isGuiding(after, "open")) {
     cue("nenek", 400);
+  }
+  if (before.customer.phase !== "change" && after.customer.phase === "change") {
+    if (isGuiding(after, "open")) {
+      cue("nenek", TAKE_MS + 400);
+    }
   }
   if (before.clock.kind !== "closing" && after.clock.kind === "closing") {
     cue("close", 0);

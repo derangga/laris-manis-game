@@ -666,13 +666,28 @@ export function ShiftScreen(props: {
       return () => duckMusic(false);
     },
   );
-  const guide = () => guideFor(view().shift, view().typed, layout().wide);
-  // Not on top of help: the customer and then Nenek have something else to say.
-  const guideLine = () => (helpFor(customer()).kind === "none" ? guide()?.line : undefined);
+  const guide = () =>
+    set.change
+      ? set.change.guide(view(), layout())
+      : guideFor(view().shift, view().typed, layout().wide);
+  // Not on top of help: the customer and then Nenek have something else to say. Nor on the
+  // customer's answer to a typed digit.
+  const guideLine = () => {
+    const { changeMisses } = customer();
+    const quiet = helpFor(customer()).kind !== "none" || changeMisses > 0 || view().told;
+    return quiet ? undefined : guide()?.line;
+  };
   // The hand on the money is drawn on the canvas, for every customer.
   const tip = () => {
-    const target = guide()?.target;
-    if (!view().hud.stocked || target === undefined || target === "money") {
+    const step = guide();
+    if (!view().hud.stocked || !step) {
+      return undefined;
+    }
+    if ("at" in step) {
+      return step.at;
+    }
+    const { target } = step;
+    if (target === "money") {
       return undefined;
     }
     const { tips } = layout();

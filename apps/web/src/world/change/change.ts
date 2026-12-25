@@ -13,6 +13,7 @@ import { play } from "../../sound/sound";
 import type { PadKey } from "../../ui/NumberPad";
 import { ChangeBlocks } from "./ChangeBlocks";
 import { ChangeView, coins } from "./ChangeView";
+import { changeGuide } from "./guide";
 import { changeHelp } from "./help";
 import { stepOf } from "./step";
 import { keyed } from "./tray";
@@ -32,6 +33,7 @@ type Now = {
 export const change = {
   View: ChangeView,
   stepOf,
+  guide: changeGuide,
   // The pad works the tray, and only once the drawer is open.
   press(
     { tray, hud }: Now,

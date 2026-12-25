@@ -3,7 +3,7 @@ import { customerAt, totalOf } from "./customer";
 import { start } from "./shift";
 import type { ShiftOptions } from "./shift";
 import { isStageId, STAGES } from "./stages";
-import type { ItemKind } from "./stages";
+import type { ItemKind, Stage } from "./stages";
 
 const options: ShiftOptions = { players: "solo", timer: true, patient: false, guided: false };
 
@@ -214,4 +214,9 @@ test("World 1 orders are what they were", () => {
       .join("; ");
     expect(now).toBe(orders);
   }
+});
+
+test("the stages that teach something new are 1-1 and 2-1", () => {
+  const guided = Object.entries<Stage>(STAGES).filter(([, stage]) => stage.guided);
+  expect(guided.map(([id]) => id)).toEqual(["1-1", "2-1"]);
 });

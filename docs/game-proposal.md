@@ -188,6 +188,8 @@ These guides teach only the new step. The steps the child already knows get no h
 | 6-3 | The bracelets | "Harganya pakai kerang. Ketuk dulu." |
 | 6-3 | The answer box | "5 kerang jadi 1 koin. 40 kerang jadi berapa?" |
 
+In 2-1 the hand moves to **Oke** after the second coin, whatever the coins are worth. If it moved at the right sum, a child could add coins until it does. When the change is one coin, the hand stays at the tray.
+
 In 4-3 and 4-4 a shift starts with the question "Siapa dulu?". In 4-3 the guide covers that first choice and the customer who is chosen. Both patience meters stand still until that customer leaves.
 
 ### Scanning

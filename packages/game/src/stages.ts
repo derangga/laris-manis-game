@@ -37,6 +37,8 @@ export type Stage = Paying & {
   readonly gap: number;
   // Customers seen behind the first. Absent: 2.
   readonly waiting?: number;
+  // Teaches something new, so the first customer is a guided one until the stage has a star.
+  readonly guided?: true;
   // Customers served, for a solo shift.
   readonly minimum: number;
   readonly target: number;
@@ -80,6 +82,7 @@ export const STAGES = {
     patience: 45_000,
     minimum: 2,
     target: 4,
+    guided: true,
   },
   "1-2": {
     ...shared,
@@ -110,7 +113,7 @@ export const STAGES = {
     minimum: 2,
     target: 3,
   },
-  "2-1": { ...stall, notes: [ten], patience: 45_000, minimum: 2, target: 4 },
+  "2-1": { ...stall, notes: [ten], patience: 45_000, minimum: 2, target: 4, guided: true },
   "2-2": { ...stall, notes: [twenty], patience: 45_000, minimum: 2, target: 4 },
   "2-3": { ...stall, notes: [ten, twenty], patience: 25_000, minimum: 3, target: 5 },
   // The boss: the morning rush.

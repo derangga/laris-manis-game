@@ -1,7 +1,7 @@
 import { earnsBadge, newestWorld, worldOf, worldStars } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
-import { isStageId } from "@laris/game/stages";
-import type { StageId } from "@laris/game/stages";
+import { isStageId, STAGES } from "@laris/game/stages";
+import type { Stage, StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
@@ -278,6 +278,7 @@ export function App() {
           {(stage: StageId) => {
             // Only `open` shows a stage, and it does so once the download is in.
             const { Play } = present(playScreen.module, "Play");
+            const { guided }: Stage = STAGES[stage];
             return (
               <Play
                 stage={stage}
@@ -285,8 +286,7 @@ export function App() {
                   players: "solo",
                   timer: data().settings.timer,
                   patient: false,
-                  // The one stage of World 1 that teaches something new, until it has a star.
-                  guided: stage === "1-1" && !data().progress[stage],
+                  guided: !!guided && !data().progress[stage],
                 }}
                 fails={data().failsInARow[stage] ?? 0}
                 saved={worldStars(data().progress, worldOf(stage))}

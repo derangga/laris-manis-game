@@ -86,7 +86,8 @@ const progress = (time: number, at: number, duration: number) =>
   Math.min(1, Math.max(0, (time - at) / duration));
 
 // She helps after wrong totals, and guides the first customer.
-const isNenekThere = (shift: Shift) => isHelping(shift.customer) || isGuiding(shift);
+const isNenekThere = (shift: Shift, step: ChangeStep | undefined) =>
+  isHelping(shift.customer) || isGuiding(shift, step);
 
 export type Person = {
   // Which customer of the shift, counted from 0.
@@ -163,7 +164,7 @@ export function peopleOf(
   const people: Array<Person> = [];
 
   // Nenek takes the place of the queue.
-  const waiting = isNenekThere(shift) ? 0 : queued(shift, closedAt, queue.length);
+  const waiting = isNenekThere(shift, step) ? 0 : queued(shift, closedAt, queue.length);
   const home = closedAt === undefined ? 0 : walk(closedAt + GOODBYE_MS);
   const places = [...queue, offstage];
   const [first = offstage] = queue;
@@ -392,10 +393,14 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       worldSprites(parts.back, sprites);
     }
     sprites.push(...shop, { ...hanging, rotation: sway });
-    if (isNenekThere(shift)) {
-      // In from the right edge. A guide is there from the start. She breathes like the others.
+    const step = moments.stepOf?.(shift, moments, time);
+    if (isNenekThere(shift, step)) {
+      // In from the right edge. The guide of 1-1 is there from the start. She breathes like the
+      // others.
       const come =
-        still || isGuiding(shift) ? 1 : fastStart(progress(time, moments.helpAt ?? 0, NENEK_MS));
+        still || moments.helpAt === undefined
+          ? 1
+          : fastStart(progress(time, moments.helpAt, NENEK_MS));
       const x = width + 50 + (layout.nenek.x - width - 50) * come;
       const breath = still ? 1 : 1 + 0.014 * inOut(thereAndBack(seconds / 3.2 + 0.5));
       sprites.push(place(nenek, x - 50, layout.nenek.y - 130 * breath, 1, breath));
@@ -453,7 +458,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     if (departure?.index !== shift.index || !departure.served) {
       const pushed = asking || phase === "gaveUp" ? 0 : 1;
       const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
-      drawBag(pushed * slide, 0, moments.stepOf?.(shift, moments, time) === "open");
+      drawBag(pushed * slide, 0, step === "open");
     }
 
     if (departure && isPaidShown(moments, time)) {

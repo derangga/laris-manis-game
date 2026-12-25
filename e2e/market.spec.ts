@@ -42,8 +42,42 @@ async function start(page: Page, first: number) {
   await tap(page, "Main");
 }
 
-// One customer of the market: the total, the note, and the change from the drawer.
-async function serve(page: Page) {
+// Where the hand is, then the guide's line, at each step of the drawer. The tip of the finger is
+// never on a slot, whatever the size of the screen.
+async function guided(page: Page, line: string) {
+  await expect(page.getByText(line)).toBeVisible();
+  const hand = page.locator(".shift-hand");
+  await expect(hand).toHaveCount(1);
+  const sizes = [
+    [640, 360],
+    [667, 331],
+    [1024, 768],
+    [844, 390],
+  ] as const;
+  // Main went to fullscreen, where Chrome takes no other size.
+  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.clock.runFor(100);
+    const onSlot = await page.evaluate(() => {
+      const scale = document.querySelector(".lm-screen")!.getBoundingClientRect();
+      const unit = scale.width / document.querySelector<HTMLElement>(".lm-screen")!.offsetWidth;
+      const box = document.querySelector(".shift-hand")!.getBoundingClientRect();
+      // The tip is where the margins of .shift-hand put it.
+      const x = box.left + 14.5 * unit;
+      const y = box.top + 3 * unit;
+      return [...document.querySelectorAll(".change-slot")].some((slot) => {
+        const { left, right, top, bottom } = slot.getBoundingClientRect();
+        return x >= left && x <= right && y >= top && y <= bottom;
+      });
+    });
+    expect(onSlot, `${line} at ${width} x ${height}`).toBe(false);
+  }
+}
+
+// One customer of the market: the total, the note, and the change from the drawer. `guide` is for
+// the first one of a stage without a star.
+async function serve(page: Page, { guide = false } = {}) {
   const served = page.getByLabel(/pelanggan terlayani$/);
   const before = Number.parseInt((await served.getAttribute("aria-label"))!);
   const total = await checkPrices(page);
@@ -58,10 +92,33 @@ async function serve(page: Page) {
     .map((name) => Number(name.match(/\d+/)![0]))
     .toSorted((a, b) => b - a);
   let left = paid - total;
+  const pick = async (value: number) => {
+    await button(page, new RegExp(`^Ambil ${value}(,|$)`)).tap();
+  };
+  const clock = page.getByLabel(/^Sisa waktu /);
+  if (guide) {
+    // Long past the shift and the patience of one who is not guided.
+    await page.clock.runFor(150_000);
+    await expect(clock).toHaveAccessibleName("Sisa waktu 2:00");
+    await guided(page, "Uangnya lebih. Ambil kembaliannya di laci, ya.");
+    await pick(1);
+    await guided(page, "Hitung uangnya di sini. Mau ganti? Ketuk Hapus.");
+    await button(page, "Hapus uang terakhir").tap();
+    await expect(page.getByText("Uangnya lebih.")).toBeVisible();
+    // Coin by coin, as Oke is only pointed at from the second one on.
+    expect(left).toBeGreaterThan(1);
+    for (; left > 0; left -= 1) {
+      await pick(1);
+    }
+  }
   for (const value of values) {
     for (; left >= value; left -= value) {
-      await button(page, new RegExp(`^Ambil ${value}(,|$)`)).tap();
+      await pick(value);
     }
+  }
+  if (guide) {
+    await guided(page, "Sudah pas? Ketuk Oke.");
+    await expect(clock).toHaveAccessibleName("Sisa waktu 2:00");
   }
   await button(page, "Oke, beri kembalian").tap();
   await expect(served).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
@@ -69,6 +126,10 @@ async function serve(page: Page) {
 }
 
 test("Pasar leads to 2-1, and Main to the market after a star there", async ({ page }) => {
+  // The same customers each run: the seed of a shift is random.
+  await page.addInitScript(() => {
+    Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });
+  });
   // 6 stars open the market, and Main leads straight to it.
   await start(page, 3);
   await expect(region(page, "Dunia 2: Pasar")).toBeFocused();
@@ -77,8 +138,9 @@ test("Pasar leads to 2-1, and Main to the market after a star there", async ({ p
   await expect(region(page, "Dunia 2: Pasar")).toBeFocused();
   await tap(page, "Pasar 2-1, main berikutnya, belum ada bintang");
   await tap(page, "Mulai");
-  // The two that pass 2-1.
-  await serve(page);
+  // The two that pass 2-1. The first is guided.
+  await serve(page, { guide: true });
+  await expect(page.getByText(/^Uangnya lebih|^Sudah pas/)).toHaveCount(0);
   await serve(page);
   await endShift(page);
   await expect(page.getByRole("heading", { name: "Lulus!" })).toBeVisible();

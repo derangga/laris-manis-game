@@ -15,6 +15,7 @@ import { PaidAmount } from "../../ui/PaidAmount";
 import type { ChangeStep } from "../../shift/moments";
 import { picked, spread } from "./tray";
 import type { Tray } from "./tray";
+import { acrossOf } from "./guide";
 import { changeHelp, nextPiece } from "./help";
 import "./change.css";
 
@@ -66,7 +67,7 @@ function MoneyDrawer(props: {
       class="lm change-drawer"
       role="group"
       aria-label={m.drawer_label()}
-      style={{ width: `${props.wide ? 462 : 400}px` }}
+      style={{ width: `${acrossOf(props.wide).drawer.width}px` }}
     >
       <For each={DRAWER}>
         {(piece) => {
@@ -167,6 +168,7 @@ export function ChangeView(props: {
   const paid = () => Number(props.now.shift.customer.payment);
   const tray = () => props.now.tray;
   const wide = () => props.layout.wide;
+  const across = () => acrossOf(wide());
   const hint = () => {
     const { customer } = props.now.shift;
     return step() === "open" && changeHelp(customer)?.kind === "count"
@@ -203,10 +205,10 @@ export function ChangeView(props: {
         </div>
       </Show>
       <Show when={step() === "open" || step() === "give"}>
-        <div class="change-on-tray" style={{ left: `${wide() ? 22 : 10}px` }}>
-          <ChangeTray money={tray()} right={step() === "give"} width={wide() ? 446 : 280} />
+        <div class="change-on-tray" style={{ left: `${across().tray.left}px` }}>
+          <ChangeTray money={tray()} right={step() === "give"} width={across().tray.width} />
         </div>
-        <div class="change-in" style={{ left: `${wide() ? 14 : 4}px` }}>
+        <div class="change-in" style={{ left: `${across().drawer.left}px` }}>
           <MoneyDrawer
             wide={wide()}
             off={step() === "give"}
