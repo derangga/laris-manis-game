@@ -205,7 +205,7 @@ bunx playwright install chromium webkit
 
 The install also removes older Playwright browsers that no project uses; set `PLAYWRIGHT_SKIP_BROWSER_GC=1` to keep them.
 
-The test run builds the client into `apps/web/dist-e2e` and serves it on port 5184, so a running `bun run dev` does not matter.
+The test run builds the client into `apps/web/dist-e2e` and serves it on port 5184, so a running `bun run dev` does not matter. CI does not run these tests, because many WebKit tests time out on the GitHub runner, so run them before a deploy.
 
 ### Add an API endpoint
 
