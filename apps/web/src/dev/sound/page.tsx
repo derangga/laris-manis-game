@@ -1,4 +1,5 @@
 import { For } from "solid-js";
+import "../../sound/bakery";
 import "../../sound/market";
 import {
   EFFECT_IDS,
@@ -16,7 +17,6 @@ const VARIANTS: Partial<Record<EffectId, ReadonlyArray<Variant>>> = {
   hello: SPEAKERS,
   bye: SPEAKERS,
   star: [0, 1, 2],
-  tier: [0, 1, 2],
   count: [0, 3],
 };
 
@@ -79,6 +79,23 @@ export default function SoundPage() {
                 </button>
               )}
             </For>
+          )}
+        </For>
+      </div>
+      <h2>Bakery</h2>
+      <div class="row">
+        <For each={["tray", "slide", "box"] as const}>
+          {(id) => (
+            <button type="button" onClick={() => play(id)}>
+              {id}
+            </button>
+          )}
+        </For>
+        <For each={[0, 1, 2]}>
+          {(tier) => (
+            <button type="button" onClick={() => play("tier", tier)}>
+              tier {tier}
+            </button>
           )}
         </For>
       </div>

@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
 import type { EffectId } from "./effects";
+import "./bakery";
 import "./market";
 import { play, setEffects, setMusic } from "./sound";
 import { SAMPLE_RATE } from "./zzfx";
 
+const BAKERY = ["tray", "slide", "box", "tier"] as const;
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 // From the lowest voice to the highest.
 const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
@@ -26,30 +28,33 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each([...EFFECT_IDS, "drawer" as const])("%s is clean, in the family and repeatable", (id) => {
-  const samples = renderEffect(id);
-  const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
-  expect(samples.every(Number.isFinite)).toBe(true);
-  expect(peak).toBeLessThanOrEqual(1);
-  expect(Math.abs(samples[0]!)).toBeLessThan(0.005);
-  expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.005);
-  const family = ["tap", "key", "price", "right", "again", "money"] as const;
-  const loudest = Math.max(...family.map((other) => loudness(renderEffect(other))));
-  expect(loudness(samples)).toBeGreaterThan(0.08);
-  // The results are the moment of the shift, so they may stand a little above the rest.
-  expect(loudness(samples)).toBeLessThanOrEqual(loudest * (RESULTS.has(id) ? 1.2 : 1));
-  if (!RESULTS.has(id)) {
-    expect(samples.length / SAMPLE_RATE / slowest(id)).toBeLessThan(0.5);
-  }
-  expect(renderEffect(id)).toEqual(samples);
-});
+test.each([...EFFECT_IDS, ...BAKERY, "drawer" as const])(
+  "%s is clean, in the family and repeatable",
+  (id) => {
+    const samples = renderEffect(id);
+    const peak = samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
+    expect(samples.every(Number.isFinite)).toBe(true);
+    expect(peak).toBeLessThanOrEqual(1);
+    expect(Math.abs(samples[0]!)).toBeLessThan(0.005);
+    expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.005);
+    const family = ["tap", "key", "price", "right", "again", "money"] as const;
+    const loudest = Math.max(...family.map((other) => loudness(renderEffect(other))));
+    expect(loudness(samples)).toBeGreaterThan(0.08);
+    // The results are the moment of the shift, so they may stand a little above the rest.
+    expect(loudness(samples)).toBeLessThanOrEqual(loudest * (RESULTS.has(id) ? 1.2 : 1));
+    if (!RESULTS.has(id)) {
+      expect(samples.length / SAMPLE_RATE / slowest(id)).toBeLessThan(0.5);
+    }
+    expect(renderEffect(id)).toEqual(samples);
+  },
+);
 
 test("the badge tune is about 2 seconds", () => {
   expect(renderEffect("badge").length / SAMPLE_RATE).toBeCloseTo(2, 0);
 });
 
 test("only the sounds marked in the table vary", () => {
-  const varies = EFFECT_IDS.filter((id) => playbackRate(id, undefined, 0) !== 1);
+  const varies = [...EFFECT_IDS, ...BAKERY].filter((id) => playbackRate(id, undefined, 0) !== 1);
   expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide");
 });
 
@@ -71,7 +76,7 @@ test("each customer has a voice, each star and tier is higher and go is higher",
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
-    for (const id of EFFECT_IDS) {
+    for (const id of [...EFFECT_IDS, ...BAKERY]) {
       play(id);
     }
     setEffects(false);
