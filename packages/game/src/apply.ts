@@ -1,4 +1,4 @@
-import { changeDue, currentLine, isCounted, linesOf, theBread } from "./customer";
+import { changeDue, currentLine, isCounted, isReady, linesOf, theBread } from "./customer";
 import type { Customer, BoxAction } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
@@ -95,7 +95,7 @@ export function apply(
       if (customer.phase !== "asking") {
         return reject("wrongMoment");
       }
-      if (customer.items.some((item) => !item.revealed)) {
+      if (!isReady(customer)) {
         return reject("priceHidden");
       }
       const { line, misses, worstMisses } = customer;

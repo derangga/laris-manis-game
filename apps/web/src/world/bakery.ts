@@ -18,7 +18,7 @@ import { marketCustomers, ownFaces } from "@laris/art/market-customers";
 import { regulars } from "@laris/art/regulars";
 import { awningShade, counter } from "@laris/art/scene";
 import "@laris/game/bread";
-import type { Look } from "@laris/game/customer";
+import type { Regular } from "@laris/game/customer";
 import { m } from "../paraglide/messages.js";
 import "../sound/bakery";
 // The drawer, the coins and the voices of the market's people.
@@ -40,7 +40,10 @@ const room = {
 // Longer than any window is tall. The 18 puts its hem where a shutter's hem would be.
 const blind = { ...dusk.bakeryBlind(300), box: [0, 18, 918, 300] as const };
 
-export const bakery: SetWith<keyof typeof breadGoods, Look> = {
+export const bakery: SetWith<
+  keyof typeof breadGoods,
+  Regular | keyof typeof marketCustomers | keyof typeof bakeryCustomers
+> = {
   shop: {
     back: [room],
     postLeft: bakeryPostLeft,

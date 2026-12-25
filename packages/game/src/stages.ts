@@ -18,7 +18,15 @@ export type ItemKind =
   | "donat"
   | "cokelat"
   | "tawar"
-  | "bolu";
+  | "bolu"
+  | "apel"
+  | "susu"
+  | "biskuit"
+  | "tisu"
+  | "sampo"
+  | "deterjen"
+  | "minyak"
+  | "beras";
 
 // Both ends are included.
 export type Range<T extends number = number> = readonly [min: T, max: T];
@@ -32,14 +40,31 @@ type Paying =
   | { readonly notes: ReadonlyArray<Note>; readonly total?: never };
 
 // From World 3 on several of one kind are bought: a range of pieces for each kind in the order.
+// World 4 has one bundle of a kind beside single items.
 type Ordering =
-  | (Paying & { readonly items: Range; readonly maxPerKind: number; readonly pieces?: never })
+  | (Paying & {
+      readonly items: Range;
+      readonly maxPerKind: number;
+      readonly pieces?: never;
+      readonly bundle?: never;
+    })
+  | {
+      // Pieces in the bundle, and the number of single items beside it.
+      readonly bundle: Range;
+      readonly singles: number;
+      readonly total: Range<Money>;
+      readonly items?: never;
+      readonly maxPerKind?: never;
+      readonly pieces?: never;
+      readonly notes?: never;
+    }
   | {
       readonly pieces: ReadonlyArray<Range>;
       readonly items?: never;
       readonly maxPerKind?: never;
       readonly total?: never;
       readonly notes?: never;
+      readonly bundle?: never;
     };
 
 export type Stage = Ordering & {
@@ -87,6 +112,17 @@ const cokelat = ["cokelat", range(4, 4)] as const;
 const tawar = ["tawar", range(5, 5)] as const;
 const bolu = ["bolu", range(10, 10)] as const;
 
+const minimarket: Stage["prices"] = [
+  ["apel", range(2, 4)],
+  ["susu", range(4, 7)],
+  ["biskuit", range(5, 9)],
+  ["tisu", range(8, 10)],
+  ["sampo", range(11, 15)],
+  ["deterjen", range(12, 17)],
+  ["minyak", range(15, 20)],
+  ["beras", range(25, 40)],
+];
+
 const ten: Note = { note: money(10), total: range(3, 9) };
 const twenty: Note = { note: money(20), total: range(5, 19) };
 
@@ -99,9 +135,12 @@ const stall = { ...times, prices: market, items: [2, 2] as const, maxPerKind: 1 
 const smallOrders = { gap: 2000, patience: 45_000, length: 120_000 };
 const largeOrders = { gap: 2000, patience: 75_000, length: 180_000 };
 
+const basket = { gap: 2000, length: 180_000, prices: minimarket, minimum: 2, target: 3 };
+
 // The numbers of "Orders in World 1", "Payment and change in World 2", "Orders, boxes and payment
-// in World 3" and "Customer targets", so testing can change them here. The largest total and the
-// notes of World 3 are in bread.ts.
+// in World 3", "Orders and payment in World 4" and "Customer targets", so testing can change them
+// here. The largest total and the notes of World 3 are in bread.ts, the notes of World 4 in
+// basket.ts.
 export const STAGES = {
   "1-1": {
     ...shared,
@@ -192,6 +231,42 @@ export const STAGES = {
     first: ["mempelai", "pengantin"],
     minimum: 2,
     target: 3,
+  },
+  "4-1": {
+    ...basket,
+    bundle: [2, 2],
+    singles: 2,
+    total: range(11, 49),
+    patience: 60_000,
+    first: ["satpam"],
+    guided: true,
+  },
+  "4-2": {
+    ...basket,
+    bundle: [2, 5],
+    singles: 2,
+    total: range(51, 99),
+    patience: 75_000,
+    first: ["dino"],
+  },
+  "4-3": {
+    ...basket,
+    bundle: [2, 5],
+    singles: 1,
+    total: range(21, 99),
+    patience: 75_000,
+    first: ["lari"],
+    guided: true,
+  },
+  // The boss: two queues and a missing price.
+  "4-4": {
+    ...basket,
+    bundle: [2, 5],
+    singles: 1,
+    total: range(51, 99),
+    patience: 75_000,
+    first: ["koper", "pantai"],
+    guided: true,
   },
 } satisfies Record<string, Stage>;
 

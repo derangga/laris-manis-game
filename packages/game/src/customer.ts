@@ -18,7 +18,12 @@ export type Look =
   | "guru"
   | "kribo"
   | "mempelai"
-  | "pengantin";
+  | "pengantin"
+  | "satpam"
+  | "dino"
+  | "lari"
+  | "koper"
+  | "pantai";
 
 // The price is hidden from the players until the item is revealed.
 export type Item = {
@@ -29,9 +34,10 @@ export type Item = {
   readonly revealed: boolean;
 };
 
-// One sum of an order. `item` is the position in customer.items.
+// One sum of an order. `item` is the position in customer.items, and on a sum the item it adds to
+// the answer before.
 export type Line = { readonly answer: Money } & (
-  | { readonly op: "+"; readonly parts: ReadonlyArray<number> }
+  | { readonly op: "+"; readonly parts: ReadonlyArray<number>; readonly item?: number }
   | { readonly op: "×"; readonly item: number; readonly count: number; readonly price: Money }
 );
 
@@ -97,13 +103,31 @@ export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
   if (products.length === 0) {
     return [sumOf(items.map((item) => item.price))];
   }
-  return products.length === 1
-    ? products
-    : [...products, sumOf(products.map((line) => line.answer))];
+  const lines =
+    products.length === 1 ? products : [...products, sumOf(products.map((line) => line.answer))];
+  // Single items beside a bundle are added one at a time.
+  items.forEach(({ count, price }, item) => {
+    if (count === undefined) {
+      lines.push({ ...sumOf([present(lines.at(-1), "a line").answer, price]), item });
+    }
+  });
+  return lines;
 }
 
 export const currentLine = ({ items, line }: Customer): Line =>
   present(linesOf(items)[line], "a line");
+
+// Whether the prices that the current sum needs are known. A bundle beside single items needs
+// only the price of the sum's own item, every other order needs all of them.
+export function isReady(customer: Customer): boolean {
+  const { items } = customer;
+  const item = items.some(({ count }) => count === undefined)
+    ? currentLine(customer).item
+    : undefined;
+  return item === undefined
+    ? items.every(({ revealed }) => revealed)
+    : present(items[item], "an item").revealed;
+}
 
 // From the third miss on, for a sum and for the change alike.
 const shownAt = (misses: number): boolean => misses >= 3;
@@ -125,12 +149,13 @@ export type Random = ReturnType<typeof createRandom>;
 export function customerAt(stage: StageId, seed: number, index: number): Customer {
   const random = createRandom(seed, index);
   const rules: Stage = STAGES[stage];
-  const people = rules.notes || rules.pieces ? MARKET : WARUNG;
+  const market = rules.notes || rules.pieces ? MARKET : WARUNG;
+  const people = rules.bundle ? theBasket().people : market;
   const first = rules.first ?? [];
   return {
     // Before the order, which may start with packing instead.
     phase: "asking",
-    ...(rules.pieces ? theBread().pick(rules, random) : pickGoods(rules, random)),
+    ...pickAny(rules, random),
     regular: first[index] ?? present(people[(index - first.length) % people.length], "regular"),
     line: 0,
     misses: 0,
@@ -156,6 +181,26 @@ export const addBread = (rules: Bread): void => {
   bread = rules;
 };
 export const theBread = (): Bread => present(bread, "the bakery's rules");
+
+type Basket = {
+  readonly pick: (stage: Extract<Stage, { bundle: object }>, random: Random) => Order;
+  // Who comes after the new ones.
+  readonly people: ReadonlyArray<Look>;
+};
+
+// basket.ts adds itself here, as bread.ts does.
+let basket: Basket | undefined;
+export const addBasket = (rules: Basket): void => {
+  basket = rules;
+};
+export const theBasket = (): Basket => present(basket, "the minimarket's rules");
+
+function pickAny(rules: Stage, random: Random): Order {
+  if (rules.pieces) {
+    return theBread().pick(rules, random);
+  }
+  return rules.bundle ? theBasket().pick(rules, random) : pickGoods(rules, random);
+}
 
 const pickPayment = (notes: ReadonlyArray<Note>, random: Random): Note =>
   present(notes[random([0, notes.length - 1])], "a note");
