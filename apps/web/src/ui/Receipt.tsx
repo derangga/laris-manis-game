@@ -1,3 +1,4 @@
+import type { Element } from "solid-js";
 import { m } from "../paraglide/messages.js";
 
 export type ReceiptState = "typing" | "wrong" | "right";
@@ -10,7 +11,16 @@ export function Receipt(props: {
   prices: ReadonlyArray<number | null>;
   typed?: string;
   state?: ReceiptState;
+  // In place of all of it while change is counted.
+  change?: { sum: string; label: string; typed: Element; state: ReceiptState } | undefined;
 }) {
+  const shown = () =>
+    props.change ?? {
+      sum: `${props.prices.map((price) => price ?? "?").join(" + ")} =`,
+      label: m.receipt_total(),
+      typed: props.typed,
+      state: props.state,
+    };
   return (
     <div class="lm lm-receipt">
       <svg
@@ -21,22 +31,22 @@ export function Receipt(props: {
       >
         <path d={TORN} />
       </svg>
-      <div class={["lm-sum", { "lm-sum-long": props.prices.length > 3 }]}>
-        {props.prices.map((price) => price ?? "?").join(" + ")} =
+      <div class={["lm-sum", { "lm-sum-long": !props.change && props.prices.length > 3 }]}>
+        {shown().sum}
       </div>
       <div class="lm-total">
-        <span class="lm-total-label">{m.receipt_total()}</span>
+        <span class="lm-total-label">{shown().label}</span>
         <span
           class={[
             "lm-answer",
             {
-              "lm-answer-right": props.state === "right",
-              "lm-answer-wrong": props.state === "wrong",
+              "lm-answer-right": shown().state === "right",
+              "lm-answer-wrong": shown().state === "wrong",
             },
           ]}
           aria-live="polite"
         >
-          {props.typed}
+          {shown().typed}
         </span>
       </div>
     </div>

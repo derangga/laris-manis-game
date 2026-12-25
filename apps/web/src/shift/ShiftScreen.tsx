@@ -1,7 +1,8 @@
-import { apply } from "@laris/game/apply";
+import { apply, DRAWER } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { totalOf } from "@laris/game/customer";
+import { changeDue, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
+import type { Money } from "@laris/game/money";
 import { outcome } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
 import { expire, isOver, start, stopTimer } from "@laris/game/shift";
@@ -98,11 +99,16 @@ export function ShiftScreen(props: {
   const set = present(setFor(stage), "the set of the stage");
   const nameOf = (kind: ItemKind) => present(set.goods[kind], "the name of an item").name();
   const clock = createClock(speed);
+  const ChangeView = set.change?.View;
   // Held from the start and from "continue", its countdown too, until a pause or the end.
   const wake = createWakeLock(navigator.wakeLock);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const startedAt = clock.now();
-  const moments: Moments = { pressed: new Map(), arrivedAt: startedAt };
+  const moments: Moments = {
+    pressed: new Map(),
+    arrivedAt: startedAt,
+    stepOf: set.change?.stepOf,
+  };
   const first = start(
     stage,
     // A copy, because start() reads the fields outside untrack().
@@ -114,6 +120,10 @@ export function ShiftScreen(props: {
   const initial = {
     shift: first,
     typed: "",
+    // The coins and notes picked for the change.
+    tray: [] as ReadonlyArray<Money>,
+    // A digit was typed while the drawer is open.
+    told: false,
     hud: hudOf(first, moments, startedAt, reducedMotion.matches),
   };
   let state = initial;
@@ -166,7 +176,7 @@ export function ShiftScreen(props: {
     state = {
       ...state,
       ...changes,
-      ...(shift.index !== before.index && { typed: "" }),
+      ...(shift.index !== before.index && { typed: "", tray: [], told: false }),
       hud: hudOf(shift, moments, now, reducedMotion.matches),
     };
     if (shift.customer.items.length !== before.customer.items.length) {
@@ -185,10 +195,11 @@ export function ShiftScreen(props: {
       handOn(held);
     }
   };
-  // A button that had the focus is off or gone: the money is next, or the first key, or the screen.
+  // A button that had the focus is off or gone: the money or the drawer is next, or the first key,
+  // or the screen.
   const handOn = (held: HTMLElement) => {
     const key = held.matches(".lm-key") ? fit.querySelector<HTMLElement>(".lm-key") : null;
-    (fit.querySelector<HTMLElement>(".shift-money") ?? key ?? root).focus({
+    (fit.querySelector<HTMLElement>(".shift-money, .change-slot:enabled") ?? key ?? root).focus({
       preventScroll: true,
     });
   };
@@ -365,10 +376,17 @@ export function ShiftScreen(props: {
         break;
       }
       case "takeMoney":
-      case "giveChange":
         play("money");
         update({ shift });
         break;
+      case "giveChange": {
+        const right = shift.customer.phase === "leaving";
+        set.change?.log(record, sumOf(state.shift), before, action.pieces, right);
+        play(right ? "money" : "again");
+        // The right change stays on the tray while it is taken.
+        update({ shift, told: false, ...(!right && { tray: [] }) });
+        break;
+      }
     }
   };
 
@@ -376,12 +394,30 @@ export function ShiftScreen(props: {
   const take = () => act("money", { kind: "takeMoney" });
 
   const canCheck = (now: typeof initial) =>
-    now.shift.customer.phase === "asking" &&
-    now.typed !== "" &&
-    now.shift.customer.items.every((item) => item.revealed);
+    now.hud.step === "open"
+      ? now.tray.length > 0
+      : now.shift.customer.phase === "asking" &&
+        now.typed !== "" &&
+        now.shift.customer.items.every((item) => item.revealed);
+
+  // A tap on the drawer, which is there only once it is open.
+  const pick = (tray: ReadonlyArray<Money>) => {
+    if (!clock.stopped()) {
+      update({ tray, told: false });
+    }
+  };
 
   const press = (key: PadKey) => {
     if (clock.stopped()) {
+      return;
+    }
+    if (state.shift.customer.phase === "change") {
+      set.change?.press(
+        state,
+        key,
+        (pieces) => act("money", { kind: "giveChange", pieces }),
+        update,
+      );
       return;
     }
     if (key === "ok") {
@@ -422,6 +458,19 @@ export function ShiftScreen(props: {
 
   // The dev panel plays through the same calls as a finger, so the rules stay in charge.
   const fill: NonNullable<Offers["fill"]> = (answer) => {
+    if (state.shift.customer.phase === "change") {
+      let left = answer(changeDue(state.shift.customer));
+      const pieces: Array<Money> = [];
+      for (const piece of DRAWER.toReversed()) {
+        for (; left >= piece; left -= piece) {
+          pieces.push(piece);
+        }
+      }
+      // On the tray first, so that it shows what was given.
+      update({ tray: pieces });
+      act("money", { kind: "giveChange", pieces });
+      return;
+    }
     state.shift.customer.items.forEach((item, i) => {
       if (!item.revealed) {
         reveal(i);
@@ -548,9 +597,14 @@ export function ShiftScreen(props: {
   const items = () => (asking() && view().hud.stocked ? customer().items : []);
   const total = () => totalOf(customer().items);
   // The right total is in: they pay, or they paid.
-  const settled = () => customer().phase === "paying" || customer().phase === "leaving";
+  const settled = () => customer().phase !== "asking" && customer().phase !== "gaveUp";
+  const sign = () => set.change?.sign(stage) ?? m.stage_warung({ stage });
   const say = () => {
     const { phase, misses } = customer();
+    const counting = set.change?.said(view());
+    if (counting) {
+      return counting;
+    }
     if (phase === "asking") {
       if (misses > 0) {
         return m.customer_again();
@@ -626,7 +680,7 @@ export function ShiftScreen(props: {
     <section
       class={["shift", { "shift-still": halt() !== "no" }]}
       tabindex="-1"
-      aria-label={m.stage_warung({ stage })}
+      aria-label={sign()}
       ref={(element) => (root = element)}
     >
       <div class="shift-fit" ref={(element) => (fit = element)}>
@@ -647,7 +701,7 @@ export function ShiftScreen(props: {
                   pause();
                 }}
               />
-              <StageSign>{m.stage_warung({ stage })}</StageSign>
+              <StageSign>{sign()}</StageSign>
               <div style={{ flex: "1" }} />
               <StatusPill
                 icon="bag"
@@ -755,10 +809,12 @@ export function ShiftScreen(props: {
                 type="button"
                 class="shift-money"
                 style={box(layout().money)}
-                aria-label={m.take_money()}
+                aria-label={set.change?.takeLabel(customer()) ?? m.take_money()}
                 onClick={onClick(take)}
               />
             </Show>
+            {/* Fixed for the whole screen, so it needs no Show. */}
+            {ChangeView && <ChangeView now={view()} layout={layout()} onPick={pick} />}
             <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"
@@ -791,8 +847,13 @@ export function ShiftScreen(props: {
               prices={customer().items.map((item) => (item.revealed ? item.price : null))}
               typed={settled() ? String(total()) : view().typed}
               state={receiptState()}
+              change={set.change?.receipt(view())}
             />
-            <NumberPad canCheck={canCheck(view())} onKey={press} />
+            <NumberPad
+              canCheck={canCheck(view())}
+              onKey={press}
+              labels={set.change?.padLabels(view().hud.step)}
+            />
           </div>
           <Show when={tip()}>
             {(at) => (

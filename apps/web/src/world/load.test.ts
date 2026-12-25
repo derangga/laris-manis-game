@@ -1,8 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { customerAt } from "@laris/game/customer";
 import { STAGES } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
 import { loadSet, setFor } from "./load";
+
+// Run from the root, bun test reads no JSX setting and would take the drawer for React's.
+await mock.module("./change/ChangeView", () => ({ ChangeView: () => null, coins: () => null }));
 
 test("every stage has its goods and customers in the set of its world", async () => {
   for (const stage of Object.keys(STAGES) as Array<StageId>) {

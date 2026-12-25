@@ -12,10 +12,20 @@ import { isHelping } from "./help";
 export const GOODBYE_MS = 2000;
 export const WALK_MS = 600;
 
+// Where the giving of change is: the note on the counter, the drawer open, then the customer
+// taking it. Undefined at every other moment.
+export type ChangeStep = "take" | "open" | "give";
+
 export type Moments = {
+  // Comes with the set of a world with change.
+  readonly stepOf?:
+    | ((shift: Shift, moments: Moments, now: number) => ChangeStep | undefined)
+    | undefined;
   // Item position to the end of its press.
   readonly pressed: Map<number, number>;
   payingAt?: number | undefined;
+  // The money was taken, and change is due.
+  takenAt?: number;
   // Nenek came in.
   helpAt?: number;
   // The customer at the station stepped up, the first one as the shift starts.
@@ -28,6 +38,8 @@ export type Moments = {
     // false: their patience ran out.
     readonly served: boolean;
     readonly total: number;
+    // They got change, so no money of theirs lies on the counter.
+    readonly changed: boolean;
   };
   // 0:00 passed, so the people who wait go home.
   closedAt?: number;
@@ -58,7 +70,11 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
       hold: holdOf(after, arrived),
       served: !arrived && after.customer.phase === "leaving",
       total: totalOf(before.customer.items),
+      changed: before.customer.phase === "change",
     };
+  }
+  if (after.customer.phase === "change" && before.customer.phase !== "change") {
+    moments.takenAt = now;
   }
   if (!isHelping(before.customer) && isHelping(after.customer)) {
     moments.helpAt = now;
@@ -120,11 +136,11 @@ export function cuesAfter(
     }
   }
   if (left) {
-    // Only a customer who paid can leave happy. The goodbye follows the money.
-    if (before.customer.phase === "paying") {
-      cue("bye", 400, voiceOf(before.customer.regular));
-    } else {
+    // Only one still asking can give up. The goodbye follows the money.
+    if (before.customer.phase === "asking") {
       cue("leave", 0);
+    } else {
+      cue("bye", 400, voiceOf(before.customer.regular));
     }
   }
   if (arrived) {
@@ -163,6 +179,7 @@ export const isStocked = ({ arrivedAt }: Moments, now: number): boolean =>
 export const isPaidShown = ({ departure }: Moments, now: number): boolean =>
   departure !== undefined &&
   departure.served &&
+  !departure.changed &&
   now - departure.at < Math.max(departure.hold, WALK_MS);
 
 // The result comes once the shift is over and everyone has gone home (#20 too).
@@ -198,6 +215,7 @@ export function hudOf(shift: Shift, moments: Moments, now: number, still: boolea
         : Math.ceil(patience * 100),
     // The customer at the station stands there to speak.
     talking: arrived && !walking,
+    step: moments.stepOf?.(shift, moments, now),
     stocked: isStocked(moments, now),
     // The total beside the money.
     paid: departure && isPaidShown(moments, now) ? departure.total : null,

@@ -10,7 +10,12 @@ const LABELS: Partial<Record<PadKey, () => string>> = {
   ok: m.key_ok_label,
 };
 
-export function NumberPad(props: { canCheck: boolean; onKey: (key: PadKey) => void }) {
+export function NumberPad(props: {
+  canCheck: boolean;
+  onKey: (key: PadKey) => void;
+  // What Hapus and Oke do while the drawer is open.
+  labels?: Partial<Record<PadKey, string>> | undefined;
+}) {
   // A disabled button still gets pointer events.
   const press = (key: PadKey, button: HTMLButtonElement) => {
     if (!button.disabled) {
@@ -24,7 +29,7 @@ export function NumberPad(props: { canCheck: boolean; onKey: (key: PadKey) => vo
           <button
             type="button"
             class={["lm-key", { "lm-key-del": key === "del", "lm-key-ok": key === "ok" }]}
-            aria-label={LABELS[key]?.()}
+            aria-label={props.labels?.[key] ?? LABELS[key]?.()}
             disabled={key === "ok" && !props.canCheck}
             // On pointerdown, because a second finger gets no click. A keyboard or a screen
             // reader only clicks, with no count.

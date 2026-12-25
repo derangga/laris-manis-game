@@ -4,6 +4,7 @@ import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
 import type { Look } from "@laris/game/customer";
 import type { ItemKind } from "@laris/game/stages";
+import type { change } from "./change/change";
 
 export type ShopArt = {
   // Back to front, each placed by the middle of a 612 x 250 sky.
@@ -47,6 +48,8 @@ export type WorldSet = {
   // For those who do not have the shared faces.
   readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
   readonly color: AwningColor;
+  // Absent: the customers pay the exact total.
+  readonly change?: typeof change;
 };
 
 // A set that has all the goods and people of its world.

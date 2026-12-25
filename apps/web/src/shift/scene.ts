@@ -19,9 +19,9 @@ import type { WorldSet } from "../world/set";
 import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE } from "./layout";
-import type { Layout, Rect } from "./layout";
+import type { Layout, Point, Rect } from "./layout";
 import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS } from "./moments";
-import type { Moments } from "./moments";
+import type { ChangeStep, Moments } from "./moments";
 
 const cache = new Map<Drawing, Tile>();
 // The renderer finds a tile by identity, so each drawing has exactly one.
@@ -74,6 +74,7 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     ...Object.values(set.ownFaces).flatMap((faces) => Object.values(faces)),
     nenek,
     ...Object.values(set.people).flatMap((parts) => Object.values(parts)),
+    ...Object.values(set.change?.held ?? {}),
   ].map(tileOf);
 };
 
@@ -122,7 +123,10 @@ function leaverHands(served: boolean, walked: number): Person["hands"] {
   return walked > 0 ? "none" : "rest";
 }
 
-function moodOf({ phase, misses }: Customer): Person["mood"] {
+function moodOf({ phase, misses, changeMisses }: Customer): Person["mood"] {
+  if (phase === "change" && changeMisses > 0) {
+    return "sad";
+  }
   if (phase !== "asking") {
     return "happy";
   }
@@ -130,11 +134,16 @@ function moodOf({ phase, misses }: Customer): Person["mood"] {
 }
 
 // The hands of the customer at the station, `arrival` from 0 to 1.
-function stationHands({ phase }: Customer, arrival: number): Person["hands"] {
-  if (arrival < 1) {
+function stationHands(
+  { phase }: Customer,
+  arrival: number,
+  step: ChangeStep | undefined,
+): Person["hands"] {
+  // Behind the counter while the drawer is open.
+  if (arrival < 1 || step === "open") {
     return "none";
   }
-  return phase === "asking" ? "rest" : "pay";
+  return phase === "asking" || step === "take" ? "rest" : "pay";
 }
 
 // Who is on screen, back to front.
@@ -151,6 +160,7 @@ export function peopleOf(
   // How far a walk that starts at `at` is. With reduced motion it is over at once.
   const walk = (at: number) => (still ? Number(time >= at) : inOut(progress(time, at, WALK_MS)));
   const arrival = walk(arrivedAt);
+  const step = moments.stepOf?.(shift, moments, time);
   const people: Array<Person> = [];
 
   const waiting = waitingIn(shift, closedAt);
@@ -182,7 +192,8 @@ export function peopleOf(
         x: feet.x - (feet.x + front) * walked,
         size: 1,
         mood: departure.served ? "happy" : "sad",
-        hands: leaverHands(departure.served, walked),
+        // The hand that takes the change lies over the tray, so the screen draws it.
+        hands: step === "give" ? "none" : leaverHands(departure.served, walked),
         front: true,
       });
     }
@@ -194,7 +205,7 @@ export function peopleOf(
       x: between(queue[0], feet.x, arrival),
       size: between(QUEUE_SIZE, 1, arrival),
       mood: moodOf(customer),
-      hands: stationHands(customer, arrival),
+      hands: stationHands(customer, arrival, step),
       front: true,
     });
   }
@@ -230,7 +241,7 @@ function lidsAt(seconds: number, still: boolean) {
   return still || blink < 0.95 ? 1 : 1 - 0.9 * thereAndBack((blink - 0.95) / 0.05);
 }
 
-function puppet(set: WorldSet, look: Look) {
+function puppet(set: WorldSet, look: Look, paid: number | null) {
   const art = present(set.people[look], `the drawing of ${look}`);
   const own = set.ownFaces[look] ?? { calm: faceCalm, sad: faceSad, happy: faceHappy };
   const root = createPart({});
@@ -260,9 +271,10 @@ function puppet(set: WorldSet, look: Look) {
       x: drawing.pivot[0] - art.payArm.pivot[0],
       y: drawing.pivot[1] - art.payArm.pivot[1],
     });
-  const money = onArm(note);
-  // The note is held a little tilted.
-  money.rotation = radians(-6);
+  // A note with its number is drawn tilted already. The warung's is tilted here.
+  const held = set.change?.held[paid ?? 0];
+  const money = onArm(held ?? note);
+  money.rotation = held ? 0 : radians(-6);
   const thumb = onArm(art.thumb);
   return {
     root,
@@ -282,7 +294,9 @@ function puppet(set: WorldSet, look: Look) {
 }
 
 export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
-  const { scene: width, view, counter: extra, feet, oyen, bag: bagAt } = layout;
+  const { scene: width, view, counter: extra, feet, oyen } = layout;
+  // With change to give, `tucked` is its place behind the counter.
+  const bagAt: Layout["bag"] & { tucked?: Point } = set.change?.bags(layout) ?? layout.bag;
   const height = view.height;
   const floor = height - 144 - extra;
   const cover = Math.max(1, width / 612);
@@ -316,7 +330,8 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   const puppetOf = ({ seed }: Shift, index: number) => {
     let found = puppets.get(index);
     if (!found) {
-      puppets.set(index, (found = puppet(set, customerAt(stage, seed, index).regular)));
+      const { regular, payment } = customerAt(stage, seed, index);
+      puppets.set(index, (found = puppet(set, regular, payment)));
     }
     return found;
   };
@@ -418,24 +433,26 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     const scale = oyen.width / 118;
     const { waiting, given } = bagAt;
     // Oyen pushes it across once the total is right. The bag's own box starts at (0, 56) and is
-    // 60 high.
-    const drawBag = (pushed: number, shifted: number) => {
-      const x = waiting.x + (given.x - waiting.x) * pushed + shifted;
-      const y = waiting.y + (given.y - waiting.y) * pushed - 116 * scale;
-      sprites.push(place(bagPool, x, y, scale), place(bag, x, y, scale));
+    // 60 high. While change is given it stands behind the counter.
+    const drawBag = (pushed: number, shifted: number, tucked: boolean) => {
+      const to = (tucked && bagAt.tucked) || given;
+      const x = waiting.x + (to.x - waiting.x) * pushed + shifted;
+      const y = waiting.y + (to.y - waiting.y) * pushed - 116 * scale;
+      const at = tucked ? sprites.indexOf(table) : sprites.length;
+      sprites.splice(at, 0, place(bagPool, x, y, scale), place(bag, x, y, scale));
     };
 
     const { departure } = moments;
     // It leaves with the customer who paid.
     const leaver = people.find(({ person }) => person.index === departure?.index);
     if (departure?.served && leaver) {
-      drawBag(1, leaver.person.x - feet.x);
+      drawBag(1, leaver.person.x - feet.x, departure.changed);
     }
     // The bag for the customer at the station.
     if (departure?.index !== shift.index || !departure.served) {
       const pushed = asking || phase === "gaveUp" ? 0 : 1;
       const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
-      drawBag(pushed * slide, 0);
+      drawBag(pushed * slide, 0, moments.stepOf?.(shift, moments, time) === "open");
     }
 
     if (departure && isPaidShown(moments, time)) {

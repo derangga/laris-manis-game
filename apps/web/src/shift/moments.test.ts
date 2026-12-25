@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { apply } from "@laris/game/apply";
+import { apply, DRAWER } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { totalOf } from "@laris/game/customer";
+import { changeDue, totalOf } from "@laris/game/customer";
 import { expire, start } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
-import { cuesAfter, dueCues, helloCue, WALK_MS } from "./moments";
-import type { Cue } from "./moments";
+import { GIVE_MS, stepOf, TAKE_MS } from "../world/change/step";
+import { cuesAfter, dueCues, helloCue, hudOf, observe, WALK_MS } from "./moments";
+import type { Cue, Moments } from "./moments";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 
@@ -117,4 +118,54 @@ test("dueCues keeps what is to come and drops what is long past", () => {
     { id: "bye", at: 1100 },
   ];
   expect(dueCues(cues, 1000)).toEqual({ due: [cues[1]!], pending: [cues[2]!] });
+});
+
+// Coins of 1 for the whole change, which is at most 7 in 2-1.
+const paidBack = ({ customer }: Shift) =>
+  Array.from({ length: changeDue(customer) }, () => DRAWER[0]!);
+
+describe("giving change", () => {
+  // The customer of 2-1, whose money was taken at 1000.
+  function taken() {
+    const moments: Moments = { pressed: new Map(), arrivedAt: 0, stepOf };
+    let shift = start("2-1", options, 42, 0);
+    let cues: Array<Cue> = [];
+    const to = (next: Shift, now: number) => {
+      observe(moments, shift, next, now);
+      cues = cuesAfter(cues, shift, next, now);
+      shift = next;
+    };
+    to({ ...shift, customer: { ...shift.customer, phase: "paying" } }, 500);
+    to({ ...shift, customer: { ...shift.customer, phase: "change" } }, 1000);
+    return {
+      to,
+      shift: () => shift,
+      hud: (now: number) => hudOf(shift, moments, now, false),
+      cues: () => cues.map(({ id, at }) => `${id}@${at}`),
+    };
+  }
+
+  test("opens the drawer a second after the note was taken", () => {
+    const g = taken();
+    expect(g.hud(1000 + TAKE_MS - 1).step).toBe("take");
+    expect(g.hud(1000 + TAKE_MS).step).toBe("open");
+  });
+
+  test("says bye after the right change, and shows the handover with no money left", () => {
+    const g = taken();
+    g.to(expire(g.shift(), 3000).shift, 3000);
+    const result = apply(
+      g.shift(),
+      "money",
+      { kind: "giveChange", pieces: paidBack(g.shift()) },
+      3000,
+    );
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    g.to(result.value.shift, 3000);
+    expect(g.cues()).toEqual(["bye@3400"]);
+    expect(g.hud(3000)).toMatchObject({ step: "give", paid: null });
+    expect(g.hud(3000 + GIVE_MS).step).toBeUndefined();
+  });
 });

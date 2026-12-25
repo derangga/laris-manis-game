@@ -29,6 +29,17 @@ export type PlaytestEvent =
       readonly try: number;
       readonly right: boolean;
     }
+  // The change given. `answer` is the sum of the tray, and `paid - total` was due.
+  | {
+      readonly event: "change";
+      readonly customer: number;
+      readonly prices: ReadonlyArray<number>;
+      readonly total: number;
+      readonly paid: number;
+      readonly answer: number;
+      readonly try: number;
+      readonly right: boolean;
+    }
   | ({ readonly event: "end"; readonly target: number } & Outcome)
   // Left in the pause, or the timer switched off there.
   | { readonly event: "peta" | "ulangi" | "timerOff" };
