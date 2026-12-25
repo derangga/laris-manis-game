@@ -26,7 +26,7 @@ const shut=(x,y,w=62)=>`<path d="M${x-w} ${y+8} Q${x} ${y+52} ${x+w} ${y+8}" str
 const sadBrow=(x,y,flip,c,s)=>`<path d="M${x-58*flip} ${y-26} Q${x} ${y-14} ${x+60*flip} ${y+22}" stroke="${c}" stroke-width="${s}" fill="none" stroke-linecap="round"/>`;
 const who={
  tala:{e:{lash:1,w:64,h:94},b:["#3a211a",16],by:372}, ibu:{e:{lash:1,w:58,h:84,iris:"#4a2c1d"},b:["#4a2a20",13],by:384},
- kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1}};
+ bimo:{e:{w:62,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",21],by:370}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1}};
 const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="";
  const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n));
  s+= mood==="blink"?shut(...E1,o.e.w)+shut(...E2,o.e.w): closed?smileEye(...E1,60)+smileEye(...E2,60): eye(...E1,{...o.e,flip:-1})+eye(...E2,o.e);
@@ -58,6 +58,7 @@ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:2048,h
 import { readdirSync, readFileSync } from "node:fs";
 const F=new URL("../../../fonts/",import.meta.url).pathname; const f=readdirSync(F).find(x=>/\.(woff2|ttf)$/.test(x));
 const font=readFileSync(F+f).toString("base64");
-for(const [n,w,h,s] of page_){ await p.setContent(`<style>@font-face{font-family:G;src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`); await p.evaluate(()=>document.fonts.load("800 100px G")); await p.evaluate(()=>document.fonts.ready);
+const only=process.argv[2]; // one picture: node faces3.mjs face-bimo
+for(const [n,w,h,s] of page_.filter(([n])=>!only||n===only)){ await p.setContent(`<style>@font-face{font-family:G;src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`); await p.evaluate(()=>document.fonts.load("800 100px G")); await p.evaluate(()=>document.fonts.ready);
  await p.locator("svg").screenshot({path:new URL(`tex/${n}.png`,import.meta.url).pathname,omitBackground:true}); }
 await b.close();

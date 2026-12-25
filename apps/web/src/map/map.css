@@ -115,6 +115,54 @@
     transform: scale(0.95);
   }
 }
+/* World 1 in the look of the village. The picture shows more above the drawing, for a tablet. */
+.map-village,
+.map-village svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.map-village svg {
+  inset: 0;
+}
+/* The grass, until the picture is in. */
+.map-village img {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 844 / 740;
+  background: linear-gradient(#8fd4ea 25%, #8fc850 45%);
+}
+.map-dot {
+  fill: #fff6dd;
+  stroke: rgb(138 90 44 / 50%);
+  stroke-width: 0.9;
+}
+.map-dot-walked {
+  fill: var(--blue);
+}
+.map-kid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+/* Their shadow on the road. */
+.map-kid::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  bottom: 1%;
+  width: 60%;
+  height: 13%;
+  border-radius: 50%;
+  background: rgb(60 74 44 / 34%);
+}
+.map-kid-art {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
 /* The child and the tap hand lie over the stages and never take a tap. */
 .map-over {
   position: absolute;

@@ -53,6 +53,8 @@ This keeps the work to what the camera can improve.
 
 **One exception, decided on 25 December 2026:** both result screens, passed and not passed, become 3D too. After a 3D shift, the 2D shop on the result screen looks unfinished. Step 6 builds them. The title screen gets the village behind it too.
 
+**A second one, decided on 26 December 2026:** the map of World 1 is a picture made in Blender, and the child walks to a stage that has just opened. It is still not drawn with WebGL: the child is a row of small pictures (`apps/web/src/map/VillageMap.tsx`). The maps of the other worlds follow when their world gets the village look.
+
 ### Three camera views, and the camera rests while the child counts
 
 | Moment | View |
@@ -178,7 +180,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The map, badges, opening and ending. They stay 2D.
+- The maps of Worlds 2 to 6, until their world gets the village look. Badges, opening and ending stay 2D.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models

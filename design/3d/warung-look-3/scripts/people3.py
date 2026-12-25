@@ -93,18 +93,20 @@ def tex(name,file,scale=(1,1),coord='UV',**k):
     return toon(name,f,**k)
 WHITE=lambda: toon('white','#fdf8ee',shade=srgb('#a9a3cf'))
 
+def apron(P,cream,red,f):
+    "the apron of the warung, which both cousins wear"
+    a=lathe('apron',f,cream,parent=P,arc=(-1.05,1.05),off=.012,seg=26); s=a.modifiers.new('t','SOLIDIFY'); s.thickness=.008; s.offset=1
+    b=lathe('band',[(.62,.143,.111),(.665,.143,.109)],red,parent=P,arc=(-1.05,1.05),off=.022,seg=26)
+    for i in range(5):
+        th=-.84+i*.42; ball('scallop',(.029,.007,.03),(sin(th)*.166,-cos(th)*.135,.62),red if i%2==0 else cream,P,rot=(0,0,th),seg=14)
+    for s in(-1,1): tube('strap',[(s*.09,-.118,.66),(s*.085,-.1,.74),(s*.06,-.02,.815),(s*.05,.06,.77)],.013,red,P,flatten=.5,seg=8)
 def tala(loc,turn,wave=False):
     P=empty('Tala',loc,turn); sk=skin('skin-tala','#eab183','tala'); s2=skin('skin-tala-b','#eab183')
     hair=glossy('hair-dark','#3b2730','#8d6577'); blue=toon('tee-blue','#2f6fc4'); cream=toon('apron','#fdf0d2',shade=srgb('#b3a0bd')); red=toon('red','#d8392d',shade=srgb('#8c5f8f'))
     for s in(-1,1): leg(P,s,s2,shoe=red,sock=WHITE())
     lathe('skirt',[(.27,.2,.17),(.3,.198,.168),(.38,.165,.135),(.46,.137,.108)],toon('navy','#294a86'),parent=P,seg=64,fold=lambda t,h:1+.045*(1-h)*sin(t*14))
     torso(P,blue)
-    f=[(.30,.205,.176),(.38,.176,.146),(.46,.148,.118),(.56,.139,.111),(.66,.142,.109)]
-    a=lathe('apron',f,cream,parent=P,arc=(-1.05,1.05),off=.012,seg=26); s=a.modifiers.new('t','SOLIDIFY'); s.thickness=.008; s.offset=1
-    b=lathe('band',[(.62,.143,.111),(.665,.143,.109)],red,parent=P,arc=(-1.05,1.05),off=.022,seg=26)
-    for i in range(5):
-        th=-.84+i*.42; ball('scallop',(.029,.007,.03),(sin(th)*.166,-cos(th)*.135,.62),red if i%2==0 else cream,P,rot=(0,0,th),seg=14)
-    for s in(-1,1): tube('strap',[(s*.09,-.118,.66),(s*.085,-.1,.74),(s*.06,-.02,.815),(s*.05,.06,.77)],.013,red,P,flatten=.5,seg=8)
+    apron(P,cream,red,[(.30,.205,.176),(.38,.176,.146),(.46,.148,.118),(.56,.139,.111),(.66,.142,.109)])
     lathe('collar',[(.775,.085,.07),(.80,.095,.082),(.815,.062,.055)],WHITE(),parent=P)
     tube('neck',[(0,0,.76),(0,0,.88)],.043,s2,P,n=2)
     arm(P,(-.135,0,.735),(-.225,-.07,.60),(-.17,-.2,.555),s2,blue,.62,cuff=WHITE(),d=(.15,-1,-.25))
@@ -122,6 +124,23 @@ def tala(loc,turn,wave=False):
     e=c[-1]; ball('tie',(.036,.036,.017),e+Vector((0,0,-.042)),red,H); lock('tuft',[e+Vector((0,0,-.05)),e+Vector((-.01,-.01,-.09)),e+Vector((.005,-.005,-.14))],.04,hair,H,1)
     yl=toon('pencil','#ffcf3f'); q=[Vector((.215,-.15,.06)),Vector((.26,.09,.135))]; tube('pencil',q,.0125,yl,H,seg=6,n=1); d=(q[0]-q[1]).normalized()
     tube('tip',[q[0],q[0]+d*.035],[.0125,.001],toon('wood-tip','#f3d2a0'),H,seg=6,n=2); tube('rub',[q[1],q[1]-d*.02],.0135,toon('rubber','#ee7f8e'),H,seg=8,n=1)
+    return P
+def bimo(loc,turn):
+    P=empty('Bimo',loc,turn); sk=skin('skin-bimo','#cf8f5f','bimo'); s2=skin('skin-bimo-b','#cf8f5f')
+    hair=glossy('hair-bimo','#33232b','#80606c'); tee=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); rib=toon('tee-rib','#dd9a1c'); cream=toon('apron','#fdf0d2',shade=srgb('#b3a0bd')); red=toon('red','#d8392d',shade=srgb('#8c5f8f')); navy=toon('navy','#294a86')
+    for s in(-1,1): leg(P,s,s2,shoe=red,sock=WHITE()); tube('shorts',[(s*.07,0,.42),(s*.08,0,.26)],[.09,.094],navy,P,n=5)
+    lathe('hips',[(.33,.12,.1),(.4,.142,.112),(.45,.14,.11)],navy,parent=P,cap=True)
+    torso(P,tee,[(.40,.150,.120),(.44,.150,.120),(.54,.138,.11),(.62,.138,.105),(.70,.135,.1),(.76,.105,.08),(.795,.055,.05),(.83,.045,.045)])
+    apron(P,cream,red,[(.29,.198,.192),(.38,.180,.164),(.46,.152,.122),(.56,.141,.112),(.66,.142,.109)])
+    lathe('collar',[(.785,.075,.066),(.805,.07,.064),(.82,.054,.05)],rib,parent=P); tube('neck',[(0,0,.76),(0,0,.88)],.043,s2,P,n=2)
+    for s in(-1,1): arm(P,(s*.135,0,.735),(s*.225,-.07,.60),(s*.17,-.2,.555),s2,tee,.66,cuff=rib)
+    # short at the sides, and swept up to the right of the picture
+    H=headroot(P); head(H,sk); scalp(H,hair,out=1.06,front=.47,side=-.15,back=-.52)
+    for a,b,w,z in [(-44,-60,.052,.02),(-26,-38,.056,.24),(-8,-16,.056,.34),(12,8,.056,.30),(30,34,.054,.30),(48,60,.05,.06)]:
+        lock('bang',[on_head(a*.5,.92,1.05),on_head(a*.85,.74,1.13),on_head(b,.5,1.15),on_head(b*1.04,z,1.09)],w,hair,H)
+    for s in(-1,1):
+        for k in range(3): lock('sideb',[on_head(s*(80+k*24),.45,1.08),on_head(s*(86+k*24),.05,1.13),on_head(s*(80+k*24),-.36-.07*k,1.09)],.042,hair,H)
+    for pts,w in(([(-.17,-.06,.13),(-.08,-.09,.25),(.03,-.07,.315),(.12,-.05,.41)],.088),([(-.05,.0,.2),(.05,.0,.275),(.17,.01,.30),(.31,.02,.335)],.085),([(.05,.03,.17),(.15,.04,.22),(.25,.05,.215),(.365,.06,.17)],.075),([(-.1,.08,.18),(0,.12,.25),(.1,.13,.28),(.2,.14,.34)],.08),([(0,.15,.1),(.1,.19,.14),(.2,.2,.13),(.28,.2,.09)],.07)): lock('spike',pts,w,hair,H,.6)
     return P
 def ibu(loc,turn):
     P=empty('Ibu',loc,turn); sk=skin('skin-ibu','#f0bb90','ibu'); s2=skin('skin-ibu-b','#f0bb90')

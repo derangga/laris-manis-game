@@ -30,6 +30,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
 | `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. The first lines of `walks.ts` have the commands. |
 | `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
+| `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing and walking, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/export3.py` | Writes `apps/web/src/world/village.glb` from the light scene. Its first lines have the command. |
 | `../warung-look-2.blend` | The first version of this look, without skeleton. |
 | `../warung.blend` | The model of the first 3D shift. The game does not use it any more. |

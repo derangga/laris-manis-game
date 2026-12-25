@@ -3,23 +3,16 @@ import { badge } from "@laris/art/badge";
 import { bimo, tala } from "@laris/art/cousins";
 import type { Drawing } from "@laris/art/format";
 import { tapHand } from "@laris/art/icons";
-import { mapAhead, mapBack, mapFront, mapWalked, marketGate } from "@laris/art/map";
 import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { star, starEmpty, starGold } from "@laris/art/stars";
 import { WORLD_1 } from "@laris/game/progress";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import { at } from "../ui/layers";
 import type { Layer } from "../ui/layers";
-import type { WorldMap } from "../world/set";
+import type { Road, WorldMap } from "../world/set";
+import { SPOTS } from "./spots";
 import type { MapSpot, StageState } from "./stages";
-
-// The circle of each stage, in the 844 x 390 drawing.
-export const SPOTS = [
-  [200, 306],
-  [326, 214],
-  [466, 304],
-  [586, 206],
-] as const;
 
 // Where a stage's 84 x 96 box starts, from its circle.
 export const BOX = { left: -42, top: -52 };
@@ -29,16 +22,8 @@ const STAGE_ART = { played: stagePlayed, next: stageNext, locked: stageLocked } 
   Drawing
 >;
 
-const ROAD = {
-  back: mapBack,
-  walked: mapWalked,
-  ahead: mapAhead,
-  gate: marketGate,
-  front: mapFront,
-};
-
 // Blue dots up to the current stage and cream dots after it.
-export const scenery = (current: number, road: WorldMap["road"] = ROAD) => [
+export const scenery = (current: number, road: Road) => [
   road.back,
   ...road.walked.slice(0, current + 1),
   ...road.ahead.slice(current + 1),
@@ -92,7 +77,7 @@ export const WARUNG_MAP: WorldMap = {
     "1-4": m.card_about_1_4,
   },
   spots: SPOTS,
-  road: ROAD,
-  badge: { art: badge, label: m.badge_label },
+  // Left of the lamp, on the roof beside the name.
+  badge: { art: badge, label: m.badge_label, ...(!asked2d && { spot: [184, 58] }) },
   gate: { x: 692, y: 70, name: m.gate_market },
 };

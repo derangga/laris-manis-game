@@ -11,6 +11,9 @@ const PREFIX = "laris-";
 // The privacy page too: hosts redirect /privasi.html, so it always comes from the network.
 const LEFT_OUT = /(^|\/)\.|\.(map|txt)$|^link-preview\.png$|^screenshots\/|^privasi\.html$/;
 
+// Kept once the game asks for them.
+const ASKED = /\.glb$|-walk-[\w-]{8}\.webp$/;
+
 // Removes a worker that `bun run preview` left on this port, which would hide the dev server.
 const REMOVER = `addEventListener("install", () => skipWaiting());
 addEventListener("activate", (event) => event.waitUntil(
@@ -91,11 +94,11 @@ export function precache(
     // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
     const path = name === "index.html" ? "/" : `/${name}`;
     const integrity = `sha256-${createHash("sha256").update(content).digest("base64")}`;
-    // A model is not for a phone without 3D. It counts as a world of its own, by its name without the
-    // hash, so a player who has it gets the new one at an update.
+    // A model is not for a phone without 3D, and a player has one of the two children who walk. Each
+    // counts as a world of its own, by its name without the hash, so a player who has it gets the new
+    // one at an update.
     const worlds =
-      later.get(name) ??
-      (name.endsWith(".glb") ? [name.replace(/-[\w-]{8}(?=\.glb$)/, "")] : undefined);
+      later.get(name) ?? (ASKED.test(name) ? [name.replace(/-[\w-]{8}(?=\.\w+$)/, "")] : undefined);
     if (worlds) {
       rest.push([path, integrity, worlds]);
     } else {

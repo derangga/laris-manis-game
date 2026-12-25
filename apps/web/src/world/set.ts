@@ -68,6 +68,16 @@ export type OrderParts = Pick<
     readonly queues?: { readonly lineUp: typeof lineUp; readonly View: typeof QueueView };
   };
 
+// A map as drawings, back to front.
+export type Road = {
+  readonly back: Drawing;
+  readonly walked: ReadonlyArray<Drawing>;
+  readonly ahead: ReadonlyArray<Drawing>;
+  // The way to the next world, at the end of the road.
+  readonly gate: Drawing;
+  readonly front: Drawing;
+};
+
 // What the map screen shows of one world, on an 844 x 390 drawing.
 export type WorldMap = {
   readonly world: World<StageId>;
@@ -81,14 +91,8 @@ export type WorldMap = {
   readonly spots: ReadonlyArray<readonly [x: number, y: number]>;
   // How much lower the child stands at the first stage.
   readonly firstDrop?: number;
-  readonly road: {
-    readonly back: Drawing;
-    readonly walked: ReadonlyArray<Drawing>;
-    readonly ahead: ReadonlyArray<Drawing>;
-    // The way to the next world, at the end of the road.
-    readonly gate: Drawing;
-    readonly front: Drawing;
-  };
+  // Absent: World 1, whose road is a picture of the village.
+  readonly road?: Road;
   readonly badge: {
     readonly art: Drawing;
     readonly label: () => string;

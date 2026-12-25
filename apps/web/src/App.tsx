@@ -5,6 +5,7 @@ import type { Stage, StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
+import { preloadMap } from "./map/VillageMap";
 import type * as Card from "./message/MessageCard";
 import { Messages } from "./message/Messages";
 import { playtest } from "./playtest/playtest";
@@ -12,6 +13,7 @@ import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
+import { asked2d } from "./shift/view";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
@@ -212,6 +214,9 @@ export function App() {
     // Fetched before they are asked for, so that nobody waits for them.
     void choosingScreen.load().catch(() => {});
     void playScreen.load().catch(() => {});
+    if (!asked2d) {
+      preloadMap();
+    }
     if (!data().player) {
       void openingScreen.load().catch(() => {});
     }

@@ -12,8 +12,8 @@ def dirt_at(x,y):
 def painted(n,vec,base,c1,c2,scale=1.2,streak=None):
     a=n.add('ShaderNodeTexNoise',ins={'Vector':vec,'Scale':scale,'Detail':3.}).outputs[0]
     c=n.mix(n.smooth(a,.35,.65),srgb(c1),srgb(c2)); return c
-def ground():
-    into('Ground'); nx,ny=280,250; x0,x1,y0,y1=-12,12,-5.5,18
+def ground(area=(-12,12,-5.5,18),fine=(280,250)):
+    into('Ground'); nx,ny=fine; x0,x1,y0,y1=area
     vs=[];st=[];di=[]
     for j in range(ny+1):
         for i in range(nx+1):
@@ -44,7 +44,7 @@ def ground():
     for k,v in (('stone',st),('dirt',di)): a=o.data.attributes.new(k,'FLOAT','POINT'); a.data.foreach_set('value',v)
 def up_normals(o,fn=lambda c:(0,0,1)):
     o.data.normals_split_custom_set_from_vertices([Vector(fn(v.co)).normalized() for v in o.data.vertices])
-def grass(blocked):
+def grass(blocked,area=(-7,7,-1,5),count=2300):
     into('Grass'); vs=[];fs=[];tone=[]
     def tuft(x,y,h,k):
         for _ in range(k):
@@ -52,8 +52,8 @@ def grass(blocked):
             i=len(vs); t=RND.random(); px,py=cos(a)*w,sin(a)*w; lx,ly=cos(la)*lean,sin(la)*lean
             vs.extend([(bx-px,by-py,0),(bx+px,by+py,0),(bx+px*.7+lx*.4,by+py*.7+ly*.4,l*.6),(bx-px*.7+lx*.4,by-py*.7+ly*.4,l*.6),(bx+lx,by+ly,l)]); fs.extend([(i,i+1,i+2,i+3),(i+3,i+2,i+4)]); tone.extend([0,0,.6,.6,.7+.3*t])
     k=0
-    while k<2300:
-        x=RND.uniform(-7,7); y=RND.uniform(-1,5)
+    while k<count:
+        x=RND.uniform(*area[:2]); y=RND.uniform(*area[2:])
         if stone_at(x,y)>-.05 or dirt_at(x,y)>.05 or blocked(x,y): continue
         if nz(x,y,1.1,12)<-.08 and RND.random()<.8: continue
         tuft(x,y,RND.uniform(.06,.15),RND.randint(5,9)); k+=1

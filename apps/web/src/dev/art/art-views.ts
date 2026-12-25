@@ -11,7 +11,9 @@ import { apron, candy, nenekGive, nenekTired } from "@laris/art/opening";
 import { farQueue, road } from "@laris/art/opening-road";
 import * as screenIcons from "@laris/art/screen-icons";
 import { star, starEmpty, starGold } from "@laris/art/stars";
-import { badgeLayer, BOX, childLayer, scenery, SPOTS, stageLayers } from "../../map/art";
+import { badgeLayer, BOX, childLayer, scenery, stageLayers } from "../../map/art";
+import { road as mapRoad } from "../../map/flat-road";
+import { SPOTS } from "../../map/spots";
 import { backdrop, calculator, cousin, figures, PLAIN, sum } from "../../opening/art";
 import type { Picture, Text } from "../../opening/art";
 import { present } from "../../present";
@@ -90,7 +92,7 @@ function mapScreen(width: number, height: number): ArtView {
     width,
     height,
     layers: [
-      fill(scenery(2), [0, 0, width, height], "xMidYMid slice"),
+      fill(scenery(2, mapRoad), [0, 0, width, height], "xMidYMid slice"),
       badgeLayer(px(142), py(96)),
       ...SPOTS_SHOWN.flatMap((spot, i) => stageLayers(spot, ...corner(i))),
       childLayer("bimo", ...corner(2)),

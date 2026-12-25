@@ -23,6 +23,13 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
     .toBe(true);
 
   await context.setOffline(true);
+  // A child who never walked has no pictures of it, and then stands at the next stage.
+  const missing: Array<string> = [];
+  page.on("requestfailed", (request) => {
+    if (!request.url().includes("-walk-")) {
+      missing.push(request.url());
+    }
+  });
   await page.clock.install();
   await page.reload();
   await expect(page.locator(".village canvas")).toBeVisible();
@@ -32,4 +39,5 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   await expect(page.locator(".shift-hand")).toBeVisible();
   await serveCustomer(page);
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
+  expect(missing).toEqual([]);
 });

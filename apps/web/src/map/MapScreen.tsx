@@ -3,7 +3,7 @@ import { star } from "@laris/art/stars";
 import { gate, hasBadge, WORLDS, worldStars } from "@laris/game/progress";
 import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
-import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { everyStageOpen } from "../dev/panel/every-stage";
 import { offer, offers } from "../dev/panel/hooks";
@@ -11,19 +11,23 @@ import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
+import { asked2d } from "../shift/view";
 import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
 import { fill, Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
-import type { WorldMap } from "../world/set";
+import type { Road, WorldMap } from "../world/set";
 import { badgeLayer, BOX, childLayer, handLayer, scenery } from "./art";
+import type * as Flat from "./flat-road";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
+import { loadWalk, VillageChild, VillageRoad } from "./VillageMap";
+import { createWalk } from "./walk";
 import "./map.css";
 
 // The 844 x 390 drawing covers the screen's width and stands on its bottom. A taller screen gets
@@ -66,10 +70,25 @@ export function MapScreen(props: {
   }
   const stars = () => worldStars(props.progress, world());
   const nameId = createUniqueId();
-  let road!: HTMLElement;
+  let region!: HTMLElement;
+
+  // World 1 has a road of its own, with the child on it. A map never changes its world.
+  const ours = untrack(() => !props.map.road);
+  const walk =
+    ours && !asked2d
+      ? createWalk(
+          () => map().current,
+          () => loadWalk(untrack(() => props.player)),
+        )
+      : undefined;
+  const [flat, setFlat] = createSignal<typeof Flat>();
+  if (ours && asked2d) {
+    void import("./flat-road").then(setFlat, () => {});
+  }
+  const road = () => props.map.road ?? flat()?.road;
 
   // A screen reader hears where it is, and Tab goes on to the buttons.
-  onSettled(() => road.focus({ preventScroll: true }));
+  onSettled(() => region.focus({ preventScroll: true }));
 
   return (
     <ScaledScreen>
@@ -90,9 +109,14 @@ export function MapScreen(props: {
             class="map"
             tabindex="-1"
             aria-labelledby={nameId}
-            ref={(element) => (road = element)}
+            ref={(element) => (region = element)}
           >
-            <Layers layers={[fill(scenery(map().current, props.map.road), place().art, "none")]} />
+            {walk && <VillageRoad place={place()} walk={walk} />}
+            <Show when={road()} keyed>
+              {(drawn: Road) => (
+                <Layers layers={[fill(scenery(map().current, drawn), place().art, "none")]} />
+              )}
+            </Show>
             <Show when={hasBadge(props.progress, world())}>
               <Layers
                 layers={[
@@ -144,8 +168,17 @@ export function MapScreen(props: {
               wide={screen().wide}
             />
             <div class="map-over">
-              <Layers layers={[child()]} />
-              <Show when={present(map().stages[map().current], "current stage").state === "next"}>
+              {walk ? (
+                <VillageChild player={props.player} place={place()} walk={walk} />
+              ) : (
+                <Layers layers={[child()]} />
+              )}
+              <Show
+                when={
+                  (walk?.arrived() ?? true) &&
+                  present(map().stages[map().current], "current stage").state === "next"
+                }
+              >
                 <Layers
                   layers={[handLayer(corner(map().current).left, corner(map().current).top)]}
                 />
