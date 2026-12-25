@@ -10,6 +10,9 @@ test("a parent opens the privacy page from the settings and goes back", async ({
   await expect(page).toHaveURL("/privasi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privasi di Laris Manis");
   await expect(page.locator("script")).toHaveCount(0);
+  await expect(page.getByText("dikelola oleh Dimas Rangga")).toBeVisible();
+  await expect(page.getByRole("link", { name: "contact@rangga.site" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("[");
 
   await page.goBack();
   await expect(page.getByRole("button", { name: "Main", exact: true })).toBeVisible();

@@ -38,7 +38,7 @@ The page is at `/privasi`, in plain Indonesian. It has these parts:
 
 | Part | Says |
 |---|---|
-| Who we are | [NAME AND ADDRESS OF THE OPERATOR], and contact@rangga.site |
+| Who we are | Dimas Rangga, a person and not a company, and contact@rangga.site |
 | What we store and why | The table below |
 | What we do not store | The same list as in the consent text |
 | Who sees it | Only us. Cloudflare stores it for us, and Google handles the sign-in. No ads, no sale, no analytics. |
@@ -93,6 +93,6 @@ Our first estimate:
 - [ ] Read Kepmen 142/2026 and Permen 9/2026 in full, and fill in the form
 - [ ] Ask a lawyer: is a Google sign-in plus this page enough proof that a parent agreed?
 - [ ] Ask a lawyer: may the data be stored outside Indonesia?
-- [ ] Decide who the operator is, a person or a company
+- [x] Decide who the operator is, a person or a company: Dimas Rangga, a person
 - [ ] Write the data protection impact assessment
 - [ ] Name the contact person for data protection
