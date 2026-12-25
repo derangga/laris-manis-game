@@ -6,7 +6,7 @@ Draft 2, 25 December 2026. This lists every sound of the six worlds and co-op. H
 
 - Every sound supports something that is also visible. The game makes sense without sound.
 - No sound says "wrong" in a harsh way. No buzzer, no alarm, no ticking clock.
-- Effects are shorter than half a second, except the results.
+- Effects are shorter than half a second, except the results and `bus` in the ending.
 - Effects are louder than music. Music gets quieter while Nenek helps.
 - The loudest moment stays gentle on a phone at full volume. The ministry's checklist for children's products names 60 dB as a safe level, so measure this on a real phone.
 
@@ -48,7 +48,7 @@ Co-op adds these:
 
 ## Music
 
-All music comes from our own sequencer, with marimba, soft plucked strings and a shaker.
+All music comes from our own sequencer. World 1 uses marimba, soft plucked strings and a shaker. Later worlds add a light bell, a soft flute, a metallophone and a round horn.
 
 | Track | Where | Tempo |
 |---|---|---|
