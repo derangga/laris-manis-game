@@ -219,6 +219,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Price shelf opens | 60% of its width, from the right | 0.3s, fast start |
 | Cake tier lands | 46px down | 0.4s, fast start |
 | Bread lands in the box | 46px up | 0.24s, fast start |
+| A tray that does not fit | 34px up and back | 0.42s |
 | An announcement or "Gratis" ribbon appears | From 70%, and fades in | 0.28s, fast start |
 | A crowd arrives in a rush | 220px from the right | 0.6s, fast start |
 | A cloth falls from the sign in 6-4 | 70px down, 8 degrees, and fades out | 0.7s |
@@ -229,7 +230,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Countdown | One number at a time | 0.8s each |
 
 - Start each character's breathing at a different moment, so they do not move together. In a group, that includes Bimo and Tala.
-- With reduced motion, everything above stops. The game must still make sense from still pictures.
+- With reduced motion, everything above stops. The game must still make sense from still pictures. A tray that does not fit gets an ink outline for 0.7s instead.
 - Nothing flashes or shakes, including after a wrong answer.
 
 ## Icons

@@ -20,7 +20,15 @@ import { isGuiding } from "./guide";
 import { isHelping } from "./help";
 import { QUEUE_SIZE } from "./layout";
 import type { Layout, Point, Rect } from "./layout";
-import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS } from "./moments";
+import {
+  GOODBYE_MS,
+  isBoxClosed,
+  isPacking,
+  isPaidShown,
+  isStocked,
+  isWaiting,
+  WALK_MS,
+} from "./moments";
 import type { ChangeStep, Moments } from "./moments";
 
 const cache = new Map<Drawing, Tile>();
@@ -63,8 +71,10 @@ const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
     oyenTail,
     oyenBody,
     oyenEyes,
-    // Groups of bread are in the DOM.
-    ...(set.bread ? [] : [goodsPool, ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind))]),
+    // Groups of bread are in the DOM, and closed boxes of them are not.
+    ...(set.bread
+      ? [set.bread.gift]
+      : [goodsPool, ...STAGES[stage].prices.map(([kind]) => goodOf(set, kind))]),
     bagPool,
     bag,
     moneyPool,
@@ -124,11 +134,12 @@ function leaverHands(served: boolean, walked: number): Person["hands"] {
   return walked > 0 ? "none" : "rest";
 }
 
-function moodOf({ phase, misses, changeMisses }: Customer): Person["mood"] {
+function moodOf(customer: Customer): Person["mood"] {
+  const { phase, misses, changeMisses } = customer;
   if (phase === "change" && changeMisses > 0) {
     return "sad";
   }
-  if (phase !== "asking") {
+  if (!isWaiting(customer)) {
     return "happy";
   }
   return misses > 0 ? "sad" : "calm";
@@ -199,7 +210,10 @@ export function peopleOf(
         size: 1,
         mood: departure.served ? "happy" : "sad",
         // The hand that takes the change lies over the tray, so the screen draws it.
-        hands: step === "give" ? "none" : leaverHands(departure.served, walked),
+        hands:
+          step === "give" || departure.customer.phase === "packing"
+            ? "none"
+            : leaverHands(departure.served, walked),
         front: true,
       });
     }
@@ -211,7 +225,8 @@ export function peopleOf(
       x: between(first, feet.x, arrival),
       size: between(QUEUE_SIZE, 1, arrival),
       mood: moodOf(customer),
-      hands: stationHands(customer, arrival, step),
+      // Off the counter while the trays lie there.
+      hands: isPacking(shift, moments, time) ? "none" : stationHands(customer, arrival, step),
       front: true,
     });
   }
@@ -444,25 +459,41 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     const { waiting, given } = bagAt;
     // Oyen pushes it across once the total is right. The bag's own box starts at (0, 56) and is
     // 60 high. While change is given it stands behind the counter.
-    const drawBag = (pushed: number, shifted: number, tucked: boolean) => {
+    const drawBag = (
+      customer: Customer,
+      pushed: number,
+      shifted: number,
+      tucked: boolean,
+      // With the trays on screen: whether a box is green.
+      green?: boolean,
+    ) => {
       const to = (tucked && bagAt.tucked) || given;
-      const x = waiting.x + (to.x - waiting.x) * pushed + shifted;
+      const parcel = set.bread?.parcel(layout, customer, pushed, tucked, green);
+      const x = waiting.x + (to.x + (parcel?.bag ?? 0) - waiting.x) * pushed + shifted;
       const y = waiting.y + (to.y - waiting.y) * pushed - 116 * scale;
       const at = tucked ? sprites.indexOf(table) : sprites.length;
-      sprites.splice(at, 0, place(bagPool, x, y, scale), place(bag, x, y, scale));
+      // null: it all went into boxes, or nothing is packed yet.
+      const loose =
+        parcel?.bag === null ? [] : [place(bagPool, x, y, scale), place(bag, x, y, scale)];
+      const gifts = parcel?.gifts.map(([drawing, left, ...rest]) =>
+        place(drawing, left + shifted, ...rest),
+      );
+      sprites.splice(at, 0, ...(gifts ?? []), ...loose);
     };
 
     const { departure } = moments;
     // It leaves with the customer who paid.
     const leaver = people.find(({ person }) => person.index === departure?.index);
     if (departure?.served && leaver) {
-      drawBag(1, leaver.person.x - feet.x, departure.changed);
+      drawBag(departure.customer, 1, leaver.person.x - feet.x, departure.changed);
     }
     // The bag for the customer at the station.
     if (departure?.index !== shift.index || !departure.served) {
-      const pushed = asking || phase === "gaveUp" ? 0 : 1;
+      const packing = isPacking(shift, moments, time);
+      const pushed = asking || phase === "gaveUp" || packing ? 0 : 1;
       const slide = still ? 1 : fastStart(progress(time, moments.payingAt ?? 0, 350));
-      drawBag(pushed * slide, 0, step === "open");
+      const green = packing ? isBoxClosed(moments, time) : undefined;
+      drawBag(shift.customer, pushed * slide, 0, packing || step === "open", green);
     }
 
     if (departure && isPaidShown(moments, time)) {

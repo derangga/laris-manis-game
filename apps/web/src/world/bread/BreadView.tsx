@@ -5,19 +5,22 @@ import { STAGES } from "@laris/game/stages";
 import type { Stage } from "@laris/game/stages";
 import { For, Repeat, Show } from "solid-js";
 import type { Element } from "solid-js";
+import { openBox } from "@laris/art/bakery-packing";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import type { Layout } from "../../shift/layout";
+import { isWaiting } from "../../shift/moments";
 import { SpeechBubble } from "../../ui/SpeechBubble";
 import { breadOf } from "./goods";
+import { PackingView } from "./PackingView";
+import { Piece } from "./Piece";
 import "./bread.css";
 
 type Item = Customer["items"][number];
 
-// Loose pieces lie in rows of five (design: BreadGroup).
-function stackOf(count: number, wide: boolean) {
+// Alone on the counter, loose pieces lie in rows of five (design: BreadGroup).
+function aloneOf(count: number, wide: boolean) {
   const columns = Math.min(5, count);
-  const rows = Math.ceil(count / columns);
   const size = () => {
     if (count <= 3) {
       return wide ? 74 : 66;
@@ -25,7 +28,34 @@ function stackOf(count: number, wide: boolean) {
     return wide ? 50 : 44;
   };
   const piece = size();
-  const up = Math.round(piece * (wide ? 0.74 : 0.8));
+  return { columns, piece, up: Math.round(piece * (wide ? 0.74 : 0.8)) };
+}
+
+// Beside full boxes they take less room.
+function besideOf(count: number, wide: boolean, boxes: number) {
+  const inFives = () => {
+    if (count > 6) {
+      return 5;
+    }
+    return count > 2 ? Math.ceil(count / 2) : count;
+  };
+  const columns = boxes > 1 ? Math.min(2, count) : inFives();
+  const size = () => {
+    if (boxes > 1) {
+      return wide ? 40 : 25;
+    }
+    if (columns > 3) {
+      return wide ? 42 : 25;
+    }
+    return wide ? 46 : 34;
+  };
+  const piece = size();
+  return { columns, piece, up: Math.round(piece * 0.66) };
+}
+
+function stackOf(count: number, wide: boolean, boxes: number) {
+  const { columns, piece, up } = boxes ? besideOf(count, wide, boxes) : aloneOf(count, wide);
+  const rows = Math.ceil(count / columns);
   return {
     piece,
     width: columns * piece + 14,
@@ -38,20 +68,60 @@ function stackOf(count: number, wide: boolean) {
   };
 }
 
-function Piece(props: { kind: Item["kind"]; width: number }) {
+// The loose pieces on their plate.
+function Loose(props: { kind: Item["kind"]; count: number; stack: ReturnType<typeof stackOf> }) {
   return (
-    <Art
-      drawings={[breadOf(props.kind).drawing]}
-      class="bread-piece"
-      style={{ width: `${props.width}px` }}
-    />
+    <>
+      <span class="lm-pool" />
+      <span class="lm-plate" style={{ height: `${props.stack.plate}px` }} />
+      <Repeat count={props.count}>
+        {(i) => (
+          <span class="lm-abs" style={props.stack.at(i)}>
+            <Piece kind={props.kind} width={props.stack.piece} />
+          </span>
+        )}
+      </Repeat>
+    </>
+  );
+}
+
+// A box of ten that is still open, five to a row.
+function OpenBox(props: { kind: Item["kind"]; cell: number }) {
+  const width = () => props.cell * 5 + 14;
+  const height = () => props.cell * 2 + 20;
+  return (
+    <span class="pack-open" style={{ width: `${width()}px`, height: `${height()}px` }}>
+      <span class="lm-pool" />
+      <Art drawings={[openBox(width(), height())]} class="pack-art" />
+      <Repeat count={10}>
+        {(i) => (
+          <span
+            class="lm-abs"
+            style={{
+              left: `${7 + (i % 5) * props.cell}px`,
+              top: `${5 + Math.floor(i / 5) * (props.cell + 1)}px`,
+            }}
+          >
+            <Piece kind={props.kind} width={props.cell} />
+          </span>
+        )}
+      </Repeat>
+    </span>
   );
 }
 
 // One button for all the pieces. Its tag has the price of one.
-function BreadGroup(props: { item: Item; wide: boolean; onTap: () => void }) {
+function BreadGroup(props: { item: Item; boxes: number; wide: boolean; onTap: () => void }) {
   const count = () => props.item.count ?? 1;
-  const stack = () => stackOf(count(), props.wide);
+  const loose = () => count() - props.boxes * 10;
+  const stack = () => stackOf(loose(), props.wide, props.boxes);
+  const cell = () => {
+    if (props.wide) {
+      return 28;
+    }
+    return props.boxes > 1 ? 17 : 23;
+  };
+  const size = () => ({ width: `${stack().width}px`, height: `${stack().height}px` });
   const label = () => {
     const { kind, price, revealed } = props.item;
     const item = breadOf(kind).name().toLowerCase();
@@ -76,20 +146,25 @@ function BreadGroup(props: { item: Item; wide: boolean; onTap: () => void }) {
         }
       }}
     >
-      <span
-        class="lm-group-things"
-        style={{ width: `${stack().width}px`, height: `${stack().height}px` }}
+      <Show
+        when={props.boxes}
+        fallback={
+          <span class="lm-group-things" style={size()}>
+            <Loose kind={props.item.kind} count={loose()} stack={stack()} />
+          </span>
+        }
       >
-        <span class="lm-pool" />
-        <span class="lm-plate" style={{ height: `${stack().plate}px` }} />
-        <Repeat count={count()}>
-          {(i) => (
-            <span class="lm-abs" style={stack().at(i)}>
-              <Piece kind={props.item.kind} width={stack().piece} />
+        <span class="lm-group-things pack-row">
+          <Repeat count={props.boxes}>
+            {() => <OpenBox kind={props.item.kind} cell={cell()} />}
+          </Repeat>
+          <Show when={loose() > 0}>
+            <span class="pack-loose" style={size()}>
+              <Loose kind={props.item.kind} count={loose()} stack={stack()} />
             </span>
-          )}
-        </Repeat>
-      </span>
+          </Show>
+        </span>
+      </Show>
       <span
         class={[
           "lm-each",
@@ -104,16 +179,51 @@ function BreadGroup(props: { item: Item; wide: boolean; onTap: () => void }) {
 }
 
 export function BreadView(props: {
-  items: ReadonlyArray<Item>;
+  now: {
+    readonly shift: Shift;
+    readonly hud: {
+      readonly packing: boolean;
+      readonly closed: boolean;
+      readonly stocked: boolean;
+      readonly talking: boolean;
+    };
+  };
   wide: boolean;
   onTap: (item: number) => void;
+  onTray: (tray: number) => void;
 }) {
+  const customer = () => props.now.shift.customer;
+  const trays = () => {
+    const { packing, stocked, talking } = props.now.hud;
+    return packing && stocked && talking;
+  };
+  const items = () => {
+    const { packing, stocked } = props.now.hud;
+    return customer().phase === "asking" && stocked && !packing ? customer().items : [];
+  };
   return (
-    <div class={["bread-row", { "bread-row-wide": props.wide }]}>
-      <For each={props.items} keyed={false}>
-        {(item, i) => <BreadGroup item={item()} wide={props.wide} onTap={() => props.onTap(i)} />}
-      </For>
-    </div>
+    <>
+      <Show when={trays()}>
+        <PackingView
+          customer={customer()}
+          closed={props.now.hud.closed}
+          wide={props.wide}
+          onTray={props.onTray}
+        />
+      </Show>
+      <div class={["bread-row", { "bread-row-wide": props.wide }]}>
+        <For each={items()} keyed={false}>
+          {(item, i) => (
+            <BreadGroup
+              item={item()}
+              boxes={i === 0 ? (customer().packing?.boxes ?? 0) : 0}
+              wide={props.wide}
+              onTap={() => props.onTap(i)}
+            />
+          )}
+        </For>
+      </div>
+    </>
   );
 }
 
@@ -140,7 +250,7 @@ export function BreadBubble(props: { shift: Shift; layout: Layout; children: Ele
   const name = () => {
     const { stage, customer } = props.shift;
     const { first }: Stage = STAGES[stage];
-    const asks = customer.phase === "asking" && !customer.misses && !customer.worstMisses;
+    const asks = isWaiting(customer) && !customer.misses && !customer.worstMisses;
     return asks && first?.includes(look()) ? NAMES[look()]?.() : undefined;
   };
   const left = () => props.layout.bubble.x + brim();

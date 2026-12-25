@@ -15,6 +15,8 @@ export const WALK_MS = 600;
 const HANDOVER_MS = 350;
 // The note lies on the counter this long before the drawer opens.
 export const TAKE_MS = 1000;
+// A box stays green this long after it closes, before the next one or the sums.
+export const BOX_MS = 1000;
 
 // Where the giving of change is: the note on the counter, the drawer open, then the customer
 // taking it. Undefined at every other moment.
@@ -28,6 +30,8 @@ export type Moments = {
   // Item position to the end of its press.
   readonly pressed: Map<number, number>;
   payingAt?: number | undefined;
+  // When the last box closed.
+  packedAt?: number | undefined;
   // The money was taken, and change is due.
   takenAt?: number;
   // Nenek came in, or comes in then.
@@ -52,6 +56,19 @@ export type Moments = {
 
 const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveUp";
 
+// Patience runs, and they can still give up.
+export const isWaiting = ({ phase }: Customer) => phase === "packing" || phase === "asking";
+
+export const isBoxClosed = ({ packedAt }: Moments, time: number): boolean =>
+  packedAt !== undefined && time - packedAt < BOX_MS;
+
+// The trays are on screen: while the boxes are filled, while one is green, and with a customer who
+// left in the middle of it.
+export const isPacking = ({ customer, index }: Shift, moments: Moments, time: number): boolean =>
+  customer.phase === "packing" ||
+  isBoxClosed(moments, time) ||
+  (moments.departure?.index === index && moments.departure.customer.phase === "packing");
+
 // The customer at the station paid and went, or ran out of patience. The next one may be there already.
 const wentAway = (before: Shift, after: Shift) =>
   !hasLeft(before.customer) && (after.index > before.index || hasLeft(after.customer));
@@ -75,8 +92,8 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
       at: now,
       // Change is taken for a moment, also where the next one comes at once.
       hold: holdOf(after, arrived) || (changed ? HANDOVER_MS : 0),
-      // Only one who was still asking can have given up, also with the next one here already.
-      served: before.customer.phase !== "asking",
+      // Only one who was still waiting can have given up, also with the next one here already.
+      served: !isWaiting(before.customer),
       total: totalOf(before.customer.items),
       changed,
       customer: before.customer,
@@ -96,6 +113,7 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
   if (arrived) {
     moments.arrivedAt = now;
     moments.payingAt = undefined;
+    moments.packedAt = undefined;
     moments.pressed.clear();
   }
   if (before.clock.kind !== "closing" && after.clock.kind === "closing") {
@@ -143,8 +161,8 @@ export function cuesAfter(
     }
   }
   if (left) {
-    // Only one still asking can give up. The goodbye follows the money.
-    if (before.customer.phase === "asking") {
+    // Only one still waiting can give up. The goodbye follows the money.
+    if (isWaiting(before.customer)) {
       cue("leave", 0);
     } else {
       cue("bye", 400, before.customer.regular);
@@ -224,12 +242,14 @@ export function hudOf(shift: Shift, moments: Moments, now: number, still: boolea
     // 100 to 0. Gone as soon as the total is right, and not there yet while the last one takes
     // their change.
     patience:
-      patience === null || !arrived || step === "give" || shift.customer.phase !== "asking"
+      patience === null || !arrived || step === "give" || !isWaiting(shift.customer)
         ? null
         : Math.ceil(patience * 100),
     // The customer at the station stands there to speak.
     talking: step === "give" || (arrived && !walking),
     step,
+    packing: isPacking(shift, moments, now),
+    closed: isBoxClosed(moments, now),
     stocked: isStocked(moments, now),
     // The total beside the money.
     paid: departure && isPaidShown(moments, now) ? departure.total : null,

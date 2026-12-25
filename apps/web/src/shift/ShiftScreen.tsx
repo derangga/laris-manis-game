@@ -41,7 +41,16 @@ import { guideFor } from "./guide";
 import { answerLine, helpFor } from "./help";
 import { layoutFor, SMALLEST } from "./layout";
 import type { Rect } from "./layout";
-import { beforeTap, cuesAfter, dueCues, helloCue, hudOf, isStocked, observe } from "./moments";
+import {
+  beforeTap,
+  cuesAfter,
+  dueCues,
+  helloCue,
+  hudOf,
+  isStocked,
+  isWaiting,
+  observe,
+} from "./moments";
 import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { createScene, queued } from "./scene";
@@ -207,7 +216,7 @@ export function ShiftScreen(props: {
     }
   };
   // A button that had the focus is off or gone: the money or the drawer is next, or the first key,
-  // or the screen.
+  // or the screen. The trays hand on their own.
   const handOn = (held: HTMLElement) => {
     const key = held.matches(".lm-key") ? fit.querySelector<HTMLElement>(".lm-key") : null;
     (fit.querySelector<HTMLElement>(".shift-money, .change-slot:enabled") ?? key ?? root).focus({
@@ -385,9 +394,19 @@ export function ShiftScreen(props: {
         break;
       }
       case "fillBox":
-      case "takeBack":
+      case "takeBack": {
+        const sound = present(set.bread, "bread").heard(before, shift.customer, moments, now);
+        if (sound === "slide") {
+          record({
+            event: "pack",
+            customer: shift.index + 1,
+            try: shift.customer.packing?.misses ?? 0,
+          });
+        }
+        play(sound);
         update({ shift });
         break;
+      }
       case "enterTotal": {
         const done = shift.customer.phase === "paying";
         if (done) {
@@ -443,6 +462,13 @@ export function ShiftScreen(props: {
     if (clock.stopped()) {
       return;
     }
+    // Only Hapus works on the trays.
+    if (state.hud.packing) {
+      if (key === "del") {
+        act("items", { kind: "takeBack" });
+      }
+      return;
+    }
     if (state.shift.customer.phase === "change") {
       set.change?.press(
         state,
@@ -490,6 +516,14 @@ export function ShiftScreen(props: {
 
   // The dev panel plays through the same calls as a finger, so the rules stay in charge.
   const fill: NonNullable<Offers["fill"]> = (answer) => {
+    if (state.shift.customer.phase === "packing") {
+      // One tray for each press.
+      const action = set.bread?.solve(state.shift.customer, answer(0) === 0);
+      if (action) {
+        act("items", action);
+      }
+      return;
+    }
     if (state.shift.customer.phase === "change") {
       let left = answer(changeDue(state.shift.customer));
       const pieces: Array<Money> = [];
@@ -640,7 +674,7 @@ export function ShiftScreen(props: {
     return now.hud.step === "give" && departure ? { ...now, shift: departure } : now;
   };
   // The right total is in: they pay, or they paid.
-  const settled = () => customer().phase !== "asking" && customer().phase !== "gaveUp";
+  const settled = () => !isWaiting(customer()) && customer().phase !== "gaveUp";
   const sign = () => set.change?.sign(stage) ?? m.stage_warung({ stage });
   const say = () => {
     const { phase, misses } = customer();
@@ -853,7 +887,12 @@ export function ShiftScreen(props: {
               </Show>
             </div>
             {BreadView ? (
-              <BreadView items={items()} wide={layout().wide} onTap={reveal} />
+              <BreadView
+                now={view()}
+                wide={layout().wide}
+                onTap={reveal}
+                onTray={(tray) => act("items", { kind: "fillBox", tray })}
+              />
             ) : (
               <For each={items()} keyed={false}>
                 {(item, i) => {
@@ -927,13 +966,15 @@ export function ShiftScreen(props: {
               state={receiptState()}
               change={
                 set.change?.receipt(view()) ??
-                set.bread?.receipt(customer(), typed(), receiptState())
+                set.bread?.receipt(customer(), typed(), receiptState(), view().hud)
               }
             />
             <NumberPad
               canCheck={canCheck(view())}
               onKey={press}
-              labels={set.change?.padLabels(view().hud.step)}
+              labels={
+                set.change?.padLabels(view().hud.step) ?? set.bread?.padLabels(view().hud.packing)
+              }
             />
           </div>
           <Show when={tip()}>

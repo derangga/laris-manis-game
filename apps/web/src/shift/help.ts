@@ -21,9 +21,12 @@ export type Help =
   // Drawn by the Blocks of the world's set. The text may have more than one line.
   | { readonly kind: "own"; readonly text: string; readonly drawing?: Drawing };
 
-// Nenek is there from the second miss of a sum until it is right or the customer gives up.
-export const isHelping = ({ phase, misses, changeMisses }: Customer): boolean =>
-  (phase === "asking" && misses >= 2) || (phase === "change" && changeMisses >= 2);
+// Nenek is there from the second miss of a sum until it is right or the customer gives up, and from
+// the third tray that did not fit until the boxes are full.
+export const isHelping = ({ phase, misses, changeMisses, packing }: Customer): boolean =>
+  (phase === "asking" && misses >= 2) ||
+  (phase === "change" && changeMisses >= 2) ||
+  (phase === "packing" && (packing?.misses ?? 0) >= 3);
 
 // The next step, counted from the largest price. The texts are the mockup's.
 function hintFor(prices: ReadonlyArray<number>): string {

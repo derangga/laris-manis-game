@@ -158,3 +158,125 @@
     transform: none;
   }
 }
+/* Packing (design/bundle.css: lm-packing, lm-bread-tray, lm-dots). The drawings carry their own
+   shadows and edges. */
+.pack-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+.pack-box {
+  position: absolute;
+  left: 10px;
+  bottom: 91px;
+  z-index: var(--layer-ui);
+  height: 56px;
+}
+.pack-box-wide {
+  left: 22px;
+}
+.pack-trays {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  z-index: var(--layer-ui);
+  display: flex;
+  gap: var(--space-4);
+}
+.pack-trays-wide {
+  left: 22px;
+}
+.pack-place {
+  height: 82px;
+}
+.lm.pack-tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tag);
+  background: none;
+}
+.pack-metal {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 41px;
+  transition: transform 0.12s ease-out;
+}
+.pack-tray:active .pack-metal {
+  transform: translateY(-5px);
+}
+.pack-tin {
+  position: absolute;
+  top: -3px;
+  left: -7px;
+  display: block;
+}
+.pack-hand {
+  position: absolute;
+  bottom: 12px;
+  z-index: var(--layer-top);
+  pointer-events: none;
+}
+.pack-hand svg {
+  display: block;
+}
+/* Full boxes and loose pieces in one row. */
+.pack-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-6);
+}
+.pack-open,
+.pack-loose {
+  position: relative;
+  display: block;
+}
+.lm-sum:has(.pack-dots) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pack-dots {
+  display: flex;
+  gap: 5px;
+}
+.pack-dots span {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.pack-dots .pack-dot-done {
+  background: var(--patience-good);
+}
+.pack-dots .pack-dot-now {
+  background: var(--smile);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pack-metal {
+    transition: none;
+  }
+  .pack-tray:active .pack-metal {
+    transform: none;
+  }
+}
+.lm-coin-in {
+  animation: lm-coin 0.24s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes lm-coin {
+  from {
+    transform: translateY(46px);
+  }
+}
+/* The patience bar stands higher over the box. */
+.lm-scene:has(.pack-box) .lm-meter {
+  translate: 0 -14px;
+}

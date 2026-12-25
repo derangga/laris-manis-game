@@ -7,6 +7,7 @@ import { m } from "../../paraglide/messages.js";
 
 // Run from the root, bun test reads no JSX setting and would take the groups for React's.
 await mock.module("./BreadView", () => ({ BreadView: () => null, BreadBubble: () => null }));
+await mock.module("./PackingView", () => ({ dots: () => null }));
 const { bread } = await import("./bread");
 
 const first = start("3-2", { players: "solo", timer: true, patient: false, guided: false }, 1, 0);
@@ -23,9 +24,10 @@ const at = (line: number, revealed = true, misses = 0): Shift => ({
 });
 
 test("the receipt and the log follow the line on screen", () => {
-  expect(bread.receipt(at(0, false).customer, "", "typing").sum).toBe("10 × ? =");
-  expect(bread.receipt(at(1).customer, "", "typing").sum).toBe("3 × 3 =");
-  expect(bread.receipt(at(2).customer, "", "typing").sum).toBe("30 + 9 =");
+  // Three lines, so the dots stand beside the sum.
+  expect(bread.receipt(at(0, false).customer, "", "typing").sum).toEqual(["10 × ? =", null]);
+  expect(bread.receipt(at(1).customer, "", "typing").sum).toEqual(["3 × 3 =", null]);
+  expect(bread.receipt(at(2).customer, "", "typing").sum).toEqual(["30 + 9 =", null]);
   expect(bread.sum(at(1))).toEqual({ customer: 1, prices: [3, 3, 3], total: money(9) });
 });
 

@@ -1,4 +1,5 @@
 // Nenek's help in the bakery (game proposal: When an answer is wrong). Loaded with the bakery.
+import { nextTray } from "@laris/game/bread";
 import { currentLine, isAnswerShown, totalOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";
 import { m } from "../../paraglide/messages.js";
@@ -75,12 +76,27 @@ function lineHelp(line: Line, shown: boolean, wide: boolean): Help {
     : { kind: "own", text: addText(numbers) };
 }
 
-// Undefined before the second miss. A price is always looked at by then: the rules take no total
-// before that.
-export const breadHelp = (customer: Customer, wide: boolean): Help | undefined =>
-  customer.phase === "asking" && isHelping(customer)
+// A tray that leads to 10, or the way back when none does.
+function packingHelp(customer: Customer): Help {
+  const next = nextTray(customer);
+  const count = next === undefined ? undefined : customer.packing?.trays[next]?.count;
+  const text = count === undefined ? m.nenek_pack_back() : m.nenek_pack_tray({ count });
+  return { kind: "hint", text };
+}
+
+// Undefined before she helps. A price is always looked at by the second miss of a sum: the rules
+// take no total before that.
+export function breadHelp(customer: Customer, wide: boolean): Help | undefined {
+  if (!isHelping(customer)) {
+    return undefined;
+  }
+  if (customer.phase === "packing") {
+    return packingHelp(customer);
+  }
+  return customer.phase === "asking"
     ? lineHelp(currentLine(customer), isAnswerShown(customer), wide)
     : undefined;
+}
 
 // From a 50 the blocks of World 2 do not fit, so she jumps. A 10 and a 20 keep them.
 export function breadChangeHelp(customer: Customer): Help | undefined {

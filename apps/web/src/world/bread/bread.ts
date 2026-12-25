@@ -1,14 +1,19 @@
 // What a world with groups of bread adds to the shift screen. It loads with the world's set.
-import { currentLine, customerAt } from "@laris/game/customer";
+import { giftBox } from "@laris/art/bakery-packing";
+import { currentLine, customerAt, linesOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";
+import { packed } from "@laris/game/bread";
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { m } from "../../paraglide/messages.js";
+import { isWaiting } from "../../shift/moments";
 import type { ReceiptState } from "../../ui/Receipt";
 import { BreadBubble, BreadView } from "./BreadView";
 import { breadOf } from "./goods";
 import { breadHelp } from "./help";
 import { NenekBlocks } from "./NenekBlocks";
+import { heard, parcel, solve } from "./packing";
+import { dots } from "./PackingView";
 
 // The number of pieces comes first, as in school. A price is a "?" until it was looked at.
 function sumText(line: Line, items: Customer["items"]): string {
@@ -22,6 +27,7 @@ const PHRASES = [m.bread_buy, m.bread_ask, m.bread_want];
 const OWN_PHRASE: Partial<Record<Customer["regular"], typeof m.bread_buy>> = {
   pos: m.bread_pos,
   guru: m.bread_guru,
+  kribo: m.bread_kribo,
 };
 
 export const bread = {
@@ -33,8 +39,9 @@ export const bread = {
     ...new Set(Array.from({ length: 16 }, (_, i) => customerAt(stage, 1, i).regular)),
   ],
   // Undefined where the customer says what every customer says.
-  said({ index, customer: { regular, items, phase, misses } }: Shift) {
-    if (phase !== "asking" || misses > 0) {
+  said({ index, customer }: Shift) {
+    const { regular, items, misses } = customer;
+    if (!isWaiting(customer) || misses > 0) {
       return undefined;
     }
     const wanted = items
@@ -43,13 +50,33 @@ export const bread = {
     const phrase = OWN_PHRASE[regular] ?? PHRASES[index % PHRASES.length] ?? m.bread_buy;
     return phrase({ bread: wanted });
   },
-  // In place of the list of prices.
-  receipt(customer: Customer, typed: string, state: ReceiptState) {
-    const sum = sumText(currentLine(customer), customer.items);
+  // In place of the list of prices. With the trays on screen it counts full boxes, never pieces.
+  receipt(
+    customer: Customer,
+    typed: string,
+    state: ReceiptState,
+    hud?: { readonly packing: boolean; readonly closed: boolean },
+  ) {
+    if (hud?.packing) {
+      const boxes = `${packed(customer).full}/${customer.packing?.boxes}`;
+      const full: ReceiptState = hud.closed ? "right" : "typing";
+      return { sum: m.pack_ten(), label: m.pack_boxes(), typed: boxes, state: full };
+    }
+    const text = sumText(currentLine(customer), customer.items);
+    const { length } = linesOf(customer.items);
+    const done = !isWaiting(customer) && customer.phase !== "gaveUp";
+    const sum = length > 1 ? [text, dots(done ? length : customer.line, length)] : text;
     return { sum, label: m.receipt_total(), typed, state };
   },
+  // Hapus takes back a tray, not a digit.
+  padLabels: (packing: boolean) => (packing ? { del: m.pack_back() } : undefined),
   help: breadHelp,
   Blocks: NenekBlocks,
+  // Packing (design: BakeryShiftScreen), and the closed boxes on the canvas.
+  gift: giftBox,
+  heard,
+  parcel,
+  solve,
   // The sum on screen, for the playtest log.
   sum({ index, customer }: Shift) {
     const line = currentLine(customer);

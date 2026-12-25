@@ -12,7 +12,7 @@ export function Receipt(props: {
   typed?: string;
   state?: ReceiptState;
   // In place of all of it while change is counted, and for a multiplication.
-  change?: { sum: string; label: string; typed: Element; state: ReceiptState } | undefined;
+  change?: { sum: Element; label: string; typed: Element; state: ReceiptState } | undefined;
 }) {
   const shown = () =>
     props.change ?? {
