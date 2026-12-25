@@ -4,10 +4,11 @@ import { cash } from "@laris/art/market-cash";
 import { take } from "@laris/art/market-customers";
 import { DRAWER } from "@laris/game/apply";
 import { changeDue } from "@laris/game/customer";
-import type { Customer } from "@laris/game/customer";
+import type { Customer, Look } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
+import { present } from "../../present";
 import { m } from "../../paraglide/messages.js";
 import type { Layout } from "../../shift/layout";
 import { play } from "../../sound/sound";
@@ -154,6 +155,10 @@ function ChangeTray(props: { money: Tray; right: boolean; width: number }) {
   );
 }
 
+// Only those who have been drawn with an open hand.
+const hands: Partial<Record<Look, (typeof take)[keyof typeof take]>> = take;
+const handOf = (look: Look) => present(hands[look], `the open hand of ${look}`);
+
 export function ChangeView(props: {
   now: {
     readonly shift: { readonly customer: Customer };
@@ -179,7 +184,7 @@ export function ChangeView(props: {
   const left = () => props.layout.feet.x - props.layout.front / 2;
   // The hand of the person box, which is 160 x 200 above the middle of the feet.
   const hand = () => {
-    const { box } = take[look()];
+    const { box } = handOf(look());
     const { feet, front } = props.layout;
     const scale = front / 160;
     return {
@@ -224,7 +229,7 @@ export function ChangeView(props: {
         </div>
       </Show>
       <Show when={step() === "give"}>
-        <Art drawings={[take[look()]]} class="change-hand" style={hand()} />
+        <Art drawings={[handOf(look())]} class="change-hand" style={hand()} />
       </Show>
     </>
   );

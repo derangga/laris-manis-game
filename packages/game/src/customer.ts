@@ -7,10 +7,33 @@ import type { ItemKind, Note, Range, Stage, StageId } from "./stages";
 
 export type Regular = "ibu" | "kid" | "bapak";
 // Who can stand at a counter: the regulars, and the customers of later worlds.
-export type Look = Regular | "ojek" | "koki" | "tante" | "kakek" | "adik";
+export type Look =
+  | Regular
+  | "ojek"
+  | "koki"
+  | "tante"
+  | "kakek"
+  | "adik"
+  | "pos"
+  | "guru"
+  | "kribo"
+  | "mempelai"
+  | "pengantin";
 
 // The price is hidden from the players until the item is revealed.
-export type Item = { readonly kind: ItemKind; readonly price: Money; readonly revealed: boolean };
+export type Item = {
+  readonly kind: ItemKind;
+  readonly price: Money;
+  // Pieces bought as one group, and `price` is for one. Absent: the item is one piece.
+  readonly count?: number;
+  readonly revealed: boolean;
+};
+
+// One sum of an order. `item` is the position in customer.items.
+export type Line = { readonly answer: Money } & (
+  | { readonly op: "+"; readonly parts: ReadonlyArray<number> }
+  | { readonly op: "×"; readonly item: number; readonly count: number; readonly price: Money }
+);
 
 export type Customer = {
   readonly regular: Look;
@@ -18,8 +41,12 @@ export type Customer = {
   // asking: patience runs. paying: the total was right. change: the money was taken and change is
   // due. leaving: the sale is done. gaveUp: patience ran out, and they leave unserved.
   readonly phase: "asking" | "paying" | "change" | "leaving" | "gaveUp";
-  // Wrong totals. It keeps counting after the answer is shown.
+  // The position of the sum to solve now, in linesOf(items).
+  readonly line: number;
+  // Wrong answers to that sum. It keeps counting after the answer is shown.
   readonly misses: number;
+  // The most wrong answers to one of the sums solved before it.
+  readonly worstMisses: number;
   // Wrong change, counted apart so that the change starts with three fresh tries.
   readonly changeMisses: number;
   // The note they pay with. null: they pay the exact total.
@@ -40,46 +67,91 @@ const MARKET: ReadonlyArray<Look> = [
 ];
 
 export const totalOf = (items: ReadonlyArray<Item>): Money =>
-  money(items.reduce((sum, item) => sum + item.price, 0));
+  money(items.reduce((sum, item) => sum + item.price * (item.count ?? 1), 0));
 
-// From the third miss on, for the total and for the change alike.
+const sumOf = (parts: ReadonlyArray<number>): Line => ({
+  op: "+",
+  parts,
+  answer: money(parts.reduce((sum, part) => sum + part, 0)),
+});
+
+export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
+  // A group is multiplied in two steps: its full tens, then its loose pieces.
+  const products = items.flatMap(({ count = 0, price }, item) =>
+    [count - (count % 10), count % 10].flatMap((pieces): ReadonlyArray<Line> =>
+      pieces > 0 ? [{ op: "×", item, count: pieces, price, answer: money(pieces * price) }] : [],
+    ),
+  );
+  if (products.length === 0) {
+    return [sumOf(items.map((item) => item.price))];
+  }
+  return products.length === 1
+    ? products
+    : [...products, sumOf(products.map((line) => line.answer))];
+}
+
+export const currentLine = ({ items, line }: Customer): Line =>
+  present(linesOf(items)[line], "a line");
+
+// From the third miss on, for a sum and for the change alike.
 const shownAt = (misses: number): boolean => misses >= 3;
 
-// The answer to the total.
+// The answer to the current sum.
 export const isAnswerShown = (customer: Customer): boolean => shownAt(customer.misses);
 
 // A customer counts as served only when no answer was shown.
 export const isCounted = (customer: Customer): boolean =>
-  !shownAt(customer.misses) && !shownAt(customer.changeMisses);
+  !shownAt(customer.misses) && !shownAt(customer.worstMisses) && !shownAt(customer.changeMisses);
 
 // Only for a customer who pays with a note.
 export const changeDue = ({ items, payment }: Customer): Money =>
   money(present(payment, "a payment") - totalOf(items));
 
-type Random = ReturnType<typeof createRandom>;
+export type Random = ReturnType<typeof createRandom>;
 
 // The customer number `index` of a shift, counted from 0. A shift has no fixed number of them.
 export function customerAt(stage: StageId, seed: number, index: number): Customer {
   const random = createRandom(seed, index);
   const rules: Stage = STAGES[stage];
-  const people = rules.notes ? MARKET : WARUNG;
-  // Drawn only where there are notes, so the orders of World 1 stay what they were.
-  const paid = rules.notes && pickPayment(rules.notes, random);
-  const items = pickOrder(rules, paid?.total ?? present(rules.total, "a total"), random);
+  const people = rules.notes || rules.pieces ? MARKET : WARUNG;
+  const first = rules.first ?? [];
   return {
-    regular: present(people[index % people.length], "regular"),
-    items,
+    ...(rules.pieces
+      ? present(bread, "the bakery's rules")(rules, random)
+      : pickGoods(rules, random)),
+    regular: first[index] ?? present(people[(index - first.length) % people.length], "regular"),
     phase: "asking",
+    line: 0,
     misses: 0,
+    worstMisses: 0,
     changeMisses: 0,
-    payment: paid?.note ?? null,
   };
 }
+
+export type Order = Pick<Customer, "items" | "payment">;
+type PickBread = (stage: Extract<Stage, { pieces: object }>, random: Random) => Order;
+
+// bread.ts adds itself here, so that its rules are not in the first download.
+let bread: PickBread | undefined;
+export const addBread = (pick: PickBread): void => {
+  bread = pick;
+};
 
 const pickPayment = (notes: ReadonlyArray<Note>, random: Random): Note =>
   present(notes[random([0, notes.length - 1])], "a note");
 
-function pickOrder(stage: Stage, [minTotal, maxTotal]: Range<Money>, random: Random): Array<Item> {
+function pickGoods(stage: Extract<Stage, { items: Range }>, random: Random): Order {
+  // Drawn only where there are notes, so the orders of World 1 stay what they were.
+  const paid = stage.notes && pickPayment(stage.notes, random);
+  const total = paid?.total ?? present(stage.total, "a total");
+  return { items: pickOrder(stage, total, random), payment: paid?.note ?? null };
+}
+
+function pickOrder(
+  stage: Extract<Stage, { items: Range }>,
+  [minTotal, maxTotal]: Range<Money>,
+  random: Random,
+): Array<Item> {
   for (;;) {
     // One price for each kind, so two of a kind cost the same.
     const offers = stage.prices.map(([kind, price]) => ({

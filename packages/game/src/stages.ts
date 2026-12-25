@@ -1,3 +1,4 @@
+import type { Look } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 
@@ -12,7 +13,12 @@ export type ItemKind =
   | "corn"
   | "carrot"
   | "tomato"
-  | "chili";
+  | "chili"
+  | "sus"
+  | "donat"
+  | "cokelat"
+  | "tawar"
+  | "bolu";
 
 // Both ends are included.
 export type Range<T extends number = number> = readonly [min: T, max: T];
@@ -25,11 +31,22 @@ type Paying =
   | { readonly total: Range<Money>; readonly notes?: never }
   | { readonly notes: ReadonlyArray<Note>; readonly total?: never };
 
-export type Stage = Paying & {
+// From World 3 on several of one kind are bought: a range of pieces for each kind in the order.
+type Ordering =
+  | (Paying & { readonly items: Range; readonly maxPerKind: number; readonly pieces?: never })
+  | {
+      readonly pieces: ReadonlyArray<Range>;
+      readonly items?: never;
+      readonly maxPerKind?: never;
+      readonly total?: never;
+      readonly notes?: never;
+    };
+
+export type Stage = Ordering & {
   // In the order their prices are drawn, so moving one changes every order.
   readonly prices: ReadonlyArray<readonly [kind: ItemKind, price: Range<Money>]>;
-  readonly items: Range;
-  readonly maxPerKind: number;
+  // New in this stage, so they come first, and only once in a shift.
+  readonly first?: ReadonlyArray<Look>;
   // Milliseconds, like `now`.
   readonly patience: number;
   readonly length: number;
@@ -63,6 +80,13 @@ const market: Stage["prices"] = [
   ["chili", range(1, 3)],
 ];
 
+// Every bread has one fixed price.
+const sus = ["sus", range(2, 2)] as const;
+const donat = ["donat", range(3, 3)] as const;
+const cokelat = ["cokelat", range(4, 4)] as const;
+const tawar = ["tawar", range(5, 5)] as const;
+const bolu = ["bolu", range(10, 10)] as const;
+
 const ten: Note = { note: money(10), total: range(3, 9) };
 const twenty: Note = { note: money(20), total: range(5, 19) };
 
@@ -71,8 +95,13 @@ const shared = { ...times, prices: warung };
 // Every customer of the market buys two different items.
 const stall = { ...times, prices: market, items: [2, 2] as const, maxPerKind: 1 };
 
-// The numbers of "Orders in World 1", "Payment and change in World 2" and "Customer targets", so
-// testing can change them here.
+// The times of the bakery: 3-1 and 3-2, then the larger orders of 3-3 and 3-4.
+const smallOrders = { gap: 2000, patience: 45_000, length: 120_000 };
+const largeOrders = { gap: 2000, patience: 75_000, length: 180_000 };
+
+// The numbers of "Orders in World 1", "Payment and change in World 2", "Orders, boxes and payment
+// in World 3" and "Customer targets", so testing can change them here. The largest total and the
+// notes of World 3 are in bread.ts.
 export const STAGES = {
   "1-1": {
     ...shared,
@@ -125,6 +154,44 @@ export const STAGES = {
     waiting: 4,
     minimum: 3,
     target: 6,
+  },
+  "3-1": {
+    ...smallOrders,
+    prices: [sus, tawar, bolu],
+    pieces: [[2, 10]],
+    first: ["pos"],
+    minimum: 2,
+    target: 4,
+    guided: true,
+  },
+  "3-2": {
+    ...smallOrders,
+    prices: [donat, cokelat],
+    pieces: [[2, 10]],
+    first: ["guru"],
+    minimum: 2,
+    target: 4,
+  },
+  "3-3": {
+    ...largeOrders,
+    prices: [sus, donat, cokelat],
+    pieces: [[10, 24]],
+    first: ["kribo"],
+    minimum: 2,
+    target: 3,
+    guided: true,
+  },
+  // The boss: a wedding order.
+  "3-4": {
+    ...largeOrders,
+    prices: [sus, donat, cokelat, tawar],
+    pieces: [
+      [10, 10],
+      [2, 6],
+    ],
+    first: ["mempelai", "pengantin"],
+    minimum: 2,
+    target: 3,
   },
 } satisfies Record<string, Stage>;
 

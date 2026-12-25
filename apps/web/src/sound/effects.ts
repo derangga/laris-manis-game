@@ -11,11 +11,10 @@ export type EffectId = (typeof EFFECT_IDS)[number] | Later;
 // Added by the set of their world with addSounds, so they are not in the first download.
 type Later = "drawer" | "tray" | "slide" | "box" | "tier";
 
-type Speaker = Look | "pos" | "guru" | "kribo" | "mempelai" | "pengantin";
-type LaterVoice = Exclude<Speaker, Regular>;
+type LaterVoice = Exclude<Look, Regular>;
 
 // Who speaks for hello and bye, the star or cake tier from 0 to 2, or the count from 0 to 3 (go).
-export type Variant = Speaker | number;
+export type Variant = Look | number;
 
 const VARIATION = 0.04;
 
@@ -24,13 +23,13 @@ const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "
 
 // Far enough apart that the variation never makes one customer sound like another.
 // oxfmt-ignore
-const VOICES: Record<Exclude<Speaker, LaterVoice>, number> & Partial<Record<LaterVoice | number, number>> = {
+const VOICES: Record<Exclude<Look, LaterVoice>, number> & Partial<Record<LaterVoice | number, number>> = {
   ibu: 1.08, kid: 1.4, bapak: 0.76,
 };
 // C, E, G.
 const CHIME_STEPS = [1, 1.26, 1.5];
 
-const isSpeaker = (variant: Variant): variant is Speaker => typeof variant === "string";
+const isSpeaker = (variant: Variant): variant is Look => typeof variant === "string";
 
 // No variant sounds as star, tier or count 0.
 function pitchOf(id: EffectId, variant: Variant = 0) {

@@ -1,4 +1,4 @@
-import { changeDue, isCounted, totalOf } from "./customer";
+import { changeDue, currentLine, isCounted, linesOf } from "./customer";
 import type { Customer } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
@@ -87,16 +87,22 @@ export function apply(
       if (customer.items.some((item) => !item.revealed)) {
         return reject("priceHidden");
       }
-      if (action.amount === totalOf(customer.items)) {
-        return accept({ ...update({ phase: "paying" }), wait: stopPatience(shift, now) });
+      const { line, misses, worstMisses } = customer;
+      if (action.amount !== currentLine(customer).answer) {
+        // All sums of one order are one answer, so only its first miss counts.
+        return accept(miss({ misses: misses + 1 }, misses === 0 && worstMisses === 0));
       }
-      return accept(miss({ misses: customer.misses + 1 }, customer.misses === 0));
+      if (line + 1 < linesOf(customer.items).length) {
+        const worst = Math.max(worstMisses, misses);
+        return accept(update({ line: line + 1, misses: 0, worstMisses: worst }));
+      }
+      return accept({ ...update({ phase: "paying" }), wait: stopPatience(shift, now) });
     }
     case "takeMoney": {
       if (customer.phase !== "paying") {
         return reject("wrongMoment");
       }
-      // Patience is stopped since the right total, so change needs nothing from the clock.
+      // Patience is stopped since the last right sum, so change needs nothing from the clock.
       return accept(customer.payment === null ? finish() : update({ phase: "change" }));
     }
     case "giveChange": {

@@ -11,7 +11,9 @@ const customer = (
   regular: "ibu",
   items: prices.map((price) => ({ kind: "egg", price: money(price), revealed: true })),
   phase,
+  line: 0,
   misses,
+  worstMisses: 0,
   changeMisses: 0,
   payment: null,
 });

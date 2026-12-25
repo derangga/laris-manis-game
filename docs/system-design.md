@@ -77,7 +77,7 @@ type ShiftOptions = {
 }
 ```
 
-These functions are plain TypeScript. They never read the clock, use `Math.random()`, save data or draw anything.
+These functions are plain TypeScript. They never read the clock, use `Math.random()`, save data or draw anything. The rules that only one later world needs load with that world, such as the drawing of the bakery's orders in `bread.ts`.
 
 - `stopTimer()` removes every patience and shift deadline from a running shift. The shift then ends after the target plus two customers. If that many have already come, the current customer is the last. There is no function that starts the timer again: the setting works from the next shift.
 - The client sets `guided` when the stage teaches something new and the player has no star on it. The proposal lists these stages. While the guided customer is there, only their own actions move the shift. Deadlines start when they leave.

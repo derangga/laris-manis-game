@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { apply, DRAWER } from "./apply";
 import type { Action } from "./apply";
-import { changeDue, totalOf } from "./customer";
+import "./bread";
+import { changeDue, currentLine, totalOf } from "./customer";
 import type { Customer } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
@@ -34,12 +35,15 @@ function send(shift: Shift, seat: Seat, action: Action, now: number): Shift {
 }
 
 function payUp(shift: Shift, now: number): Shift {
-  const ready = shift.customer.items.reduce(
+  let ready = shift.customer.items.reduce(
     (next, _, item) => send(next, "items", { kind: "reveal", item }, now),
     shift,
   );
-  const amount = totalOf(ready.customer.items);
-  return send(ready, "money", { kind: "enterTotal", amount }, now);
+  while (ready.customer.phase === "asking") {
+    const amount = currentLine(ready.customer).answer;
+    ready = send(ready, "money", { kind: "enterTotal", amount }, now);
+  }
+  return ready;
 }
 
 // Right change, in the largest pieces.

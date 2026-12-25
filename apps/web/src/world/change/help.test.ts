@@ -12,8 +12,10 @@ const customer = (
   regular: "ibu",
   items: [{ kind: "egg", price: money(total), revealed: true }],
   phase,
+  line: 0,
   // A hard total counts for nothing here.
   misses: 3,
+  worstMisses: 0,
   changeMisses,
   payment: money(paid),
 });
