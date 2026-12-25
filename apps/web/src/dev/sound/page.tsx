@@ -11,16 +11,17 @@ import {
 } from "../../sound/sound";
 import type { EffectId, TrackName, Variant } from "../../sound/sound";
 
-const REGULARS = ["ibu", "kid", "bapak"] as const;
+const SPEAKERS = ["ibu", "kid", "bapak", "pos", "guru", "kribo", "mempelai", "pengantin"] as const;
 const VARIANTS: Partial<Record<EffectId, ReadonlyArray<Variant>>> = {
-  hello: REGULARS,
-  bye: REGULARS,
+  hello: SPEAKERS,
+  bye: SPEAKERS,
   star: [0, 1, 2],
+  tier: [0, 1, 2],
   count: [0, 3],
 };
 
-const TRACKS: ReadonlyArray<TrackName> = ["warung", "map", "night", "market"];
-const TEMPOS = [66, 88, 100, 104, 112, 116];
+const TRACKS: ReadonlyArray<TrackName> = ["warung", "map", "night", "bakery", "market"];
+const TEMPOS = [66, 88, 96, 100, 104, 108, 112, 116];
 const VALUES = [1, 2, 5, 10, 20];
 const MARKET_VOICES = ["ojek", "koki", "tante", "kakek", "adik"] as const;
 

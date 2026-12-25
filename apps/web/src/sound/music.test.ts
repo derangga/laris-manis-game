@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createMusic, notesBetween } from "./music";
 import { duckMusic, playMusic, setMusic, setTempo } from "./sound";
-import { TRACKS } from "./tracks";
+import { TRACKS, track } from "./tracks";
 import type { TrackName } from "./tracks";
 
 const NAMES = Object.keys(TRACKS) as Array<TrackName>;
@@ -57,9 +57,25 @@ test.each(NAMES)("%s loops for at least 45 seconds", (name) => {
   expect(notes.every((n) => Number.isFinite(n.midi) && n.beat >= 0 && n.beat < beats)).toBe(true);
 });
 
+test("bakery is in three beats and still loops for 45 seconds at its faster tempo", () => {
+  const { beats, notes } = TRACKS.bakery;
+  expect(beats).toBe(32 * 3);
+  expect((beats * 60) / 108).toBeGreaterThanOrEqual(45);
+  const bass = notes.filter((n) => n.instrument === "pluck" && n.midi < 52);
+  expect(bass.map((n) => n.beat)).toEqual(Array.from({ length: 32 }, (_, bar) => bar * 3));
+});
+
 test("market still loops for 45 seconds at its faster tempo", () => {
   expect(TRACKS.market.bpm).toBe(104);
   expect((TRACKS.market.beats * 60) / 116).toBeGreaterThanOrEqual(45);
+});
+
+test("a bar with a melody or a shaker of the wrong length throws", () => {
+  const score = { bpm: 96, strings: "0.c.c.", lead: "marimba" } as const;
+  expect(() => track({ ...score, bars: ["C 3...5."] })).not.toThrow();
+  expect(() => track({ ...score, bars: ["C 3...5..."] })).toThrow("length");
+  expect(() => track({ ...score, bars: ["C 3..."] })).toThrow("length");
+  expect(() => track({ ...score, shaker: "..x.", bars: ["C 3...5."] })).toThrow("length");
 });
 
 test("night has only the strings", () => {

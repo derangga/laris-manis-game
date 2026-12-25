@@ -9,6 +9,8 @@ export { EFFECT_IDS, type EffectId, type TrackName, type Variant };
 type Audio = { context: AudioContext; effects: GainNode; music: GainNode };
 
 const FIRST_BATCH: ReadonlyArray<EffectId> = ["tap", "key"];
+// Only the bakery plays these, so they are built at their first play.
+const BAKERY: ReadonlySet<EffectId> = new Set(["tray", "slide", "box", "tier"] as const);
 const FADE_SECONDS = 0.01;
 
 // undefined: not opened yet. null: no audio on this device, for good.
@@ -130,7 +132,7 @@ function openAudio(): Audio | null {
       }
       buildLater(
         context,
-        EFFECT_IDS.filter((id) => !FIRST_BATCH.includes(id)),
+        EFFECT_IDS.filter((id) => !FIRST_BATCH.includes(id) && !BAKERY.has(id)),
       );
     } catch {
       audio = null;

@@ -1,7 +1,7 @@
 import { present } from "../present";
 
-// The tracks as data. One entry is one bar of 4 beats: the chord, then the melody in eighths.
-export type TrackName = "warung" | "map" | "night" | "market";
+// The tracks as data. One entry is one bar: the chord, then the melody in eighths.
+export type TrackName = "warung" | "map" | "night" | "bakery" | "market";
 export type Instrument = "marimba" | "pluck" | "shaker";
 export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
@@ -29,7 +29,7 @@ const SCALE = [71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88];
 
 type Score = {
   bpm: number;
-  // Eighths of one bar: 0 bass, 5 its fifth, 1 to 3 one chord tone, c the whole chord.
+  // Eighths of one bar, which sets its length: 0 bass, 5 its fifth, 1 to 3 one chord tone, c the whole chord.
   strings: string;
   // Eighths of one bar: x a shake, o a lighter one.
   shaker?: string;
@@ -38,13 +38,17 @@ type Score = {
   bars: ReadonlyArray<string>;
 };
 
-function track({ bpm, strings, shaker, lead, bars }: Score): Track {
+export function track({ bpm, strings, shaker, lead, bars }: Score): Track {
   const notes: Array<Note> = [];
+  const barBeats = strings.length / 2;
   bars.forEach((bar, b) => {
     const [name = "", melody = ""] = bar.split(" ");
+    if (melody.length !== strings.length || (shaker && shaker.length !== strings.length)) {
+      throw new Error(`Wrong length in bar "${bar}"`);
+    }
     const [bass, ...tones] = present(CHORDS.get(name), `the chord of bar "${bar}"`);
-    for (let step = 0; step < 8; step++) {
-      const beat = b * 4 + step / 2;
+    for (let step = 0; step < strings.length; step++) {
+      const beat = b * barBeats + step / 2;
       const add = (instrument: Instrument, midi: number, late = 0) =>
         notes.push({ beat: beat + late, instrument, midi });
       const sign = present(melody[step], "a melody sign");
@@ -71,7 +75,7 @@ function track({ bpm, strings, shaker, lead, bars }: Score): Track {
       }
     }
   });
-  return { bpm, beats: bars.length * 4, notes };
+  return { bpm, beats: bars.length * barBeats, notes };
 }
 
 export const TRACKS: Record<TrackName, Track> = {
@@ -115,6 +119,24 @@ export const TRACKS: Record<TrackName, Track> = {
       "Fmaj7 ........", "Em ....3.5.", "Dm7 6...5...", "Cmaj7 3.......",
       "Am7 ........", "Fmaj7 ....8...", "Cmaj7 5.......", "G6 ....2...",
       "Fmaj7 3...5...", "G6 6...5...", "Am7 3...2...", "Cmaj7 3.......",
+    ],
+  }),
+  // A waltz: A A' B A''
+  bakery: track({
+    bpm: 96,
+    strings: "0.c.c.",
+    shaker: "..x.o.",
+    lead: "marimba",
+    // oxfmt-ignore
+    bars: [
+      "C 3...5.", "Am 8..76.", "F 4...6.", "G 5.....",
+      "C 3...5.", "Am a...8.", "Dm7 9.8.6.", "G 7...5.",
+      "C 3...5.", "Am 8..76.", "F 4...6.", "G 5.....",
+      "F 6...8.", "C 5...3.", "G 5..32.", "C 1.....",
+      "Fmaj7 6.8.a.", "Em a..97.", "Dm 9...6.", "Am 8.....",
+      "F 4.6.8.", "C a...8.", "Dm7 9..86.", "G 5...2.",
+      "C 3...5.", "Am 8..76.", "F 4...6.", "G 5...9.",
+      "Em a..87.", "F 8...6.", "C 5..31.", "G 0...2.",
     ],
   }),
   // A A' B A''

@@ -6,7 +6,9 @@ import { play, setEffects, setMusic } from "./sound";
 import { SAMPLE_RATE } from "./zzfx";
 
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
-const VARIANTS = [undefined, "ibu", "kid", "bapak", 0, 1, 2, 3] as const;
+// From the lowest voice to the highest.
+const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
+const VARIANTS = [undefined, ...SPEAKERS, 0, 1, 2, 3] as const;
 
 // The loudest 50 ms.
 function loudness(samples: Float32Array) {
@@ -48,18 +50,20 @@ test("the badge tune is about 2 seconds", () => {
 
 test("only the sounds marked in the table vary", () => {
   const varies = EFFECT_IDS.filter((id) => playbackRate(id, undefined, 0) !== 1);
-  expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow");
+  expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide");
 });
 
-test("each regular has a voice, each star is higher and go is higher", () => {
+test("each customer has a voice, each star and tier is higher and go is higher", () => {
   for (const id of ["hello", "bye"] as const) {
-    const [bapak, ibu, kid] = (["bapak", "ibu", "kid"] as const).map((who) => ({
-      low: playbackRate(id, who, 0),
-      high: playbackRate(id, who, 1),
-    }));
-    expect(bapak!.high).toBeLessThan(ibu!.low);
-    expect(ibu!.high).toBeLessThan(kid!.low);
+    const ranges = SPEAKERS.map((who) => [playbackRate(id, who, 0), playbackRate(id, who, 1)]);
+    const edges = ranges.flat();
+    expect(edges).toEqual(edges.toSorted((a, b) => a - b));
+    expect(new Set(edges).size).toBe(edges.length);
+    expect((["ibu", "kid", "bapak"] as const).map((who) => playbackRate(id, who, 0.5))).toEqual([
+      1.08, 1.4, 0.76,
+    ]);
   }
+  expect([0, 1, 2].map((tier) => playbackRate("tier", tier, 0))).toEqual([1, 1.26, 1.5]);
   expect([0, 1, 2].map((star) => playbackRate("star", star))).toEqual([1, 1.26, 1.5]);
   expect([0, 1, 2, 3].map((step) => playbackRate("count", step))).toEqual([1, 1, 1, 1.5]);
 });
