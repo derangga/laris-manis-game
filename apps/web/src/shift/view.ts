@@ -1,5 +1,5 @@
-// The one seam between the shift screen and what draws its scene: flat.ts in 2D, or
-// ../shift3d/solid.ts in 3D, which `?look=3d` asks for.
+// The one seam between the shift screen and what draws its scene: flat.ts in 2D, or in 3D
+// ../shift3d/solid.ts for `?look=3d` and ../village/village.ts for `?look=village`.
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
@@ -31,13 +31,17 @@ export type ShiftView = {
 const LATE_MS = 4000;
 
 // Read once, from the address of the page.
-const asked = new URLSearchParams(location.search).get("look") === "3d";
+const look = new URLSearchParams(location.search).get("look");
 let flat: ShiftView | undefined;
 let solid: ShiftView | undefined;
 // 3D is slow or cannot draw here, for the rest of this visit.
 let dropped = false;
 
-const wantsSolid = (stage: StageId) => asked && !dropped && stage.startsWith("1-");
+const wantsSolid = (stage: StageId) =>
+  !dropped &&
+  (look === "village"
+    ? stage === "1-2" || stage === "1-4"
+    : look === "3d" && stage.startsWith("1-"));
 
 const loadFlat = async () => {
   flat ??= (await import("./flat")).flat;
@@ -58,7 +62,9 @@ export async function loadView(stage: StageId): Promise<void> {
     try {
       solid ??= await within(
         LATE_MS,
-        import("../shift3d/solid").then((module) => module.loadSolid()),
+        (look === "3d" ? import("../shift3d/solid") : import("../village/village")).then((module) =>
+          module.loadSolid(),
+        ),
       );
       return;
     } catch {

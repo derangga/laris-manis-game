@@ -25,7 +25,8 @@ import { AnswerBlocks } from "../ui/AnswerBlocks";
 import { NumberPad } from "../ui/NumberPad";
 import type { PadKey } from "../ui/NumberPad";
 import { PaidAmount } from "../ui/PaidAmount";
-import { PatienceBar, patienceLevel } from "../ui/PatienceBar";
+import { patienceLevel } from "../ui/patience";
+import { PatienceBar } from "../ui/PatienceBar";
 import { PauseButton } from "../ui/PauseButton";
 import { PriceTag } from "../ui/PriceTag";
 import { Receipt } from "../ui/Receipt";
@@ -44,6 +45,7 @@ import {
   beforeTap,
   cuesAfter,
   dueCues,
+  hasLeft,
   helloCue,
   hudOf,
   isStocked,
@@ -713,11 +715,12 @@ export function ShiftScreen(props: {
     }
     return phase === "paying" ? m.customer_pay() : m.customer_thanks();
   };
-  const bubbleLeft = () => {
+  const bubbleAt = () => {
     const { wide, bubble } = layout();
+    const { x, y } = (hasLeft(customer()) && bubble.goodbye) || bubble;
     // The cap of the child reaches further right.
     const cap = wide ? 8 : 5;
-    return bubble.x + (customer().regular === "kid" ? cap : 0);
+    return { left: `${x + (customer().regular === "kid" ? cap : 0)}px`, top: `${y}px` };
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
@@ -858,11 +861,7 @@ export function ShiftScreen(props: {
                         ) : (
                           <div
                             class="lm-abs"
-                            style={{
-                              left: `${bubbleLeft()}px`,
-                              top: `${layout().bubble.y}px`,
-                              "z-index": "var(--layer-ui)",
-                            }}
+                            style={{ ...bubbleAt(), "z-index": "var(--layer-ui)" }}
                           >
                             <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
                           </div>

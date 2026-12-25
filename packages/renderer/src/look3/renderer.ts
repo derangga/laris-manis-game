@@ -1,0 +1,506 @@
+// Draws the village look: toon light, sun shadows, pictures, bodies with bones and thin outlines.
+// The light is the node group `Toon` of design/3d/warung-look-3/materials.blend.
+import { viewProjection } from "../3d/camera";
+import type { Camera } from "../3d/camera";
+import { apply, compose, NO_MOVE, NO_SCALE } from "../3d/math";
+import type { Mat4, Vec3 } from "../3d/math";
+import { present } from "../present";
+import { OFFSETS, STRIDE, UV_STEPS } from "./model";
+import type { Look3Model, Part } from "./model";
+import { rowsOf } from "./moves";
+
+export type Mood = "calm" | "happy" | "sad" | "blink";
+export type Drawn3 = {
+  readonly part: Part;
+  // From `bend` or `rowsOf`.
+  readonly rows: Float32Array;
+  readonly mood?: Mood;
+  // Its shadow is drawn again in every frame.
+  readonly moves?: boolean;
+};
+
+export interface Look3Renderer {
+  // Matches the canvas to its layout size.
+  resize(): void;
+  draw(camera: Camera, things: ReadonlyArray<Drawn3>): void;
+  dispose(): void;
+}
+
+// shortcut: a phone with 3 pixels per point draws 2. Raise it if the edges look soft and the phone
+// test allows it.
+const MOST_PIXELS = 2;
+// The still world: the shadows that never change, and what the camera never sees but that casts one.
+const STILL = ["World", "Counter"];
+const STILL_CASTERS = [...STILL, "Casters", "Oyen"];
+// The boxes that have shadows, in meters: all that stands still, and where people walk.
+const STILL_BOX = { min: [-8, 0, -9], max: [7, 2.6, 3.5] } as const;
+const MOVING_BOX = { min: [-7.5, 0, -5], max: [5, 1.5, 2] } as const;
+const STILL_SIZE = 2048;
+const MOVING_SIZE = 1024;
+// How far the sun stands behind those boxes, so that a high palm still casts its shadow.
+const SUN_DISTANCE = 14;
+// Where the four faces of a person lie in their picture.
+const MOODS = { calm: [0, -0.5], happy: [0.5, -0.5], sad: [0, 0], blink: [0.5, 0] } as const;
+// The painted highlight: up and to the left of whoever looks.
+const SHINE: Vec3 = [-0.451, 0.5512, 0.7015];
+// How far a line stands behind its shape, in times its own width.
+const LINE_BEHIND = "5.0";
+const LINE_COLOR = [0.357, 0.188, 0.251];
+const SKY = [0.663, 0.875, 0.941] as const;
+
+const SKIN = `
+uniform vec4 rows[54];
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 5) in uvec4 bones;
+layout(location = 6) in vec4 weights;
+vec4 rowOf(uint row) {
+  return rows[bones.x * 3u + row] * weights.x + rows[bones.y * 3u + row] * weights.y
+    + rows[bones.z * 3u + row] * weights.z + rows[bones.w * 3u + row] * weights.w;
+}`;
+
+const vertexOf = (looks: number) => `#version 300 es
+${SKIN}
+uniform mat4 view;
+uniform mat4 stillSun;
+uniform mat4 movingSun;
+uniform vec4 looks[${looks * 2}];
+uniform vec2 mood;
+uniform uint faces;
+uniform mediump vec3 toSun;
+layout(location = 2) in vec4 color;
+layout(location = 3) in uvec2 kind;
+layout(location = 4) in vec2 uv;
+out highp vec3 vWorld;
+out vec3 vNormal;
+out vec4 vColor;
+out highp vec3 vUv;
+out highp vec3 vStill;
+out highp vec3 vMoving;
+out vec4 vShade;
+out vec3 vEdge;
+void main() {
+  vec4 x = rowOf(0u);
+  vec4 y = rowOf(1u);
+  vec4 z = rowOf(2u);
+  vec4 place = vec4(position, 1);
+  vWorld = vec3(dot(x, place), dot(y, place), dot(z, place));
+  vNormal = normalize(vec3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal)));
+  gl_Position = view * vec4(vWorld, 1);
+  vColor = color;
+  vUv = vec3(uv / ${UV_STEPS}.0 + (kind.y >= faces ? mood : vec2(0)), float(kind.y));
+  // A little off the surface, or it would cast a shadow on itself. More where the sun only grazes it.
+  float graze = 1.0 - max(dot(vNormal, toSun), 0.0);
+  vec4 above = vec4(vWorld + vNormal * (0.014 + 0.05 * graze * graze), 1);
+  vStill = (stillSun * above).xyz;
+  vMoving = (movingSun * above).xyz;
+  vShade = looks[kind.x * 2u];
+  vEdge = looks[kind.x * 2u + 1u].xyz;
+}`;
+
+// Colors are squared, which is close to linear light and costs no pow().
+const FRAGMENT = `#version 300 es
+precision mediump float;
+precision mediump sampler2DArray;
+precision highp sampler2DShadow;
+uniform sampler2DArray pictures;
+uniform sampler2DShadow stillShadow;
+uniform sampler2DShadow movingShadow;
+uniform highp vec3 eye;
+uniform vec3 toSun;
+uniform vec3 shine;
+in highp vec3 vWorld;
+in vec3 vNormal;
+in vec4 vColor;
+in highp vec3 vUv;
+in highp vec3 vStill;
+in highp vec3 vMoving;
+in vec4 vShade;
+in vec3 vEdge;
+out vec4 color;
+// Four looks around the place, so that the edge of a shadow is soft and not a stair.
+float sunAt(sampler2DShadow map, highp vec3 place, highp float size) {
+  highp vec2 off = abs(place.xy - 0.5);
+  if (max(off.x, off.y) > 0.497) {
+    return 1.0;
+  }
+  highp vec2 a = vec2(1.4, 0.5) / size;
+  highp vec2 b = vec2(-a.y, a.x);
+  return 0.25 * (texture(map, place + vec3(a, 0)) + texture(map, place - vec3(a, 0))
+    + texture(map, place + vec3(b, 0)) + texture(map, place - vec3(b, 0)));
+}
+void main() {
+  vec4 picture = texture(pictures, vUv);
+  vec3 c = vColor.rgb * (1.0 - picture.a) + picture.rgb;
+  c *= c;
+  vec3 normal = normalize(vNormal);
+  float light = 1.0186 * max(dot(normal, toSun), 0.0);
+  light *= min(sunAt(stillShadow, vStill, ${STILL_SIZE}.0),
+    sunAt(movingShadow, vMoving, ${MOVING_SIZE}.0));
+  float lit = smoothstep(vShade.w, vEdge.x, light);
+  c *= mix(vShade.rgb, vec3(1), lit);
+  // The soft dark of a corner.
+  c *= mix(vec3(1), vec3(0.293, 0.197, 0.36), vColor.a);
+  highp vec3 back = eye - vWorld;
+  highp float far = length(back);
+  float facing = 1.0 - sqrt(abs(dot(normal, back / far)));
+  c = mix(c, vec3(1, 0.886, 0.659), smoothstep(0.35, 0.95, facing) * lit * vEdge.y);
+  c = mix(c, vec3(1, 0.984, 0.916),
+    smoothstep(0.955, 0.975, dot(normal, shine)) * vEdge.z * (lit * 0.7 + 0.3));
+  // What is far away gets paler.
+  c = mix(c, vec3(0.744, 0.857, 0.621), smoothstep(13.0, 30.0, far) * 0.55);
+  color = vec4(sqrt(c), 1);
+}`;
+
+// The same part a little larger, of which only the far side is drawn.
+const LINE_VERTEX = `#version 300 es
+${SKIN}
+uniform mat4 view;
+uniform float line;
+uniform vec3 eye;
+void main() {
+  vec4 x = rowOf(0u);
+  vec4 y = rowOf(1u);
+  vec4 z = rowOf(2u);
+  vec4 place = vec4(position, 1);
+  vec3 out3 = normalize(vec3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal)));
+  vec3 at = vec3(dot(x, place), dot(y, place), dot(z, place)) + out3 * line;
+  // A little behind the shape, or every fold would get a line of its own.
+  gl_Position = view * vec4(at + normalize(at - eye) * line * ${LINE_BEHIND}, 1);
+}`;
+const LINE_FRAGMENT = `#version 300 es
+precision mediump float;
+out vec4 color;
+void main() { color = vec4(${LINE_COLOR.join(", ")}, 1); }`;
+const SHADOW_FRAGMENT = `#version 300 es
+precision mediump float;
+void main() {}`;
+
+// From the world to a shadow picture that holds the box, with the sun straight above it.
+export function sunView(sun: Vec3, box: { readonly min: Vec3; readonly max: Vec3 }): Mat4 {
+  const side = Math.hypot(sun[2], sun[0]);
+  const right: Vec3 = [sun[2] / side, 0, -sun[0] / side];
+  const up: Vec3 = [
+    sun[1] * right[2] - sun[2] * right[1],
+    sun[2] * right[0] - sun[0] * right[2],
+    sun[0] * right[1] - sun[1] * right[0],
+  ];
+  const corners = [box.min[0], box.max[0]].flatMap((x) =>
+    [box.min[1], box.max[1]].flatMap((y) => [box.min[2], box.max[2]].map((z): Vec3 => [x, y, z])),
+  );
+  const range = (axis: Vec3) => {
+    const at = corners.map((point) => point[0] * axis[0] + point[1] * axis[1] + point[2] * axis[2]);
+    return { low: Math.min(...at), high: Math.max(...at) };
+  };
+  const [x, y, z] = [range(right), range(up), range(sun)];
+  const wide = 2 / (x.high - x.low);
+  const high = 2 / (y.high - y.low);
+  const near = z.high + SUN_DISTANCE;
+  const deep = -2 / (near - z.low);
+  return [
+    [right[0] * wide, up[0] * high, sun[0] * deep, 0],
+    [right[1] * wide, up[1] * high, sun[1] * deep, 0],
+    [right[2] * wide, up[2] * high, sun[2] * deep, 0],
+    [
+      (-(x.high + x.low) * wide) / 2,
+      (-(y.high + y.low) * high) / 2,
+      (-(near + z.low) * deep) / 2,
+      1,
+    ],
+  ];
+}
+
+const half = ([x, y, z, w]: Mat4[number]): Mat4[number] => [
+  (x + w) / 2,
+  (y + w) / 2,
+  (z + w) / 2,
+  w,
+];
+// From -1..1, where WebGL draws, to 0..1, where it looks a pixel up.
+const toPicture = ([x, y, z, move]: Mat4): Mat4 => [half(x), half(y), half(z), half(move)];
+
+// Returns undefined when the browser has no WebGL2.
+export function createLook3(
+  canvas: HTMLCanvasElement,
+  model: Look3Model,
+  pictures: ReadonlyArray<ImageBitmap>,
+): Look3Renderer | undefined {
+  const gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  if (!gl) {
+    return undefined;
+  }
+  const { parts, sun, looks } = model;
+  const partOf = (name: string) => present(parts.get(name), name);
+  const views = { still: sunView(sun, STILL_BOX), moving: sunView(sun, MOVING_BOX) };
+  const nowhere = Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
+
+  const programOf = (vertex: string, fragment: string) => {
+    const program = gl.createProgram();
+    const shaders = [
+      [gl.VERTEX_SHADER, vertex] as const,
+      [gl.FRAGMENT_SHADER, fragment] as const,
+    ].map(([type, source]) => {
+      const shader = present(gl.createShader(type), "shader");
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+      return shader;
+    });
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      const logs = [
+        gl.getProgramInfoLog(program),
+        ...shaders.map((one) => gl.getShaderInfoLog(one)),
+      ];
+      throw new Error(`Village shader failed: ${logs.join("\n")}`);
+    }
+    for (const shader of shaders) {
+      gl.deleteShader(shader);
+    }
+    const names = new Map<string, WebGLUniformLocation | null>();
+    const at = (name: string) => {
+      const known = names.get(name);
+      if (known !== undefined) {
+        return known;
+      }
+      const found = gl.getUniformLocation(program, name);
+      names.set(name, found);
+      return found;
+    };
+    return { program, at };
+  };
+
+  const picturesOf = (images: ReadonlyArray<ImageBitmap>, repeat: boolean) => {
+    const texture = gl.createTexture();
+    const { width, height } = present(images[0], "a picture");
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+    const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.RGBA8, width, height, images.length);
+    for (const [layer, image] of images.entries()) {
+      gl.texSubImage3D(
+        ...([gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, width, height, 1] as const),
+        ...([gl.RGBA, gl.UNSIGNED_BYTE, image] as const),
+      );
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, wrap);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // The ground and the counter are seen from a low angle.
+    const sharper = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (sharper) {
+      gl.texParameterf(gl.TEXTURE_2D_ARRAY, sharper.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    }
+    return texture;
+  };
+
+  const shadowOf = (size: number) => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, size, size);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    const frame = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(
+      ...([gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0] as const),
+    );
+    gl.drawBuffers([gl.NONE]);
+    return { texture, frame, size };
+  };
+
+  // One list for every matrix of a view.
+  const numbers = new Float32Array(16);
+  const inOne = ([a, b, c, d]: Mat4) => {
+    numbers.set(a);
+    numbers.set(b, 4);
+    numbers.set(c, 8);
+    numbers.set(d, 12);
+    return numbers;
+  };
+  const drawPart = ({ first, count }: Part) =>
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
+
+  type Shadow = ReturnType<typeof shadowOf>;
+  const drawShadow = (
+    { program, at }: ReturnType<typeof programOf>,
+    { frame, size }: Shadow,
+    view: Mat4,
+    things: ReadonlyArray<Pick<Drawn3, "part" | "rows">>,
+  ) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.viewport(0, 0, size, size);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at("view"), false, inOne(view));
+    gl.uniform1f(at("line"), 0);
+    gl.uniform3f(at("eye"), 0, 99, 0);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(2.5, 4);
+    for (const { part, rows } of things) {
+      gl.uniform4fv(at("rows"), rows);
+      drawPart(part);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+  };
+
+  const build = () => {
+    const main = programOf(vertexOf(looks.length), FRAGMENT);
+    const line = programOf(LINE_VERTEX, LINE_FRAGMENT);
+    const shadow = programOf(LINE_VERTEX, SHADOW_FRAGMENT);
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vertices = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+    gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+    const attribute = (at: number, size: number, type: number, one: boolean, offset: number) => {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, type, one, STRIDE, offset);
+    };
+    const whole = (at: number, size: number, offset: number) => {
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribIPointer(at, size, gl.UNSIGNED_BYTE, STRIDE, offset);
+    };
+    attribute(0, 3, gl.FLOAT, false, OFFSETS.position);
+    attribute(1, 3, gl.BYTE, true, OFFSETS.normal);
+    attribute(2, 4, gl.UNSIGNED_BYTE, true, OFFSETS.color);
+    whole(3, 2, OFFSETS.kind);
+    attribute(4, 2, gl.SHORT, false, OFFSETS.uv);
+    whole(5, 4, OFFSETS.bones);
+    attribute(6, 4, gl.UNSIGNED_BYTE, true, OFFSETS.weights);
+    const indices = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.indices, gl.STATIC_DRAW);
+
+    const ground = picturesOf(pictures.slice(0, 1), false);
+    const layers = picturesOf(pictures.slice(1), true);
+    const still = shadowOf(STILL_SIZE);
+    const moving = shadowOf(MOVING_SIZE);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(...SKY, 1);
+    const { program, at } = main;
+    gl.useProgram(program);
+    gl.uniform1i(at("pictures"), 0);
+    gl.uniform1i(at("stillShadow"), 1);
+    gl.uniform1i(at("movingShadow"), 2);
+    gl.uniform3fv(at("toSun"), sun);
+    gl.uniform4fv(
+      at("looks"),
+      looks.flatMap((look) => [...look, 0]),
+    );
+    gl.uniform1ui(at("faces"), model.faces);
+    gl.uniformMatrix4fv(at("stillSun"), false, inOne(toPicture(views.still)));
+    gl.uniformMatrix4fv(at("movingSun"), false, inOne(toPicture(views.moving)));
+    // The shadows of what never moves, once.
+    const oyen = model.places.get("Oyen");
+    const seat =
+      oyen && compose(oyen.position, oyen.rotation, [oyen.scale, oyen.scale, oyen.scale]);
+    drawShadow(
+      ...([shadow, still, views.still] as const),
+      STILL_CASTERS.map((name) => ({
+        part: partOf(name),
+        rows: name === "Oyen" && seat ? rowsOf(seat) : nowhere,
+      })),
+    );
+    return { main, line, shadow, vao, vertices, indices, ground, layers, still, moving };
+  };
+  let gpu: ReturnType<typeof build> | undefined = build();
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    gpu = undefined;
+  };
+  const onRestored = () => {
+    gpu = build();
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
+
+  const bind = (unit: number, target: number, texture: WebGLTexture | null) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(target, texture);
+  };
+
+  return {
+    resize() {
+      const ratio = Math.min(devicePixelRatio, MOST_PIXELS);
+      const width = Math.round(canvas.clientWidth * ratio);
+      const height = Math.round(canvas.clientHeight * ratio);
+      // Setting a canvas size clears it, even to the same value.
+      if (canvas.width !== width) {
+        canvas.width = width;
+      }
+      if (canvas.height !== height) {
+        canvas.height = height;
+      }
+    },
+
+    draw(camera, things) {
+      if (!gpu) {
+        return;
+      }
+      const { main, line, shadow, layers, ground, still, moving } = gpu;
+      drawShadow(
+        ...([shadow, moving, views.moving] as const),
+        things.filter(({ moves }) => moves),
+      );
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      bind(1, gl.TEXTURE_2D, still.texture);
+      bind(2, gl.TEXTURE_2D, moving.texture);
+      bind(0, gl.TEXTURE_2D_ARRAY, layers);
+      const view = viewProjection(camera, canvas);
+      const [x, y, z] = apply(compose(NO_MOVE, camera.rotation, NO_SCALE), [...SHINE, 0]);
+      const { program, at } = main;
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(at("view"), false, inOne(view));
+      gl.uniform3fv(at("eye"), camera.position);
+      gl.uniform3f(at("shine"), x, y, z);
+      // What stands in front first, so that less is drawn twice.
+      for (const { part, rows, mood = "calm" } of things) {
+        gl.uniform4fv(at("rows"), rows);
+        gl.uniform2fv(at("mood"), MOODS[mood]);
+        drawPart(part);
+      }
+      gl.uniform4fv(at("rows"), nowhere);
+      for (const name of STILL) {
+        drawPart(partOf(name));
+      }
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, ground);
+      drawPart(partOf("Ground"));
+
+      gl.useProgram(line.program);
+      gl.uniformMatrix4fv(line.at("view"), false, inOne(view));
+      gl.uniform3fv(line.at("eye"), camera.position);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.FRONT);
+      for (const { part, rows } of [...things, { part: partOf("Counter"), rows: nowhere }]) {
+        if (part.line > 0) {
+          gl.uniform1f(line.at("line"), part.line);
+          gl.uniform4fv(line.at("rows"), rows);
+          drawPart(part);
+        }
+      }
+      gl.disable(gl.CULL_FACE);
+    },
+
+    dispose() {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      gpu = undefined;
+      // This frees everything at once. A browser allows few live contexts.
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
+  };
+}

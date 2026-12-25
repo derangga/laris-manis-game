@@ -15,6 +15,12 @@ export type Rect = Point & { readonly width: number; readonly height: number };
 
 export type Layout = ReturnType<typeof layoutFor>;
 
+export type Bubble = Point & {
+  readonly maxWidth: number;
+  // Where it is for one who leaves, in a view that looks from further away then.
+  readonly goodbye?: Point;
+};
+
 export type Guide = {
   readonly right: number;
   readonly bottom: number;
@@ -131,6 +137,13 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     maxWidth: wide ? 232 : 157,
   };
 
+  const bubble: Bubble = {
+    x: phoneRight - (wide ? 14 : 6),
+    // Stays by the head when the screen or the customer is taller.
+    y: (wide ? wideBubble : 62) + spare - counter - taller,
+    maxWidth: wide ? 260 : scene - 5 - phoneRight - 9,
+  };
+
   return {
     wide,
     scale,
@@ -149,12 +162,7 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     // Under the art: the price tag and the gap above it.
     artBottom: up(51),
     money: { x: pay.x - 44, y: pay.y - 38, width: 88, height: 76 },
-    bubble: {
-      x: phoneRight - (wide ? 14 : 6),
-      // Stays by the head when the screen or the customer is taller.
-      y: (wide ? wideBubble : 62) + spare - counter - taller,
-      maxWidth: wide ? 260 : scene - 5 - phoneRight - 9,
-    },
+    bubble,
     // The middle of her feet. Her 100 x 130 box is 8 from the right edge, on every phone.
     nenek: { x: scene - 58, y: feet.y },
     // Her bubble. It grows down from the top on a small phone, and up beside her on a wide one.

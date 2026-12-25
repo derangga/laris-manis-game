@@ -17,6 +17,18 @@ Draft 1, 25 December 2026. This is the plan for finding out if the game should b
 
 Steps 1 to 3 are cheap, and any of them can end the experiment. Nothing in the real game changes before the decision.
 
+### Where we are, 25 December 2026
+
+The look changed to "look 3", the village. Its plan is [3d-look-3-plan.md](3d-look-3-plan.md), and its limits are 600 KB for the model and 112 KB for the JavaScript of 1-2.
+
+| Step | State in the village look |
+|---|---|
+| 1. Phone test | Good on a Poco F4, by your own judgement, without a number. **Open:** a cheap phone. The Poco F4 has a fast chip (Snapdragon 870), so it does not show how a cheap one does. |
+| 2. One real order | **Done.** Stages 1-2 and 1-4 can be played with `?look=village`, and five items fit at 640 x 360. You played 1-2 and said 3D is more fun. |
+| 3. Children compare | Not started |
+| Decision | Not made |
+| 4 to 6 | Parts exist already, because 1-2 needed them: the renderer, the export script, the size check, the 2D fallback, all three customers, Nenek, faces, money and bag |
+
 ## 1. Goal, today, and what we want
 
 **Goal.** Know if 3D makes the game better for children of 7 to 10 before we pay for all of it.
@@ -35,9 +47,11 @@ Steps 1 to 3 are cheap, and any of them can end the experiment. Nothing in the r
 
 ### Only the shift becomes 3D
 
-The map, title, opening, results, badges and dialogs stay flat drawings. They are SVG in the page and do not use the renderer (`apps/web/src/art/Art.tsx`). The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
+The map, title, opening, badges and dialogs stay flat drawings. They are SVG in the page and do not use the renderer (`apps/web/src/art/Art.tsx`). The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
 
-This keeps the work to what the camera can improve. The cost is that a 3D shift is followed by a 2D result screen with the same shop. Step 6 checks if that looks wrong.
+This keeps the work to what the camera can improve.
+
+**One exception, decided on 25 December 2026:** both result screens, passed and not passed, become 3D too. After a 3D shift, the 2D shop on the result screen looks unfinished. Step 6 builds them.
 
 ### Three camera views, and the camera rests while the child counts
 
@@ -112,6 +126,7 @@ You review each group in Blender before the next one starts, as with the first s
 
 - Stages 1-1 to 1-4 in 3D, first only with `?look=3d` in the address
 - Two customers waiting in the queue, the guided first customer, Nenek's help, pause, and no-timer mode
+- **Both result screens in 3D**, starting with stage 1-2. Passed: Nenek cheers in the village, with Tala and Oyen. Not passed: the shop closes in evening light. The board, stars, text, buttons and savings jar stay flat on top, so they are easy to read and tap. This needs one new movement, the cheer.
 - Reduced motion: the camera cuts, and everything else stands still
 - The end-to-end tests run in both styles
 - The phone and tablet checks of #46 again, on 3D
@@ -161,7 +176,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The evening after a failed shift, the opening and the ending. They stay 2D.
+- The title, map, badges, opening and ending. They stay 2D.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models
@@ -170,7 +185,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 
 - **3D may not help with sums.** It can be prettier and still distract. Step 3 is there to find out, so please do not skip it.
 - **The work grows with each world.** Every world has its own shop, items and customers. I expect the models to take longer than the code.
-- **3D and 2D side by side.** The result screen shows the same shop in 2D, right after a 3D shift. If it looks wrong in step 6, that screen needs the 3D shop too, which is more work than planned here.
+- **Room in the model.** The village model has about 14 KB left of its 600 KB. The cheer and the evening light must fit, and nobody has measured them.
 
 Questions for you:
 

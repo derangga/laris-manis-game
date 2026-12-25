@@ -56,7 +56,7 @@ export type Moments = {
   closedAt?: number;
 };
 
-const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveUp";
+export const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveUp";
 
 // Patience runs, and they can still give up.
 export const isWaiting = ({ phase }: Customer) => phase === "packing" || phase === "asking";

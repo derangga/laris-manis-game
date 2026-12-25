@@ -14,14 +14,26 @@ const isManifest = (value: unknown): value is Manifest =>
   value !== null && typeof value === "object" && Object.values(value).every(isChunk);
 
 export const LIMIT = 100 * 1024;
+// Stage 1-2 in the village draws bodies with bones, shadows and pictures.
+const VILLAGE_JS_LIMIT = 112 * 1024;
 
 // A world's model, as Cloudflare sends it: gzipped.
 export const MODEL_LIMIT = 200 * 1024;
+// The village has a whole street in it, and people with bones and pictures.
+const VILLAGE_LIMIT = 600 * 1024;
 
-// The chunks a child needs to play stage 1-1, loaded with import(): the shift, and the drawing of one
+// A build puts a hash behind the name.
+export const modelLimit = (file: string): number =>
+  /(^|\/)village[-.]/.test(file) ? VILLAGE_LIMIT : MODEL_LIMIT;
+
+// The chunks a child needs to play stage 1-1, or 1-2 in the village, loaded with import(): the shift, and the drawing of one
 // look.
 const PLAY = "src/shift/Play.tsx";
-const LOOKS = { "2d": "src/shift/flat.ts", "3d": "src/shift3d/solid.ts" };
+const LOOKS = {
+  "2d": "src/shift/flat.ts",
+  "3d": "src/shift3d/solid.ts",
+  village: "src/village/village.ts",
+};
 
 // The JavaScript of the entry and of a shift in one look, with their static imports.
 export function chunksOf(manifest: Manifest, look: keyof typeof LOOKS): Array<string> {
@@ -72,13 +84,17 @@ if (import.meta.main) {
     console.log(`${what}: ${bytes} bytes gzipped, limit ${limit} (${limit / 1024} * 1024)`);
     tooLarge ||= bytes > limit;
   };
-  for (const look of ["2d", "3d"] as const) {
+  for (const [look, stage, limit] of [
+    ["2d", "1-1", LIMIT],
+    ["3d", "1-1", LIMIT],
+    ["village", "1-2", VILLAGE_JS_LIMIT],
+  ] as const) {
     const sizes = await Promise.all(chunksOf(manifest, look).map(gzipped));
     const total = sizes.reduce((sum, size) => sum + size, 0);
-    check(`JavaScript for stage 1-1 in ${look}`, total, LIMIT);
+    check(`JavaScript for stage ${stage} in ${look}`, total, limit);
   }
   for (const model of await modelsOf(dist)) {
-    check(`Model ${model}`, await gzipped(model), MODEL_LIMIT);
+    check(`Model ${model}`, await gzipped(model), modelLimit(model));
   }
   if (tooLarge) {
     process.exit(1);

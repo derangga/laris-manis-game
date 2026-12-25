@@ -1,0 +1,81 @@
+// Who walks through what in the game. The game uses its own ways, so hits.py on the film is not enough.
+// Writes every body of a played stage wherever someone moved, and hits_game.py checks them in Blender.
+// Run from the folder of the project:
+//   bun design/3d/warung-look-3/scripts/walks.ts /tmp/walks
+//   $B -b --factory-startup design/3d/warung-look-3-light.blend -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
+import { OFFSETS, readLook3, STRIDE } from "../../../../packages/renderer/src/look3/model";
+import type { Part } from "../../../../packages/renderer/src/look3/model";
+import { ROWS } from "../../../../packages/renderer/src/look3/moves";
+import { layoutFor } from "../../../../apps/web/src/shift/layout";
+import { played } from "../../../../apps/web/src/village/played";
+import { createThings } from "../../../../apps/web/src/village/things";
+
+const out = process.argv[2] ?? "/tmp/walks";
+const root = new URL("../../../../", import.meta.url);
+const model = readLook3(
+  await Bun.file(new URL("apps/web/src/world/village.glb", root)).arrayBuffer(),
+);
+const stage = process.argv[3] === "1-4" ? "1-4" : "1-2";
+const things = createThings(model, stage);
+const layout = layoutFor(844, 390, 3);
+const view = new DataView(model.vertices);
+
+const cornersOf = ({ first, count }: Part) => {
+  const indices = [...model.indices.subarray(first, first + count)];
+  const corners = [...new Set(indices)];
+  const places = new Map(corners.map((corner, i) => [corner, i]));
+  return { corners, triangles: indices.map((index) => places.get(index)!) };
+};
+const names = new Map([...model.people].map(([name, { part }]) => [part, name]));
+const shapes = new Map([...names].map(([part, name]) => [name, cornersOf(part)]));
+
+// Each corner as the shader bends it, with Blender's axes.
+const bent = (name: string, rows: Float32Array) =>
+  shapes.get(name)!.corners.flatMap((corner) => {
+    const at = corner * STRIDE;
+    const [x, y, z] = [0, 4, 8].map((axis) => view.getFloat32(at + axis, true)) as [
+      number,
+      number,
+      number,
+    ];
+    const place = [0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      const weight = view.getUint8(at + OFFSETS.weights + i) / 255;
+      const bone = view.getUint8(at + OFFSETS.bones + i) * ROWS;
+      for (let axis = 0; weight > 0 && axis < 3; axis++) {
+        const [a = 0, b = 0, c = 0, d = 0] = rows.subarray(
+          bone + axis * 4,
+          bone + axis * 4 + 4,
+        );
+        place[axis]! += weight * (a * x + b * y + c * z + d);
+      }
+    }
+    return [place[0]!, -place[2]!, place[1]!];
+  });
+
+const frames: Array<{ now: number; bodies: Array<string> }> = [];
+const parts: Array<Float32Array> = [];
+let before = new Map<string, readonly [number, number]>();
+for (const { shift, moments, now } of played(80, stage)) {
+  const bodies = things(layout, shift, moments, now, false).flatMap(({ part, rows }) => {
+    const name = names.get(part);
+    return name ? [{ name, rows }] : [];
+  });
+  // The strolling ones never stand, so they count only every 30 cm.
+  const moved = bodies.some(({ name, rows }) => {
+    const [x, z] = before.get(name) ?? [99, 99];
+    const far = Math.hypot((rows[3] ?? 0) - x, (rows[11] ?? 0) - z);
+    return far > (name.startsWith("Villager") ? 0.3 : 0.05);
+  });
+  if (moved) {
+    before = new Map(bodies.map(({ name, rows }) => [name, [rows[3] ?? 0, rows[11] ?? 0]]));
+    frames.push({ now, bodies: bodies.map(({ name }) => name) });
+    parts.push(...bodies.map(({ name, rows }) => Float32Array.from(bent(name, rows))));
+  }
+}
+const sizes = Object.fromEntries(
+  [...shapes].map(([name, { corners, triangles }]) => [name, { count: corners.length, triangles }]),
+);
+await Bun.write(`${out}/walks.json`, JSON.stringify({ frames, sizes }));
+await Bun.write(`${out}/walks.bin`, new Blob(parts.map((part) => part.slice())));
+console.log(`${frames.length} moments`);

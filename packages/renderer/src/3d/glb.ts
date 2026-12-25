@@ -1,4 +1,14 @@
 import type { Camera } from "./camera";
+import {
+  hasFields,
+  isListOf,
+  isMissingOr,
+  isNumber,
+  isNumbers,
+  isString,
+  isVec3,
+  isVec4,
+} from "./guards";
 import { NO_MOVE, NO_SCALE, NO_TURN } from "./math";
 import type { Quat, Vec3, Vec4 } from "./math";
 
@@ -71,34 +81,6 @@ type Gltf = {
   nodes: ReadonlyArray<GltfNode>;
   scenes: ReadonlyArray<{ nodes: ReadonlyArray<number> }>;
 };
-
-type Guard<T> = (value: unknown) => value is T;
-
-const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
-const isNumber = (value: unknown): value is number => typeof value === "number";
-const isString = (value: unknown): value is string => typeof value === "string";
-const isListOf =
-  <T>(isItem: Guard<T>): Guard<ReadonlyArray<T>> =>
-  (value): value is ReadonlyArray<T> =>
-    Array.isArray(value) && value.every(isItem);
-const isNumbers = isListOf(isNumber);
-const isVec3 = (value: unknown): value is Vec3 => isNumbers(value) && value.length === 3;
-const isVec4 = (value: unknown): value is Vec4 => isNumbers(value) && value.length === 4;
-const isMissingOr =
-  <T>(isValue: Guard<T>): Guard<T | undefined> =>
-  (value): value is T | undefined =>
-    value === undefined || isValue(value);
-const hasFields =
-  <T extends object>(guards: { readonly [K in keyof T]-?: Guard<T[K]> }): Guard<T> =>
-  (value): value is T => {
-    if (!isObject(value)) {
-      return false;
-    }
-    const fields = new Map<string, unknown>(Object.entries(value));
-    return Object.entries<Guard<unknown>>(guards).every(([key, isValue]) =>
-      isValue(fields.get(key)),
-    );
-  };
 
 const isGltf = hasFields<Gltf>({
   accessors: isListOf(

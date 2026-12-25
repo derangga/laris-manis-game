@@ -1,4 +1,5 @@
 import { m } from "../paraglide/messages.js";
+import { patienceLevel } from "./patience";
 
 // The mouth changes with the color, so the face also reads without color.
 const MOUTHS = {
@@ -8,14 +9,6 @@ const MOUTHS = {
 };
 
 const SAID = { good: m.patience_good, mid: m.patience_mid, low: m.patience_low };
-
-// `value` is 100 to 0.
-export const patienceLevel = (value: number) => {
-  if (value > 50) {
-    return "good";
-  }
-  return value > 25 ? "mid" : "low";
-};
 
 export function PatienceBar(props: {
   /** 100 to 0. */

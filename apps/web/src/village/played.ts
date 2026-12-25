@@ -1,0 +1,60 @@
+// Plays a stage without a screen, for the tests and for design/3d/warung-look-3/scripts/walks.ts.
+import { apply } from "@laris/game/apply";
+import type { Action } from "@laris/game/apply";
+import { totalOf } from "@laris/game/customer";
+import { money } from "@laris/game/money";
+import { expire, isOver, start } from "@laris/game/shift";
+import type { Seat, Shift } from "@laris/game/shift";
+import type { StageId } from "@laris/game/stages";
+import { isStocked, observe, WALK_MS } from "../shift/moments";
+import type { Moments } from "../shift/moments";
+
+export type Played = { readonly shift: Shift; readonly moments: Moments; readonly now: number };
+
+/**
+ * Every moment of a shift, `frame` ms apart. The first customer is answered at once, the second
+ * after two wrong totals, and the third waits until their patience is over, again and again.
+ */
+export function* played(frame: number, stage: StageId = "1-2"): Generator<Played> {
+  const options = { players: "solo", timer: true, patient: false, guided: false } as const;
+  let shift = start(stage, options, 42, 0);
+  const moments: Moments = { pressed: new Map(), arrivedAt: 0 };
+  let last = 0;
+  const to = (next: Shift, now: number) => {
+    if (next !== shift) {
+      last = now;
+    }
+    observe(moments, shift, next, now);
+    shift = next;
+  };
+  for (let now = 0; !isOver(shift) || now - last < 4000; now += frame) {
+    to(expire(shift, now).shift, now);
+    const act = (seat: Seat, action: Action) => {
+      const result = apply(shift, seat, action, now);
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+      to(result.value.shift, now);
+    };
+    const { customer, index } = shift;
+    const way = index % 3;
+    if (customer.phase === "asking" && isStocked(moments, now) && way < 2) {
+      const total = totalOf(customer.items);
+      const waited = now - moments.arrivedAt - WALK_MS;
+      if (waited > 2000 && !customer.items.every(({ revealed }) => revealed)) {
+        for (const item of customer.items.keys()) {
+          act("items", { kind: "reveal", item });
+        }
+        for (let wrong = 0; wrong < way * 2; wrong++) {
+          act("money", { kind: "enterTotal", amount: money(total + 1) });
+        }
+      } else if (waited > 2000 + way * 2000) {
+        moments.payingAt = now;
+        act("money", { kind: "enterTotal", amount: total });
+      }
+    } else if (customer.phase === "paying" && now - (moments.payingAt ?? 0) > 1200) {
+      act("money", { kind: "takeMoney" });
+    }
+    yield { shift, moments: { ...moments }, now };
+  }
+}
