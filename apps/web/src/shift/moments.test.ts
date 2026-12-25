@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { apply, DRAWER } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
+import "@laris/game/bread";
 import { changeDue, totalOf } from "@laris/game/customer";
 import { expire, start } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
@@ -126,6 +127,16 @@ describe("cuesAfter", () => {
     const g = game();
     expect(helloCue(g.shift(), 0).variant).toBe("ibu");
   });
+});
+
+test("cuesAfter drops one tier of the cake for each of the first three served", () => {
+  const shift = start("3-1", options, 42, 0);
+  const tiers = (served: number, cake: boolean) =>
+    cuesAfter([], { ...shift, served }, { ...shift, served: served + 1 }, 100, cake);
+  expect(tiers(0, true)).toEqual([{ id: "tier", variant: 0, at: 100 }]);
+  expect(tiers(2, true)).toEqual([{ id: "tier", variant: 2, at: 100 }]);
+  expect(tiers(3, true)).toEqual([]);
+  expect(tiers(0, false)).toEqual([]);
 });
 
 test("dueCues keeps what is to come and drops what is long past", () => {

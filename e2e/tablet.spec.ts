@@ -229,6 +229,11 @@ for (const viewport of TABLETS) {
       await endShift(page);
       await expect(button(page, "Coba lagi")).toBeVisible();
       await fits(page, "bakery closed");
+      await tap(page, "Peta");
+      await tap(page, /^Toko Roti 3-4,/);
+      await tap(page, "Mulai");
+      await expect(button(page, /^Loyang isi /).first()).toBeVisible();
+      await fits(page, "wedding trays");
     });
 
     test("a message card fits", async ({ page }) => {

@@ -1,10 +1,11 @@
 // What a world with groups of bread adds to the shift screen. It loads with the world's set.
 import { giftBox } from "@laris/art/bakery-packing";
+import { bakeryGarland } from "@laris/art/bakery-scene";
 import { currentLine, customerAt, linesOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";
 import { packed } from "@laris/game/bread";
 import type { Shift } from "@laris/game/shift";
-import type { StageId } from "@laris/game/stages";
+import type { ItemKind, StageId } from "@laris/game/stages";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
 import type { ReceiptState } from "../../ui/Receipt";
@@ -14,6 +15,7 @@ import { breadHelp } from "./help";
 import { NenekBlocks } from "./NenekBlocks";
 import { heard, parcel, solve } from "./packing";
 import { dots } from "./PackingView";
+import { WeddingCake } from "./WeddingCake";
 
 // The number of pieces comes first, as in school. A price is a "?" until it was looked at.
 function sumText(line: Line, items: Customer["items"]): string {
@@ -30,6 +32,18 @@ const OWN_PHRASE: Partial<Record<Customer["regular"], typeof m.bread_buy>> = {
   kribo: m.bread_kribo,
 };
 
+// At the wedding a customer says the short names.
+const SHORT: Partial<Record<ItemKind, () => string>> = {
+  sus: m.short_sus,
+  cokelat: m.short_cokelat,
+  tawar: m.short_tawar,
+};
+const shortOf = (kind: ItemKind) => SHORT[kind]?.() ?? breadOf(kind).name().toLowerCase();
+
+// The flowers and the cake of the wedding stage.
+export const wedding = (stage: StageId) =>
+  stage === "3-4" ? { garland: bakeryGarland, Cake: WeddingCake } : undefined;
+
 export const bread = {
   View: BreadView,
   // The bubble, with the name of a new customer above it.
@@ -39,10 +53,16 @@ export const bread = {
     ...new Set(Array.from({ length: 16 }, (_, i) => customerAt(stage, 1, i).regular)),
   ],
   // Undefined where the customer says what every customer says.
-  said({ index, customer }: Shift) {
+  said({ stage, index, customer }: Shift) {
     const { regular, items, misses } = customer;
     if (!isWaiting(customer) || misses > 0) {
       return undefined;
+    }
+    if (wedding(stage)) {
+      const order = items.map(({ count, kind }) => `${count} ${shortOf(kind)}`).join(", ");
+      // With "cokelat" the line with "Pesan" wraps on a small phone.
+      const long = items.some(({ kind }) => kind === "cokelat");
+      return (long ? m.bread_wedding_long : m.bread_wedding)({ bread: order });
     }
     const wanted = items
       .map(({ count, kind }) => `${count} ${breadOf(kind).name().toLowerCase()}`)

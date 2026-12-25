@@ -7,7 +7,7 @@ import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
 import type { SoonGate } from "../map/SoonGate";
 import type { TrackName } from "../sound/sound";
-import type { bread } from "./bread/bread";
+import type { bread, wedding } from "./bread/bread";
 import type { change } from "./change/change";
 
 export type ShopArt = {
@@ -109,6 +109,8 @@ export type WorldSet = {
   readonly change?: typeof change;
   // Absent: each item is one piece, drawn on the counter with its price tag.
   readonly bread?: typeof bread;
+  // Absent: no stage of this world is a wedding.
+  readonly wedding?: typeof wedding;
 };
 
 // A set that has all the goods and people of its world.

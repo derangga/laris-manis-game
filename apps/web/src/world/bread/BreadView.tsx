@@ -31,7 +31,7 @@ function aloneOf(count: number, wide: boolean) {
   return { columns, piece, up: Math.round(piece * (wide ? 0.74 : 0.8)) };
 }
 
-// Beside full boxes they take less room.
+// Beside full boxes or another kind they take less room.
 function besideOf(count: number, wide: boolean, boxes: number) {
   const inFives = () => {
     if (count > 6) {
@@ -41,6 +41,10 @@ function besideOf(count: number, wide: boolean, boxes: number) {
   };
   const columns = boxes > 1 ? Math.min(2, count) : inFives();
   const size = () => {
+    // Beside the other kind, which may be in a box.
+    if (!boxes) {
+      return wide ? 48 : 34;
+    }
     if (boxes > 1) {
       return wide ? 40 : 25;
     }
@@ -53,8 +57,9 @@ function besideOf(count: number, wide: boolean, boxes: number) {
   return { columns, piece, up: Math.round(piece * 0.66) };
 }
 
-function stackOf(count: number, wide: boolean, boxes: number) {
-  const { columns, piece, up } = boxes ? besideOf(count, wide, boxes) : aloneOf(count, wide);
+function stackOf(count: number, wide: boolean, boxes: number, pair: boolean) {
+  const { columns, piece, up } =
+    boxes || pair ? besideOf(count, wide, boxes) : aloneOf(count, wide);
   const rows = Math.ceil(count / columns);
   return {
     piece,
@@ -111,10 +116,17 @@ function OpenBox(props: { kind: Item["kind"]; cell: number }) {
 }
 
 // One button for all the pieces. Its tag has the price of one.
-function BreadGroup(props: { item: Item; boxes: number; wide: boolean; onTap: () => void }) {
+function BreadGroup(props: {
+  item: Item;
+  boxes: number;
+  // Another kind lies beside it.
+  pair: boolean;
+  wide: boolean;
+  onTap: () => void;
+}) {
   const count = () => props.item.count ?? 1;
   const loose = () => count() - props.boxes * 10;
-  const stack = () => stackOf(loose(), props.wide, props.boxes);
+  const stack = () => stackOf(loose(), props.wide, props.boxes, props.pair);
   const cell = () => {
     if (props.wide) {
       return 28;
@@ -217,6 +229,7 @@ export function BreadView(props: {
             <BreadGroup
               item={item()}
               boxes={i === 0 ? (customer().packing?.boxes ?? 0) : 0}
+              pair={items().length > 1}
               wide={props.wide}
               onTap={() => props.onTap(i)}
             />

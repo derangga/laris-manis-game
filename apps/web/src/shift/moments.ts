@@ -142,6 +142,8 @@ export function cuesAfter(
   before: Shift,
   after: Shift,
   now: number,
+  // A cake gets a tier with each customer served, up to three.
+  cake = false,
 ): Array<Cue> {
   const arrived = after.index > before.index;
   const left = wentAway(before, after);
@@ -167,6 +169,9 @@ export function cuesAfter(
     } else {
       cue("bye", 400, before.customer.regular);
     }
+  }
+  if (cake && after.served > before.served && after.served <= 3) {
+    cue("tier", 0, after.served - 1);
   }
   if (arrived) {
     cues.push(helloCue(after, now));

@@ -1,7 +1,7 @@
 // From a finished market into the bakery.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, serveBread, tapWhenReady, typeTotal } from "./play";
+import { endShift, packBoxes, serveBread, tapWhenReady, typeTotal } from "./play";
 
 let errors: Array<string>;
 
@@ -80,35 +80,6 @@ test("Toko Roti leads to 3-1, and Main to the bakery after a star there", async 
   await expect(page.getByRole("img", { name: "1 dari 12 bintang" })).toBeVisible();
 });
 
-// The first tray of those that make `room` together.
-const leading = (sizes: Array<number>, room: number): number =>
-  sizes.findIndex(
-    (size, i) => size === room || (size < room && leading(sizes.slice(i + 1), room - size) >= 0),
-  );
-
-// Fills each box to 10 from what the trays say, and gives back how many there were.
-async function packBoxes(page: Page) {
-  const trays = page.getByRole("button", { name: /^Loyang isi / });
-  await expect(trays.first()).toBeVisible();
-  const box = page.getByRole("group", { name: /^Kotak/ });
-  const boxes = (await box.getAttribute("aria-label"))!.includes("dari 2") ? 2 : 1;
-  for (let left = boxes; left > 0; left--) {
-    for (let room = 10; room > 0;) {
-      const sizes = await trays.evaluateAll((all) =>
-        all.map((one) => Number(one.ariaLabel!.match(/\d+/)![0])),
-      );
-      const at = leading(sizes, room);
-      await trays.nth(at).tap();
-      await expect(trays).toHaveCount(sizes.length - 1);
-      room -= sizes[at]!;
-    }
-    await expect(box).toHaveAccessibleName(/penuh$/);
-    // It stays green for a second.
-    await page.clock.runFor(1100);
-  }
-  return boxes;
-}
-
 test("3-3 packs boxes of 10, then adds them up", async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });
@@ -129,6 +100,23 @@ test("3-3 packs boxes of 10, then adds them up", async ({ page }) => {
     await page.clock.runFor(1000);
   }
   await expect(page.getByRole("button", { name: /^Ambil uang \d+$/ })).toBeVisible();
+});
+
+test("3-4 ends with the finished cake", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });
+  });
+  await start(page, 3, ["3-1", "3-2", "3-3"]);
+  await tap(page, "Toko Roti 3-4, main berikutnya, belum ada bintang");
+  await tap(page, "Mulai");
+  const cake = (tiers: number) => page.getByText(`Kue pernikahan, ${tiers} dari 3 tingkat`);
+  await expect(cake(0)).toBeAttached();
+  for (let served = 1; served <= 3; served++) {
+    await serveBread(page);
+    await expect(cake(served)).toBeAttached();
+  }
+  await endShift(page);
+  await expect(page.getByRole("heading", { name: "Laris manis!" })).toBeVisible();
 });
 
 test("with 5 market stars the bakery stays closed", async ({ page }) => {

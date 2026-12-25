@@ -25,7 +25,7 @@ import "../sound/bakery";
 import "../sound/market";
 import { setTempo } from "../sound/sound";
 import { bakeryMap } from "./bakery-map";
-import { bread } from "./bread/bread";
+import { bread, wedding } from "./bread/bread";
 import { breadGoods } from "./bread/goods";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
@@ -83,4 +83,5 @@ export const bakery: SetWith<keyof typeof breadGoods, Look> = {
     },
   },
   bread,
+  wedding,
 };

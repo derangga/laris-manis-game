@@ -55,12 +55,14 @@ const goodOf = (set: WorldSet, kind: ItemKind) =>
 const tilesOf = (set: WorldSet, stage: StageId): ReadonlyArray<Tile> => {
   const { back, postLeft, postRight, awningShade, hang, counter, awning } = set.shop;
   const looks = set.bread?.looks(stage);
+  const garland = set.wedding?.(stage)?.garland;
   const people = looks
     ? looks.map((look) => present(set.people[look], `the drawing of ${look}`))
     : Object.values(set.people);
   return [
     sky,
     ...back,
+    ...(garland ? [garland] : []),
     postLeft,
     postRight,
     awningShade,
@@ -329,6 +331,10 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
     place(sky, 0, 0, width / 8, height / 8),
     ...back.map((drawing) => place(drawing, width / 2 - 306 * cover, floor - 250 * cover, cover)),
   ];
+  const garland = set.wedding?.(stage)?.garland;
+  if (garland) {
+    behind.push(place(garland, 0, 6, cover));
+  }
   const shop: Array<Sprite> = [
     place(postLeft, 0, 0, 1, floor / 216),
     // Its pivot is the right edge of its box.

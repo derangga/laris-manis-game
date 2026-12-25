@@ -38,7 +38,7 @@ import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
-import { answerLine, helpFor } from "./help";
+import { answerLine, helpFor, isHelping } from "./help";
 import { layoutFor, SMALLEST } from "./layout";
 import type { Rect } from "./layout";
 import {
@@ -115,6 +115,7 @@ export function ShiftScreen(props: {
   const BreadView = set.bread?.View;
   const BreadBubble = set.bread?.Bubble;
   const BreadBlocks = set.bread?.Blocks;
+  const Cake = set.wedding?.(stage)?.Cake;
   // The sum to solve now, for the playtest log.
   const lineSum = (shift: Shift) => set.bread?.sum(shift) ?? sumOf(shift);
   // Held from the start and from "continue", its countdown too, until a pause or the end.
@@ -147,7 +148,7 @@ export function ShiftScreen(props: {
   let cues = [helloCue(first, startedAt)];
   const size = gameSize();
   const { waiting }: Stage = STAGES[stage];
-  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length, waiting);
+  let liveLayout = layoutFor(size.width, size.height, first.customer.items.length, waiting, !!Cake);
   let scene = createScene(liveLayout, set, stage);
 
   const [view, setView] = createSignal(initial);
@@ -175,7 +176,7 @@ export function ShiftScreen(props: {
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length, waiting);
+    liveLayout = layoutFor(fit.clientWidth, fit.clientHeight, length, waiting, !!Cake);
     scene = createScene(liveLayout, set, stage);
     setLayout(liveLayout);
   };
@@ -192,7 +193,7 @@ export function ShiftScreen(props: {
       setNewPrice(undefined);
     }
     observe(moments, before, shift, now);
-    cues = cuesAfter(cues, before, shift, now);
+    cues = cuesAfter(cues, before, shift, now, !!Cake);
     state = {
       ...state,
       ...changes,
@@ -792,6 +793,9 @@ export function ShiftScreen(props: {
           }}
         >
           <div class="lm-scene">
+            {Cake && (
+              <Cake served={view().shift.served} layout={layout()} hidden={isHelping(customer())} />
+            )}
             <div class="lm-top">
               <PauseButton
                 onClick={() => {
