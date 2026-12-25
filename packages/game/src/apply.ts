@@ -2,11 +2,13 @@ import { changeDue, currentLine, isCounted, isReady, linesOf, theBread } from ".
 import type { Customer, BoxAction } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
-import { expire, isOver, leave, stopPatience } from "./shift";
+import { expire, isOver, leave, stopPatience, theQueues } from "./shift";
 import type { Seat, Shift, Step } from "./shift";
 
 export type Action =
   | BoxAction
+  // Who is next, with two queues: 0 the left one, 1 the right one.
+  | { readonly kind: "pickQueue"; readonly queue: 0 | 1 }
   // `item` is the position in customer.items.
   | { readonly kind: "reveal"; readonly item: number }
   | { readonly kind: "enterTotal"; readonly amount: Money }
@@ -25,6 +27,7 @@ export type Result<T, E> =
   | { readonly ok: false; readonly error: E };
 
 const SEATS = {
+  pickQueue: "items",
   reveal: "items",
   enterTotal: "money",
   takeMoney: "money",
@@ -32,8 +35,6 @@ const SEATS = {
   fillBox: "items",
   takeBack: "items",
 } as const satisfies Record<Action["kind"], Seat>;
-
-const accept = (shift: Shift): Result<Step, Rejected> => ({ ok: true, value: { shift } });
 
 const reject = (error: Rejected): Result<Step, Rejected> => ({ ok: false, error });
 
@@ -55,6 +56,11 @@ export function apply(
     return reject("wrongSeat");
   }
   const { customer } = shift;
+  // Every accepted action goes through here, as it may change the speed of the other queue.
+  const accept = (next: Shift): Result<Step, Rejected> => ({
+    ok: true,
+    value: { shift: next.queues ? theQueues().retime(next, now) : next },
+  });
   const update = (changes: Partial<Customer>): Shift => ({
     ...shift,
     customer: { ...customer, ...changes },
@@ -70,6 +76,12 @@ export function apply(
   });
 
   switch (action.kind) {
+    case "pickQueue": {
+      if (customer.phase !== "choosing") {
+        return reject("wrongMoment");
+      }
+      return accept(theQueues().pick(shift, action.queue, now));
+    }
     case "fillBox":
     case "takeBack": {
       if (customer.phase !== "packing") {

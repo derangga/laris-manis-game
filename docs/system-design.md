@@ -317,6 +317,12 @@ A passed shift in World 6 ends with one more sum, before the stars.
 - If the other front customer runs out of patience, they leave and the next person in that queue steps up. The current order goes on.
 - A deadline depends on the speed. `apply()` works out the patience that is left, and sets a new deadline each time the speed changes.
 - People behind the front customers do not lose patience.
+- The customers are numbered as with one queue, and customer n stands in queue n % 2. A shift starts with the choice.
+- The goodbye comes first, with both meters stopped. Then the queue of the one who left has its next person at the front, with full patience.
+- Grandma helps from the second wrong answer to a sum until that sum is right.
+- At 0:00 every front customer who is not being served goes home uncounted. During the choice, the shift is over then.
+- With no timer, the shift ends after target + 2 customers who were chosen, and the other front customer goes home uncounted.
+- In a guided shift, time stands still until the first chosen customer leaves.
 
 A customer leaves in one of three ways:
 

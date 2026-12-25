@@ -386,6 +386,9 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
+      case "pickQueue":
+        update({ shift });
+        break;
       case "reveal": {
         moments.pressed.set(action.item, now + PRESS_MS);
         const { kind, price, revealed } = present(before.items[action.item], "the pressed item");

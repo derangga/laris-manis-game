@@ -4,6 +4,8 @@ import type { Item, Look, Order, Random } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { present } from "./present";
+// 4-3 and 4-4 have two queues.
+import "./queues";
 import type { Stage } from "./stages";
 
 const NOTES: ReadonlyArray<Money> = [20, 50, 100].map(money);

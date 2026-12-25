@@ -55,8 +55,8 @@ export type Customer = {
   readonly items: ReadonlyArray<Item>;
   // packing: the boxes are filled. asking: the sums. Patience runs in both. paying: the total was
   // right. change: the money was taken and change is due. leaving: the sale is done. gaveUp:
-  // patience ran out, and they leave unserved.
-  readonly phase: "packing" | "asking" | "paying" | "change" | "leaving" | "gaveUp";
+  // patience ran out, and they leave unserved. choosing: two queues, and nobody is served yet.
+  readonly phase: "choosing" | "packing" | "asking" | "paying" | "change" | "leaving" | "gaveUp";
   // The position of the sum to solve now, in linesOf(items).
   readonly line: number;
   // Wrong answers to that sum. It keeps counting after the answer is shown.
@@ -138,6 +138,13 @@ export const isAnswerShown = (customer: Customer): boolean => shownAt(customer.m
 // A customer counts as served only when no answer was shown.
 export const isCounted = (customer: Customer): boolean =>
   !shownAt(customer.misses) && !shownAt(customer.worstMisses) && !shownAt(customer.changeMisses);
+
+// Nenek is there from the second miss of a sum until it is right or the customer gives up, and from
+// the third tray that did not fit until the boxes are full.
+export const isHelping = ({ phase, misses, changeMisses, packing }: Customer): boolean =>
+  (phase === "asking" && misses >= 2) ||
+  (phase === "change" && changeMisses >= 2) ||
+  (phase === "packing" && (packing?.misses ?? 0) >= 3);
 
 // Only for a customer who pays with a note.
 export const changeDue = ({ items, payment }: Customer): Money =>
