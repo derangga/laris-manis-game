@@ -47,7 +47,7 @@ The look changed to "look 3", the village. Its first plan is [3d-look-3-plan.md]
 
 ### Only the shift becomes 3D
 
-The map, opening, badges and dialogs stay flat drawings. They are SVG in the page and do not use the renderer (`apps/web/src/art/Art.tsx`). The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
+The map and the badge of World 1, the story, the choice of a child and Nenek on her cards are still pictures of the village, made in Blender (`map.py` and `story.py` in `design/3d/warung-look-3/scripts`). The other maps and badges, and everything else in the dialogs, stay flat drawings. They are SVG in the page (`apps/web/src/art/Art.tsx`). None of them uses the renderer. The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
 
 This keeps the work to what the camera can improve.
 
@@ -180,7 +180,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The maps of Worlds 2 to 6, until their world gets the village look. Badges, opening and ending stay 2D.
+- The maps of Worlds 2 to 6, until their world gets the village look. The same for their badges. The ending stays 2D.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models

@@ -1,11 +1,11 @@
 import type { Drawing } from "@laris/art/format";
-import { nenek } from "@laris/art/nenek";
 import { iconNoTimer, iconSmile } from "@laris/art/screen-icons";
 import { createUniqueId } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
+import { Nenek } from "../ui/Nenek";
 import { QuietButton } from "../ui/QuietButton";
 import { createScreenScale } from "../ui/screen-scale";
 import "./help-dialog.css";
@@ -41,7 +41,7 @@ export function HelpDialog(props: {
     >
       {() => (
         <>
-          <Art drawings={[nenek]} class="help-nenek" />
+          <Nenek class="help-nenek" />
           <h2 id={titleId} class="lm-dialog-title">
             {m.help_title()}
           </h2>

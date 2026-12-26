@@ -1,12 +1,11 @@
 // Nenek's card, as MessageCard of the mockup.
-import { nenek } from "@laris/art/nenek";
 import { iconMap } from "@laris/art/screen-icons";
 import { createUniqueId, Show } from "solid-js";
-import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
+import { Nenek } from "../ui/Nenek";
 import { QuietButton } from "../ui/QuietButton";
 import { createScreenScale } from "../ui/screen-scale";
 import type { Message } from "./due";
@@ -67,7 +66,7 @@ export function MessageCard(props: {
     >
       {(close) => (
         <>
-          <Art drawings={[nenek]} class="message-nenek" />
+          <Nenek class="message-nenek" />
           <div class="message-body">
             <p id={textId}>{TEXT[props.message]()}</p>
             <Show

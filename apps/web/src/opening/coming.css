@@ -1,0 +1,28 @@
+.coming:not(.coming-ready) {
+  visibility: hidden;
+}
+.coming-strip,
+.coming-there {
+  position: absolute;
+  background-size: 100% 100%;
+}
+/* Seen only while its animation runs. */
+.coming-strip {
+  visibility: hidden;
+  background-size: 800% 900%;
+}
+/* Nobody blinks before they stand still. */
+.coming ~ .shut-eyes {
+  animation:
+    shut-eyes 4.6s step-end var(--blink) infinite,
+    coming-eyes 3.3s step-end;
+}
+.coming:not(.coming-ready) ~ .shut-eyes {
+  animation-play-state: paused;
+}
+@keyframes coming-eyes {
+  0%,
+  100% {
+    visibility: hidden;
+  }
+}

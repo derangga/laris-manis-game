@@ -1,14 +1,24 @@
 // The story before the choice, as OpeningScreen of the mockup.
-import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import { tapGuard } from "../ui/guard";
-import { Layers } from "../ui/layers";
 import { QuietButton } from "../ui/QuietButton";
 import { ScaledScreen } from "../ui/ScaledScreen";
+import type { Screen } from "../ui/screen";
 import { SpeechBubble } from "../ui/SpeechBubble";
-import { backdrop, figures } from "./art";
+import { placeIn } from "../ui/VillagePicture";
 import type { Picture } from "./art";
+import type * as Flat from "./FlatStory";
+import { preloadStory, VillageStory } from "./VillageStory";
 import "./opening.css";
+
+// Asked for before the story is, by a child who will see it.
+export const preload = () => {
+  if (!asked2d) {
+    preloadStory();
+  }
+};
 
 const PICTURES = [1, 2, 3, 4] as const;
 const NEXT: Record<Picture, Picture | null> = { 1: 2, 2: 3, 3: 4, 4: null };
@@ -35,8 +45,8 @@ const broken = (text: string, starts: ReadonlyArray<number>) =>
     .map((word, i) => gap(i, starts) + word)
     .join("");
 
-// Where Nenek's bubble ends and hangs, on a wide and on a small phone.
-const BUBBLE = {
+// Where Nenek's bubble ends and hangs in 2D, on a wide and on a small phone.
+const FLAT_BUBBLE = {
   2: [
     [566, 42],
     [440, 40],
@@ -50,11 +60,39 @@ const BUBBLE = {
     [266, 40],
   ],
 } as const;
+// Where it ends and stands in the pictures of the village.
+const BUBBLE = { 2: [622, 268], 3: [478, 272], 4: [352, 318] } as const;
+
+// The place of the words on the whole screen: a sign without a speaker, and then Nenek's bubble.
+function wordsPlace(picture: Picture, screen: Screen) {
+  const { wide, view, base, stageLeft, lift } = screen;
+  if (picture === 1) {
+    const top = wide ? 44 : 40;
+    return asked2d
+      ? { left: `${stageLeft + (wide ? 34 : 20)}px`, top: `${view.height - base.height + top}px` }
+      : { left: `${wide ? 34 : 20}px`, bottom: `${placeIn(screen, 0, 312).bottom}px` };
+  }
+  if (asked2d) {
+    const [end, top] = FLAT_BUBBLE[picture][wide ? 0 : 1];
+    return {
+      right: `${view.width - stageLeft - end}px`,
+      top: `${view.height - lift - base.height + top}px`,
+    };
+  }
+  const [end, over] = BUBBLE[picture];
+  const { left, bottom } = placeIn(screen, end, over);
+  return { right: `${view.width - left}px`, bottom: `${bottom}px` };
+}
 
 export function OpeningScreen(props: { onDone: () => void }) {
   const textId = createUniqueId();
   const [picture, setPicture] = createSignal<Picture>(1);
   let story!: HTMLElement;
+
+  const [flat, setFlat] = createSignal<typeof Flat>();
+  if (asked2d) {
+    void import("./FlatStory").then(setFlat, () => {});
+  }
 
   // One guard for each picture, so a double tap does not skip one that nobody saw.
   let guard = tapGuard();
@@ -73,12 +111,7 @@ export function OpeningScreen(props: { onDone: () => void }) {
     <ScaledScreen>
       {(screen) => {
         const size = () => (screen().wide ? 0 : 1);
-        const shown = () => figures(picture(), screen().wide);
         const words = () => broken(WORDS[picture()](), BREAKS[picture()][size()]);
-        const bubble = () => {
-          const number = picture();
-          return number === 1 ? undefined : BUBBLE[number][size()];
-        };
         return (
           <section
             class="opening"
@@ -90,70 +123,29 @@ export function OpeningScreen(props: { onDone: () => void }) {
             <p id={textId} class="lm-heard" aria-live="polite">
               {WORDS[picture()]()}
             </p>
-            <Layers
-              layers={backdrop(
-                picture(),
-                { ...screen().view, wide: screen().wide },
-                screen().lift,
-                screen().base.height,
+            <div class="opening-pictures" aria-hidden="true">
+              {asked2d ? (
+                <Show when={flat()} keyed>
+                  {({ FlatStory }: typeof Flat) => (
+                    <FlatStory picture={picture()} screen={screen()} />
+                  )}
+                </Show>
+              ) : (
+                <VillageStory picture={picture()} screen={screen()} />
               )}
-            />
-            <div
-              class="opening-stage"
-              aria-hidden="true"
-              style={{
-                left: `${screen().stageLeft}px`,
-                // The road lies on the bottom, and the warung's counter is `lift` higher.
-                bottom: `${picture() === 1 ? 0 : screen().lift}px`,
-                width: `${screen().base.width}px`,
-                height: `${screen().base.height}px`,
-              }}
-            >
-              {/* New layers for each picture, so a body and its eyes start moving together. */}
-              <Show when={picture()} keyed>
-                <Layers layers={shown().layers} />
-              </Show>
-              <For each={shown().texts} keyed={false}>
-                {(text) => (
-                  <span
-                    class="opening-sum"
-                    style={{
-                      left: `${text().x}px`,
-                      top: `${text().top}px`,
-                      "font-size": `${text().size}px`,
-                    }}
-                  >
-                    {text().text}
-                  </span>
-                )}
-              </For>
               <Show
-                when={bubble()}
+                when={picture() > 1}
                 fallback={
-                  <div
-                    class="opening-sign"
-                    style={{
-                      left: `${screen().wide ? 34 : 20}px`,
-                      top: `${screen().wide ? 44 : 40}px`,
-                    }}
-                  >
+                  <div class="opening-sign" style={wordsPlace(picture(), screen())}>
                     {words()}
                   </div>
                 }
               >
-                {(place) => (
-                  <div
-                    class="lm-narrow opening-bubble"
-                    style={{
-                      right: `${screen().base.width - place()[0]}px`,
-                      top: `${place()[1]}px`,
-                    }}
-                  >
-                    <SpeechBubble speaker="nenek">
-                      <span class="opening-said">{words()}</span>
-                    </SpeechBubble>
-                  </div>
-                )}
+                <div class="lm-narrow opening-bubble" style={wordsPlace(picture(), screen())}>
+                  <SpeechBubble speaker="nenek">
+                    <span class="opening-said">{words()}</span>
+                  </SpeechBubble>
+                </div>
               </Show>
             </div>
             {/* Not live: it names the dots, and the words above are all that is announced. */}

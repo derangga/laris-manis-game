@@ -20,7 +20,7 @@ import type { Drawing } from "@laris/art/format";
 import { goodsPool } from "@laris/art/goods";
 import { eyes, faceCalm, faceHappy, faceSad } from "@laris/art/regulars";
 import { awningShade, counter } from "@laris/art/scene";
-import type { Text } from "../../opening/art";
+import type { Text } from "../../opening/sum";
 import { at, fill } from "../../ui/layers";
 import type { Layer } from "../../ui/layers";
 import { alone } from "./alone";

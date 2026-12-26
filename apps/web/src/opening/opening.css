@@ -8,6 +8,10 @@
 .opening p {
   margin: 0;
 }
+.opening-pictures {
+  position: absolute;
+  inset: 0;
+}
 .opening-stage {
   position: absolute;
 }

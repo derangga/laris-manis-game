@@ -11,6 +11,21 @@
   right: 64px;
   top: 6px;
 }
+/* The face from the picture of the choice. */
+.map-face-village {
+  display: block;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background-color: #a9dff0;
+  background-size: 82px auto;
+  background-position: -20.5px -15px;
+}
+.map-face-tala {
+  background-position: -17.5px -18px;
+}
 .map-sign {
   position: absolute;
   left: 64px;

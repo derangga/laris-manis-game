@@ -1,0 +1,47 @@
+/* The sky of the village, until the picture is in. */
+.village-picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #a9dff0;
+}
+.village-picture[hidden] {
+  display: none;
+}
+.village-picture > div {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  transform-origin: 50% 100%;
+  animation: village-closer 14s ease-out forwards;
+}
+.village-nenek {
+  position: relative;
+}
+.village-nenek img,
+.village-picture img {
+  width: 100%;
+  height: 100%;
+}
+@keyframes village-closer {
+  to {
+    transform: scale(1.03);
+  }
+}
+/* People in a picture of the village blink. */
+.shut-eyes {
+  position: absolute;
+  opacity: 0;
+  animation: shut-eyes 4.6s step-end var(--blink) infinite;
+}
+@keyframes shut-eyes {
+  0% {
+    opacity: 0;
+  }
+  96% {
+    opacity: 1;
+  }
+  99% {
+    opacity: 0;
+  }
+}

@@ -147,7 +147,11 @@ export function MapScreen(props: {
               <Art drawings={[star(25)]} style={{ width: "25px", height: "25px" }} />
               <span>{stars()}/12</span>
             </div>
-            <PlayerButton player={props.player} onClick={press(() => props.onPlayer())} />
+            <PlayerButton
+              player={props.player}
+              village={ours && !asked2d}
+              onClick={press(() => props.onPlayer())}
+            />
             <SettingsButton scale={screen().scale} />
             <For each={map().stages} keyed={false}>
               {(spot, index) => (

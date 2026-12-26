@@ -108,6 +108,34 @@
   position: absolute;
   inset: -6px;
 }
+/* As the pictures of the story: as wide as the screen, on its bottom. */
+.choose-shop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #a9dff0;
+  object-fit: cover;
+  object-position: 50% 92%;
+}
+.choose-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.choose-child {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 210 / 200;
+}
+.choose-child img {
+  width: 100%;
+  height: 100%;
+}
 .choose-hills {
   position: absolute;
   inset: 0;
@@ -125,6 +153,7 @@
 .choose-tala {
   --beat: -1.6s;
 }
+.choose-child.lm-breathe,
 .choose-kid .lm-breathe {
   animation-delay: var(--beat, 0s);
 }

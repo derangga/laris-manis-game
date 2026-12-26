@@ -218,7 +218,9 @@ export function App() {
       preloadMap();
     }
     if (!data().player) {
-      void openingScreen.load().catch(() => {});
+      void Promise.all([openingScreen.load(), choosingScreen.load()])
+        .then((screens) => screens.forEach((loaded) => loaded.preload()))
+        .catch(() => {});
     }
     const unwatch = watchTurn(() => {
       loadTurn();

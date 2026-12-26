@@ -26,7 +26,9 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   // A child who never walked has no pictures of it, and then stands at the next stage.
   const missing: Array<string> = [];
   page.on("requestfailed", (request) => {
-    if (!request.url().includes("-walk-")) {
+    // The reload breaks off what the first page was still reading. That is no missing file.
+    const left = request.failure()?.errorText === "net::ERR_ABORTED";
+    if (!left && !request.url().includes("-walk-")) {
       missing.push(request.url());
     }
   });

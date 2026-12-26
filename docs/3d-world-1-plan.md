@@ -8,7 +8,7 @@
 
 **Today.** Only 1-2 and 1-4 are in 3D, and only with `?look=village` (`apps/web/src/shift/view.ts`). Each shift builds its own 3D drawing and throws it away at the end (`village.ts`).
 
-**What we want.** World 1 and the title in 3D for every player. The map, the story, the choice of a child and the badge stay 2D (since 26 December 2026 the map has the village look too, as a still picture, see `docs/3d-roadmap.md`). A phone that cannot do 3D still plays.
+**What we want.** World 1 and the title in 3D for every player. The map, the story, the choice of a child and the badge stay 2D (since 26 December 2026 all four have the village look too, as still pictures, see `docs/3d-roadmap.md`). A phone that cannot do 3D still plays.
 
 **I tried the hardest part first.** I put the real title and both result screens over the village, with evening light and a cheer. It works with the model we have. Two things in that sketch are still wrong: the bubble covers Nenek, and she stands too close to Tala on the title.
 
