@@ -3,19 +3,39 @@ import { decodePictures, readLook3 } from "@laris/renderer/look3/model";
 import type { Look3Model } from "@laris/renderer/look3/model";
 import { createLook3 } from "@laris/renderer/look3/renderer";
 import type { Look3Renderer } from "@laris/renderer/look3/renderer";
+import { present } from "../present";
 import { layoutFor } from "../shift/layout";
 import { dropSolid } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
+import bakeryPeople from "../world/bakery-people.glb?url";
+import bakery from "../world/bakery.glb?url";
+import marketPeople from "../world/market-people.glb?url";
 import market from "../world/market.glb?url";
+import minimarketPeople from "../world/minimarket-people.glb?url";
+import minimarket from "../world/minimarket.glb?url";
 import village from "../world/village.glb?url";
+import { BAKERY } from "./bakery-place";
 import { cameraAt, viewsOf } from "./camera";
-import { duskAt, backdropCamera, resultLayout, backdropThings } from "./backdrop";
+import { duskAt, duskOf, backdropCamera, resultLayout, backdropThings } from "./backdrop";
 import { villageLayout } from "./layout";
 import { MARKET } from "./market-place";
+import { MINIMARKET } from "./minimarket-place";
 import { createPace } from "./pace";
 import { WARUNG } from "./places";
 import type { Place } from "./places";
 import { createThings } from "./things";
+
+// The files of each world that is 3D, in the order in which each borrows from those before it, and the
+// places of its people. A new world also needs its id in ../shift/view.ts.
+const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: Place }>> = {
+  "1": { files: [village], place: WARUNG },
+  "2": { files: [village, marketPeople, market], place: MARKET },
+  "3": { files: [village, marketPeople, bakeryPeople, bakery], place: BAKERY },
+  "4": {
+    files: [village, marketPeople, bakeryPeople, minimarketPeople, minimarket],
+    place: MINIMARKET,
+  },
+};
 
 // The title and the results move little, so they save the battery.
 const FRAME_MS = 1000 / 30;
@@ -58,7 +78,7 @@ function villageView(
 
   const solid: Solid = {
     canvas,
-    openBackdrop(backdrop) {
+    openBackdrop(backdrop, stage, served) {
       const taken = take();
       if (!taken) {
         return undefined;
@@ -75,8 +95,11 @@ function villageView(
         const still = reducedMotion.matches;
         scene.draw(
           camera,
-          backdropThings(model, backdrop, seconds, still),
-          duskAt(backdrop, seconds, still),
+          backdropThings(
+            ...([model, backdrop, seconds, still] as const),
+            stage && { place, stage, served: served ?? 0 },
+          ),
+          duskAt(backdrop, seconds, still, duskOf(place, stage)),
         );
       };
       let request = requestAnimationFrame(function frame() {
@@ -110,13 +133,13 @@ function villageView(
   return {
     solid,
     layoutFor: (...screen) => villageLayout(layoutFor(...screen), model, place),
-    open(_canvas, _set, stage, first) {
+    open(_canvas, set, stage, first) {
       const taken = take();
       if (!taken) {
         return undefined;
       }
       const { scene, leave } = taken;
-      const things = createThings(model, stage, place);
+      const things = createThings(model, stage, place, set.order?.holds);
       const pace = createPace();
       let layout = first;
       let last: number | undefined;
@@ -128,7 +151,8 @@ function villageView(
         },
         draw(shift, moments, time, still) {
           const camera = cameraAt(cameras, shift, moments, time, still);
-          scene.draw(camera, things(layout, shift, moments, time, still, camera === cameras.work));
+          const drawn = things(layout, shift, moments, time, still, camera === cameras.work);
+          scene.draw(camera, drawn, duskOf(place, stage));
           // The game clock stands in a pause, so frames of the same time count for nothing.
           if (!slow && pace(performance.now(), time !== last)) {
             slow = true;
@@ -162,20 +186,27 @@ async function fetchModel(file: string): Promise<ArrayBuffer> {
   return model;
 }
 
-// The market's model may be on its way already, for a child who has not tapped a stage yet.
-let coming: Promise<ArrayBuffer> | undefined;
-export const fetchMarket = () =>
-  (coming ??= fetchModel(market).finally(() => {
-    coming = undefined;
-  }));
+// Worlds share files, and one may be on its way already, for a child who has not tapped a stage yet.
+const coming = new Map<string, Promise<ArrayBuffer>>();
+const fetchOnce = (file: string): Promise<ArrayBuffer> => {
+  let model = coming.get(file);
+  if (!model) {
+    model = fetchModel(file).finally(() => coming.delete(file));
+    coming.set(file, model);
+  }
+  return model;
+};
 
-// Rejects when a model does not download or cannot be read. The market borrows from the village.
+const worldOf = (world: SolidWorld) => present(WORLDS[world], "the models of a world");
+
+export const fetchWorld = (world: SolidWorld) => Promise.all(worldOf(world).files.map(fetchOnce));
+
+// Rejects when a model does not download or cannot be read.
 export async function loadSolid(world: SolidWorld): Promise<ShiftView> {
-  const [base, own] = await Promise.all([
-    fetchModel(village),
-    world === "2" ? fetchMarket() : undefined,
-  ]);
-  const shared = readLook3(base);
-  const model = own ? readLook3(own, shared) : shared;
-  return villageView(model, await decodePictures(model), own ? MARKET : WARUNG);
+  let joined: Look3Model | undefined;
+  for (const file of await fetchWorld(world)) {
+    joined = readLook3(file, joined);
+  }
+  const model = present(joined, "a model");
+  return villageView(model, await decodePictures(model), worldOf(world).place);
 }

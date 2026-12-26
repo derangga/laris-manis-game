@@ -1,5 +1,5 @@
 // The box and the trays, before the sums (design: PackingBox, BreadTray).
-import { breadTray, packingBox, packingSlots, traySlots } from "@laris/art/bakery-packing";
+import { packingSlots, traySlots } from "@laris/art/bakery-slots";
 import { tapHand } from "@laris/art/icons";
 import { nextTray, packed } from "@laris/game/bread";
 import type { Customer } from "@laris/game/customer";
@@ -8,7 +8,7 @@ import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import { present } from "../../present";
 import { PriceTag } from "../../ui/PriceTag";
-import { Piece } from "./Piece";
+import type { BreadArt } from "./art";
 import { breadOf } from "./goods";
 import { boxAcross, boxNow, trayRow } from "./packing";
 import "./bread.css";
@@ -34,7 +34,12 @@ function refuse(tray: HTMLElement) {
   );
 }
 
-function BreadTray(props: { tray: Tray; width: number; onTap: (button: HTMLElement) => void }) {
+function BreadTray(props: {
+  art: BreadArt;
+  tray: Tray;
+  width: number;
+  onTap: (button: HTMLElement) => void;
+}) {
   const slots = () => traySlots(props.tray.count, props.width);
   return (
     <button
@@ -57,11 +62,11 @@ function BreadTray(props: { tray: Tray; width: number; onTap: (button: HTMLEleme
       }}
     >
       <span class="pack-metal">
-        <Art drawings={[breadTray(props.width)]} class="pack-tin" />
+        <props.art.Tray width={props.width} />
         <Repeat count={props.tray.count}>
           {(i) => (
             <span class="lm-abs" style={{ left: `${slots()[i]?.x}px`, top: `${slots()[i]?.y}px` }}>
-              <Piece kind={props.tray.kind} width={slots()[i]?.size ?? 0} />
+              <props.art.Piece kind={props.tray.kind} width={slots()[i]?.size ?? 0} />
             </span>
           )}
         </Repeat>
@@ -71,7 +76,7 @@ function BreadTray(props: { tray: Tray; width: number; onTap: (button: HTMLEleme
   );
 }
 
-function PackingBox(props: { customer: Customer; closed: boolean; wide: boolean }) {
+function PackingBox(props: { art: BreadArt; customer: Customer; closed: boolean; wide: boolean }) {
   const box = () => boxNow(props.customer, props.closed);
   const width = () => boxAcross(props.wide).width;
   const slots = () => packingSlots(width());
@@ -91,14 +96,17 @@ function PackingBox(props: { customer: Customer; closed: boolean; wide: boolean 
         aria-label={label()}
         style={{ width: `${width()}px` }}
       >
-        <Art drawings={[packingBox(width(), props.closed)]} class="pack-art" />
+        <props.art.Box width={width()} closed={props.closed} />
         <Repeat count={box().pieces.length}>
           {(i) => (
             <span
               class="lm-abs lm-coin-in"
               style={{ left: `${slots()[i]?.x}px`, top: `${slots()[i]?.y}px` }}
             >
-              <Piece kind={present(box().pieces[i], "a piece")} width={slots()[i]?.size ?? 0} />
+              <props.art.Piece
+                kind={present(box().pieces[i], "a piece")}
+                width={slots()[i]?.size ?? 0}
+              />
             </span>
           )}
         </Repeat>
@@ -111,6 +119,7 @@ function PackingBox(props: { customer: Customer; closed: boolean; wide: boolean 
 }
 
 export function PackingView(props: {
+  art: BreadArt;
   customer: Customer;
   // The box is full and green.
   closed: boolean;
@@ -154,7 +163,12 @@ export function PackingView(props: {
   });
   return (
     <>
-      <PackingBox customer={props.customer} closed={props.closed} wide={props.wide} />
+      <PackingBox
+        art={props.art}
+        customer={props.customer}
+        closed={props.closed}
+        wide={props.wide}
+      />
       <div
         ref={(element) => (trayBox = element)}
         class={["pack-trays", { "pack-trays-wide": props.wide }]}
@@ -164,7 +178,12 @@ export function PackingView(props: {
             // A used tray leaves its place, so that the others do not move.
             <div class="pack-place" style={{ width: `${width()}px` }}>
               <Show when={!packing().placed.includes(at)}>
-                <BreadTray tray={tray()} width={width()} onTap={(button) => tap(at, button)} />
+                <BreadTray
+                  art={props.art}
+                  tray={tray()}
+                  width={width()}
+                  onTap={(button) => tap(at, button)}
+                />
               </Show>
             </div>
           )}

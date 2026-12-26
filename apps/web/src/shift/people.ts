@@ -1,4 +1,5 @@
 // Who is on screen at a moment of the shift. Both views of the shift ask this.
+import type { Part, Trail } from "../world/basket/queues";
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { inOut } from "@laris/renderer/easing";
@@ -9,6 +10,12 @@ import { QUEUE_SIZE } from "./layout";
 import type { Layout } from "./layout";
 import { GOODBYE_MS, isPacking, isWaiting, WALK_MS } from "./moments";
 import type { ChangeStep, Moments } from "./moments";
+
+// The queues by number, as ../world/basket/queues.ts has them, which only its world downloads.
+const SIDES_OF = ["left", "right"] as const;
+
+/** A walk under way, and not a place. */
+export const isPart = (trail: Trail): trail is Part => Object(trail) === trail;
 
 // From 0 to 1, `duration` after `at`. A frame's time can be a little before the tap's.
 export const progress = (time: number, at: number, duration: number) =>
@@ -38,6 +45,8 @@ export type Person = {
   readonly to: Spot;
   readonly walked: number;
   readonly home: number;
+  // With two queues, in place of those.
+  readonly trail?: Trail;
 };
 
 // A number is a place in the queue, the next one first. The queue's length is where they come from
@@ -181,6 +190,10 @@ export function peopleOf(
       to: "station",
       walked: arrival,
       home: 0,
+      // The left front's place is the station.
+      ...(line && {
+        trail: { from: SIDES_OF[index % 2] ?? "left", to: "left" as const, walked: arrival },
+      }),
     });
   }
   return people;

@@ -25,19 +25,26 @@ const drawerOf = ({ position, rotation, yfov }: Camera): Camera => ({
   yfov: 2 * Math.atan(Math.tan(yfov / 2) * WIDER),
 });
 
-// The camera stands still from the first item to the money.
+// The camera stands still from the first item to the money. Over a work table that is the view of
+// the drawer, which then is one camera with the others.
 export function viewsOf(model: Look3Model, place: Place) {
   const { wide, count } = camerasOf(model);
-  return { customer: wide, work: count, pay: count, drawer: place.change && drawerOf(count) };
+  const drawer = place.change ? drawerOf(count) : undefined;
+  const rest = (place.table && drawer) || count;
+  return { customer: wide, work: rest, pay: rest, drawer };
 }
 
 export function cameraAt(
   { customer, work, pay, drawer }: ReturnType<typeof viewsOf>,
-  { index }: Shift,
+  { index, queues }: Shift,
   { arrivedAt, payingAt, takenAt, departure }: Moments,
   time: number,
   still: boolean,
 ): Camera {
+  // With two queues it never leaves the counter, where the page has its buttons.
+  if (queues) {
+    return work;
+  }
   // The view at `now` of a move that started at `since`. With reduced motion it cuts.
   const move = (from: Camera, to: Camera, since: number, now: number, ms = WALK_MS) => {
     const t = still ? Number(now >= since) : inOut(progress(now, since, ms));

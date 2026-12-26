@@ -1,7 +1,8 @@
 import "./later-colors";
 import { repainted } from "./bakery-jar";
 import { bakeryRoom, bakerySky, bakeryTown } from "./bakery-scene";
-import { closedSign, lamp } from "./closed";
+import { lamp } from "./closed";
+export { bakeryClosedSign } from "./bakery-sign";
 import type { Drawing } from "./format";
 
 const EVENING = { brightness: 0.62, saturation: 0.8 };
@@ -45,7 +46,3 @@ export const bakeryBlind = (height: number): Drawing => ({
 });
 
 export const bakeryLamp: Drawing = repainted(lamp, { red: "pink", "red-shade": "pink-shade" });
-
-export const bakeryClosedSign: Drawing = repainted(closedSign, {
-  "shop-string": "bake-wood-shade",
-});

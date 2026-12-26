@@ -1,6 +1,7 @@
 import "./later-colors";
 import { repainted } from "./bakery-jar";
-import { closedSign, lamp } from "./closed";
+import { lamp } from "./closed";
+export { minimarketClosedSign } from "./minimarket-sign";
 import type { Drawing, Path } from "./format";
 import { minimarketRoom, minimarketSky, minimarketTown } from "./minimarket-scene";
 
@@ -60,8 +61,4 @@ export const minimarketShutter = (height: number): Drawing => {
 export const minimarketLamp: Drawing = repainted(lamp, {
   red: "purple",
   "red-shade": "purple-shade",
-});
-
-export const minimarketClosedSign: Drawing = repainted(closedSign, {
-  "shop-string": "tray-shade",
 });

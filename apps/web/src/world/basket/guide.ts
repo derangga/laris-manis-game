@@ -22,7 +22,7 @@ export function basketGuide(
     }
     // Halfway between the two, so that the choice stays the child's.
     const x = (spotOf(layout, "left").x + spotOf(layout, "right").x) / 2;
-    return { line: m.guide_queues(), at: { x, y: feet.y - 40 } };
+    return { line: m.guide_queues(), at: layout.sides?.hand ?? { x, y: feet.y - 40 } };
   }
   if (!isGuiding(shift) || customer.missing?.open) {
     return null;

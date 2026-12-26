@@ -1,16 +1,19 @@
 import { expect, test } from "bun:test";
 import { gzipSync } from "node:zlib";
-import { OFFSETS, readLook3, STRIDE } from "@laris/renderer/look3/model";
+import { OFFSETS, readLook3, STRIDE, UV_STEPS } from "@laris/renderer/look3/model";
 import type { Look3Model, Part } from "@laris/renderer/look3/model";
 import { MARKET } from "../village/market-place";
+import { modelFile, readChain } from "../village/models";
 
-const read = (name: string) => Bun.file(new URL(name, import.meta.url)).arrayBuffer();
-const file = await read("market.glb");
-const village = readLook3(await read("village.glb"));
-const market = readLook3(file, village);
+const files = await Promise.all(["market-people", "market"].map(modelFile));
+const village = await readChain("village");
+const people = readLook3(files[0]!, village);
+const market = readLook3(files[1]!, people);
 const LIMIT = 560 * 1024;
 // The places of the pictures that only the warung shows. The market has its own there.
 const WARUNG_ONLY = [7, 8, 10];
+// Those of them that a place fills, so that no person may wear them.
+const PLACE_SLOTS = [7, 10];
 
 const cornersOf = (model: Look3Model, { first, count }: Part) => [
   ...new Set(model.indices.subarray(first, first + count)),
@@ -33,7 +36,8 @@ test("has the place, the goods, the notes and everyone who buys there", () => {
   }
   // The goods on the counter of the warung stay there.
   expect(market.parts.has("Counter")).toBe(false);
-  expect(gzipSync(new Uint8Array(file)).length).toBeLessThanOrEqual(LIMIT);
+  const sizes = files.map((file) => gzipSync(new Uint8Array(file)).length);
+  expect(sizes.reduce((sum, size) => sum + size)).toBeLessThanOrEqual(LIMIT);
 });
 
 test("what it borrows is drawn as in the village", () => {
@@ -72,6 +76,40 @@ test("every corner has a picture and a look that exist, and none of the warung",
   }
 });
 
-test("a market without the village cannot be read", () => {
-  expect(() => readLook3(file)).toThrow("no picture");
+test("a place joins a chain of people, and each face keeps its picture and its calm place", () => {
+  // The place brings no people of its own, and draws those before it.
+  expect([...market.people.keys()]).toEqual([...people.people.keys()]);
+  expect(market.faces).toBe(people.faces);
+  const view = new DataView(market.vertices);
+  for (const name of Object.values(MARKET.looks)) {
+    const { part } = market.people.get(name)!;
+    const face = cornersOf(market, part).filter(
+      (corner) => kindOf(market, corner).layer >= market.faces,
+    );
+    expect(face.length, name).toBeGreaterThan(0);
+    for (const corner of face) {
+      const { layer } = kindOf(market, corner);
+      expect(market.pictures[layer + 1], name).toBeDefined();
+      // A mood moves half a picture from here, to the right or up.
+      const at = corner * STRIDE + OFFSETS.uv;
+      expect(view.getInt16(at, true), name).toBeLessThanOrEqual(UV_STEPS / 2);
+      expect(view.getInt16(at + 2, true), name).toBeGreaterThanOrEqual(UV_STEPS / 2);
+    }
+  }
+});
+
+test("no person wears a picture that a place fills", () => {
+  for (const [name, { part }] of people.people) {
+    if (part.first >= village.indices.length) {
+      for (const corner of cornersOf(people, part)) {
+        expect(PLACE_SLOTS, name).not.toContain(kindOf(people, corner).layer);
+      }
+    }
+  }
+});
+
+test("a market without the models before it cannot be read", () => {
+  for (const file of files) {
+    expect(() => readLook3(file)).toThrow("no picture");
+  }
 });

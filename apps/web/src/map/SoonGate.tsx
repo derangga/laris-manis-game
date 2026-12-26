@@ -1,11 +1,10 @@
 // The gate to a world that is not built, as SoonMapScreen of the mockup. Only the last built world's
 // map can show it, so it comes with that world's set.
-import { nenek } from "@laris/art/nenek";
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { tapGuard } from "../ui/guard";
-import { at, Layers } from "../ui/layers";
+import { Nenek } from "../ui/Nenek";
 import type { SpeechBubble } from "../ui/SpeechBubble";
 
 export function SoonGate(props: {
@@ -78,9 +77,7 @@ function NenekSays(props: {
   return (
     <>
       <div class="map-nenek" style={{ left: `${props.wide ? 20 : 12}px` }}>
-        <div class="lm-breathe map-nenek-art">
-          <Layers layers={[at([nenek], 0, 0, 1.04)]} />
-        </div>
+        <Nenek class="lm-breathe map-nenek-art" />
       </div>
       <div class="map-says lm-narrow" style={{ left: `${props.wide ? 130 : 122}px` }}>
         <props.bubble speaker="nenek">{props.line()}</props.bubble>

@@ -1,5 +1,6 @@
 // The one seam between the shift screen and what draws its scene: ../village/village.ts in 3D, or
-// flat.ts in 2D. Worlds 1 and 2 are 3D, unless the address says `?look=2d` or the phone cannot do it.
+// flat.ts in 2D. Worlds 1 to 4 are 3D, unless the address says `?look=2d` or the phone cannot do it.
+import type { World } from "@laris/game/progress";
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
@@ -45,7 +46,12 @@ export type Solid = {
   // It moves from screen to screen.
   readonly canvas: HTMLCanvasElement;
   // Draws a backdrop until `dispose`, once the canvas is in the page. Undefined when it cannot draw.
-  openBackdrop(backdrop: Backdrop): { resize(scale: number): void; dispose(): void } | undefined;
+  // A result says of which stage and how many were served, for what its world's room shows of them.
+  openBackdrop(
+    backdrop: Backdrop,
+    stage?: StageId,
+    served?: number,
+  ): { resize(scale: number): void; dispose(): void } | undefined;
   resultLayout(screen: Size): ResultLayout;
   // Gives the memory back.
   free(): void;
@@ -57,8 +63,9 @@ const LATE_MS = 4000;
 // Read once, from the address of the page.
 export const asked2d = new URLSearchParams(location.search).get("look") === "2d";
 let flat: ShiftView | undefined;
-// The worlds that have a model.
-export type SolidWorld = "1" | "2";
+export type SolidWorld = "1" | "2" | "3" | "4";
+// The worlds that have a model, whose files ../village/village.ts names.
+const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4"];
 // The one world that is in, or on its way. Each takes over 45 MB.
 let solid:
   | { readonly world: SolidWorld; readonly coming: Promise<void>; view?: ShiftView }
@@ -73,10 +80,7 @@ const solidWorld = (stage: StageId): SolidWorld | undefined => {
   if (dropped || asked2d || !("WebGL2RenderingContext" in window)) {
     return undefined;
   }
-  if (stage.startsWith("1-")) {
-    return "1";
-  }
-  return stage.startsWith("2-") ? "2" : undefined;
+  return SOLID.find((world) => stage.startsWith(`${world}-`));
 };
 // Its view, if it is in.
 const solidFor = (stage: StageId) =>
@@ -133,16 +137,17 @@ const within = <T>(ms: number, work: Promise<T>) =>
     }),
   ]);
 
-// Only downloads the market's model, so that its first stage finds it on the phone.
-let ahead = false;
-export function fetchAhead(): void {
-  if (!ahead && solidWorld("2-1")) {
-    ahead = true;
+// Only downloads the models of a world, so that its first stage finds them on the phone.
+const ahead = new Set<SolidWorld>();
+export function fetchAhead({ stages }: World<StageId>): void {
+  const world = solidWorld(stages[0]);
+  if (world && !ahead.has(world)) {
+    ahead.add(world);
     void import("../village/village")
-      .then(({ fetchMarket }) => fetchMarket())
+      .then(({ fetchWorld }) => fetchWorld(world))
       .catch(() => {
         // The next map tries again.
-        ahead = false;
+        ahead.delete(world);
       });
   }
 }

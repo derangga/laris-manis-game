@@ -226,7 +226,8 @@ const partOf = ({ count, min, max, line }: Stored, first: number): Part => ({
 // What a model draws of its own place, and never of the one it borrows from.
 const PLACE = new Set(["World", "Casters", "Ground", "Counter"]);
 
-// The people, the things and the movements of `base`, in the place of `own`.
+// The people, the things and the movements of `base`, in the place of `own`. `base` may be joined itself:
+// a model of people borrows from those before it, and the place comes last, with the cameras and the sun.
 function join(base: Look3Model, own: Look3Model): Look3Model {
   const vertices = new Uint8Array(base.vertices.byteLength + own.vertices.byteLength);
   vertices.set(new Uint8Array(base.vertices));

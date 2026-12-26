@@ -7,22 +7,22 @@ import { project, viewProjection } from "@laris/renderer/3d/camera";
 import type { Camera } from "@laris/renderer/3d/camera";
 import type { Vec3 } from "@laris/renderer/3d/math";
 import { hit } from "@laris/renderer/hit";
-import { OFFSETS, readLook3, STRIDE } from "@laris/renderer/look3/model";
-import { bend, pointOn, stanceAt } from "@laris/renderer/look3/moves";
-import type { Drawn3 } from "@laris/renderer/look3/renderer";
+import { OFFSETS, STRIDE } from "@laris/renderer/look3/model";
+import { pointOn } from "@laris/renderer/look3/moves";
 import { layoutFor, SMALLEST, targetsOf } from "../shift/layout";
 import { isStocked, WALK_MS } from "../shift/moments";
 import { cameraAt, viewsOf } from "./camera";
-import { OPEN_WRIST, partOf, standAt, turnWrist } from "./figures";
+import { partOf } from "./figures";
 import type { Spot } from "./figures";
 import { villageLayout } from "./layout";
 import { MARKET } from "./market-place";
+import { apartBoxes, bodyAt, bubbleSize, faceOf, standing } from "./measure";
+import { readMarket } from "./models";
 import { slotsFor, TRAY } from "./places";
 import { played } from "./played";
 import { createThings } from "./things";
 
-const file = (name: string) => Bun.file(new URL(`../world/${name}`, import.meta.url)).arrayBuffer();
-const model = readLook3(await file("market.glb"), readLook3(await file("village.glb")));
+const model = await readMarket();
 const data = new DataView(model.vertices);
 const views = viewsOf(model, MARKET);
 const drawerView = views.drawer!;
@@ -31,30 +31,12 @@ const STAGE_IDS: ReadonlyArray<StageId> = ["2-1", "2-2", "2-3", "2-4"];
 const CUSTOMERS = Object.values(MARKET.looks);
 const bone = (name: string) => model.bones.findIndex((one) => one.name === name);
 
-const bodyAt = (name: string, at: Spot, turn: number, open = false) => {
-  const stance = open
-    ? stanceAt(model, "Pay", 20)
-    : stanceAt(model, name === "Tala" ? "Counter" : "Idle", 0);
-  if (open) {
-    turnWrist(model, stance, 1, OPEN_WRIST);
-  }
-  return bend(model, stance, standAt(at, turn, model.people.get(name)!.scale));
-};
 const palmOf = (name: string) => {
-  const rows = bodyAt(name, MARKET.station.at, MARKET.station.turn, true);
+  const rows = bodyAt(model, name, MARKET.station.at, MARKET.station.turn, true);
   const hand = model.bones[bone("hand.L")]!.head;
   const arm = model.bones[bone("forearm.L")]!.head;
   const [x, y, z] = hand.map((value, i) => value + (value - arm[i]!) * 0.45);
   return pointOn(rows, bone("hand.L"), [x!, y!, z!]);
-};
-
-type Box = { left: number; right: number; top: number; bottom: number };
-const apartBoxes = (a: Box, b: Box) =>
-  a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
-// A bubble with a text of this many letters, about 8 wide each, in rows of 20.
-const bubbleSize = (letters: number, maxWidth: number) => {
-  const width = Math.min(maxWidth, letters * 8 + 28);
-  return { width, height: Math.ceil((letters * 8) / (width - 28)) * 20 + 23 };
 };
 
 describe.each([
@@ -76,23 +58,10 @@ describe.each([
   // The drawer is 88 high, and the tray ends 93 over the bottom and is 54 high.
   const trayTop = size.height - 147;
 
-  // From the chin to the forehead, and from ear to ear.
-  const faceOf = (view: ReturnType<typeof through>, name: string, at: Spot, turn: number) => {
-    const rows = bodyAt(name, at, turn);
-    const head = model.bones[bone("head")]!.head;
-    const on = (x: number, y: number) =>
-      view(pointOn(rows, bone("head"), [head[0] + x, head[1] + y, head[2]]));
-    return {
-      left: on(-0.18, 0.2).x,
-      right: on(0.18, 0.2).x,
-      top: on(0, 0.33).y,
-      bottom: on(0, 0.06).y,
-    };
-  };
   const facesIn = (view: ReturnType<typeof through>, nenek: ReadonlyArray<Spot>) => [
-    ...CUSTOMERS.map((name) => faceOf(view, name, MARKET.station.at, MARKET.station.turn)),
-    faceOf(view, "Tala", MARKET.tala.at, MARKET.tala.turn),
-    ...nenek.map((at) => faceOf(view, "Nenek", at, 0)),
+    ...CUSTOMERS.map((name) => faceOf(model, view, name, MARKET.station.at, MARKET.station.turn)),
+    faceOf(model, view, "Tala", MARKET.tala.at, MARKET.tala.turn),
+    ...nenek.map((at) => faceOf(model, view, "Nenek", at, 0)),
   ];
 
   const goods = slotsFor(2, MARKET.trays).flatMap(([x, y], tray) =>
@@ -136,8 +105,8 @@ describe.each([
 
   test("Tala and Nenek are in the picture, and neither hides the other", () => {
     for (const view of [count, drawer]) {
-      const tala = faceOf(view, "Tala", MARKET.tala.at, MARKET.tala.turn);
-      const nenek = faceOf(view, "Nenek", MARKET.nenek.at, MARKET.nenek.turn);
+      const tala = faceOf(model, view, "Tala", MARKET.tala.at, MARKET.tala.turn);
+      const nenek = faceOf(model, view, "Nenek", MARKET.nenek.at, MARKET.nenek.turn);
       expect(nenek.right).toBeLessThan(tala.left + 8);
       expect(tala.right).toBeLessThan(size.width);
     }
@@ -230,7 +199,7 @@ describe.each([
     for (const { view, boxes: all } of shown) {
       for (const [place, { at, turn }] of MARKET.queue.entries()) {
         for (const name of CUSTOMERS) {
-          const free = apartBoxes(all.bubble, faceOf(view, name, at, turn));
+          const free = apartBoxes(all.bubble, faceOf(model, view, name, at, turn));
           expect(free, `the bubble on ${name}, place ${place}`).toBe(true);
         }
       }
@@ -280,32 +249,25 @@ test.each(STAGE_IDS)("every good and note of %s is drawn", (stage) => {
   expect(strollers.some((part) => seen.has(part))).toBe(stage !== "2-4");
 });
 
-const people = new Map([...model.people].map(([name, { part }]) => [part, name]));
-const standing = (drawn: ReadonlyArray<Drawn3>) =>
-  drawn.flatMap(({ part, rows }) => {
-    const name = people.get(part);
-    return name ? [{ name, x: rows[3]!, z: rows[11]! }] : [];
-  });
-
 test.each(STAGE_IDS)("in %s nobody jumps, and nobody walks into another", (stage) => {
   const things = createThings(model, stage, MARKET);
   const layout = layoutFor(844, 390, 2, (STAGES[stage] as Stage).waiting);
-  let before = new Map<string, { x: number; z: number }>();
+  let before = new Map<string, { x: number; y: number }>();
   for (const { shift, moments, now } of played(20, stage)) {
-    const all = standing(things(layout, shift, moments, now, false));
+    const all = standing(model, things(layout, shift, moments, now, false));
     for (const [i, one] of all.entries()) {
       const was = before.get(one.name);
       // The queue steps up in half a second, and its places are far apart.
       if (was) {
         expect(
-          Math.hypot(one.x - was.x, one.z - was.z) / 0.02,
+          Math.hypot(one.x - was.x, one.y - was.y) / 0.02,
           `${one.name} at ${now}`,
         ).toBeLessThan(7.5);
       }
       for (const other of all.slice(i + 1)) {
         if (![one.name, other.name].every((name) => name === "Tala" || name === "Nenek")) {
           expect(
-            Math.hypot(one.x - other.x, one.z - other.z),
+            Math.hypot(one.x - other.x, one.y - other.y),
             `${one.name} and ${other.name} at ${now}`,
           ).toBeGreaterThan(0.55);
         }

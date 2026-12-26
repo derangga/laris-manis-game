@@ -133,3 +133,21 @@ test("a model and a walking child are left for when it is asked for, under names
   const [, market] = precache([[strip, "x"]], new Map([[strip, ["market"]]]));
   expect(market.map(([, , of]) => of)).toEqual([["assets/bimo-stride-walk.webp"]]);
 });
+
+test("an update brings the people of a place to a player who has only the place", () => {
+  const [first, later] = precache(
+    ["assets/market-Ab1_-xY9.glb", "assets/market-people-Ab1_-xY9.glb"].map((name) => [name, "x"]),
+  );
+  expect(first).toEqual([]);
+  // As the worker's install picks them: every file of a world that has a marker.
+  const kept = (...marked: Array<string>) =>
+    later.filter(([, , of]) => of.some((world) => marked.includes(world))).map(([path]) => path);
+  expect(kept("assets/market.glb")).toEqual([
+    "/assets/market-Ab1_-xY9.glb",
+    "/assets/market-people-Ab1_-xY9.glb",
+  ]);
+  // The people, whom later worlds need too, do not bring the place.
+  expect(kept("assets/market-people.glb")).toEqual(["/assets/market-people-Ab1_-xY9.glb"]);
+  // The first one is what the worker marks when the file is asked for.
+  expect(later.map(([, , of]) => of[0])).toEqual(["assets/market.glb", "assets/market-people.glb"]);
+});

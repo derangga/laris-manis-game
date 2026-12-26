@@ -111,7 +111,11 @@ export function precache(
     // A model is not for a phone without 3D, and a player has one of the two children who walk. Each
     // counts as a world of its own, by its name without the hash, so a player who has it gets the new
     // one at an update.
-    const worlds = ASKED.test(name) ? [name.replace(/-[\w-]{8}(?=\.\w+$)/, "")] : later.get(name);
+    const model = ASKED.test(name) ? name.replace(/-[\w-]{8}(?=\.\w+$)/, "") : undefined;
+    // A stage needs a place's people with it, so an update brings them to all who have the place. Its
+    // own name is first: the worker marks that one.
+    const place = model?.endsWith("-people.glb") ? [model.replace("-people", "")] : [];
+    const worlds = model ? [model, ...place] : later.get(name);
     if (worlds) {
       rest.push([path, integrity, worlds]);
     } else {

@@ -1,6 +1,5 @@
 // What a world with groups of bread adds to the shift screen. It loads with the world's set.
-import { giftBox } from "@laris/art/bakery-packing";
-import { bakeryGarland } from "@laris/art/bakery-scene";
+import type { Drawing } from "@laris/art/format";
 import type { Customer } from "@laris/game/customer";
 import { packed } from "@laris/game/bread";
 import type { Shift } from "@laris/game/shift";
@@ -15,7 +14,8 @@ import { breadOf } from "./goods";
 import { breadGuide } from "./guide";
 import { breadHelp } from "./help";
 import { NenekBlocks } from "./NenekBlocks";
-import { heard, parcel, solve } from "./packing";
+import { heard, holds, parcel, solve } from "./packing";
+import { solidBreadArt } from "./solid-art";
 import { WeddingCake } from "./WeddingCake";
 
 // At the wedding a customer says the short names.
@@ -27,8 +27,15 @@ const SHORT: Partial<Record<ItemKind, () => string>> = {
 const shortOf = (kind: ItemKind) => SHORT[kind]?.() ?? breadOf(kind).name().toLowerCase();
 
 // The flowers and the cake of the wedding stage.
-export const wedding = (stage: StageId) =>
-  stage === "3-4" ? { garland: bakeryGarland, Cake: WeddingCake } : undefined;
+export type Wedding = {
+  readonly Cake: typeof WeddingCake;
+  // Their drawings, which only the flat look has.
+  readonly Tiers?: Parameters<typeof WeddingCake>[0]["Tiers"];
+  readonly garland?: Drawing;
+};
+
+export const wedding = (stage: StageId): Wedding | undefined =>
+  stage === "3-4" ? { Cake: WeddingCake } : undefined;
 
 export const bread = {
   View: BreadView,
@@ -70,9 +77,11 @@ export const bread = {
   guide: breadGuide,
   help: breadHelp,
   Blocks: NenekBlocks,
-  // Packing (design: BakeryShiftScreen), and the closed boxes on the canvas.
-  gift: giftBox,
+  // What the 3D look draws of the bread: only addresses of pictures, so they are in the base set.
+  solidArt: solidBreadArt,
+  // Packing (design: BakeryShiftScreen).
   heard,
+  holds,
   parcel,
   solve,
   sum: sumOfLine,

@@ -8,6 +8,7 @@ import type { PlaytestEvent } from "../../playtest/playtest";
 import { QUEUE_SIZE } from "../../shift/layout";
 import type { Layout } from "../../shift/layout";
 import { GOODBYE_MS, WALK_MS } from "../../shift/moments";
+import { isPart } from "../../shift/people";
 import type { Person } from "../../shift/people";
 
 export const QUEUES = [0, 1] as const;
@@ -18,7 +19,17 @@ export const LEAVE_MS = 1500;
 
 // left, right: the two to choose from. other: the front of the other queue while an order is
 // solved, and behind: the next one of that queue.
-type Slot = (typeof SIDES)[number] | "other" | "behind";
+export type Slot = (typeof SIDES)[number] | "other" | "behind";
+// The same walks for a view that is not flat, which has its own places on a floor: a slot, a way
+// off the screen by one side, "off" for where they come from, or part of the way from one to another.
+export type Goal = Slot | "exitLeft" | "exitRight";
+export type Part = { readonly from: Trail; readonly to: Goal; readonly walked: number };
+export type Trail = Goal | "off" | Part;
+
+// Barely under way from off the screen is still off it.
+const setOut = (trail: Trail): Trail => {
+  return isPart(trail) && trail.from === "off" && trail.walked < 0.1 ? "off" : trail;
+};
 
 // The middle of the feet in a slot, and how the person stands there (design: MinimarketShiftScreen).
 export function spotOf({ feet, wide, scene, front, queue, offstage }: Layout, slot: Slot | "off") {
@@ -77,9 +88,17 @@ const at =
 type Walk = {
   readonly from: Where;
   readonly to: Where;
+  // The same two for a view that is not flat.
+  readonly post: Trail;
+  readonly goal: Goal;
   at: number;
+  // How long it takes.
+  readonly ms: number;
   // Where they are bound. sad: they gave up, and wave: they go home. Both are gone for good.
   readonly aim: Slot | "off" | "sad" | "wave";
+  // The walk that this one cut short. A view with a floor finishes it, so that nobody stops in the
+  // middle of the way of another.
+  readonly cut?: Walk;
   // They have not come yet: `from` is off the screen.
   readonly off: boolean;
   // Stepping up behind one who gave up.
@@ -93,6 +112,8 @@ const unseen = ({ off, at: start }: Walk, now: number) => off && now <= start;
 export function lineUp(
   record: (event: PlaytestEvent) => void,
   motion: { readonly matches: boolean },
+  // How long a walk off the screen takes. A floor has it further than the flat screen.
+  exitMs: number = WALK_MS,
 ) {
   // The last walk of everyone who is not served, by their number.
   const walks = new Map<number, Walk>();
@@ -100,12 +121,10 @@ export function lineUp(
   let gone: ReadonlyArray<number> = [];
   let beside = -Infinity;
 
-  const duration = () => (motion.matches ? 0 : WALK_MS);
+  const duration = (ms = WALK_MS) => (motion.matches ? 0 : ms);
   // How far a walk is, from 0 to 1, as the scene has it.
-  const walked = ({ at: start }: Walk, now: number) =>
-    motion.matches
-      ? Number(now >= start)
-      : inOut(Math.min(1, Math.max(0, (now - start) / WALK_MS)));
+  const walked = ({ at: start, ms }: Walk, now: number) =>
+    motion.matches ? Number(now >= start) : inOut(Math.min(1, Math.max(0, (now - start) / ms)));
   // Where they are at `now`, so that a new walk starts there.
   const where = (walk: Walk, now: number): Where => {
     const t = walked(walk, now);
@@ -123,6 +142,17 @@ export function lineUp(
       };
     };
   };
+  const trailOf = (walk: Walk, now: number): Trail => {
+    const t = walked(walk, now);
+    const post = walk.cut ? trailOf(walk.cut, now) : walk.post;
+    // Where one comes from off the screen depends on where they go.
+    if (t >= 1 || (t <= 0 && post !== "off")) {
+      return t >= 1 ? walk.goal : post;
+    }
+    return { from: post, to: walk.goal, walked: t };
+  };
+  // Off the screen by the side they are on.
+  const exitOf = ({ aim }: Walk): Goal => (aim === "right" ? "exitRight" : "exitLeft");
   const there = (index: number, now: number) => {
     const walk = walks.get(index);
     return !!walk && now - walk.at >= duration();
@@ -144,7 +174,11 @@ export function lineUp(
     walks.set(index, {
       from,
       to: (layout) => ({ ...from(layout), x: left ? -layout.front : layout.offstage }),
+      post: walk.post,
+      cut: walk,
+      goal: exitOf(walk),
       at: now + LEAVE_MS,
+      ms: exitMs,
       aim: "sad",
       off: false,
     });
@@ -152,11 +186,13 @@ export function lineUp(
 
   // At 0:00 they wave where they are, and then go.
   const goHome = (now: number) => {
+    // The result does not wait for a longer way, so that one starts earlier.
+    const early = motion.matches ? 0 : exitMs - WALK_MS;
     for (const [index, walk] of walks) {
       if (walk.aim === "sad" || walk.aim === "wave") {
         continue;
       }
-      if (unseen(walk, now) || (walk.aim === "off" && now >= walk.at + WALK_MS)) {
+      if (unseen(walk, now) || (walk.aim === "off" && now >= walk.at + walk.ms)) {
         walks.delete(index);
         continue;
       }
@@ -167,7 +203,12 @@ export function lineUp(
           const spot = from(layout);
           return { ...spot, x: spot.x + layout.offstage - spotOf(layout, "left").x };
         },
-        at: now + GOODBYE_MS,
+        post: walk.post,
+        // A step that has not begun is not taken any more.
+        cut: now > walk.at ? walk : walk.cut,
+        goal: walk.aim === "off" ? walk.goal : exitOf(walk),
+        at: now + GOODBYE_MS - early,
+        ms: exitMs,
         aim: "wave",
         off: false,
       });
@@ -185,7 +226,14 @@ export function lineUp(
         walks.set(index, {
           from: walk ? where(walk, now) : at("off"),
           to: at(slot),
+          // One who has not set out, or walked off, comes from where their new place is reached.
+          post:
+            !walk || (walk.aim === "off" && now >= walk.at + walk.ms)
+              ? "off"
+              : setOut(trailOf(walk, now)),
+          goal: slot,
           at: now + (late ? LEAVE_MS : 0),
+          ms: WALK_MS,
           aim: slot,
           off: !walk || unseen(walk, now),
           late,
@@ -204,7 +252,10 @@ export function lineUp(
         walks.set(index, {
           from: where(walk, now),
           to: at("off"),
+          post: trailOf(walk, now),
+          goal: exitOf(walk),
           at: now,
+          ms: exitMs,
           aim: "off",
           off: false,
         });
@@ -268,8 +319,9 @@ export function lineUp(
           mood: aim === "sad" ? "sad" : "calm",
           hands,
           front,
-          // Only a 3D view reads these, and no 3D view has two queues.
+          // A view that is not flat reads the trail in place of these.
           ...({ from: 0, to: 0, walked: 1, home: 0 } as const),
+          trail: trailOf(walk, now),
         });
       }
       return people.toSorted((a, b) => a.size - b.size || b.x - a.x);

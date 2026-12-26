@@ -1,6 +1,5 @@
 // The price shelf, for the item whose price the scan did not find (design: PriceShelf and
 // MinimarketShiftScreen). A wrong tap costs nothing, and after the third Nenek shows the right one.
-import { nenek } from "@laris/art/nenek";
 import { iconClose } from "@laris/art/screen-icons";
 import { pointed } from "@laris/game/basket";
 import type { Customer, ShelfAction } from "@laris/game/customer";
@@ -11,8 +10,8 @@ import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import { present } from "../../present";
 import { PriceTag } from "../../ui/PriceTag";
+import type { BasketArt } from "./art";
 import { nameIn } from "./goods";
-import { Picture } from "./Picture";
 
 // The second tap of a double tap on the item would land on the shelf.
 const GUARD_MS = 400;
@@ -54,6 +53,7 @@ function Press(props: {
 }
 
 export function Shelf(props: {
+  art: BasketArt;
   customer: Customer;
   wide: boolean;
   // The first customer of 4-4, whom Nenek guides.
@@ -163,7 +163,7 @@ export function Shelf(props: {
                   onPress={look}
                   onFinger={guarded(look)}
                 >
-                  <Picture kind={offer().kind} width={props.wide ? 74 : 56} />
+                  <props.art.Piece kind={offer().kind} width={props.wide ? 74 : 56} />
                   <PriceTag price={offer().price} small />
                 </Press>
               );
@@ -190,7 +190,7 @@ export function Shelf(props: {
       </Show>
       <Show when={asked() || point() !== undefined}>
         <div class="basket-nenek" aria-hidden="true">
-          <Art drawings={[nenek]} />
+          <props.art.Nenek />
         </div>
       </Show>
       <Show when={asked()}>

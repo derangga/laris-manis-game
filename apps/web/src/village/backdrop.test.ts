@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { project, viewProjection } from "@laris/renderer/3d/camera";
 import type { Vec3 } from "@laris/renderer/3d/math";
-import { OFFSETS, readLook3, STRIDE } from "@laris/renderer/look3/model";
+import { OFFSETS, STRIDE } from "@laris/renderer/look3/model";
 import { pointOn } from "@laris/renderer/look3/moves";
 import type { Drawn3 } from "@laris/renderer/look3/renderer";
 import { screenFor } from "../ui/screen";
 import { duskAt, backdropCamera, resultLayout, backdropThings } from "./backdrop";
 import { partOf } from "./figures";
+import { readChain, readMarket } from "./models";
 
-const file = (name: string) => Bun.file(new URL(`../world/${name}`, import.meta.url)).arrayBuffer();
-const village = readLook3(await file("village.glb"));
+const village = await readChain("village");
 // The title is always of World 1, and the results are of the world of the shift.
-const market = readLook3(await file("market.glb"), village);
+const market = await readMarket();
 
 describe.each([
   ["the village", village],

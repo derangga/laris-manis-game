@@ -61,6 +61,43 @@
 .basket-piece {
   display: block;
 }
+/* The pictures of the 3D look. A tap or a drag is the button's, never a picture's. */
+.basket-solid-piece,
+.basket-solid-scanner,
+.basket-solid-belt {
+  pointer-events: none;
+}
+.basket-solid-piece {
+  display: block;
+}
+.basket-solid-wrap {
+  box-sizing: border-box;
+  border: 16px solid transparent;
+  pointer-events: none;
+}
+.basket-solid-scanner {
+  position: absolute;
+  inset: 0;
+  width: 54px;
+  height: 92px;
+}
+/* At the height of the canvas's belt. It cuts the picture at the edge of the screen. */
+.basket-solid-belt {
+  position: absolute;
+  bottom: 42px;
+  left: 0;
+  height: 52px;
+  overflow: hidden;
+}
+.basket-solid-belt img {
+  position: absolute;
+  right: 0;
+  max-width: none;
+}
+.basket-solid-nenek {
+  display: block;
+  aspect-ratio: 100 / 130;
+}
 /* To the scanner and back, 0.28s each way, over the other items. */
 .lm-belt-slide {
   animation: lm-slide 0.56s;

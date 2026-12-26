@@ -1,9 +1,7 @@
 // Trays, boxes, the plate and the name sign. The mockup draws these with CSS, so the sizes are its CSS pixels.
 import "./later-colors";
+import { placeLeft } from "./bakery-slots";
 import type { Color, Drawing, Path } from "./format";
-
-// Where a piece of bread lies: the top left of its goods box, `size` wide.
-export type Slot = { readonly x: number; readonly y: number; readonly size: number };
 
 function rounded(x: number, y: number, width: number, height: number, radius: number) {
   const corner = `A${radius} ${radius} 0 0 1`;
@@ -34,20 +32,6 @@ export const breadTray = (width: number): Drawing => ({
   ],
 });
 
-// The 1 to 9 pieces on a tray, five to a row.
-export function traySlots(count: number, width: number): ReadonlyArray<Slot> {
-  const size = Math.min(width > 90 ? 18 : 16, (width - 8) / 5);
-  const left = (width - size * Math.min(5, count)) / 2;
-  return Array.from({ length: count }, (_, i) => ({
-    x: left + (i % 5) * size,
-    y: (count > 5 ? 4 : 12) + Math.floor(i / 5) * (size + 1),
-    size,
-  }));
-}
-
-// Ten places in two groups of five.
-const placeLeft = (i: number, cell: number) => 8 + i * (cell + 2) + (i > 4 ? 6 : 0);
-
 // The packing box, 280 or 446 wide. It turns green when it holds ten and closes.
 export function packingBox(width: number, closed = false): Drawing {
   const cell = (width - 40) / 10;
@@ -61,16 +45,6 @@ export function packingBox(width: number, closed = false): Drawing {
     },
     ...Array.from({ length: 10 }, (_, i) => slab([placeLeft(i, cell), 8, cell, 40], 6, "box")),
   ]);
-}
-
-export function packingSlots(width: number): ReadonlyArray<Slot> {
-  const cell = (width - 40) / 10;
-  const size = Math.min(width > 400 ? 38 : 24, cell);
-  return Array.from({ length: 10 }, (_, i) => ({
-    x: placeLeft(i, cell) + (cell - size) / 2,
-    y: 28 - size * 0.515,
-    size,
-  }));
 }
 
 // A full box of ten that is still open, under a bread group.

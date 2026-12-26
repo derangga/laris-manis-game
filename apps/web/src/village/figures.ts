@@ -82,7 +82,8 @@ export function turnWrist({ bones }: Look3Model, stance: Stance, how: number, wr
 export function noteIn(
   model: Look3Model,
   rows: Float32Array,
-  name: "Uang10" | "Uang20" | "Note" = "Note",
+  // "Note", or the one with its number.
+  name = "Note",
 ) {
   const hand = model.bones.findIndex(({ name }) => name === "hand.L");
   const [x, y, z] = present(model.bones[hand], "a hand").head;
@@ -126,7 +127,13 @@ export type Act = {
   readonly wrist?: Quat;
   // Of "Pay": the arm swings forward on its way, around the corner of the market's counter.
   readonly swing?: boolean;
+  // Only the left arm does it, and the rest goes on as it was. `lift` raises it from the shoulder,
+  // in radians.
+  readonly arm?: boolean;
+  readonly lift?: number;
 };
+
+const LEFT_ARM = new Set(["upper_arm.L", "forearm.L", "hand.L"]);
 
 // How far forward, in radians, half of the way.
 const SWING = 0.5;
@@ -135,6 +142,12 @@ function swingArm({ bones }: Look3Model, stance: Stance, how: number) {
   const [x = 0, y = 0, z = 0, w = 1] = stance.subarray(at, at + 4);
   const forward = turnAround([1, 0, 0], -SWING * Math.sin(Math.PI * how));
   stance.set(multiplyTurns(forward, [x, y, z, w]), at);
+}
+
+function raiseArm({ bones }: Look3Model, stance: Stance, angle: number) {
+  const at = bones.findIndex(({ name }) => name === "upper_arm.L") * 4;
+  const [x = 0, y = 0, z = 0, w = 1] = stance.subarray(at, at + 4);
+  stance.set(multiplyTurns(turnAround([0, 0, 1], angle), [x, y, z, w]), at);
 }
 
 /** The matrices of a body that stands there and does these acts, the last one on top. */
@@ -149,14 +162,25 @@ export function pose(
   const stance: Stance = stanceAt(model, name === "Tala" ? "Counter" : "Idle", frame, true);
   for (const act of acts) {
     if (act.how > 0) {
+      const into = act.arm ? stance.slice() : stance;
       mixStances(
         ...([stance, stanceAt(model, act.move, act.frame, act.repeats)] as const),
-        ...([act.how, stance] as const),
+        ...([act.how, into] as const),
       );
       if (act.move === "Pay") {
-        turnWrist(model, stance, act.how, act.wrist);
+        turnWrist(model, into, act.how, act.wrist);
         if (act.swing) {
-          swingArm(model, stance, act.how);
+          swingArm(model, into, act.how);
+        }
+      }
+      if (act.lift) {
+        raiseArm(model, into, act.lift);
+      }
+      if (act.arm) {
+        for (const [bone, { name }] of model.bones.entries()) {
+          if (LEFT_ARM.has(name)) {
+            stance.set(into.subarray(bone * 4, bone * 4 + 4), bone * 4);
+          }
         }
       }
     }

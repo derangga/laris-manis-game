@@ -1,6 +1,5 @@
 // What the packing of an order shows (design: BakeryShiftScreen). Pure: the view draws the trays and
 // the box, and the canvas draws the closed boxes where these say.
-import { giftBox } from "@laris/art/bakery-packing";
 import { nextTray, packed } from "@laris/game/bread";
 import type { BoxAction, Customer } from "@laris/game/customer";
 import { present } from "../../present";
@@ -81,13 +80,25 @@ function spots({ wide, feet, front, view, counter }: Layout) {
   };
 }
 
-// One on the other, as the scene places a drawing: left, top and scale. `y` is under the first.
+// Closed boxes one on the other: left, top and scale of each. `y` is under the first.
 const stack = (count: number, x: number, y: number) =>
-  Array.from({ length: count }, (_, i) => [giftBox, x, y - (46 + 48 * i) * GIFT, GIFT] as const);
+  Array.from({ length: count }, (_, i) => [x, y - (46 + 48 * i) * GIFT, GIFT] as const);
+
+// Closed boxes and a bag, for both looks. `green` is there while the trays are: no bag then, and the
+// green box is still in front of the player.
+export function holds(customer: Customer, green?: boolean) {
+  const boxes = customer.packing?.boxes ?? 0;
+  if (green !== undefined) {
+    return { boxes: customer.packing ? packed(customer).full - (green ? 1 : 0) : 0, bag: false };
+  }
+  const pieces = customer.items.reduce((sum, { count = 1 }) => sum + count, 0);
+  // Until they pay, the boxes are open on the counter. One who gave up takes nothing.
+  const closed = !isWaiting(customer) && customer.phase !== "gaveUp";
+  return { boxes: closed ? boxes : 0, bag: pieces > boxes * BOX };
+}
 
 // What they take, `pushed` from 0 to 1 of the way to them. `bag` is how far the boxes move the bag,
-// null with nothing loose. `green` is there while the trays are: no bag then, and the green box is
-// still in front of the player.
+// null with nothing loose.
 export function parcel(
   layout: Layout,
   customer: Customer,
@@ -95,20 +106,20 @@ export function parcel(
   tucked: boolean,
   green?: boolean,
 ) {
-  const boxes = customer.packing?.boxes ?? 0;
-  const pieces = customer.items.reduce((sum, { count = 1 }) => sum + count, 0);
+  const { boxes, bag } = holds(customer, green);
   const { behind, before } = spots(layout);
   if (green !== undefined) {
-    const count = customer.packing ? packed(customer).full - (green ? 1 : 0) : 0;
-    return { bag: null, gifts: stack(count, behind.x, behind.y) };
+    return { bag: null, gifts: stack(boxes, behind.x, behind.y) };
   }
   const to = tucked ? behind : before;
-  // Until they pay, the boxes are open on the counter.
-  const closed = !isWaiting(customer) && customer.phase !== "gaveUp";
+  // With boxes it stands further right.
+  const aside = customer.packing?.boxes ? 32 : 0;
   return {
-    bag: pieces > boxes * BOX ? boxes && 32 : null,
-    gifts: closed
-      ? stack(boxes, behind.x + (to.x - behind.x) * pushed, behind.y + (to.y - behind.y) * pushed)
-      : [],
+    bag: bag ? aside : null,
+    gifts: stack(
+      boxes,
+      behind.x + (to.x - behind.x) * pushed,
+      behind.y + (to.y - behind.y) * pushed,
+    ),
   };
 }

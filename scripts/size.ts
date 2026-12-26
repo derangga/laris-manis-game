@@ -21,21 +21,36 @@ const VILLAGE_JS_LIMIT = 112 * 1024;
 const MARKET_JS_LIMIT = 144 * 1024;
 const MARKET_VILLAGE_JS_LIMIT = 140 * 1024;
 
+// The bakery adds the boxes, the trays of bread and the wedding to the change of the market.
+const BAKERY_JS_LIMIT = 177 * 1024;
+const BAKERY_VILLAGE_JS_LIMIT = 145 * 1024;
+
+// The minimarket adds the belt, the shelf and the two queues.
+const MINIMARKET_JS_LIMIT = 212 * 1024;
+const MINIMARKET_VILLAGE_JS_LIMIT = 162 * 1024;
+
 // A world's model, as Cloudflare sends it: gzipped.
 export const MODEL_LIMIT = 200 * 1024;
 // The village has a whole street in it, and people with bones and pictures.
 const VILLAGE_LIMIT = 600 * 1024;
 
-// The stall, its street and its people, without what it borrows from the village.
+// The stall with its street and its people, two files that share one limit.
 const MARKET_LIMIT = 560 * 1024;
+const MARKET_MODEL = /(^|\/)market[-.]/;
+
+// The first that fits: the name of a model of people starts with the name of its place.
+const MODEL_LIMITS = [
+  [/(^|\/)village[-.]/, VILLAGE_LIMIT],
+  [MARKET_MODEL, MARKET_LIMIT],
+  [/(^|\/)bakery-people[-.]/, 260 * 1024],
+  [/(^|\/)bakery[-.]/, 360 * 1024],
+  [/(^|\/)minimarket-people[-.]/, 260 * 1024],
+  [/(^|\/)minimarket[-.]/, 360 * 1024],
+] as const;
 
 // A build puts a hash behind the name.
-export const modelLimit = (file: string): number => {
-  if (/(^|\/)village[-.]/.test(file)) {
-    return VILLAGE_LIMIT;
-  }
-  return /(^|\/)market[-.]/.test(file) ? MARKET_LIMIT : MODEL_LIMIT;
-};
+export const modelLimit = (file: string): number =>
+  MODEL_LIMITS.find(([name]) => name.test(file))?.[1] ?? MODEL_LIMIT;
 
 // The chunks a child needs to play stage 1-1, loaded with import(): the shift, and the drawing of
 // one look.
@@ -50,7 +65,7 @@ const LOOKS = {
 export function chunksOf(
   manifest: Manifest,
   look: keyof typeof LOOKS,
-  world?: "market",
+  world?: "market" | "bakery" | "minimarket",
 ): Array<string> {
   const seen = new Set<string>();
   const visit = (key: string) => {
@@ -110,14 +125,22 @@ if (import.meta.main) {
     ["1-1", "village", VILLAGE_JS_LIMIT],
     ["2-1", "2d", MARKET_JS_LIMIT, "market"],
     ["2-1", "village", MARKET_VILLAGE_JS_LIMIT, "market"],
+    ["3-1", "2d", BAKERY_JS_LIMIT, "bakery"],
+    ["3-1", "village", BAKERY_VILLAGE_JS_LIMIT, "bakery"],
+    ["4-1", "2d", MINIMARKET_JS_LIMIT, "minimarket"],
+    ["4-1", "village", MINIMARKET_VILLAGE_JS_LIMIT, "minimarket"],
   ] as const) {
     const sizes = await Promise.all(chunksOf(manifest, look, world).map(gzipped));
     const total = sizes.reduce((sum, size) => sum + size, 0);
     check(`JavaScript for stage ${stage} in ${look}`, total, limit);
   }
+  let marketBytes = 0;
   for (const model of await modelsOf(dist)) {
-    check(`Model ${model}`, await gzipped(model), modelLimit(model));
+    const bytes = await gzipped(model);
+    check(`Model ${model}`, bytes, modelLimit(model));
+    marketBytes += MARKET_MODEL.test(model) ? bytes : 0;
   }
+  check("The two models of the market", marketBytes, MARKET_LIMIT);
   if (tooLarge) {
     process.exit(1);
   }

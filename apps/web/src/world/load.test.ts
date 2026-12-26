@@ -17,6 +17,10 @@ await mock.module("./basket/QueueView", () => ({ QueueView: () => null }));
 await mock.module("./bread/WeddingCake", () => ({ WeddingCake: () => null }));
 await mock.module("./bread/PackingView", () => ({ PackingView: () => null }));
 await mock.module("./bread/NenekBlocks", () => ({ NenekBlocks: () => null }));
+await mock.module("./bread/flat-art", () => ({ flatBreadArt: {}, FlatTiers: () => null }));
+await mock.module("./bread/solid-art", () => ({ solidBreadArt: {}, PICTURES: {} }));
+await mock.module("./basket/solid-art", () => ({ solidBasketArt: {}, PICTURES: [] }));
+await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("the set of the market has no drawings until the flat look asks for them", async () => {
@@ -28,6 +32,21 @@ test("the set of the market has no drawings until the flat look asks for them", 
   expect(setFor("2-1")?.shop).toBeDefined();
   // The next stage has them too.
   expect((await loadSet("2-2")).shop).toBeDefined();
+});
+
+test("the orders of the later worlds have no pictures until the flat look asks", async () => {
+  for (const stage of ["3-4", "4-1"] as const) {
+    const set = await loadSet(stage);
+    expect([set.shop, set.order?.art, set.order?.gift, set.order?.belt]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(set.closedSign).toBeDefined();
+    await loadDrawings(stage);
+    expect(setFor(stage)?.order?.art).toBeDefined();
+  }
 });
 
 test("every stage has its goods and customers in the set of its world", async () => {

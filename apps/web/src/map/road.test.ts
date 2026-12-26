@@ -1,5 +1,7 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { present } from "../present";
+import bakery from "./bakery-road.json";
+import minimarket from "./minimarket-road.json";
 import pasar from "./pasar-road.json";
 import { roadOf } from "./road";
 import points from "./road.json";
@@ -9,7 +11,11 @@ import { walkAt } from "./walk";
 
 // The market's map asks the address for `?look=2d`, and a test has none.
 Object.assign(globalThis, { location: { search: "" } });
+// The sign of the last map is a component, and a test has no page to draw it on.
+void mock.module("./SoonGate", () => ({ SoonGate: () => null }));
 const { marketMap } = await import("../world/market-map");
+const { bakeryMap } = await import("../world/bakery-map");
+const { minimarketMap } = await import("../world/minimarket-map");
 
 const WARUNG = roadOf(points, SPOTS);
 const { at: roadAt, dots: DOTS, stands: STANDS } = WARUNG;
@@ -59,28 +65,38 @@ test("World 1 has its stands and dots where they were before the other maps", ()
 
 const PASAR = roadOf(pasar, marketMap.spots);
 
-test("on the market's road the child stands left of each stage, on the road, with no jumps", () => {
-  expect(PASAR.stands).toHaveLength(4);
-  for (const [i, [x, y]] of marketMap.spots.entries()) {
-    const child = PASAR.at(present(PASAR.stands[i], "a stand"));
-    expect(Math.abs(child.x - (x - 60))).toBeLessThan(2);
-    expect(child.y).toBeGreaterThan(y - 25);
-    expect(child.y).toBeLessThan(y + 80);
-  }
-  let before = PASAR.at(0);
-  for (let far = 1; far <= present(PASAR.stands[3], "the last"); far++) {
-    const now = PASAR.at(far);
-    expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(1.5);
-    before = now;
-  }
-  // From the stall to the bakery.
-  expect(PASAR.at(present(PASAR.dots[0], "the first dot")).x).toBeLessThan(140);
-  expect(PASAR.at(present(PASAR.dots.at(-1), "the last dot")).x).toBeGreaterThan(685);
-});
+const BAKERY = roadOf(bakery, bakeryMap.spots);
+const MINIMARKET = roadOf(minimarket, minimarketMap.spots);
+
+test.each([
+  ["market", PASAR, marketMap, 685],
+  ["bakery", BAKERY, bakeryMap, 690],
+  ["minimarket", MINIMARKET, minimarketMap, 690],
+])(
+  "on the %s's road the child stands left of each stage, on the road, with no jumps",
+  (_, road, map, gate) => {
+    expect(road.stands).toHaveLength(4);
+    for (const [i, [x, y]] of map.spots.entries()) {
+      const child = road.at(present(road.stands[i], "a stand"));
+      expect(Math.abs(child.x - (x - 60))).toBeLessThan(2);
+      expect(child.y).toBeGreaterThan(y - 25);
+      expect(child.y).toBeLessThan(y + 80);
+    }
+    let before = road.at(0);
+    for (let far = 1; far <= present(road.stands[3], "the last"); far++) {
+      const now = road.at(far);
+      expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(1.5);
+      before = now;
+    }
+    // From the shop to the next one.
+    expect(road.at(present(road.dots[0], "the first dot")).x).toBeLessThan(140);
+    expect(road.at(present(road.dots.at(-1), "the last dot")).x).toBeGreaterThan(gate);
+  },
+);
 
 test("one round of the smooth walk covers its stride on the ground, so the feet do not slip", () => {
   const round = (STRIDES.pictures * 1000) / 60;
-  for (const road of [WARUNG, PASAR]) {
+  for (const road of [WARUNG, PASAR, BAKERY, MINIMARKET]) {
     const [start, end] = [present(road.stands[0], "stage 1"), present(road.stands[1], "stage 2")];
     for (const rounds of [1, 2, 3]) {
       const { far, picture } = walkAt(road, STRIDES, start, end, rounds * round + 0.001);

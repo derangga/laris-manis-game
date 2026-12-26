@@ -53,8 +53,13 @@ test("fails when a chunk of a shift is missing", () => {
   expect(() => chunksOf(play, "village")).toThrow("src/village/village.ts");
 });
 
-test("only the village and the market may be larger than the other models", () => {
+test("each model in the village look has its own limit", () => {
   expect(modelLimit("assets/village-Ab_1.glb")).toBe(600 * 1024);
   expect(modelLimit("assets/market-Ab_1.glb")).toBe(560 * 1024);
-  expect(modelLimit("assets/bakery-Ab_1.glb")).toBe(200 * 1024);
+  expect(modelLimit("assets/market-people-Ab_1.glb")).toBe(560 * 1024);
+  expect(modelLimit("assets/bakery-people-Ab_1.glb")).toBe(260 * 1024);
+  expect(modelLimit("assets/bakery-Ab_1.glb")).toBe(360 * 1024);
+  expect(modelLimit("assets/minimarket-people-Ab_1.glb")).toBe(260 * 1024);
+  expect(modelLimit("assets/minimarket-Ab_1.glb")).toBe(360 * 1024);
+  expect(modelLimit("assets/other-Ab_1.glb")).toBe(200 * 1024);
 });

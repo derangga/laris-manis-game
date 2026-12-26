@@ -1,14 +1,11 @@
 // World 3 as a road from the bakery to the minimarket, as BakeryMapScreen of the mockup.
 import { bakeryBadge } from "@laris/art/bakery-badge";
-import {
-  bakeryMapAhead,
-  bakeryMapBack,
-  bakeryMapFront,
-  bakeryMapWalked,
-  minimarketGate,
-} from "@laris/art/bakery-map";
 import { WORLD_3 } from "@laris/game/progress";
+import way from "../map/bakery-road.json";
+import picture from "../map/bakery.webp";
+import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import type { WorldMap } from "./set";
 
 export const bakeryMap: WorldMap = {
@@ -28,14 +25,15 @@ export const bakeryMap: WorldMap = {
     [486, 304],
     [612, 212],
   ],
-  road: {
-    back: bakeryMapBack,
-    walked: bakeryMapWalked,
-    ahead: bakeryMapAhead,
-    gate: minimarketGate,
-    front: bakeryMapFront,
+  // Made by design/3d/warung-look-3/scripts/bakerymap.py. The colors of the sky and the grass.
+  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)" },
+  flatRoad: () => import("./bakery-flat-road"),
+  // On the roof of the bakery.
+  badge: {
+    art: bakeryBadge,
+    label: m.badge_label_bakery,
+    spot: asked2d ? [126, 82] : [218, 54],
   },
-  badge: { art: bakeryBadge, label: m.badge_label_bakery, spot: [126, 82] },
   gate: {
     x: 704,
     y: 60,

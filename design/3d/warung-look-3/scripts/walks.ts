@@ -6,7 +6,7 @@
 //   $B -b --factory-startup design/3d/warung-look-3-light.blend -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
 // The market of stages 2-x has no scene file, and hits_game.py builds it itself:
 //   $B -b --factory-startup -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
-import { OFFSETS, readLook3, STRIDE } from "../../../../packages/renderer/src/look3/model";
+import { OFFSETS, STRIDE } from "../../../../packages/renderer/src/look3/model";
 import type { Part } from "../../../../packages/renderer/src/look3/model";
 import type { Drawn3 } from "../../../../packages/renderer/src/look3/renderer";
 import { ROWS } from "../../../../packages/renderer/src/look3/moves";
@@ -18,6 +18,7 @@ import { backdropThings } from "../../../../apps/web/src/village/backdrop";
 import { createThings } from "../../../../apps/web/src/village/things";
 import { WARUNG } from "../../../../apps/web/src/village/places";
 import { MARKET } from "../../../../apps/web/src/village/market-place";
+import { readChain, readMarket } from "../../../../apps/web/src/village/models";
 
 const out = process.argv[2] ?? "/tmp/walks";
 const root = new URL("../../../../", import.meta.url);
@@ -26,10 +27,7 @@ if (asked !== "end" && asked !== "end2" && !(isStageId(asked) && /^[12]-/.test(a
   throw new Error(`Not a stage of World 1 or 2: ${asked}`);
 }
 const market = asked === "end2" || asked.startsWith("2-");
-const file = (name: string) =>
-  Bun.file(new URL(`apps/web/src/world/${name}.glb`, root)).arrayBuffer();
-const village = readLook3(await file("village"));
-const model = market ? readLook3(await file("market"), village) : village;
+const model = market ? await readMarket() : await readChain("village");
 // 1: the first customer needs help.
 const ahead = process.argv[4] === "1" ? 1 : 0;
 const { waiting } = (isStageId(asked) ? STAGES[asked] : {}) as Partial<Stage>;

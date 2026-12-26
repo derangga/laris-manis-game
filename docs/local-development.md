@@ -156,7 +156,7 @@ number.
 
 **Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 
-**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and the stages of Worlds 1 and 2 with their results are in 3D, and Worlds 3 and 4 are 2D. To see those in 2D too, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. To change the model, see `design/3d/warung-look-3/README.md`.
+**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 4 with their results are in 3D. To see them in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. To change the model, see `design/3d/warung-look-3/README.md`.
 
 **Sound page:** `http://localhost:5173/dev/sound` has a button for each effect, and the switches for effects and music.
 
@@ -185,7 +185,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
 | `bun run build` | Builds the client for production |
 | `bun run phone-test` | Builds and serves a minified client with the dev pages, for the phone test |
-| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript in 2D or 112 KB in 3D, if stage 2-1 needs more than 144 KB in 2D or 140 KB in 3D, or if a 3D model is over its limit: 600 KB gzipped for the village, 560 KB for the market and 200 KB for any other |
+| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript in 2D or 112 KB in 3D, if stage 2-1 needs more than 144 KB in 2D or 140 KB in 3D, stage 3-1 more than 177 KB or 145 KB, or stage 4-1 more than 212 KB or 162 KB, or if a 3D model is over its limit: 600 KB gzipped for the village, 560 KB for the two files of the market together, 360 KB each for the bakery and the minimarket, 260 KB each for the people of those two, and 200 KB for any other |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |

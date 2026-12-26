@@ -4,6 +4,7 @@ import type { Stage } from "@laris/game/stages";
 import { createSignal, Show } from "solid-js";
 import { ClosedScreen } from "../../result/ClosedScreen";
 import { ResultScreen } from "../../result/ResultScreen";
+import { loadView } from "../../shift/view";
 import { loadSet, Play } from "../../shift/Play";
 import { outcomeFor } from "../outcomes";
 
@@ -13,6 +14,10 @@ const RESULTS = ["0", "1", "2", "3", "gold"];
 const asked = new URLSearchParams(location.search).get("stage") ?? "";
 if (isStageId(asked)) {
   await loadSet(asked);
+  // A result opened alone looks like one after a shift.
+  if (new URLSearchParams(location.search).has("result")) {
+    await loadView(asked);
+  }
 }
 
 export default function ShiftPage() {

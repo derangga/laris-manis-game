@@ -201,7 +201,11 @@ export function NenekBlocks(props: { help: Help; compact: boolean }) {
       {(help) => (
         <>
           <Show when={help().drawing}>
-            {(drawing) => <Drawn drawing={drawing()} compact={props.compact} />}
+            {(drawing) => (
+              <div class="nenek-drawing">
+                <Drawn drawing={drawing()} compact={props.compact} />
+              </div>
+            )}
           </Show>
           <div class={["lm-blocks-text", { "nenek-under": !!help().drawing }]}>{help().text}</div>
           <Show when={jumps()?.give}>

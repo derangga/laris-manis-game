@@ -1,15 +1,15 @@
 // What only two queues need over the scene: the choice, the bars beside an order, the note of one
 // who gives up, what a screen reader hears of them, and Nenek's words at the first choice of 4-3.
-import { nenek } from "@laris/art/nenek";
 import { customerAt } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import { createEffect, For, onSettled, Show } from "solid-js";
-import { Art } from "../../art/Art";
+import { createEffect, For, onSettled, Show, untrack } from "solid-js";
 import { m } from "../../paraglide/messages.js";
 import type { Layout } from "../../shift/layout";
 import { patienceLevel } from "../../ui/patience";
 import { PatienceBar } from "../../ui/PatienceBar";
 import { NAMES } from "../order/names";
+import type { OrderArt } from "../set";
+import { basketArt } from "./art";
 import { basketGuide } from "./guide";
 import { QUEUES, SIDES, spotOf } from "./queues";
 import type { Line } from "./queues";
@@ -51,7 +51,12 @@ function Choice(props: { now: Now; layout: Layout; onPick: (queue: 0 | 1) => voi
   // Over the whole person: the art's box is 160 x 200, and hats, ponytails and suitcases reach
   // up to 36 past it. Halfway between the two, one button ends and the other begins.
   const box = (queue: 0 | 1) => {
-    const { front, feet, scene } = props.layout;
+    const { front, feet, scene, sides } = props.layout;
+    const placed = sides?.picks[queue];
+    if (placed) {
+      const { x, y, width, height } = placed;
+      return { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` };
+    }
     const { x } = spotOf(props.layout, SIDES[queue]);
     const middle = (feet.x + spotOf(props.layout, "right").x) / 2;
     const half = (front * 1.45) / 2;
@@ -95,7 +100,14 @@ function Choice(props: { now: Now; layout: Layout; onPick: (queue: 0 | 1) => voi
   );
 }
 
-export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 | 1) => void }) {
+export function QueueView(props: {
+  now: Now;
+  layout: Layout;
+  art: OrderArt;
+  onPick: (queue: 0 | 1) => void;
+}) {
+  // A screen never changes its look.
+  const art = basketArt(untrack(() => props.art));
   // Not once both have gone home.
   const choosing = () =>
     props.now.shift.customer.phase === "choosing" && !!props.now.shift.queues?.fronts.some(Boolean);
@@ -110,15 +122,38 @@ export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 |
   );
   const bar = (queue: 0 | 1) => {
     const small = !choosing() || !props.layout.wide;
-    const { x } = spotOf(props.layout, choosing() ? SIDES[queue] : "other");
+    const { sides, meter } = props.layout;
+    const spot = choosing() ? sides?.bars[queue] : sides?.other;
+    const x = spot?.x ?? spotOf(props.layout, choosing() ? SIDES[queue] : "other").x;
     return {
       small,
       style: {
         left: `${x - (small ? 72 : 90) / 2}px`,
-        top: `${props.layout.meter.y}px`,
+        top: `${spot?.y ?? meter.y}px`,
         "z-index": "var(--layer-ui)",
       },
     };
+  };
+  const sorry = () => {
+    const { sides, wide, bubble } = props.layout;
+    if (sides) {
+      const { x, y, width } = sides.sorry;
+      return {
+        left: `${x}px`,
+        top: `${y}px`,
+        width: `${width}px`,
+        // Low, so that it ends over the face of who is behind.
+        "padding-block": "5px 3px",
+        "white-space": "normal",
+      } as const;
+    }
+    // Level with the bubble on a small phone, which it takes the place of.
+    return { right: `${wide ? 96 : 40}px`, top: `${bubble.y - (wide ? 28 : 0)}px` };
+  };
+  // Its tip is 8 from the left of the drawing, and the outline of the note is 3.
+  const tail = () => {
+    const { sides } = props.layout;
+    return sides && { left: `${sides.sorry.tail - 11}px` };
   };
   const front = (queue: 0 | 1) => props.now.shift.queues?.fronts[queue];
   // The screen's own guide bubble waits for a customer at the station, and there is none yet.
@@ -150,16 +185,9 @@ export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 |
         <Choice now={props.now} layout={props.layout} onPick={props.onPick} />
       </Show>
       <Show when={props.now.hud.queues?.sorry}>
-        <div
-          class="lm lm-abs lm-note"
-          style={{
-            right: `${props.layout.wide ? 96 : 40}px`,
-            // Level with the bubble on a small phone, which it takes the place of.
-            top: `${props.layout.bubble.y - (props.layout.wide ? 28 : 0)}px`,
-          }}
-        >
+        <div class="lm lm-abs lm-note" style={sorry()}>
           {m.customer_sorry()}
-          <svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true">
+          <svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true" style={tail()}>
             <path d="M2 0L8 14L18 0" />
             <path d="M1 0H20" />
           </svg>
@@ -170,7 +198,7 @@ export function QueueView(props: { now: Now; layout: Layout; onPick: (queue: 0 |
           <>
             {/* On the empty counter: beside the two faces there is no room for her. */}
             <div class={["basket-nenek", { "basket-wide": props.layout.wide }]} aria-hidden="true">
-              <Art drawings={[nenek]} />
+              <art.Nenek />
             </div>
             <div class="lm lm-abs lm-note basket-ask" aria-hidden="true">
               {line()}

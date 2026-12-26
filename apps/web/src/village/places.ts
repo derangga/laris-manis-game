@@ -1,10 +1,12 @@
 // Where everyone and everything of a shift stands in a world, and the ways between. World 1 is here,
 // and what the worlds share.
 import type { Look } from "@laris/game/customer";
-import type { ItemKind } from "@laris/game/stages";
+import type { ItemKind, StageId } from "@laris/game/stages";
 import { mix } from "@laris/renderer/3d/math";
 import type { Site } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
+import { isPart } from "../shift/people";
+import type { Goal, Slot, Trail } from "../world/basket/queues";
 import { heading, ramp } from "./figures";
 import type { Spot } from "./figures";
 
@@ -26,16 +28,45 @@ export type Place = {
   readonly home: Spot;
   // Where the note lies before the drawer opens, in a world with change.
   readonly change?: { readonly note: Spot };
+  // A work table in the foreground, its far edge. The camera then rests where it sees over the table,
+  // from the first item to the change.
+  readonly table?: { readonly y: number; readonly up: number };
+  // Where the closed boxes of an order stand, in a world that packs.
+  readonly boxes?: Spot;
+  // Where a cake grows by a tier for each customer served, in the stage with flowers.
+  readonly cake?: { readonly stage: StageId; readonly at: Spot };
+  // The part that comes down as the shop closes.
+  readonly blind?: string;
   // The way of the people who stroll by.
   readonly stroll: ReadonlyArray<Spot>;
-  // For up to three items, and for more. `size` is of a tray.
-  readonly trays: {
+  // For up to three items, and for more. `size` is of a tray. Absent: the goods are on the page.
+  readonly trays?: {
     readonly few: ReadonlyArray<Spot>;
     readonly many: ReadonlyArray<Spot>;
     readonly size: number;
   };
   // Where the bag waits, where it stands with the customer, and where it comes out beside many trays.
   readonly bag: { readonly waits: Spot; readonly given: Spot; readonly packs: Spot };
+  // The view outside, where the room has one of its own for the evening. One is always drawn.
+  readonly view?: { readonly day: string; readonly evening: string };
+  // The stage that is an evening from its start, with flags up and, until it is over, a sign.
+  readonly holiday?: {
+    readonly stage: StageId;
+    readonly dusk: number;
+    readonly flags: string;
+    readonly sign: string;
+    // On a wide phone the pills of the top bar are before it, so it hangs this much lower there.
+    readonly lower: number;
+  };
+  // Two queues. The front of the left one stands at the station.
+  readonly queues?: {
+    readonly stands: Readonly<Record<Slot, Stand>>;
+    // Where one for a slot comes from, past the edge of the picture.
+    readonly enters: Readonly<Record<Slot, Spot>>;
+    readonly exits: Readonly<Record<Exclude<Goal, Slot>, Spot>>;
+    // The way on the floor, with both of its ends.
+    readonly way: (from: Spot, to: Goal) => ReadonlyArray<Spot>;
+  };
   // The names in the model.
   readonly looks: Partial<Record<Look, string>>;
   // How large each good stands on its tray. One that leans does so back, in degrees.
@@ -79,7 +110,7 @@ const FEW = slots(3, -1.09);
 const MANY = slots(5, -1.15);
 const TRAYS = { few: FEW, many: MANY, size: 1 };
 /** The trays for an order of this many items. */
-export const slotsFor = (items: number, { few, many }: Place["trays"] = TRAYS) =>
+export const slotsFor = (items: number, { few, many }: NonNullable<Place["trays"]> = TRAYS) =>
   items > few.length ? many : few;
 // The bag stands with Tala until the total is right, and then with the customer. The money that was
 // taken lies where the bag stood.
@@ -123,6 +154,34 @@ export const lengthOf = (way: ReadonlyArray<Spot>) =>
     const [px, py] = present(way[i], "a spot");
     return sum + Math.hypot(x - px, y - py);
   }, 0);
+
+/** Where one of two queues is, and how far they have walked there. */
+export function onTrail(
+  queues: NonNullable<Place["queues"]>,
+  trail: Trail,
+  // Where the walk that this is part of goes, which says where one who is off the picture comes from.
+  to: Goal = "left",
+): Stand & { readonly meters: number } {
+  const { stands, enters, exits, way } = queues;
+  if (isPart(trail)) {
+    const from = onTrail(queues, trail.from, trail.to);
+    const goal = trail.to === "exitLeft" || trail.to === "exitRight" ? undefined : stands[trail.to];
+    const path = way(from.at, trail.to);
+    // Already there.
+    if (lengthOf(path) === 0) {
+      return { ...from, meters: 0 };
+    }
+    return walkOn(path, trail.walked, from.turn, goal?.turn);
+  }
+  if (trail === "off") {
+    const at = to === "exitLeft" || to === "exitRight" ? exits[to] : enters[to];
+    return { at, turn: heading(at, way(at, to).at(1) ?? at), meters: 0 };
+  }
+  if (trail === "exitLeft" || trail === "exitRight") {
+    return { at: exits[trail], turn: 0, meters: 0 };
+  }
+  return { ...stands[trail], meters: 0 };
+}
 
 /** The spot `meters` along a way, and the turn of one who walks there. */
 export function along(way: ReadonlyArray<Spot>, meters: number): Stand {

@@ -247,12 +247,12 @@
     transform: translateY(46px);
   }
 }
-/* The patience bar stands higher over the box. */
-.lm-scene:has(.pack-box) .lm-meter {
+/* The patience bar stands higher over the box. The 3D look places both itself. */
+.shift:not(.shift-solid) .lm-scene:has(.pack-box) .lm-meter {
   translate: 0 -14px;
 }
 /* The guide's lines here are longer: lower, so that they stay under the top row. */
-.lm-scene:has(.bread-row) .shift-guide {
+.shift:not(.shift-solid) .lm-scene:has(.bread-row) .shift-guide {
   translate: 0 40px;
 }
 /* The wedding cake (design/bundle.css: lm-tier). Its parts share one box and lie on each other. */

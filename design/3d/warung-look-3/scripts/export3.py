@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 OUT=os.path.abspath(sys.argv[sys.argv.index('--')+1]); C=bpy.data.objects; s=bpy.context.scene; s.frame_set(1)
 L=512; TINT=np.array([.254,.166,.319])        # '#8a7199', what a corner is multiplied with
 TMP=bpy.app.tempdir
-OWN=globals().get('OWN')        # set by marketexport.py: what a model has of its own, when it borrows the rest of the village's
+OWN=globals().get('OWN')        # from ownkit.py: what a model has of its own, when it borrows the rest. People only, or a place only
 def hexc(h): return tuple(int(h[i:i+2],16) for i in(1,3,5))
 def lin(c): c=np.asarray(c,float)/255; return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 def enc(c): c=np.clip(np.asarray(c,float),0,1); return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)*255
@@ -122,6 +122,8 @@ goods=OWN['goods'] if OWN else {'SoySauce':'kecap','Noodles':'pack','Soap':'soap
 for k,v in goods.items(): GOOD[k]=next(o for o in bpy.data.collections['Goods'].objects if o.type=='EMPTY' and o.name.startswith(v))
 s.frame_set(130)       # the goods lie on the counter
 dg=bpy.context.evaluated_depsgraph_get(); isgood={o for o in still if root(o) in GOOD.values()}; still=[o for o in still if o not in isgood and not root(o).name.startswith('tray')]       # one tray, and the game puts out as many as it needs
+G=C.get('ground')       # a model of people has no place
+assert G or not still,'a model of people holds nothing but people'
 V=[];F=[]
 for o in still:
     if o.name.startswith('hill'): continue
@@ -235,16 +237,17 @@ for o in still:
     elif o.name.startswith('ground'): pass
     else: add('Counter' if o.get('line') and o.users_collection[0].name=='Goods' else 'World',o,cull=o.users_collection[0].name!='Goods')
 # the ground: two pictures, with the soft dark of the corners painted in
-g=C['ground']; near=pixels('ground-near'); h,w,_=near.shape; NB=(-6,6,-3.5,3.7); gw,gh=121,73; A=np.zeros((gh,gw))
-for j in range(gh):
-    for i in range(gw): A[j,i]=.7*occlusion(WORLD,Vector((NB[0]+(NB[1]-NB[0])*i/(gw-1),NB[2]+(NB[3]-NB[2])*j/(gh-1),.004)),Vector((0,0,1)))
-x=np.linspace(0,gw-1,w); y=np.linspace(0,gh-1,h); x0=x.astype(int).clip(0,gw-2); y0=y.astype(int).clip(0,gh-2); fx=x-x0; fy=(y-y0)[:,None]
-a=((A[y0][:,x0]*(1-fx)+A[y0][:,x0+1]*fx)*(1-fy)+(A[y0+1][:,x0]*(1-fx)+A[y0+1][:,x0+1]*fx)*fy)[...,None]; c=lin(near[...,:3]*255); near=near.copy(); near[...,:3]=enc(c*(1-a)+c*TINT*a)/255
-me=g.data
-for t in range(5):
-    p=me.polygons[t]; m=MESH.setdefault('Ground' if t==0 else 'World',Mesh())
-    for k in(0,1,2,0,2,3):
-        l=p.loop_indices[k]; vi=me.loops[l].vertex_index; mat=me.materials[p.material_index]; col,pic=dye(mat,g,me,vi,p,l,me.uv_layers[0].data[l].uv,Vector((0,0,1))); m.corner(me.vertices[vi].co,Vector((0,0,1)),col,0,material(mat)[0],(max(0,pic[0]),*pic[1:]),())
+if G:
+    g=G; near=pixels('ground-near'); h,w,_=near.shape; NB=(-6,6,-3.5,3.7); gw,gh=121,73; A=np.zeros((gh,gw))
+    for j in range(gh):
+        for i in range(gw): A[j,i]=.7*occlusion(WORLD,Vector((NB[0]+(NB[1]-NB[0])*i/(gw-1),NB[2]+(NB[3]-NB[2])*j/(gh-1),.004)),Vector((0,0,1)))
+    x=np.linspace(0,gw-1,w); y=np.linspace(0,gh-1,h); x0=x.astype(int).clip(0,gw-2); y0=y.astype(int).clip(0,gh-2); fx=x-x0; fy=(y-y0)[:,None]
+    a=((A[y0][:,x0]*(1-fx)+A[y0][:,x0+1]*fx)*(1-fy)+(A[y0+1][:,x0]*(1-fx)+A[y0+1][:,x0+1]*fx)*fy)[...,None]; c=lin(near[...,:3]*255); near=near.copy(); near[...,:3]=enc(c*(1-a)+c*TINT*a)/255
+    me=g.data
+    for t in range(5):
+        p=me.polygons[t]; m=MESH.setdefault('Ground' if t==0 else 'World',Mesh())
+        for k in(0,1,2,0,2,3):
+            l=p.loop_indices[k]; vi=me.loops[l].vertex_index; mat=me.materials[p.material_index]; col,pic=dye(mat,g,me,vi,p,l,me.uv_layers[0].data[l].uv,Vector((0,0,1))); m.corner(me.vertices[vi].co,Vector((0,0,1)),col,0,material(mat)[0],(max(0,pic[0]),*pic[1:]),())
 for k,e in GOOD.items():
     M=e.matrix_world; tre=[]; 
     for o in isgood:
@@ -254,7 +257,7 @@ B=C.get('Ibu_Basket')
 for o in C:
     if B and o.type=='MESH' and root(o)==B: add('Basket',o,B.matrix_world,tree=BVHTree.FromPolygons([Vector((9,9,9)),Vector((9,9,8)),Vector((9,8,9))],[(0,1,2)]))
 # people, as they stand without a movement
-arm=bpy.data.armatures[0]; BONES=[b.name for b in arm.bones]; PEOPLE={}
+arm=bpy.data.armatures[0] if bpy.data.armatures else None; BONES=[b.name for b in arm.bones] if arm else []; PEOPLE={}
 for n in OWN['people'] if OWN else('Ibu','Kid','Bapak','Tala','Nenek'):
     a=C[n]; b=C[n+'_Body']; arms=[m for m in b.modifiers if m.type=='ARMATURE'][0]; arms.show_viewport=False; bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get()
     e=b.evaluated_get(dg).data; tree=BVHTree.FromPolygons([v.co for v in e.vertices],[tuple(p.vertices) for p in e.polygons]); add(n,b,b.matrix_world,skin=BONES,tree=tree); PEOPLE[n]=dict(mesh=n,scale=round(a.scale[0],3))
@@ -269,8 +272,8 @@ for n,(src,) in WEAR.items():
     PEOPLE[n]=dict(mesh=src,scale=round(C[n].scale[0],3),colors=colors,layers=layers)
 # ---- bones and movements: turns around the axes of the body, so that the game needs no rest pose ----
 def quat(q): return (q.x,q.z,-q.y,q.w)
-bones=[dict(name=b.name,parent=BONES.index(b.parent.name) if b.parent else -1,head=[round(x,5) for x in y_up(b.head_local)]) for b in arm.bones]
-if OWN: assert bones==OWN['bones'],'not the skeleton of the village'; bones=[]
+bones=[dict(name=b.name,parent=BONES.index(b.parent.name) if b.parent else -1,head=[round(x,5) for x in y_up(b.head_local)]) for b in arm.bones] if arm else []
+if OWN: assert not bones or bones==OWN['bones'],'not the skeleton of the village'; bones=[]
 t=bpy.data.objects.new('tmp-moves',arm); s.collection.objects.link(t); t.animation_data_create(); MOVES={}; keys=[]
 for n,step in() if OWN else(('Idle',6),('Walk',2),('Ask',2),('Pay',2),('Wave',2),('Counter',6),('Cheer',2)):
     act=bpy.data.actions[n]; t.animation_data.action=act; t.animation_data.action_slot=act.slots[0]; end=int(act.frame_range[1]); fr=list(range(0,end+1,step)); MOVES[n]=dict(first=len(keys),count=len(fr),step=step); prev={}
@@ -294,7 +297,7 @@ def planes(a):
     for c in range(a.shape[1]):
         d=np.diff(a[:,c].astype('i8'),prepend=0).astype('i2' if a.dtype=='i2' else 'u1'); out+=d.astype('<u2').view('u1').reshape(-1,2).T.tobytes() if a.dtype=='i2' else d.tobytes()
     return out
-meshes={}; pos=[];nor=[];col=[];kind=[];uv=[];bon=[];wei=[];ind=[]; first=0; vfirst=0; order=['World','Casters','Ground',*goods,*OWN['people']] if OWN else ['World','Casters','Ground','Counter','Oyen','Oyen_Tail','SoySauce','Noodles','Soap','Egg','Bag','Note','Tray','Basket','Ibu','Kid','Bapak','Tala','Nenek']
+meshes={}; pos=[];nor=[];col=[];kind=[];uv=[];bon=[];wei=[];ind=[]; first=0; vfirst=0; order=[*[n for n in('World','Casters','Ground') if n in MESH],*goods,*OWN['people']] if OWN else ['World','Casters','Ground','Counter','Oyen','Oyen_Tail','SoySauce','Noodles','Soap','Egg','Bag','Note','Tray','Basket','Ibu','Kid','Bapak','Tala','Nenek']
 for n in order:
     m=MESH[n]
     # the corners in the order of use, so that the numbers stay near each other
@@ -309,14 +312,15 @@ for n in order:
     meshes[n]=dict(first=first,count=len(idx),vertex=vfirst,vertices=len(vs),step=step,middle=[round(float(x),5) for x in mid],min=[round(float(x),4) for x in lo],max=[round(float(x),4) for x in hi],line=round(m.line,5)); first+=len(idx); vfirst+=len(vs)
     print('MESH',n,len(idx)//3,'triangles',len(vs),'corners')
 u8=lambda a:np.array(a,'u1')
-streams=dict(position=put(planes(np.concatenate(pos))),normal=put(planes(u8(nor))),color=put(planes(u8(col))),kind=put(planes(u8(kind))),uv=put(planes(np.concatenate(uv))),bones=put(planes(u8(bon))),weights=put(planes(u8(wei))),index=put(np.array(ind,'<u2').view('u1').reshape(-1,2).T.tobytes()),moves=put(planes(np.round(np.array(keys).reshape(len(keys),-1 if keys else 3)*32767).clip(-32767,32767).astype('i2'))))
+streams=dict(position=put(planes(np.concatenate(pos))),normal=put(planes(u8(nor))),color=put(planes(u8(col))),kind=put(planes(u8(kind))),uv=put(planes(np.concatenate(uv))),bones=put(planes(u8(bon).reshape(-1,4))),weights=put(planes(u8(wei).reshape(-1,4))),index=put(np.array(ind,'<u2').view('u1').reshape(-1,2).T.tobytes()),moves=put(planes(np.round(np.array(keys).reshape(len(keys),-1 if keys else 3)*32767).clip(-32767,32767).astype('i2'))))
 def webp(p,name,quality):
     h,w,_=p.shape; i=bpy.data.images.new(name,w,h,alpha=True,float_buffer=False); q=np.clip(p,0,1).astype('f4').copy(); i.pixels.foreach_set(q.ravel()); st=s.render.image_settings; st.file_format='WEBP'; st.color_mode='RGBA' if p[...,3].min()<.999 else 'RGB'; st.quality=quality; f=os.path.join(TMP,name+'.webp'); i.file_format='WEBP'; i.filepath_raw=f; i.save(quality=quality); b=open(f,'rb').read(); print('PICTURE',name,(w,h),len(b)); return b
 images=[]
 def picture(p,name,quality): images.append(dict(name=name,mimeType='image/webp',bufferView=put(webp(p,name,quality)))); return len(images)-1
-gi=picture(near,'ground',72)
+if G: picture(near,'ground',72)
+else: images.append(dict(name='ground',mimeType='image/webp'))        # a base has it
 for n,(_,p) in sorted(LAYERS.items(),key=lambda x:x[1][0]):
-    if p is None: images.append(dict(name=n,mimeType='image/webp')); continue        # the village has it
+    if p is None: images.append(dict(name=n,mimeType='image/webp')); continue        # a base has it
     picture(p,n,70 if n in('ground-far','brick','stonebrick','wood','kawung') else 60 if n.startswith('batik') else 85)
 def cam(o): return dict(position=[round(x,5) for x in y_up(o.location)],rotation=[round(x,6) for x in quat(o.matrix_world.to_quaternion())],yfov=round(2*math.atan(math.tan(o.data.angle/2)*390/612),6))
 # a camera looks along -z in both, but Blender's y is up in the picture: the same turn after y_up

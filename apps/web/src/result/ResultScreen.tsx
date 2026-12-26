@@ -116,6 +116,7 @@ export function ResultScreen(props: {
       party={stars() === 3}
       badge={props.outcome.gold}
       jar={props.saved || stars()}
+      served={props.outcome.served}
       line={line()}
       boardTop={BOARD_TOP}
       quiet={{ icon: iconAgain, label: m.play_again(), onClick: () => props.onRetry() }}

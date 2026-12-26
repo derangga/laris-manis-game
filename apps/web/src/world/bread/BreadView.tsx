@@ -1,13 +1,13 @@
 // The groups of bread on the counter (design: BakeryShiftScreen).
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import { For, Repeat, Show } from "solid-js";
-import { openBox } from "@laris/art/bakery-packing";
-import { Art } from "../../art/Art";
+import { For, Repeat, Show, untrack } from "solid-js";
 import { m } from "../../paraglide/messages.js";
 import { breadOf } from "./goods";
+import type { OrderArt } from "../set";
+import { breadArt } from "./art";
+import type { BreadArt } from "./art";
 import { PackingView } from "./PackingView";
-import { Piece } from "./Piece";
 import "./bread.css";
 
 type Item = Customer["items"][number];
@@ -68,15 +68,20 @@ function stackOf(count: number, wide: boolean, boxes: number, pair: boolean) {
 }
 
 // The loose pieces on their plate.
-function Loose(props: { kind: Item["kind"]; count: number; stack: ReturnType<typeof stackOf> }) {
+function Loose(props: {
+  art: BreadArt;
+  kind: Item["kind"];
+  count: number;
+  stack: ReturnType<typeof stackOf>;
+}) {
   return (
     <>
       <span class="lm-pool" />
-      <span class="lm-plate" style={{ height: `${props.stack.plate}px` }} />
+      <props.art.Plate width={props.stack.width} height={props.stack.plate} />
       <Repeat count={props.count}>
         {(i) => (
           <span class="lm-abs" style={props.stack.at(i)}>
-            <Piece kind={props.kind} width={props.stack.piece} />
+            <props.art.Piece kind={props.kind} width={props.stack.piece} />
           </span>
         )}
       </Repeat>
@@ -85,13 +90,13 @@ function Loose(props: { kind: Item["kind"]; count: number; stack: ReturnType<typ
 }
 
 // A box of ten that is still open, five to a row.
-function OpenBox(props: { kind: Item["kind"]; cell: number }) {
+function OpenBox(props: { art: BreadArt; kind: Item["kind"]; cell: number }) {
   const width = () => props.cell * 5 + 14;
   const height = () => props.cell * 2 + 20;
   return (
     <span class="pack-open" style={{ width: `${width()}px`, height: `${height()}px` }}>
       <span class="lm-pool" />
-      <Art drawings={[openBox(width(), height())]} class="pack-art" />
+      <props.art.OpenBox width={width()} height={height()} />
       <Repeat count={10}>
         {(i) => (
           <span
@@ -101,7 +106,7 @@ function OpenBox(props: { kind: Item["kind"]; cell: number }) {
               top: `${5 + Math.floor(i / 5) * (props.cell + 1)}px`,
             }}
           >
-            <Piece kind={props.kind} width={props.cell} />
+            <props.art.Piece kind={props.kind} width={props.cell} />
           </span>
         )}
       </Repeat>
@@ -111,6 +116,7 @@ function OpenBox(props: { kind: Item["kind"]; cell: number }) {
 
 // One button for all the pieces. Its tag has the price of one.
 function BreadGroup(props: {
+  art: BreadArt;
   item: Item;
   boxes: number;
   // Another kind lies beside it.
@@ -156,17 +162,17 @@ function BreadGroup(props: {
         when={props.boxes}
         fallback={
           <span class="lm-group-things" style={size()}>
-            <Loose kind={props.item.kind} count={loose()} stack={stack()} />
+            <Loose art={props.art} kind={props.item.kind} count={loose()} stack={stack()} />
           </span>
         }
       >
         <span class="lm-group-things pack-row">
           <Repeat count={props.boxes}>
-            {() => <OpenBox kind={props.item.kind} cell={cell()} />}
+            {() => <OpenBox art={props.art} kind={props.item.kind} cell={cell()} />}
           </Repeat>
           <Show when={loose() > 0}>
             <span class="pack-loose" style={size()}>
-              <Loose kind={props.item.kind} count={loose()} stack={stack()} />
+              <Loose art={props.art} kind={props.item.kind} count={loose()} stack={stack()} />
             </span>
           </Show>
         </span>
@@ -177,7 +183,7 @@ function BreadGroup(props: {
           { "lm-each-hidden": !props.item.revealed, "lm-pop": props.item.revealed },
         ]}
       >
-        <Piece kind={props.item.kind} width={28} />
+        <props.art.Piece kind={props.item.kind} width={28} />
         <span>{props.item.revealed ? props.item.price : "?"}</span>
       </span>
     </button>
@@ -195,9 +201,12 @@ export function BreadView(props: {
     };
   };
   wide: boolean;
+  art: OrderArt;
   onTap: (item: number) => void;
   onTray: (tray: number) => void;
 }) {
+  // A screen never changes its look.
+  const art = breadArt(untrack(() => props.art));
   const customer = () => props.now.shift.customer;
   const trays = () => {
     const { packing, stocked, talking } = props.now.hud;
@@ -211,6 +220,7 @@ export function BreadView(props: {
     <>
       <Show when={trays()}>
         <PackingView
+          art={art}
           customer={customer()}
           closed={props.now.hud.closed}
           wide={props.wide}
@@ -221,6 +231,7 @@ export function BreadView(props: {
         <For each={items()} keyed={false}>
           {(item, i) => (
             <BreadGroup
+              art={art}
               item={item()}
               boxes={i === 0 ? (customer().packing?.boxes ?? 0) : 0}
               pair={items().length > 1}

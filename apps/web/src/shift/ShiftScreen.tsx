@@ -61,6 +61,8 @@ import { dropSolid, viewFor } from "./view";
 import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
+// How long one of two queues takes to walk off the floor of a 3D view.
+const EXIT_MS = 1200;
 // The longest total that fits the answer box.
 const DIGITS = 3;
 // A pressed item stays up this long.
@@ -126,12 +128,17 @@ export function ShiftScreen(props: {
   const OrderView = set.order?.View;
   const OrderBubble = set.order?.Bubble;
   const OrderBlocks = set.order?.Blocks;
-  const Cake = set.wedding?.(stage)?.Cake;
+  const wedding = set.wedding?.(stage);
+  const Cake = wedding?.Cake;
+  // The 3D look has its own pictures of the bread, and the cake is on its canvas.
+  const solid = !!shiftView.solid;
+  const orderArt = () =>
+    present((solid && set.order?.solidArt) || set.order?.art, "the pictures of the order");
   const { waiting, queues }: Stage = STAGES[stage];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // What only a stage with two queues has.
   const two = queues ? set.order?.queues : undefined;
-  const line = two?.lineUp(record, reducedMotion);
+  const line = two?.lineUp(record, reducedMotion, shiftView.solid && EXIT_MS);
   const QueueView = two?.View;
   // The sum to solve now, for the playtest log.
   const lineSum = (shift: Shift) => set.order?.sum(shift) ?? sumOf(shift);
@@ -807,6 +814,18 @@ export function ShiftScreen(props: {
       ? { left, top: `${y}px` }
       : { left, bottom: `${bubble.bottom}px` };
   };
+  // The bubble of an order keeps its name sign with it, so it takes the other places of a bubble
+  // here: where one who leaves stands, and over the heads.
+  const orderLayout = () => {
+    const now = layout();
+    const { bubble } = places();
+    const goodbye = hasLeft(customer()) ? bubble.goodbye : undefined;
+    return { ...now, bubble: { ...bubble, ...goodbye } };
+  };
+  const orderOver = () => {
+    const { bottom } = places().bubble;
+    return bottom === undefined || hasLeft(customer()) ? undefined : `${bottom}px`;
+  };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
     const help =
@@ -895,7 +914,7 @@ export function ShiftScreen(props: {
 
   return (
     <section
-      class={["shift", { "shift-still": halt() !== "no" }]}
+      class={["shift", { "shift-still": halt() !== "no", "shift-solid": solid }]}
       tabindex="-1"
       aria-label={sign()}
       ref={(element) => (root = element)}
@@ -912,7 +931,12 @@ export function ShiftScreen(props: {
         >
           <div class="lm-scene">
             {Cake && (
-              <Cake served={view().shift.served} layout={layout()} hidden={isHelping(customer())} />
+              <Cake
+                served={view().shift.served}
+                layout={layout()}
+                hidden={isHelping(customer())}
+                Tiers={solid ? undefined : wedding?.Tiers}
+              />
             )}
             <div class="lm-top">
               <PauseButton
@@ -951,9 +975,14 @@ export function ShiftScreen(props: {
                       when={guideLine()}
                       fallback={
                         OrderBubble ? (
-                          <OrderBubble shift={view().shift} layout={layout()}>
-                            {say()}
-                          </OrderBubble>
+                          <div
+                            class={{ "shift-over shift-over-order": orderOver() !== undefined }}
+                            style={{ bottom: orderOver() }}
+                          >
+                            <OrderBubble shift={view().shift} layout={orderLayout()}>
+                              {say()}
+                            </OrderBubble>
+                          </div>
                         ) : (
                           <div
                             class={["lm-abs", { "shift-over": "bottom" in bubbleAt() }]}
@@ -987,7 +1016,10 @@ export function ShiftScreen(props: {
                       <div class="lm-abs shift-hint" style={hintBox()}>
                         <SpeechBubble speaker="nenek" maxWidth={places().hint.maxWidth}>
                           {ChangeBlocks && <ChangeBlocks help={help()} room={countRoom()} />}
-                          {OrderBlocks && <OrderBlocks help={help()} compact={!layout().wide} />}
+                          {/* Over a work table five large rows would reach behind the top bar. */}
+                          {OrderBlocks && (
+                            <OrderBlocks help={help()} compact={solid || !layout().wide} />
+                          )}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (
                               <AnswerBlocks
@@ -1007,6 +1039,7 @@ export function ShiftScreen(props: {
             </div>
             {OrderView ? (
               <OrderView
+                art={orderArt()}
                 now={view()}
                 wide={layout().wide}
                 onTap={reveal}
@@ -1052,7 +1085,9 @@ export function ShiftScreen(props: {
             {ChangeView && set.change && (
               <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
             )}
-            {QueueView && <QueueView now={view()} layout={layout()} onPick={pickQueue} />}
+            {QueueView && (
+              <QueueView now={view()} layout={layout()} art={orderArt()} onPick={pickQueue} />
+            )}
             <Show when={view().hud.patience !== null}>
               <div
                 class="lm-abs"

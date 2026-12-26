@@ -105,3 +105,47 @@
   background: var(--cream);
   text-align: center;
 }
+/* The same of an order. It grows upward, and has no room for the name sign over it under the top
+   bar, so the sign stands beside it. */
+.shift-over-order {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  z-index: var(--layer-ui);
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.shift-over-order .order-says,
+.shift-over-order .lm.lm-name {
+  position: relative;
+  flex: none;
+  top: 0 !important;
+}
+.shift-over-order .lm.lm-name {
+  order: 1;
+  margin-left: -20px;
+}
+/* In the minimarket a long name beside the bubble would leave the picture. The other side of it is
+   free. */
+.shift-solid:has(.lm-belt-item) .shift-over-order .lm.lm-name {
+  position: absolute;
+  margin: 0;
+  translate: -100% 0;
+}
+/* In a world with a work table, her drawing stands beside her words: there is little room over the
+   heads. */
+.shift-solid .shift-hint .lm-speech:has(.nenek-drawing) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-8);
+  padding-block: var(--space-6);
+}
+.shift-solid .shift-hint .nenek-drawing {
+  grid-row: span 3;
+}
+.shift-solid .shift-hint .nenek-drawing ~ * {
+  grid-column: 2;
+  padding-top: 0;
+}

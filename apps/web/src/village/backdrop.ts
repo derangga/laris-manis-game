@@ -3,16 +3,20 @@
 // result the jar is on the counter beside them.
 import { project, viewProjection } from "@laris/renderer/3d/camera";
 import type { Shot } from "@laris/renderer/3d/camera";
+import { compose, mix } from "@laris/renderer/3d/math";
 import { inOut } from "@laris/renderer/easing";
 import type { Look3Model } from "@laris/renderer/look3/model";
-import { FRAMES_PER_SECOND } from "@laris/renderer/look3/moves";
+import { FRAMES_PER_SECOND, rowsOf } from "@laris/renderer/look3/moves";
 import type { Drawn3, Mood } from "@laris/renderer/look3/renderer";
+import type { StageId } from "@laris/game/stages";
 import type { Backdrop, ResultLayout } from "../shift/view";
 import { present } from "../present";
 import type { Screen } from "../ui/screen";
-import { blinks, camerasOf, oyenOf, pose, ramp } from "./figures";
+import { blinks, camerasOf, facing, oyenOf, partOf, pose, ramp, sized } from "./figures";
 import type { Act, Spot } from "./figures";
 import { COUNTER } from "./places";
+import type { Place } from "./places";
+import { cakeOf, roomOf } from "./things";
 
 // In the sun, and with room for both arms of Nenek.
 export const TALA_AT: Spot = [-0.03, 0.52];
@@ -27,6 +31,10 @@ const EVERY = 7;
 // The title starts as its still picture, ../title/village.webp, and Nenek waves after this.
 const WAVE_AFTER = 1.2;
 const DUSK = 1.4;
+// At a result the cake stands between the two, where neither the board nor the jar is.
+const CAKE_AT: Spot = [0.32, -0.1];
+// From how high the blind of a closing shop comes down, in meters.
+const BLIND_UP = 3.5;
 // Over the head of Tala, and the left side of the head of Nenek. In meters.
 const OVER = 1.45;
 const HEAD = 0.24;
@@ -39,15 +47,17 @@ export const backdropCamera = (model: Look3Model): Shot => ({
   crop: CROP,
 });
 
-/** How dark the evening is. With reduced motion it is there at once. */
-export const duskAt = (backdrop: Backdrop, seconds: number, still: boolean) =>
-  backdrop === "closing" ? inOut(still ? 1 : ramp(seconds, 0, DUSK)) : 0;
+/** How dark the evening is, from how dark it was. With reduced motion it is there at once. */
+export const duskAt = (backdrop: Backdrop, seconds: number, still: boolean, from = 0) =>
+  backdrop === "closing" ? mix(from, 1, inOut(still ? 1 : ramp(seconds, 0, DUSK))) : from;
 
 export function backdropThings(
   model: Look3Model,
   backdrop: Backdrop,
   seconds: number,
   still: boolean,
+  // What a world's own room adds behind a result: of which stage, and how many were served.
+  shop?: { readonly place: Place; readonly stage: StageId; readonly served: number },
 ): Array<Drawn3> {
   const titled = backdrop === "title";
   const round = (titled ? seconds + EVERY - WAVE_AFTER : seconds) % EVERY;
@@ -83,7 +93,35 @@ export function backdropThings(
       titled || cheers,
     ),
     ...oyenOf(model, still ? 0 : seconds),
+    ...(shop && !titled ? shopOf(model, backdrop, shop, duskAt(backdrop, seconds, still)) : []),
   ];
+}
+
+/** The evening of a stage before its shop closes, and with it behind a result. */
+export const duskOf = (place: Place, stage: StageId | undefined) =>
+  place.holiday && place.holiday.stage === stage ? place.holiday.dusk : 0;
+
+// The room, the cake as far as it got, and the blind that comes down as the shop closes: `come`
+// from 0 to 1.
+function shopOf(
+  model: Look3Model,
+  backdrop: Backdrop,
+  { place, stage, served }: { place: Place; stage: StageId; served: number },
+  come: number,
+): Array<Drawn3> {
+  const dusk = mix(duskOf(place, stage), 1, come);
+  const room = roomOf(model, place, stage, { dusk, over: true });
+  const cake = place.cake?.stage === stage ? cakeOf(model, CAKE_AT, served) : [];
+  const blind =
+    backdrop === "closing" && place.blind
+      ? [
+          {
+            part: partOf(model, place.blind),
+            rows: rowsOf(compose([0, BLIND_UP * (1 - come), 0], facing(0), sized(1))),
+          },
+        ]
+      : [];
+  return [...room, ...cake, ...blind];
 }
 
 /** Where the bubble and the jar go, from the bottom left corner of the approved phone. */

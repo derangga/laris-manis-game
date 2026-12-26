@@ -80,11 +80,12 @@ export function MapScreen(props: {
       village.way,
       untrack(() => props.map.spots),
     );
-  // The market's model, once the child can go there and this map has all its pictures.
+  // The models of the next world, once the child can go there and this map has all its pictures.
   const comeAhead = () =>
     untrack(() => {
-      if (index() === 0 && newestWorld(props.progress) !== world()) {
-        fetchAhead();
+      const next = after();
+      if (next && newestWorld(props.progress) !== world()) {
+        fetchAhead(next);
       }
     });
   const walk =

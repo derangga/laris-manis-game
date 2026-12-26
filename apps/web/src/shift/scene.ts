@@ -343,8 +343,8 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
       // null: it all went into boxes, or nothing is packed yet.
       const loose =
         parcel?.bag === null ? [] : [place(bagPool, x, y, scale), place(bag, x, y, scale)];
-      const gifts = parcel?.gifts.map(([drawing, left, ...rest]) =>
-        place(drawing, left + shifted, ...rest),
+      const gifts = parcel?.gifts.map(([left, ...rest]) =>
+        place(present(set.order?.gift, "the drawing of a closed box"), left + shifted, ...rest),
       );
       sprites.splice(at, 0, ...(gifts ?? []), ...loose);
     };

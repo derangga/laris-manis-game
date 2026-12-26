@@ -57,3 +57,67 @@ def kid_camera():
     look=bpy.data.objects.new('Kid_Camera',bpy.data.cameras.new('Kid_Camera')); s.collection.objects.link(look); look.rotation_euler=cam.rotation_euler
     look.data.sensor_fit='HORIZONTAL'; look.data.angle=2*math.atan(CELL[0]/2/F); look.location=Vector((0,-20*cos(DOWN),20*sin(DOWN)+.70)); s.camera=look
 def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,'-vf',','.join(filters),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
+
+# ---- what the maps of Worlds 3 and 4 share. Only definitions, so Worlds 1 and 2 come out as before. They need market3.py ----
+def smooth_road(way,rounds=14):
+    "the road through `way`, in pixels of the drawing, with round turns"
+    r=spline([tuple(ground_at(*p)) for p in way],160)
+    for _ in range(rounds): r=[r[0],*[(a+b*2+c)/4 for a,b,c in zip(r,r[1:],r[2:])],r[-1]]
+    return r
+def band(road,name,half,z,mat):
+    "round stamps along the road, which cannot fold over itself in a turn"
+    into('Road'); n=32; vs=[];fs=[]
+    for p,q in zip(road,road[1:]):
+        for c in(p,(p+q)/2):
+            k=len(vs); h=z-len(fs)*1e-6
+            vs+=[(c.x+cos(2*pi*i/n)*half,c.y+sin(2*pi*i/n)*half,h) for i in range(n)]; fs.append(tuple(range(k,k+n)))
+    obj(name,(vs,[],fs),mat,smooth=False)
+def bricks_flat(name,c1,c2,mortar,scale=3.2):
+    "paving of a street, seen from above"
+    def f(n):
+        p=n.add('ShaderNodeNewGeometry').outputs['Position']; b=n.add('ShaderNodeTexBrick',offset=.5,ins={'Vector':p,'Color1':srgb(c1),'Color2':srgb(c2),'Mortar':srgb(mortar),'Scale':scale,'Mortar Size':.03,'Brick Width':.62,'Row Height':.34,'Mortar Smooth':.2})
+        return b.outputs[0]
+    return toon('map-'+name,f,rim=0,ao=0)
+def placed(objects,x,y,turn,scale):
+    "moves several things as one"
+    e=empty('place',(0,0,0))
+    for o in objects:
+        if o.parent is None and o is not e: o.parent=e
+    e.location=(x,y,0); e.rotation_euler=(0,0,radians(turn)); e.scale=(scale,)*3; return e
+def built(make,px,py,turn,scale):
+    "what `make` builds around the origin, standing at a point of the drawing"
+    before=set(bpy.data.objects); make(); p=ground_at(px,py)
+    return placed([o for o in bpy.data.objects if o not in before],p.x,p.y,turn,scale)
+def person(n,make,sc,px,py,turn,mood=1,move='Idle',frame=20):
+    f=ground_at(px,py); o=rigged(make,n,sc*.78); put(o,f.x,f.y,turn); pose(o,move,frame,mood); return o
+SHOP_FONT=[]
+def words(par,text,loc,size,colour,room=None):
+    "the name of a shop, facing -y, at most `room` wide"
+    if not SHOP_FONT: SHOP_FONT.append(bpy.data.fonts.load(HERE+'../../../fonts/grandstander-latin-wght-normal.woff2'))
+    c=bpy.data.curves.new('nn','FONT'); c.body=text; c.font=SHOP_FONT[0]; c.size=size; c.align_x='CENTER'; c.align_y='CENTER'
+    c.materials.append(flat('sh'+colour,colour)); o=bpy.data.objects.new('nn',c); coll(CUR[0]).objects.link(o); o.location=loc; o.rotation_euler=(pi/2,0,0); o.parent=par
+    if room: bpy.context.view_layer.update(); o.scale=(min(1,room/o.dimensions.x),)*3
+    # bold with copies on a ring: the curve's own `offset` throws spikes where the font's outlines overlap
+    for i in range(24):
+        k=o.copy(); coll(CUR[0]).objects.link(k); k.parent=o; k.location=(size*.028*cos(2*pi*i/24),size*.028*sin(2*pi*i/24),0); k.rotation_euler=(0,0,0); k.scale=(1,1,1)
+    return o
+MM_PURPLE='#7d4fb3'; MM_CREAM='#fff7ea'
+def minimarket_front(w=2.6,doors=True):
+    "the minimarket from outside: white, a purple flat roof and awning, glass doors and packs in the window. Its front is at y=0. Needs minimarket3.py"
+    e=empty('mmf',(0,0,0)); wall=toon('mmf-wall','#f3f1f7',shade=srgb('#b3abd2')); purple=toon('mmf-purple',MM_PURPLE,shade=srgb('#8f82b8'),gloss=.2); lilac=toon('mmf-lilac','#b79be0'); glass=toon('mmf-glass','#bfe6f5',rim=0,ao=.1); frame=toon('mmf-frame','#8d86a8')
+    H=2.15; box('w',(w,.9,H),(0,.45,H/2),wall,.02,parent=e); box('c',(w+.16,1.04,.16),(0,.45,H+.06),purple,.03,parent=e); box('l',(w+.04,.94,.07),(0,.45,H-.08),lilac,.01,parent=e); box('f',(w+.04,.06,.14),(0,-.01,.07),purple,.01,parent=e)
+    box('sb',(w*.86,.07,.46),(0,-.05,1.78),purple,.05,parent=e); words(e,'Minimarket',(0,-.1,1.775),.34,'#ffffff',w*.78)
+    awning(-w/2-.06,w/2+.06,-.5,1.2,0.,1.5,11,MM_PURPLE,MM_CREAM,par=e,flap=.08,sag=.015,m=3,ns=3)
+    # the window with its shelves, and the door at the right
+    x0,x1=-w/2+.14,.12
+    box('wf',(x1-x0+.1,.06,1.0),((x0+x1)/2,-.01,.66),frame,.02,parent=e); box('wi',(x1-x0,.02,.9),((x0+x1)/2,-.045,.66),toon('mmf-in','#e6e1f4',ao=.1),.005,parent=e)
+    R=random.Random(3)
+    for z in(.22,.6):
+        box('sh',(x1-x0,.14,.035),((x0+x1)/2,-.11,z),wall,.005,parent=e); packs(R,x0+.02,x1-.02,-.17,z+.018,.34,'y',['#f4a9bd','#7ac0ee','#ffd75e','#93d488','#c39ce8','#ffab6e'],e)
+    a,b=.3,w/2-.14; m=(a+b)/2
+    box('df',(b-a+.12,.07,1.24),(m,-.01,.68),frame,.02,parent=e); box('dg',(b-a,.02,1.14),(m,-.05,.66),glass,.005,parent=e); box('dm',(.05,.03,1.14),(m,-.065,.66),frame,.005,parent=e)
+    for q in(-1,1): box('dh',(.035,.04,.34),(m+q*.09,-.09,.66),toon('gold','#f5c542'),.01,parent=e); tube('gl',[(m+q*.3-.08,-.07,.6),(m+q*.3+.08,-.07,1.0)],.018,flat('glint','#f4fdff'),e,seg=6,n=1)
+    box('mat',(b-a+.2,.4,.03),(m,-.25,.015),purple,.01,parent=e)
+    for o in e.children:
+        if o.type=='MESH' and not o.name.startswith('nn'): outline(o,.008)
+    return e

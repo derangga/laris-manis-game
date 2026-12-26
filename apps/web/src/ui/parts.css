@@ -312,6 +312,8 @@ button.lm-item {
   position: absolute;
   width: 1px;
   height: 1px;
+  /* Without it the screen can be scrolled by the margins of a paragraph. */
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

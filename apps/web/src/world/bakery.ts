@@ -1,25 +1,11 @@
-// World 3. Loaded only with import(), so nothing here is in the first download.
-import { heldNote50, uang50 } from "@laris/art/bakery-cash";
+// World 3. Loaded only with import(), so nothing here is in the first download. What only the flat
+// look draws is in bakery-drawings.ts.
 import { bakeryBadge } from "@laris/art/bakery-badge";
-import * as dusk from "@laris/art/bakery-closed";
-import { bakeryCustomers, takeBread } from "@laris/art/bakery-customers";
-import {
-  bakeryAwning,
-  bakeryHang,
-  bakeryPostLeft,
-  bakeryPostRight,
-  bakeryRoom,
-  bakerySky,
-  bakeryTown,
-  bakeryWindow,
-} from "@laris/art/bakery-scene";
-import { duskShade, lampGlow } from "@laris/art/closed";
-import { marketCustomers, ownFaces } from "@laris/art/market-customers";
-import { regulars } from "@laris/art/regulars";
-import { awningShade, counter } from "@laris/art/scene";
+import { bakeryClosedSign } from "@laris/art/bakery-sign";
 import "@laris/game/bread";
-import type { Regular } from "@laris/game/customer";
+import { BAKERY_BADGE } from "../badge/bakery";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import "../sound/bakery";
 // The drawer, the coins and the voices of the market's people.
 import "../sound/market";
@@ -28,64 +14,43 @@ import { bakeryMap } from "./bakery-map";
 import { bread, wedding } from "./bread/bread";
 import { breadGoods } from "./bread/goods";
 import { breadChangeHelp } from "./bread/help";
+import { PICTURES } from "./bread/solid-art";
 import { change } from "./change/change";
-import { changeDrawings } from "./change/drawings";
-import type { SetWith } from "./set";
+import type { WorldSet } from "./set";
 
-// One tile for the four: apart, they make the atlas half as high again on a sharp phone.
-const room = {
-  ...bakeryRoom,
-  paths: [bakeryRoom, bakerySky, bakeryTown, bakeryWindow].flatMap(({ paths }) => paths),
+// Asked for with the bakery, so that the worker has them for a child who plays it again without
+// internet, and the badge for one who earns it there. A test has no pictures.
+if ("Image" in globalThis && !asked2d) {
+  for (const src of Object.values(PICTURES)) {
+    new Image().src = src;
+  }
+  new Image().src = BAKERY_BADGE.src;
+}
+
+export const bakeryChange = {
+  ...change,
+  sign: (stage: Parameters<typeof change.sign>[0]) => m.stage_bakery({ stage }),
+  help: breadChangeHelp,
 };
 
-// Longer than any window is tall. The 18 puts its hem where a shutter's hem would be.
-const blind = { ...dusk.bakeryBlind(300), box: [0, 18, 918, 300] as const };
-
-export const bakery: SetWith<
-  keyof typeof breadGoods,
-  Regular | keyof typeof marketCustomers | keyof typeof bakeryCustomers
-> = {
-  shop: {
-    back: [room],
-    postLeft: bakeryPostLeft,
-    postRight: bakeryPostRight,
-    awningShade,
-    hang: bakeryHang,
-    counter,
-    awning: bakeryAwning,
-  },
+export const bakery: WorldSet = {
   goods: breadGoods,
-  people: { ...regulars, ...marketCustomers, ...bakeryCustomers },
-  ownFaces,
+  drawings: async () => (await import("./bakery-drawings")).drawnBakery,
   color: "pink",
   map: bakeryMap,
   rope: "bake-wood-shade",
-  evening: {
-    closedSign: dusk.bakeryClosedSign,
-    duskShade,
-    duskSky: dusk.bakeryDuskRoom,
-    duskVillage: dusk.bakeryDuskSky,
-    duskWindows: dusk.bakeryDuskTown,
-    duskFrame: bakeryWindow,
-    lamp: dusk.bakeryLamp,
-    lampGlow,
-    rollingDoor: blind,
-  },
+  closedSign: bakeryClosedSign,
   tips: { two: m.nenek_two_bakery, closed: m.closed_tip_bakery },
-  badge: { art: bakeryBadge, title: m.badge_title_bakery, people: ["pos", "guru"] },
+  badge: {
+    art: bakeryBadge,
+    title: m.badge_title_bakery,
+    people: ["pos", "guru"],
+    village: BAKERY_BADGE,
+  },
   music: "bakery",
   // Faster while three or more wait (docs/sound-design.md).
   pace: (count) => setTempo(count >= 3 ? 108 : 96),
-  change: {
-    ...change,
-    sign: (stage) => m.stage_bakery({ stage }),
-    help: breadChangeHelp,
-    held: { ...changeDrawings.held, 50: heldNote50 },
-    art: {
-      hands: { ...changeDrawings.art.hands, ...takeBread },
-      notes: { ...changeDrawings.art.notes, 50: uang50 },
-    },
-  },
+  change: bakeryChange,
   order: bread,
   wedding,
 };

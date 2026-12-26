@@ -48,6 +48,23 @@ export type ChangeLayout = {
   readonly hand: Point;
 };
 
+// Two queues in a view that is not flat, where the page has what belongs to their people. By queue:
+// the left one, then the right one.
+export type SidesLayout = {
+  readonly picks: readonly [Rect, Rect];
+  // The middle and the top of each patience bar during the choice, and of the one beside an order.
+  readonly bars: readonly [Point, Point];
+  readonly other: Point;
+  // The top left corner of "Maaf", over the one who waits beside an order.
+  readonly sorry: Point & {
+    readonly width: number;
+    // Its tail, from its left.
+    readonly tail: number;
+  };
+  // Where the guide's hand points: halfway between the two.
+  readonly hand: Point;
+};
+
 // Where the middle of the tip of the guide's tap hand goes.
 export type Tips = {
   readonly items: ReadonlyArray<Point>;
@@ -205,5 +222,7 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     amount: { x: pile.x + 88, y: up(56 + 54) },
     // Absent: ChangeView draws the note and the hand.
     change: undefined as ChangeLayout | undefined,
+    // Absent: the two are where the flat screen has them.
+    sides: undefined as SidesLayout | undefined,
   };
 }

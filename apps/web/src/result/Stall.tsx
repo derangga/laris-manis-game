@@ -58,6 +58,8 @@ export function Stall(props: {
   // Nenek cheers, under confetti.
   party?: boolean;
   jar: number;
+  // Customers served in the shift, for what a world's room shows of them.
+  served: number;
   // Something hangs over the right side of the board, up to where the bubble is.
   badge?: boolean;
   line: string;
@@ -146,6 +148,8 @@ export function Stall(props: {
                   solid={solid}
                   backdrop={props.closing ? "closing" : "cheer"}
                   screen={screen()}
+                  stage={props.stage}
+                  served={props.served}
                   onFail={fail}
                 />
               )}

@@ -12,6 +12,8 @@ import type { VillageMapArt } from "../map/road";
 import type { SoonGate } from "../map/SoonGate";
 import type { Still } from "../ui/VillagePicture";
 import type { TrackName } from "../sound/sound";
+import type { BasketArt } from "./basket/art";
+import type { BreadArt } from "./bread/art";
 import type { bread, wedding } from "./bread/bread";
 import type { change, ChangeDrawings } from "./change/change";
 import type { QueueView } from "./basket/QueueView";
@@ -52,17 +54,25 @@ type Person = Readonly<Record<keyof typeof regulars.ibu, Drawing>>;
 type Faces = Readonly<Record<"calm" | "sad" | "happy", Drawing>>;
 
 type Bakery = typeof bread;
+// The pictures of an order, as one look draws them. Each view takes its own world's from it.
+export type OrderArt = BreadArt | BasketArt;
 // What a world with sums of its own puts on the shift screen, in place of the items on the counter.
 export type OrderParts = Pick<
   Bakery,
   "Bubble" | "looks" | "said" | "receipt" | "padLabels" | "guide" | "help" | "Blocks" | "sum"
 > &
   // Only where the order is packed first.
-  Partial<Pick<Bakery, "gift" | "heard" | "parcel" | "solve">> & {
+  Partial<Pick<Bakery, "heard" | "holds" | "parcel" | "solve">> & {
     // onShelf: only where a price may be missing.
     readonly View: (
       props: Parameters<Bakery["View"]>[0] & { readonly onShelf: (action: ShelfAction) => void },
     ) => Element;
+    // `art`, `gift` and `belt` are drawings: absent until loadDrawings.
+    readonly art?: OrderArt;
+    // The same for the 3D look, in the base set.
+    readonly solidArt?: OrderArt;
+    // A closed box, drawn on the canvas.
+    readonly gift?: Drawing;
     // The sound of a first tap on an item. Absent: `price`.
     readonly scan?: EffectId;
     // Drawn on the counter, under the bag and the money. It ends at `end` from the left.

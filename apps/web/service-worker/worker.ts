@@ -26,10 +26,11 @@ declare function addEventListener(
 
 const files = new Set([...__FILES__, ...__LATER__].map(([path]) => path));
 const later = new Map(__LATER__.map(([path, integrity, worlds]) => [path, { integrity, worlds }]));
-// The world that a file belongs to alone. A file that worlds share does not say which one was opened.
+// The world that a file belongs to alone. A file that worlds share does not say which one was opened,
+// but a model names its own world first.
 const worldOf = (path: string) => {
   const worlds = later.get(path)?.worlds ?? [];
-  return worlds.length === 1 ? worlds[0] : undefined;
+  return worlds.length === 1 || path.endsWith(".glb") ? worlds[0] : undefined;
 };
 
 // "reload" skips the HTTP cache, and integrity refuses any file that is not the one of this build,

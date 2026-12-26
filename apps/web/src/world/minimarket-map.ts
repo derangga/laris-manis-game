@@ -1,15 +1,12 @@
 // World 4 as a road from the minimarket to the hypermarket, as MinimarketMapScreen of the mockup.
 import { minimarketBadge } from "@laris/art/minimarket-badge";
-import {
-  hypermarketGate,
-  minimarketMapAhead,
-  minimarketMapBack,
-  minimarketMapFront,
-  minimarketMapWalked,
-} from "@laris/art/minimarket-map";
 import { WORLD_4 } from "@laris/game/progress";
+import way from "../map/minimarket-road.json";
+import picture from "../map/minimarket.webp";
 import { SoonGate } from "../map/SoonGate";
+import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import type { WorldMap } from "./set";
 
 export const minimarketMap: WorldMap = {
@@ -29,14 +26,15 @@ export const minimarketMap: WorldMap = {
     [474, 316],
     [600, 226],
   ],
-  road: {
-    back: minimarketMapBack,
-    walked: minimarketMapWalked,
-    ahead: minimarketMapAhead,
-    gate: hypermarketGate,
-    front: minimarketMapFront,
+  // Made by design/3d/warung-look-3/scripts/minimarketmap.py. The colors of the sky and the pavement.
+  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #ddd3cb 45%)" },
+  flatRoad: () => import("./minimarket-flat-road"),
+  // On the roof of the minimarket.
+  badge: {
+    art: minimarketBadge,
+    label: m.badge_label_minimarket,
+    spot: asked2d ? [65, 94] : [212, 54],
   },
-  badge: { art: minimarketBadge, label: m.badge_label_minimarket, spot: [65, 94] },
   gate: {
     x: 718,
     y: 38,

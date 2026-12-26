@@ -1,5 +1,4 @@
 // What the minimarket adds to the shift screen. It loads with the world's set.
-import { conveyorBelt } from "@laris/art/minimarket-belt";
 import type { Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
@@ -9,12 +8,13 @@ import { NenekBlocks } from "../bread/NenekBlocks";
 import { OrderBubble } from "../order/Bubble";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
-import { scannerAt, searching } from "./belt";
+import { searching } from "./belt";
 import { BeltView } from "./BeltView";
 import { nameIn } from "./goods";
 import { basketGuide } from "./guide";
 import { QueueView } from "./QueueView";
 import { lineUp } from "./queues";
+import { solidBasketArt } from "./solid-art";
 
 // The new faces with words of their own (design: MinimarketShiftScreen).
 const WORDS: Partial<Record<Look, typeof m.basket_satpam>> = {
@@ -51,9 +51,5 @@ export const basket: OrderParts = {
   sum: sumOfLine,
   scan: "scan",
   queues: { lineUp, View: QueueView },
-  belt: {
-    // As wide as the widest one: a narrow screen cuts it off at the left.
-    drawing: conveyorBelt(scannerAt(true).end),
-    end: ({ wide }) => scannerAt(wide).end,
-  },
+  solidArt: solidBasketArt,
 };

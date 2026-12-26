@@ -11,6 +11,8 @@ import {
   tapWhenReady,
   typeTotal,
   passShift,
+  serveBasket,
+  serveBread,
 } from "./play";
 
 // The service worker would answer for the network, which these tests watch.
@@ -37,7 +39,7 @@ test.beforeEach(async ({ page }) => {
     }
   });
   page.on("request", (request) => {
-    const [model] = request.url().match(/[a-z]+(?=-[\w-]+\.glb$)/) ?? [];
+    const [, model] = request.url().match(/([a-z]+(?:-people)?)-[\w-]{8}\.glb$/) ?? [];
     if (model) {
       models.push(model);
     }
@@ -167,7 +169,7 @@ test("the evening comes in the village, also after the phone dropped the graphic
   expect(models).toEqual(["village"]);
 });
 
-test("a stage of the bakery gives the memory of the village back, and World 1 is 3D again after", async ({
+test("a stage of the bakery takes the memory of the village, and World 1 is 3D again after", async ({
   page,
 }) => {
   const tap = (name: string) => tapWhenReady(page, page.getByRole("button", { name, exact: true }));
@@ -191,7 +193,8 @@ test("a stage of the bakery gives the memory of the village back, and World 1 is
   await tap("Buka Pasar");
   await tap("Buka Toko Roti");
   await play(/^Toko Roti 3-1/);
-  expect((await drawings(page))[0]).toMatchObject({ lost: true });
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  expect((await drawings(page)).filter(({ lost }) => !lost)).toHaveLength(1);
   await tap("Jeda");
   await tap("Peta");
   await tap("Kembali ke Dunia 2");
@@ -406,6 +409,9 @@ async function openMarket(page: Page, stage = /^Pasar 2-2/, address = "/", more 
   await start(page, address, { ...market, ...more });
   await openFromMap(page, stage);
   await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+  // The lines for a screen reader do not make it higher, or it could be scrolled.
+  const shift = page.locator(".shift");
+  expect(await shift.evaluate((it) => it.scrollHeight - it.clientHeight)).toBe(0);
 }
 
 // The market asks for the village model again, which the browser has by then.
@@ -435,7 +441,7 @@ test("the market downloads on the World 1 map once 1-4 is passed, and World 1 st
   expect(asked()).toEqual(["village"]);
   await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
   await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
-  await expect.poll(asked).toEqual(["market", "village"]);
+  await expect.poll(asked).toEqual(["market", "market-people", "village"]);
   // Only downloaded: World 1 goes on in the same drawing.
   await openFromMap(page, /^Warung 1-1/);
   await expect(served(page, 0)).toBeVisible();
@@ -467,7 +473,7 @@ test("the market is played in the village, from the first customer to the result
   await expect(page.locator(".result-nenek")).toHaveCount(0);
   // The title's village gave its memory back.
   expect((await drawings(page)).filter(({ lost }) => !lost)).toHaveLength(1);
-  expect(asked()).toEqual(["market", "village"]);
+  expect(asked()).toEqual(["market", "market-people", "village"]);
   expect(flat).toEqual([]);
 });
 
@@ -478,7 +484,7 @@ test("the rush of 2-4 is served in the village", async ({ page }) => {
   }
   await expect(page.getByLabel(/^3 dari \d+ pelanggan terlayani$/)).toBeVisible();
   await expect(flatHand(page)).toHaveCount(0);
-  expect(asked()).toEqual(["market", "village"]);
+  expect(asked()).toEqual(["market", "market-people", "village"]);
 });
 
 test("village, market and village again leave one drawing", async ({ page }) => {
@@ -555,7 +561,7 @@ for (const [name, address, webgl] of [
 }
 
 test("a market that does not download gives a shift in 2D", async ({ page }) => {
-  await page.route("**/market-*.glb", (route) => route.abort());
+  await page.route(/\/market-[\w-]+\.glb$/, (route) => route.abort());
   await openMarket(page);
   const total = await checkPrices(page);
   await typeTotal(page, total);
@@ -567,7 +573,7 @@ test("a market that does not download gives a shift in 2D", async ({ page }) => 
 
 test("a market that is late gives a shift in 2D, and the next one is 3D", async ({ page }) => {
   const late = Promise.withResolvers<void>();
-  await page.route("**/market-*.glb", async (route) => {
+  await page.route(/\/market-[\w-]+\.glb$/, async (route) => {
     await late.promise;
     await route.continue();
   });
@@ -575,15 +581,16 @@ test("a market that is late gives a shift in 2D, and the next one is 3D", async 
   await openFromMap(page, /^Pasar 2-2/);
   await page.clock.runFor(4100);
   await serveMarket(page);
-  const model = page.waitForResponse("**/market-*.glb");
+  const files = [/\/market-people-[\w-]+\.glb$/, /\/market-(?!people)[\w-]+\.glb$/];
+  const both = Promise.all(files.map((file) => page.waitForResponse(file)));
   late.resolve();
-  await (await model).finished();
+  await Promise.all((await both).map((file) => file.finished()));
   await mapFromPause(page);
   await openFromMap(page, /^Pasar 2-2/);
   await takeNote(page);
   await expect(flatNote(page)).toHaveCount(0);
   await expect(page.locator(".change-on-tray")).toBeVisible();
-  expect(asked()).toEqual(["market", "village"]);
+  expect(asked()).toEqual(["market", "market-people", "village"]);
 });
 
 test("a pause holds the change on its way to the hand", async ({ page }) => {
@@ -612,4 +619,175 @@ test("with reduced motion the right change stays on the tray", async ({ page }) 
   await page.getByRole("button", { name: "Oke, beri kembalian", exact: true }).tap();
   await expect(page.locator(".change-tray-right")).toBeVisible();
   expect(await coinsOnTray(page)).toEqual(tray);
+});
+
+// Every stage before World 5, so that Main leads to the minimarket and no stage has a guide.
+const EVERY = Object.fromEntries(
+  ["1", "2", "3", "4"].flatMap((world) => [1, 2, 3, 4].map((at) => [`${world}-${at}`, passed])),
+);
+const solidShift = (page: Page) => page.locator(".shift-solid");
+const back = (page: Page, world: number) =>
+  tapWhenReady(page, page.getByRole("button", { name: `Kembali ke Dunia ${world}`, exact: true }));
+
+// The last two worlds, where every order has pictures of its own on the page.
+const LATER = [
+  {
+    world: "bakery",
+    stage: /^Toko Roti 3-1/,
+    serve: serveBread,
+    models: ["bakery", "bakery-people", "market-people", "village"],
+  },
+  {
+    world: "minimarket",
+    stage: /^Minimarket 4-1/,
+    serve: serveBasket,
+    models: ["bakery-people", "market-people", "minimarket", "minimarket-people", "village"],
+  },
+] as const;
+
+for (const { world, stage, serve, models: own } of LATER) {
+  const open = async (page: Page, address = "/") => {
+    await start(page, address, EVERY);
+    if (world === "bakery") {
+      await back(page, 3);
+    }
+    await openFromMap(page, stage);
+    await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+  };
+  // What only 2D draws of this world.
+  const flatFiles = (page: Page) => {
+    const files: Array<string> = [];
+    page.on("request", (request) => {
+      if (request.url().includes(`/${world}-drawings-`)) {
+        files.push(request.url());
+      }
+    });
+    return files;
+  };
+
+  test(`the ${world} is played in the village, from the first customer to both results`, async ({
+    page,
+  }) => {
+    // The same customers each run: the seed of a shift is random.
+    await page.addInitScript(() => {
+      Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });
+    });
+    const flat = flatFiles(page);
+    await open(page);
+    await expect(solidShift(page)).toBeVisible();
+    for (let count = 0; count < 2; count++) {
+      await serve(page);
+    }
+    await expect(flatNote(page)).toHaveCount(0);
+    await endShift(page);
+    await expect(page.getByRole("heading", { name: "Lulus!" })).toBeVisible();
+    await expect(village(page)).toBeVisible();
+    await expect(page.locator(".result-nenek")).toHaveCount(0);
+    await tapWhenReady(page, page.getByRole("button", { name: "Main lagi", exact: true }));
+    await expect(solidShift(page)).toBeVisible();
+    await endShift(page);
+    await expect(page.getByText("Tutup", { exact: true })).toBeVisible();
+    await expect(village(page)).toBeVisible();
+    expect((await drawings(page)).filter(({ lost }) => !lost)).toHaveLength(1);
+    expect(asked()).toEqual(expect.arrayContaining([...own]));
+    // Nobody needs the older place.
+    expect(asked()).not.toContain("market");
+    expect(flat).toEqual([]);
+  });
+
+  test(`the address of 2D plays the ${world} without a model or a picture of it`, async ({
+    page,
+  }) => {
+    const pictures: Array<string> = [];
+    page.on("request", (request) => {
+      if (/\.(webp|glb)$/.test(request.url())) {
+        pictures.push(request.url());
+      }
+    });
+    await open(page, "/?look=2d");
+    await serve(page);
+    await expect(solidShift(page)).toHaveCount(0);
+    await endShift(page);
+    await expect(page.locator(".result-nenek")).toBeVisible();
+    expect(pictures).toEqual([]);
+  });
+
+  for (const file of [world, `${world}-people`]) {
+    test(`without ${file}.glb the ${world} is 2D, and the next shift is 3D again`, async ({
+      page,
+    }) => {
+      const blocked = new RegExp(`/${file}-[\\w-]{8}\\.glb$`);
+      await page.route(blocked, (route) => route.abort());
+      await open(page);
+      await serve(page);
+      await expect(solidShift(page)).toHaveCount(0);
+      await endShift(page);
+      await expect(page.locator(".result-nenek")).toBeVisible();
+      await expect(village(page)).toHaveCount(0);
+      await page.unroute(blocked);
+      await tapWhenReady(page, page.getByRole("button", { name: /^(Peta|Lanjut)$/ }));
+      await openFromMap(page, stage);
+      await expect(solidShift(page)).toBeVisible();
+      await serve(page);
+      await expect(flatNote(page)).toHaveCount(0);
+      await endShift(page);
+      await expect(village(page)).toBeVisible();
+    });
+  }
+}
+
+test("both queues of 4-3 are served in the village, and one who gives up says sorry", async ({
+  page,
+}) => {
+  await start(page, "/", EVERY);
+  await openFromMap(page, /^Minimarket 4-3/);
+  await expect(solidShift(page)).toBeVisible();
+  const pick = async (side: string) => {
+    const button = page.getByRole("button", { name: new RegExp(`^Layani antrean ${side}`) });
+    await tapWhenReady(page, button);
+    await page.clock.runFor(1500);
+  };
+  for (const side of ["kanan", "kiri"]) {
+    await pick(side);
+    await serveBasket(page);
+  }
+  await expect(page.getByLabel(/^2 dari \d+ pelanggan terlayani$/)).toBeVisible();
+  // Nobody is served any more, and only the left queue is picked, so the right one gives up in time.
+  const left = page.getByRole("button", { name: /^Layani antrean kiri/ });
+  const sorry = page.locator(".lm-note", { hasText: "Maaf" });
+  await expect(async () => {
+    if (await left.isVisible()) {
+      await left.tap({ timeout: 1000 });
+    }
+    await page.clock.runFor(500);
+    await expect(sorry).toBeVisible({ timeout: 50 });
+  }).toPass({ timeout: 60_000, intervals: [0] });
+});
+
+test("a way through all four worlds and back keeps one drawing", async ({ page }) => {
+  const visit = async (stage: RegExp) => {
+    await openFromMap(page, stage);
+    await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+    expect((await drawings(page)).filter(({ lost }) => !lost)).toHaveLength(1);
+    await expect(solidShift(page)).toBeVisible();
+    await mapFromPause(page);
+  };
+  const onwards = (name: string) =>
+    tapWhenReady(page, page.getByRole("button", { name, exact: true }));
+  await start(page, "/", EVERY);
+  await visit(/^Minimarket 4-2/);
+  for (let again = 0; again < 2; again++) {
+    await back(page, 3);
+    await visit(/^Toko Roti 3-2/);
+    await back(page, 2);
+    await visit(/^Pasar 2-2/);
+    await back(page, 1);
+    await visit(/^Warung 1-2/);
+    await onwards("Buka Pasar");
+    await visit(/^Pasar 2-2/);
+    await onwards("Buka Toko Roti");
+    await visit(/^Toko Roti 3-2/);
+    await onwards("Buka Minimarket");
+    await visit(/^Minimarket 4-2/);
+  }
 });

@@ -1,16 +1,16 @@
 // The items on the belt and the scanner at its end (design: BeltItem, Scanner). The belt itself is on
-// the canvas, under the bag.
-import { bundleWrap, scannerBody, scannerLight, scannerScreen } from "@laris/art/minimarket-belt";
+// the canvas, under the bag, unless the look has a `Belt`.
 import type { Customer, ShelfAction } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import { createMemo, For, onSettled, Show } from "solid-js";
-import { Art } from "../../art/Art";
+import { createMemo, For, onSettled, Show, untrack } from "solid-js";
 import { m } from "../../paraglide/messages.js";
 import { isGuiding } from "../../shift/guide";
 import { play } from "../../sound/sound";
+import type { OrderArt } from "../set";
+import { basketArt } from "./art";
+import type { BasketArt } from "./art";
 import { beltRow, scannerAt, searching } from "./belt";
 import { nameIn } from "./goods";
-import { Picture } from "./Picture";
 import { Shelf } from "./Shelf";
 import "./basket.css";
 
@@ -19,6 +19,7 @@ type Place = ReturnType<typeof beltRow>["places"][number];
 
 // One item or one bundle, with the price of one piece on its tag.
 function BeltItem(props: {
+  art: BasketArt;
   item: Item;
   place: Place;
   // The one with no price in the computer, and whether it is being looked for now.
@@ -40,7 +41,6 @@ function BeltItem(props: {
       ? m.item_price({ item, price })
       : m.bread_price({ count, item, price });
   };
-  const wrap = () => bundleWrap(props.place.width, props.place.height);
   return (
     <button
       type="button"
@@ -75,20 +75,12 @@ function BeltItem(props: {
       >
         <span class="lm-pool" />
         <Show when={bundle()}>
-          <Art
-            drawings={[wrap()]}
-            class="lm-abs basket-wrap"
-            style={{
-              left: "-2px",
-              top: `${wrap().box[1]}px`,
-              width: `${wrap().box[2]}px`,
-            }}
-          />
+          <props.art.Wrap width={props.place.width} height={props.place.height} />
         </Show>
         <For each={props.place.spots} keyed={false}>
           {(spot) => (
             <span class="lm-abs" style={{ left: `${spot().x}px`, top: `${spot().y}px` }}>
-              <Picture kind={props.item.kind} width={props.place.piece} />
+              <props.art.Piece kind={props.item.kind} width={props.place.piece} />
             </span>
           )}
         </For>
@@ -104,7 +96,7 @@ function BeltItem(props: {
         ]}
       >
         <Show when={bundle()}>
-          <Picture kind={props.item.kind} width={25} />
+          <props.art.Piece kind={props.item.kind} width={25} />
         </Show>
         <Show when={props.search}>
           <svg class="basket-lens" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
@@ -119,13 +111,12 @@ function BeltItem(props: {
 }
 
 // It says nothing that the tags and the live region do not. "?": it has no price for the item.
-function Scanner(props: { reading: number | "?" | undefined; wide: boolean }) {
-  const found = () => props.reading !== undefined && props.reading !== "?";
-  const screen = () => {
-    if (found()) {
-      return "answer-right";
+function Scanner(props: { art: BasketArt; reading: number | "?" | undefined; wide: boolean }) {
+  const state = () => {
+    if (props.reading === "?") {
+      return "none";
     }
-    return props.reading === "?" ? "tag-hidden" : "key-soft";
+    return props.reading === undefined ? "idle" : "right";
   };
   const at = () => scannerAt(props.wide);
   return (
@@ -134,13 +125,7 @@ function Scanner(props: { reading: number | "?" | undefined; wide: boolean }) {
       aria-hidden="true"
       style={{ left: `${at().x}px`, scale: `${at().width / 54}` }}
     >
-      <Art
-        drawings={[
-          scannerBody,
-          scannerLight(found() ? "patience-good" : "red"),
-          scannerScreen(screen()),
-        ]}
-      />
+      <props.art.Scanner state={state()} />
       <svg viewBox="0 0 54 92">
         <text x="27" y="25.5">
           {props.reading}
@@ -151,7 +136,12 @@ function Scanner(props: { reading: number | "?" | undefined; wide: boolean }) {
 }
 
 // The items of one customer, who arrive together.
-function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) => void }) {
+function Row(props: {
+  art: BasketArt;
+  customer: Customer;
+  wide: boolean;
+  onTap: (item: number) => void;
+}) {
   const row = () => beltRow(props.customer.items, props.wide);
   onSettled(() => {
     play("belt");
@@ -163,6 +153,7 @@ function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) =
           <Show when={row().places[i]}>
             {(place) => (
               <BeltItem
+                art={props.art}
                 item={item()}
                 place={place()}
                 missing={props.customer.missing?.item === i}
@@ -180,9 +171,12 @@ function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) =
 export function BeltView(props: {
   now: { readonly shift: Shift; readonly hud: { readonly stocked: boolean } };
   wide: boolean;
+  art: OrderArt;
   onTap: (item: number) => void;
   onShelf: (action: ShelfAction) => void;
 }) {
+  // A screen never changes its look.
+  const art = basketArt(untrack(() => props.art));
   const stocked = () => props.now.shift.customer.phase === "asking" && props.now.hud.stocked;
   // Never of one who left: the rules may keep theirs open.
   const open = () =>
@@ -211,12 +205,15 @@ export function BeltView(props: {
   );
   return (
     <>
-      <Scanner reading={scanned().price} wide={props.wide} />
+      {/* First, so that the goods and the scanner stand on it. */}
+      {art.Belt && <art.Belt end={scannerAt(props.wide).end} />}
+      <Scanner art={art} reading={scanned().price} wide={props.wide} />
       <Show when={stocked()}>
-        <Row customer={props.now.shift.customer} wide={props.wide} onTap={props.onTap} />
+        <Row art={art} customer={props.now.shift.customer} wide={props.wide} onTap={props.onTap} />
       </Show>
       <Show when={open()}>
         <Shelf
+          art={art}
           customer={props.now.shift.customer}
           wide={props.wide}
           guided={isGuiding(props.now.shift)}

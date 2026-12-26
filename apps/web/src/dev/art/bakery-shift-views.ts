@@ -4,7 +4,7 @@ import { heldNote50, uang50 } from "@laris/art/bakery-cash";
 import { bakeryCustomers } from "@laris/art/bakery-customers";
 import { bolu, cokelat, donat, sus, tawar } from "@laris/art/bakery-goods";
 import { breadTray, giftBox, nameSign, openBox } from "@laris/art/bakery-packing";
-import { packingBox, packingSlots, plate, traySlots } from "@laris/art/bakery-packing";
+import { packingBox, plate } from "@laris/art/bakery-packing";
 import {
   bakeryAwning,
   bakeryGarland,
@@ -16,6 +16,7 @@ import {
   bakeryTown,
   bakeryWindow,
 } from "@laris/art/bakery-scene";
+import { packingSlots, traySlots } from "@laris/art/bakery-slots";
 import type { Drawing } from "@laris/art/format";
 import { goodsPool } from "@laris/art/goods";
 import { eyes, faceCalm, faceHappy, faceSad } from "@laris/art/regulars";
