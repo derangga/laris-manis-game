@@ -5,9 +5,6 @@ import { createSignal, onSettled, untrack } from "solid-js";
 import { present } from "../present";
 import type { Strip, VillageRoadWay } from "./road";
 
-// Of a walk without a stride: its speed on the road, and how far one of its pictures goes.
-const SPEED = 0.1;
-const PICTURE_LENGTH = 6.7;
 const PICTURE_MS = 1000 / 60;
 const REST_MS = 400;
 // A slow connection must not leave the child behind.
@@ -19,15 +16,12 @@ const last = new Map<World<StageId>, number>();
 /** How a walk on this road goes, from `start` to `end`, after `ms` of it. */
 export function walkAt(road: VillageRoadWay, strip: Strip, start: number, end: number, ms: number) {
   const { stride, pictures } = strip;
-  // In meters on the ground with a stride, and else in units of the road.
-  const measure = stride ? road.meters : (distance: number) => distance;
-  const speed = stride ? stride / (pictures * PICTURE_MS) : SPEED;
-  const walked = ms * speed;
-  const to = measure(start) + walked;
+  const shown = ms / PICTURE_MS;
+  const to = road.meters(start) + (shown / pictures) * stride;
   return {
-    far: stride ? road.units(to) : to,
-    picture: Math.floor(walked / (stride ? stride / pictures : PICTURE_LENGTH)) % pictures,
-    done: to >= measure(end),
+    far: road.units(to),
+    picture: Math.floor(shown) % pictures,
+    done: to >= road.meters(end),
   };
 }
 

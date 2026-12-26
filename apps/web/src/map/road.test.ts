@@ -52,12 +52,9 @@ test("off either end is the end", () => {
   expect(roadAt(9999)).toMatchObject({ x: 752, y: 150 });
 });
 
-test("World 1 stands and walks where and how it did before the other maps", () => {
+test("World 1 has its stands and dots where they were before the other maps", () => {
   expect(STANDS).toEqual([103, 289, 495, 657]);
   expect(DOTS).toHaveLength(47);
-  const walk = { src: { bimo: "", tala: "" }, columns: 10, pictures: 10 };
-  expect(walkAt(WARUNG, walk, 103, 289, 1000)).toEqual({ far: 203, picture: 4, done: false });
-  expect(walkAt(WARUNG, walk, 103, 289, 1860).done).toBe(true);
 });
 
 const PASAR = roadOf(pasar, marketMap.spots);
@@ -83,14 +80,15 @@ test("on the market's road the child stands left of each stage, on the road, wit
 
 test("one round of the smooth walk covers its stride on the ground, so the feet do not slip", () => {
   const round = (STRIDES.pictures * 1000) / 60;
-  const stride = present(STRIDES.stride, "a stride");
-  const [start, end] = [present(PASAR.stands[0], "2-1"), present(PASAR.stands[1], "2-2")];
-  for (const rounds of [1, 2, 3]) {
-    const { far, picture } = walkAt(PASAR, STRIDES, start, end, rounds * round + 0.001);
-    expect(PASAR.meters(far) - PASAR.meters(start)).toBeCloseTo(rounds * stride, 3);
-    expect(picture).toBe(0);
+  for (const road of [WARUNG, PASAR]) {
+    const [start, end] = [present(road.stands[0], "stage 1"), present(road.stands[1], "stage 2")];
+    for (const rounds of [1, 2, 3]) {
+      const { far, picture } = walkAt(road, STRIDES, start, end, rounds * round + 0.001);
+      expect(road.meters(far) - road.meters(start)).toBeCloseTo(rounds * STRIDES.stride, 3);
+      expect(picture).toBe(0);
+    }
+    // About 3 s from stage to stage, and more where the road runs up the picture.
+    expect(walkAt(road, STRIDES, start, end, 2000).done).toBe(false);
+    expect(walkAt(road, STRIDES, start, end, 6000).done).toBe(true);
   }
-  // About 3 s from stage to stage, and more where the road runs up the picture.
-  expect(walkAt(PASAR, STRIDES, start, end, 2000).done).toBe(false);
-  expect(walkAt(PASAR, STRIDES, start, end, 6000).done).toBe(true);
 });

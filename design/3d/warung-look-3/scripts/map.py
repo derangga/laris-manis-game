@@ -2,7 +2,8 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/map.py -- /tmp/map ../../../apps/web/src/map
 # Writes map.blend and the large pictures to the first folder. With a second one, it also writes the
-# files of the game there: the map, both children standing and walking, and the road. It needs ffmpeg.
+# files of the game there: the map, both children standing, and the road. It needs ffmpeg.
+# marketmap.py makes their walk, for both maps.
 import os,sys,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
@@ -101,12 +102,11 @@ s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map.blend')
 shot(OUT+'map.png',W,TALL)
 
-# ---- the children: 10 pictures to a row, up the road, along it and down it, and one of them standing ----
+# ---- the children, standing ----
 kid_camera()
 for make,name in((bimo,'bimo'),(tala,'tala')):
-    BASKET.clear(); k=rigged(make,name,1.,'Kids'); coll('Kids').hide_render=False; os.makedirs(OUT+name,exist_ok=True)
-    for q in range(30): put(k,0,0,TURNS[q//10]); pose(k,'Walk',q%10*2,1); shot(OUT+name+'/%02d.png'%q,*CELL,3,True,16)
+    BASKET.clear(); k=rigged(make,name,1.,'Kids'); coll('Kids').hide_render=False
     put(k,0,0,14); pose(k,'Idle',1,1); shot(OUT+name+'.png',*CELL,4,True,16)
     bpy.data.objects.remove(k.children[0],do_unlink=True); bpy.data.objects.remove(k,do_unlink=True)
-    if GAME: webp(OUT+name+'.png',GAME+name+'.webp',75,'scale=228:-1:flags=lanczos'); webp(OUT+name+'/%02d.png',GAME+name+'-walk.webp',60,'scale=152:-1:flags=lanczos','tile=10x3')
+    if GAME: webp(OUT+name+'.png',GAME+name+'.webp',75,'scale=228:-1:flags=lanczos')
 if GAME: webp(OUT+'map.png',GAME+'warung.webp',45,'scale=1440:-2:flags=lanczos'); open(GAME+'road.json','w').write(json.dumps(road)+'\n')

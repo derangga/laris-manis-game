@@ -11,12 +11,10 @@ import { asked2d } from "../shift/view";
 import { at } from "../ui/layers";
 import type { Layer } from "../ui/layers";
 import type { Road, WorldMap } from "../world/set";
-import bimoWalk from "./bimo-walk.webp";
-import type { Strip } from "./road";
 import way from "./road.json";
 import { SPOTS } from "./spots";
 import type { MapSpot, StageState } from "./stages";
-import talaWalk from "./tala-walk.webp";
+import { STRIDES } from "./strides";
 import picture from "./warung.webp";
 
 // Where a stage's 84 x 96 box starts, from its circle.
@@ -70,9 +68,6 @@ export const handLayer = (left: number, top: number): Layer => ({
   class: "lm-point",
 });
 
-// World 1's walk: 10 pictures a round. For the smooth one of strides.ts, its map names that.
-const WALK: Strip = { src: { bimo: bimoWalk, tala: talaWalk }, columns: 10, pictures: 10 };
-
 // World 1's map is in the first download. Another world's comes with its set.
 export const WARUNG_MAP: WorldMap = {
   world: WORLD_1,
@@ -86,7 +81,7 @@ export const WARUNG_MAP: WorldMap = {
   },
   spots: SPOTS,
   // Made by design/3d/warung-look-3/scripts/map.py.
-  village: { picture, way, strip: WALK },
+  village: { picture, way, strip: STRIDES },
   flatRoad: () => import("./flat-road"),
   // Left of the lamp, on the roof beside the name.
   badge: { art: badge, label: m.badge_label, ...(!asked2d && { spot: [184, 58] }) },

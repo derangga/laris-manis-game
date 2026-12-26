@@ -31,7 +31,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
 | `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. The first lines of `walks.ts` have the commands. |
 | `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
-| `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing and walking, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
+| `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/story.py` | Makes the still pictures of the game: the four of the story, the choice of a child, the badge of World 1 and Nenek on her cards, with the shut eyes of everyone in them. In the first one Bimo and Tala walk in and wave, from a strip of pictures each (`Coming.tsx`). They go to `opening`, `title`, `badge` and `ui` in `apps/web/src`. Its first lines have the command. The places of the words are in `OpeningScreen.tsx`; a person who moves may need new ones, and `e2e/story.spec.ts` tells you if words cover a face. |
 | `scripts/export3.py` | Writes `apps/web/src/world/village.glb` from the light scene. Its first lines have the command. |
 | `../market-look.blend` | The market with its five new customers and its goods, to look around in. The game does not use it. |
@@ -39,7 +39,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | `scripts/marketpeople3.py` | Builds the five new customers: Ojek, Koki, Tante, Kakek and Adik. |
 | `scripts/marketcast.py`, `scripts/marketshot.py` | Make pictures of those five in a row, and of the stall. |
 | `scripts/marketexport.py` | Builds the market and writes `apps/web/src/world/market.glb`, with `export3.py`. |
-| `scripts/marketmap.py`, `scripts/mapkit.py` | Make the World 2 map in `apps/web/src/map`, and the walk of both children with 40 pictures a round. `mapkit.py` is what it shares with `map.py`. The circles of the stages are in `apps/web/src/world/market-map.ts`. |
+| `scripts/marketmap.py`, `scripts/mapkit.py` | Make the World 2 map in `apps/web/src/map`, and the walk of both children for both maps, with 40 pictures a round. `mapkit.py` is what it shares with `map.py`. The circles of the stages are in `apps/web/src/world/market-map.ts`. |
 | `scripts/marketbadge.py`, `scripts/storykit.py` | Make the badge picture of World 2 with its shut eyes in `apps/web/src/badge`. `storykit.py` is what it shares with `story.py`. |
 | `../warung-look-2.blend` | The first version of this look, without skeleton. |
 | `../warung.blend` | The model of the first 3D shift. The game does not use it any more. |

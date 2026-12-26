@@ -1,5 +1,5 @@
 // The smooth walk of both children, with the walk of the story: feet that do not slip. Made by
-// design/3d/warung-look-3/scripts/marketmap.py. A map that names it downloads it.
+// design/3d/warung-look-3/scripts/marketmap.py.
 import bimo from "./bimo-stride-walk.webp";
 import type { Strip } from "./road";
 import tala from "./tala-stride-walk.webp";

@@ -184,10 +184,10 @@ All five parts are built. The sizes are gzipped bytes, from `bun run size`.
 |---|---|---|
 | Market model | 401,804 | 573,440 |
 | Village model, not changed | 600,097 | 614,400 |
-| JavaScript of 1-1 in 2D | 99,135 | 102,400 |
-| JavaScript of 1-1 in 3D | 104,191 | 114,688 |
-| JavaScript of 2-1 in 2D | 141,154 | 147,456 |
-| JavaScript of 2-1 in 3D | 121,285 | 143,360 |
+| JavaScript of 1-1 in 2D | 99,147 | 102,400 |
+| JavaScript of 1-1 in 3D | 104,209 | 114,688 |
+| JavaScript of 2-1 in 2D | 141,109 | 147,456 |
+| JavaScript of 2-1 in 3D | 121,241 | 143,360 |
 
 What is different from the plan above:
 
@@ -197,6 +197,6 @@ What is different from the plan above:
 - **The next customer steps up a little later** where the last one still takes the change, and the walk into the picture is slower, because the market's queue starts farther from the edge.
 - **The 2D drawings of the market are kept on the phone too**, five seconds after the child opens it. Without them, a phone whose 3D fails without internet would show no picture.
 - **About 1.9 MB of the warung's shapes stay in memory during a market stage**, because the market file is joined to the whole village file. It does not grow, so I left it.
-- **The World 1 map still has its old walk**, until the owner has seen the film of before and after. In `apps/web/src/map/art.ts`, `strip: WALK` becomes `strip: STRIDES`.
+- **The World 1 map has the smooth walk too**, since the owner saw the film of before and after. From stage to stage it takes 2.8 to 4.2 s. The old walk took 1.6 to 2.1 s, and its feet slipped.
 
 Not measured: the frame rate on any phone.

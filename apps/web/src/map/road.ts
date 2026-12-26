@@ -11,8 +11,8 @@ export type Strip = {
   // Of one round, which is two steps.
   readonly pictures: number;
   // How far a child goes in one round, in meters on the ground: the walk then plays at 60 pictures a
-  // second. Absent: one speed, whatever the size of the child.
-  readonly stride?: number;
+  // second.
+  readonly stride: number;
 };
 
 // The map of one world: its picture, and the way of the child over it.

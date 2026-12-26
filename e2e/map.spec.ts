@@ -60,7 +60,8 @@ test("after a passed stage the child walks to the next one, once", async ({ page
     await page.clock.runFor(50);
     await expect(walking(page)).toHaveCount(1, { timeout: 100 });
   }).toPass();
-  await page.clock.runFor(900);
+  // This walk takes about 4 seconds.
+  await page.clock.runFor(2000);
   const halfway = await feet(page);
   expect(halfway).toBeGreaterThan(before + 30);
 
