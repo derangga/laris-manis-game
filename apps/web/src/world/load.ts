@@ -19,6 +19,16 @@ export const setFor = (stage: StageId) => loaded.get(worldIn(stage));
 export async function loadSet(stage: StageId): Promise<WorldSet> {
   const world = worldIn(stage);
   const set = loaded.get(world) ?? (await present(downloads.get(world), "a set to download")());
-  loaded.set(world, set);
-  return set;
+  // One that came in meanwhile may have its drawings already.
+  const kept = loaded.get(world) ?? set;
+  loaded.set(world, kept);
+  return kept;
+}
+
+// The set with what only the flat look draws.
+export async function loadDrawings(stage: StageId): Promise<void> {
+  const { drawings } = await loadSet(stage);
+  if (drawings) {
+    loaded.set(worldIn(stage), await drawings());
+  }
 }

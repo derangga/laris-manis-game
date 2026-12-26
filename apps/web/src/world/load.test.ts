@@ -2,9 +2,11 @@ import { expect, mock, test } from "bun:test";
 import { customerAt } from "@laris/game/customer";
 import { STAGES } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
-import { loadSet, setFor } from "./load";
+import { loadDrawings, loadSet, setFor } from "./load";
 
 // Run from the root, bun test reads no JSX setting and would take the drawer for React's.
+// And it has no address of a page, which the look is read from.
+await mock.module("../shift/view", () => ({ asked2d: false }));
 await mock.module("./change/ChangeView", () => ({ ChangeView: () => null, coins: () => null }));
 await mock.module("./change/ChangeBlocks", () => ({ ChangeBlocks: () => null }));
 await mock.module("./bread/BreadView", () => ({ BreadView: () => null }));
@@ -17,15 +19,27 @@ await mock.module("./bread/PackingView", () => ({ PackingView: () => null }));
 await mock.module("./bread/NenekBlocks", () => ({ NenekBlocks: () => null }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
+test("the set of the market has no drawings until the flat look asks for them", async () => {
+  const set = await loadSet("2-1");
+  expect(set.shop).toBeUndefined();
+  expect(set.goods.banana?.drawing).toBeUndefined();
+  expect(set.change?.art).toBeUndefined();
+  await loadDrawings("2-1");
+  expect(setFor("2-1")?.shop).toBeDefined();
+  // The next stage has them too.
+  expect((await loadSet("2-2")).shop).toBeDefined();
+});
+
 test("every stage has its goods and customers in the set of its world", async () => {
   for (const stage of Object.keys(STAGES) as Array<StageId>) {
+    await loadDrawings(stage);
     const set = await loadSet(stage);
     expect(setFor(stage)).toBe(set);
     for (const [kind] of STAGES[stage].prices) {
-      expect(set.goods[kind]).toBeDefined();
+      expect(set.goods[kind]?.drawing).toBeDefined();
     }
     for (let index = 0; index < 16; index++) {
-      expect(set.people[customerAt(stage, 1, index).regular]).toBeDefined();
+      expect(set.people?.[customerAt(stage, 1, index).regular]).toBeDefined();
     }
   }
 });

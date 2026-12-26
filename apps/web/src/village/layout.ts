@@ -7,9 +7,11 @@ import type { Look3Model } from "@laris/renderer/look3/model";
 import { present } from "../present";
 import { SMALLEST } from "../shift/layout";
 import type { Layout, Point, Rect } from "../shift/layout";
+import { viewsOf } from "./camera";
 import { camerasOf } from "./figures";
 import type { Spot } from "./figures";
-import { BAG_WAITS, COUNTER, HELPING, slotsFor, STATION, TRAY } from "./places";
+import { COUNTER, slotsFor, TRAY } from "./places";
+import type { Place } from "./places";
 
 // A price tag with its edge.
 const TAG = 44;
@@ -28,8 +30,26 @@ const WAIST = 0.5;
 const HELD_OUT: Vec3 = [0.51, 0.77, 0.11];
 // From the edge of a bubble to the end of its tail.
 const TAIL = 16;
+// The middle of the open palm, from the feet of one at the station.
+const OPEN_HAND: Vec3 = [0.47, 0.76, 0.09];
+// From the middle of Nenek's face to its side.
+const FACE = 0.22;
+// The top of the largest head of a customer.
+const CROWN = 1.43;
+// Under this a bubble breaks words, so it goes over the heads.
+const NARROW = 140;
+const WORDS = 160;
+// Two rows of words.
+const ROWS = 63;
+// Over Nenek's glasses.
+const BROW = 1.24;
+// Nenek's longest line takes two rows in this, and her blocks fit beside the money. Under the top
+// bar the blocks end here.
+const GUIDE = 270;
+const LOWEST = 132;
 
-export function villageLayout(base: Layout, model: Look3Model): Layout {
+export function villageLayout(base: Layout, model: Look3Model, place: Place): Layout {
+  const { station, helping, trays, bag } = place;
   const { scene: width, view, wide, scale } = base;
   const { height } = view;
   const size = { width, height };
@@ -42,7 +62,7 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
   const count = through(cameras.count);
   const far = through(cameras.wide);
 
-  const slots = base.items.map((_, i) => present(slotsFor(base.items.length)[i], "a tray"));
+  const slots = base.items.map((_, i) => present(slotsFor(base.items.length, trays)[i], "a tray"));
   const middles = slots.map((slot) => count(slot, TRAY).x);
   const apart = middles.slice(1).map((x, i) => x - (middles[i] ?? 0) - 2);
   const itemWidth = Math.min(present(base.items[0], "an item").width, ...apart);
@@ -58,24 +78,24 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
     };
   });
 
-  const [x, y] = STATION.at;
+  const [x, y] = station.at;
   const [right, up, front] = HELD_OUT;
   const note = count([x + right, y - front], up);
-  const bubbleX = count(STATION.at, EYES, HEAD).x + TAIL;
-  const goodbye = far(STATION.at, EYES, HEAD);
-  const waist = count(STATION.at, WAIST);
+  const bubbleX = count(station.at, EYES, HEAD).x + TAIL;
+  const goodbye = far(station.at, EYES, HEAD);
+  const waist = count(station.at, WAIST);
   const meterWidth = wide ? METER.wide : METER.small;
   // Nenek's bubble ends beside her face, its tail outside it.
-  const nenek = count(present(HELPING.at(-1), "a spot"), 1, -0.27);
+  const nenek = count(present(helping.at(-1), "a spot"), 1, -0.27);
   const hintRight = width - nenek.x + TAIL;
-  const money = far(BAG_WAITS, COUNTER);
+  const money = far(bag.waits, COUNTER);
   const low = wide && items.length < 4;
   // As low as the goods allow.
   const overGoods = height - present(items[0], "an item").y + 4;
   // Between the customer's head and hers.
   const between = width - hintRight - bubbleX + TAIL;
 
-  return {
+  const layout: Layout = {
     ...base,
     // The trays of a small phone are 56 apart.
     small: !wide,
@@ -84,7 +104,7 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
     bubble: {
       x: bubbleX,
       // Beside the eyes, and under the pills of the top bar.
-      y: Math.max(58, count(STATION.at, EYES).y - 62),
+      y: Math.max(58, count(station.at, EYES).y - 62),
       maxWidth: Math.min(260, width - bubbleX - 5),
       // Over their shoulder, so that it leaves Tala free.
       goodbye: { x: goodbye.x + TAIL, y: goodbye.y - 78 },
@@ -103,7 +123,7 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
       ? { right: hintRight, bottom: overGoods, maxWidth: between }
       : {
           right: hintRight,
-          bottom: height - count(STATION.at, FOREHEAD).y,
+          bottom: height - count(station.at, FOREHEAD).y,
           maxWidth: width - hintRight - 6,
         },
     tips: {
@@ -117,5 +137,72 @@ export function villageLayout(base: Layout, model: Look3Model): Layout {
     },
     // On the front of the counter, under the money.
     amount: { x: money.x - 34, y: money.y + 10 },
+  };
+
+  const { change } = place;
+  if (!change) {
+    return layout;
+  }
+
+  // In a world with change, every bubble of the counter goes between the customer's head and
+  // Nenek's.
+  const gap = (view: ReturnType<typeof through>) => {
+    const left = view(station.at, EYES, HEAD).x + 4;
+    const right = view(present(helping.at(-1), "a spot"), EYES, -FACE).x;
+    return { left, right };
+  };
+  const drawer = through(present(viewsOf(model, place).drawer, "the drawer camera"));
+  const [across, high, ahead] = OPEN_HAND;
+  const lies = drawer(change.note, COUNTER);
+  // The right side of the customer's head.
+  const beside = drawer(station.at, EYES, HEAD);
+  const counted = gap(count);
+  const aside = width - gap(drawer).right;
+  // Beside the eyes, or over the helmet of one with little room beside them.
+  const speaks = (view: ReturnType<typeof through>) => {
+    const { left, right } = gap(view);
+    const x = left - 8 + TAIL;
+    const eyes = view(station.at, EYES);
+    if (right - x >= NARROW) {
+      return { x, y: Math.max(58, eyes.y - 72), maxWidth: right - x };
+    }
+    // Between the face of the third one who waits and Nenek's, and up from her forehead.
+    const behind = view(present(place.queue[2], "a place in the queue").at, EYES, FACE).x + 2;
+    const over = Math.min(view(place.nenek.at, BROW).y, view(station.at, CROWN).y) - 4;
+    return {
+      x: behind,
+      y: over - ROWS,
+      bottom: height - over,
+      maxWidth: Math.min(WORDS, width - behind),
+    };
+  };
+  // While the drawer is open all she says is wide, so it goes over the customer's head and part of
+  // the queue, and under the pills of the top bar.
+  const overHeads = {
+    right: aside,
+    top: undefined,
+    bottom: height - Math.max(LOWEST, drawer(station.at, CROWN).y - 4),
+    maxWidth: Math.min(GUIDE, width - aside - 6),
+  };
+
+  return {
+    ...layout,
+    bubble: { ...speaks(count), goodbye: layout.bubble.goodbye },
+    // Beside her eyes, and four rows high under the top bar.
+    hint: {
+      right: width - counted.right,
+      top: undefined,
+      bottom: height - count(present(helping.at(-1), "a spot"), EYES).y - 4,
+      maxWidth: counted.right - counted.left,
+    },
+    guide: overHeads,
+    change: {
+      bubble: speaks(drawer),
+      hint: overHeads,
+      guide: overHeads,
+      // PaidAmount, 74 wide, on the front of the counter under the note.
+      amount: { x: Math.max(beside.x, lies.x - 37), y: lies.y + 12 },
+      hand: drawer([x + across, y - ahead], high),
+    },
   };
 }

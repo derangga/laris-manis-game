@@ -9,7 +9,7 @@ import { layoutFor } from "../shift/layout";
 import { GOODBYE_MS, WALK_MS } from "../shift/moments";
 import { cameraAt, viewsOf } from "./camera";
 import { partOf } from "./figures";
-import { along, HELPING, LEAVING, lengthOf, walkOn } from "./places";
+import { along, HELPING, LEAVING, lengthOf, walkOn, WARUNG } from "./places";
 import { played } from "./played";
 import { createThings } from "./things";
 
@@ -18,8 +18,8 @@ const model = readLook3(
 );
 const base = layoutFor(844, 390, 3);
 const size = { width: base.scene, height: base.view.height };
-const things = createThings(model, "1-2");
-const cameras = viewsOf(model);
+const things = createThings(model, "1-2", WARUNG);
+const cameras = viewsOf(model, WARUNG);
 const bodyOf = (name: string) => model.people.get(name)!.part;
 const has = (all: ReadonlyArray<Drawn3>, part: Part) => all.filter((one) => one.part === part);
 const NAMES = { ibu: "Ibu", kid: "Kid", bapak: "Bapak" } as const;
@@ -59,7 +59,7 @@ test("without it they breathe, and a pause holds everything still", () => {
 test.each(["1-1", "1-2", "1-4"] as const)(
   "a customer of %s gets the goods and the bag",
   (stage) => {
-    const shown = createThings(model, stage);
+    const shown = createThings(model, stage, WARUNG);
     const trays = stage === "1-4" ? 5 : 3;
     const goods = new Set(
       ["Egg", "Noodles", "Soap", "SoySauce"].map((name) => partOf(model, name)),
@@ -110,7 +110,7 @@ const apart = (a: readonly [number, number], b: readonly [number, number]) =>
 test.each([0, 1] as const)(
   "Nenek guides the first customer of 1-1 from beside Tala, then walks back (%i)",
   (ahead) => {
-    const shown = createThings(model, "1-1");
+    const shown = createThings(model, "1-1", WARUNG);
     let home = 0;
     let before = HELPING.at(-1)!;
     for (const { shift, moments, now } of played(50, "1-1", ahead)) {
@@ -133,7 +133,7 @@ test.each([0, 1] as const)(
 );
 
 test("in 1-3 the one who leaves walks, while the next one steps up", () => {
-  const shown = createThings(model, "1-3");
+  const shown = createThings(model, "1-3", WARUNG);
   const bodies = new Set([...model.people.values()].map(({ part }) => part));
   let before: { readonly index: number; readonly at: readonly [number, number] } | undefined;
   let together = 0;

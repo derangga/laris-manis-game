@@ -16,7 +16,7 @@ declare const clients: {
 
 // The worker types clash with the DOM types of the game, so only what is used is written here.
 type Waits = Event & { waitUntil(done: Promise<unknown>): void };
-type Fetches = Event & { request: Request; respondWith(answer: Promise<Response>): void };
+type Fetches = Waits & { request: Request; respondWith(answer: Promise<Response>): void };
 declare function addEventListener(type: "install" | "activate", on: (event: Waits) => void): void;
 declare function addEventListener(type: "fetch", on: (event: Fetches) => void): void;
 declare function addEventListener(
@@ -26,6 +26,11 @@ declare function addEventListener(
 
 const files = new Set([...__FILES__, ...__LATER__].map(([path]) => path));
 const later = new Map(__LATER__.map(([path, integrity, worlds]) => [path, { integrity, worlds }]));
+// The world that a file belongs to alone. A file that worlds share does not say which one was opened.
+const worldOf = (path: string) => {
+  const worlds = later.get(path)?.worlds ?? [];
+  return worlds.length === 1 ? worlds[0] : undefined;
+};
 
 // "reload" skips the HTTP cache, and integrity refuses any file that is not the one of this build,
 // an error page too.
@@ -142,7 +147,8 @@ async function answer(request: Request, path: string) {
       );
       if (response.ok) {
         // A full storage still gives the player the file.
-        await Promise.all([cache.put(path, response.clone()), mark(cache, world.worlds)]).catch(
+        const own = worldOf(path);
+        await Promise.all([cache.put(path, response.clone()), mark(cache, own ? [own] : [])]).catch(
           () => {},
         );
         // A newer version that is already in fetches this world too, while there is internet.
@@ -157,10 +163,29 @@ async function answer(request: Request, path: string) {
   return fetch(world ? fresh(path, world.integrity) : request);
 }
 
+// The rest of a world that the player opens, such as what only 2D draws, in case 3D fails offline.
+// After what the game asks for by itself. A worker that is stopped before tries again when it runs.
+const REST_MS = 5000;
+const filled = new Set<string>();
+async function fillUp(path: string) {
+  const world = worldOf(path);
+  if (!world || filled.has(world)) {
+    return;
+  }
+  filled.add(world);
+  await new Promise((resolve) => {
+    setTimeout(resolve, REST_MS);
+  });
+  await fetchLeft(await inTurn(copyOver));
+}
+
 addEventListener("fetch", (event) => {
   const { request } = event;
   const path = answerFor(request, location.origin, files);
   if (path) {
-    event.respondWith(answer(request, path));
+    const answered = answer(request, path);
+    event.respondWith(answered);
+    // Once the file is in, so that its world is marked.
+    event.waitUntil(answered.then(() => fillUp(path)).catch(() => {}));
   }
 });

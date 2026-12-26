@@ -1,14 +1,11 @@
 // World 2 as a road from the stall to the bakery, as MarketMapScreen of the mockup.
 import { marketBadge } from "@laris/art/market-badge";
-import {
-  bakeryGate,
-  marketMapAhead,
-  marketMapBack,
-  marketMapFront,
-  marketMapWalked,
-} from "@laris/art/market-map";
 import { WORLD_2 } from "@laris/game/progress";
+import way from "../map/pasar-road.json";
+import picture from "../map/pasar.webp";
+import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
+import { asked2d } from "../shift/view";
 import type { WorldMap } from "./set";
 
 export const marketMap: WorldMap = {
@@ -28,15 +25,16 @@ export const marketMap: WorldMap = {
     [484, 214],
     [612, 300],
   ],
-  // At 2-1 the child would hide Nenek.
+  // In the drawing of 2D, the child at 2-1 would hide Nenek.
   firstDrop: 38,
-  road: {
-    back: marketMapBack,
-    walked: marketMapWalked,
-    ahead: marketMapAhead,
-    gate: bakeryGate,
-    front: marketMapFront,
+  // Made by design/3d/warung-look-3/scripts/marketmap.py. The colors of the sky and the paving.
+  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #e9c998 45%)" },
+  flatRoad: () => import("./market-flat-road"),
+  // On the roof of Nenek's stall.
+  badge: {
+    art: marketBadge,
+    label: m.badge_label_market,
+    ...(!asked2d && { spot: [124, 56] }),
   },
-  badge: { art: marketBadge, label: m.badge_label_market },
   gate: { x: 704, y: 60, name: m.gate_bakery, inside: true },
 };

@@ -1,5 +1,5 @@
 // The one seam between the shift screen and what draws its scene: ../village/village.ts in 3D, or
-// flat.ts in 2D. World 1 is 3D, unless the address says `?look=2d` or the phone cannot do it.
+// flat.ts in 2D. Worlds 1 and 2 are 3D, unless the address says `?look=2d` or the phone cannot do it.
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
@@ -57,31 +57,72 @@ const LATE_MS = 4000;
 // Read once, from the address of the page.
 export const asked2d = new URLSearchParams(location.search).get("look") === "2d";
 let flat: ShiftView | undefined;
-let solid: ShiftView | undefined;
+// The worlds that have a model.
+export type SolidWorld = "1" | "2";
+// The one world that is in, or on its way. Each takes over 45 MB.
+let solid:
+  | { readonly world: SolidWorld; readonly coming: Promise<void>; view?: ShiftView }
+  | undefined;
 // The view of the last shift.
 let shown: ShiftView | undefined;
-// The village on its way.
-let coming: Promise<void> | undefined;
 // 3D is slow or cannot draw here, for the rest of this visit.
 let dropped = false;
 
-const wantsSolid = (stage: StageId) =>
-  !dropped && !asked2d && "WebGL2RenderingContext" in window && stage.startsWith("1-");
+// The world to draw this stage in, if it is 3D.
+const solidWorld = (stage: StageId): SolidWorld | undefined => {
+  if (dropped || asked2d || !("WebGL2RenderingContext" in window)) {
+    return undefined;
+  }
+  if (stage.startsWith("1-")) {
+    return "1";
+  }
+  return stage.startsWith("2-") ? "2" : undefined;
+};
+// Its view, if it is in.
+const solidFor = (stage: StageId) =>
+  solid && solid.world === solidWorld(stage) ? solid.view : undefined;
 
-const loadFlat = async () => {
-  flat ??= (await import("./flat")).flat;
+// The stage of the last shift.
+let playing: StageId | undefined;
+
+const freeSolid = () => {
+  // Or the last shift would keep its model in memory.
+  if (shown && shown === solid?.view) {
+    shown = undefined;
+  }
+  solid?.view?.solid?.free();
+  solid = undefined;
+};
+
+// With the drawings of the stage's world, which only 2D downloads.
+const loadFlat = async (stage: StageId | undefined) => {
+  const module = await import("./flat");
+  if (stage) {
+    await module.loadDrawings(stage);
+  }
+  flat ??= module.flat;
 };
 
 // One download for everyone who waits. After a failed one, the next stage that opens tries again.
-const loadVillage = () =>
-  (coming ??= (async () => {
-    try {
-      solid = await (await import("../village/village")).loadSolid();
-    } catch (error) {
-      coming = undefined;
-      throw error;
+const loadWorld = (world: SolidWorld): Promise<void> => {
+  if (solid?.world === world) {
+    return solid.coming;
+  }
+  // First, so that a phone never holds two.
+  freeSolid();
+  const load = async () => {
+    const { loadSolid } = await import("../village/village");
+    mine.view = await loadSolid(world);
+  };
+  const mine: NonNullable<typeof solid> = { world, coming: load() };
+  solid = mine;
+  mine.coming.catch(() => {
+    if (solid === mine) {
+      solid = undefined;
     }
-  })());
+  });
+  return mine.coming;
+};
 
 // Rejects when `work` is not done in time.
 const within = <T>(ms: number, work: Promise<T>) =>
@@ -92,49 +133,66 @@ const within = <T>(ms: number, work: Promise<T>) =>
     }),
   ]);
 
+// Only downloads the market's model, so that its first stage finds it on the phone.
+let ahead = false;
+export function fetchAhead(): void {
+  if (!ahead && solidWorld("2-1")) {
+    ahead = true;
+    void import("../village/village")
+      .then(({ fetchMarket }) => fetchMarket())
+      .catch(() => {
+        // The next map tries again.
+        ahead = false;
+      });
+  }
+}
+
 // Must be in before a stage opens: a shift never starts its clock without a picture.
 export async function loadView(stage: StageId): Promise<void> {
-  if (wantsSolid(stage)) {
+  const world = solidWorld(stage);
+  if (world) {
     try {
-      await within(LATE_MS, loadVillage());
-      return;
+      await within(LATE_MS, loadWorld(world));
+      // Another world may have taken its place meanwhile.
+      if (solidFor(stage)) {
+        return;
+      }
     } catch {
       // This stage is 2D. A model that is only late goes on, for the next one.
     }
   }
-  await loadFlat();
+  await loadFlat(stage);
 }
 
-// The view of a new shift. One in 2D has no use for the village, which takes 45 MB. The next 3D stage
-// loads it again, from the files that the phone keeps.
+// The view of a new shift. One in 2D has no use for a model. The next 3D stage loads it again, from the
+// files that the phone keeps.
 export function viewFor(stage: StageId): ShiftView {
-  const wanted = wantsSolid(stage);
-  shown = present((wanted ? solid : undefined) ?? flat, "a view of the shift");
-  if (!wanted && solid) {
-    solid.solid?.free();
-    solid = undefined;
-    coming = undefined;
+  playing = stage;
+  shown = present(solidFor(stage) ?? flat, "a view of the shift");
+  if (!solidWorld(stage)) {
+    freeSolid();
   }
   return shown;
 }
 
 // A result looks like the shift before it. Without one, on a dev page, like a new one.
-export const endOf = (stage: StageId): Solid | undefined =>
-  (shown ?? (wantsSolid(stage) ? solid : undefined))?.solid;
+export const endOf = (stage: StageId): Solid | undefined => (shown ?? solidFor(stage))?.solid;
 
 // The village for the title, if it is in.
-export const titleSolid = () => (wantsSolid("1-1") ? solid?.solid : undefined);
+export const titleSolid = () => solidFor("1-1")?.solid;
 
 // Fetches it for the title, and so for the first stage. The title keeps its picture without it.
 export async function loadTitleSolid(): Promise<Solid | undefined> {
-  if (wantsSolid("1-1")) {
-    await loadVillage().catch(() => {});
+  const world = solidWorld("1-1");
+  if (world) {
+    await loadWorld(world).catch(() => {});
   }
   return titleSolid();
 }
 
-// Later shifts are 2D, once the 2D view is in. If it does not download, 3D stays.
+// Later shifts are 2D, once the 2D view is in, and the drawings of the stage on the screen. If they
+// do not download, 3D stays.
 export async function dropSolid(): Promise<void> {
-  await loadFlat();
+  await loadFlat(playing);
   dropped = true;
 }

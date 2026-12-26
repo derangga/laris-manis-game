@@ -104,7 +104,8 @@ const STREAMS = [
 type Streams = { [K in (typeof STREAMS)[number]]: number };
 type File = {
   bufferViews: ReadonlyArray<{ byteOffset: number; byteLength: number }>;
-  images: ReadonlyArray<{ name: string; mimeType: string; bufferView: number }>;
+  // Without a `bufferView` it is the picture of the model that this one borrows from.
+  images: ReadonlyArray<{ name: string; mimeType: string; bufferView?: number }>;
   extras: {
     looks: ReadonlyArray<ReadonlyArray<number>>;
     meshes: Record<string, Stored>;
@@ -128,7 +129,13 @@ const isRecordOf =
 
 const isFile = hasFields<File>({
   bufferViews: isListOf(hasFields({ byteOffset: isNumber, byteLength: isNumber })),
-  images: isListOf(hasFields({ name: isString, mimeType: isString, bufferView: isNumber })),
+  images: isListOf(
+    hasFields<File["images"][number]>({
+      name: isString,
+      mimeType: isString,
+      bufferView: isMissingOr(isNumber),
+    }),
+  ),
   extras: hasFields<File["extras"]>({
     looks: isListOf(isNumbers),
     meshes: isRecordOf(
@@ -216,8 +223,45 @@ const partOf = ({ count, min, max, line }: Stored, first: number): Part => ({
   line,
 });
 
-/** Throws on a file that it cannot read. */
-export function readLook3(file: ArrayBuffer): Look3Model {
+// What a model draws of its own place, and never of the one it borrows from.
+const PLACE = new Set(["World", "Casters", "Ground", "Counter"]);
+
+// The people, the things and the movements of `base`, in the place of `own`.
+function join(base: Look3Model, own: Look3Model): Look3Model {
+  const vertices = new Uint8Array(base.vertices.byteLength + own.vertices.byteLength);
+  vertices.set(new Uint8Array(base.vertices));
+  vertices.set(new Uint8Array(own.vertices), base.vertices.byteLength);
+  const before = base.vertices.byteLength / STRIDE;
+  const indices = new Uint32Array(base.indices.length + own.indices.length);
+  indices.set(base.indices);
+  indices.set(
+    own.indices.map((index) => index + before),
+    base.indices.length,
+  );
+  const after = (part: Part): Part => ({ ...part, first: part.first + base.indices.length });
+  return {
+    ...own,
+    vertices: vertices.buffer,
+    indices,
+    parts: new Map([
+      ...[...base.parts].filter(([name]) => !PLACE.has(name)),
+      ...[...own.parts].map(([name, part]) => [name, after(part)] as const),
+    ]),
+    bones: base.bones,
+    moves: base.moves,
+    keys: base.keys,
+    people: new Map([
+      ...base.people,
+      ...[...own.people].map(
+        ([name, { part, scale }]) => [name, { part: after(part), scale }] as const,
+      ),
+    ]),
+    places: new Map([...base.places, ...own.places]),
+  };
+}
+
+/** Throws on a file that it cannot read. A model that borrows needs the one it borrows from. */
+export function readLook3(file: ArrayBuffer, base?: Look3Model): Look3Model {
   const head = new DataView(file);
   if (file.byteLength < 28 || head.getUint32(0, true) !== MAGIC) {
     fail("not a .glb");
@@ -321,13 +365,15 @@ export function readLook3(file: ArrayBuffer): Look3Model {
     const hips = i % columns >= columns - 3;
     return value / (hips ? TURN_STEPS * HIP_SCALE : TURN_STEPS);
   });
-  return {
+  const own: Look3Model = {
     vertices,
     indices,
     parts,
     looks: extras.looks,
-    pictures: images.map(
-      ({ mimeType, bufferView }) => new Blob([view(bufferView)], { type: mimeType }),
+    pictures: images.map(({ name, mimeType, bufferView }, i) =>
+      bufferView === undefined
+        ? (base?.pictures[i] ?? fail(`no picture ${name}`))
+        : new Blob([view(bufferView)], { type: mimeType }),
     ),
     // Without the ground, which is no layer.
     faces: images.findIndex(({ name }) => name.startsWith("face-")) - 1,
@@ -347,6 +393,7 @@ export function readLook3(file: ArrayBuffer): Look3Model {
     places: new Map(Object.entries(extras.places)),
     sun: extras.sun,
   };
+  return base ? join(base, own) : own;
 }
 
 // Decoded once and kept, because a phone may drop the graphics and need them again.

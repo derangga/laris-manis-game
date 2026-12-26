@@ -8,7 +8,7 @@ import { bend, pointOn, stanceAt } from "@laris/renderer/look3/moves";
 import { layoutFor, SMALLEST, targetsOf } from "../shift/layout";
 import { camerasOf, noteIn, partOf, standAt, turnWrist } from "./figures";
 import { villageLayout } from "./layout";
-import { HELPING, slotsFor, STATION, TRAY } from "./places";
+import { HELPING, slotsFor, STATION, TRAY, WARUNG } from "./places";
 
 const model = readLook3(
   await Bun.file(new URL("../world/village.glb", import.meta.url)).arrayBuffer(),
@@ -55,7 +55,7 @@ describe.each([
   [1024, 768, 5],
 ])("%i x %i with %i items", (screenWidth, screenHeight, items) => {
   const base = layoutFor(screenWidth, screenHeight, items);
-  const layout = villageLayout(base, model);
+  const layout = villageLayout(base, model, WARUNG);
   const size = { width: layout.scene, height: layout.view.height };
   const through = (camera: Camera) => {
     const matrix = viewProjection(camera, size);

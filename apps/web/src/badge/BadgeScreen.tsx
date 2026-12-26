@@ -17,6 +17,7 @@ import { Oyen } from "../ui/Oyen";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import { shop } from "../ui/shop";
 import { VillagePicture } from "../ui/VillagePicture";
+import type { Still } from "../ui/VillagePicture";
 import type { WorldSet } from "../world/set";
 // The jar's count, the confetti and the stage are those of the results.
 import "../result/result.css";
@@ -31,9 +32,10 @@ const PLACES = [
   [80, 134],
 ] as const;
 const WARUNG = { art: badge, title: m.badge_title, people: ["ibu", "kid"] } as const;
+const WARUNG_STILL: Still = { src: picture, picture: "badge" };
 
 // A customer without arms, `width` wide in their 160 x 200 frame.
-const customer = (people: WorldSet["people"], who: Look, width: number) => {
+const customer = (people: NonNullable<WorldSet["people"]>, who: Look, width: number) => {
   const { torso, head, cover } = present(people[who], "a customer of the badge");
   return at([torso, head, eyes, faceHappy, cover], 0, 0, width / 160);
 };
@@ -42,8 +44,9 @@ const customer = (people: WorldSet["people"], who: Look, width: number) => {
 export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => void }) {
   const set = untrack(() => props.set);
   const won = set?.badge ?? WARUNG;
-  // Everyone who cheers is in the picture.
-  const village = !set?.badge && !asked2d;
+  // The screen as a picture, in which everyone who cheers is. Absent: it is drawn.
+  const given = set?.badge ? set.badge.village : WARUNG_STILL;
+  const village = asked2d ? undefined : given;
   const titleId = createUniqueId();
   const lineId = createUniqueId();
   const press = tapGuard();
@@ -69,7 +72,7 @@ export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => vo
         return (
           <>
             {village ? (
-              <VillagePicture picture="badge" src={picture} screen={screen()} />
+              <VillagePicture {...village} screen={screen()} />
             ) : (
               <Layers
                 layers={shop(

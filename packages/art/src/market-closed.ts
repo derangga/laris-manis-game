@@ -1,4 +1,3 @@
-import { closedSign } from "./closed";
 import type { Drawing } from "./format";
 import { marketStreet } from "./market-scene";
 
@@ -24,12 +23,4 @@ export const marketCurtain: Drawing = {
     },
     { d: "M0 190H900V204H0Z", fill: ["ink", 0.22] },
   ],
-};
-
-// The sign of closed.ts on the ropes of the market.
-export const marketClosedSign: Drawing = {
-  ...closedSign,
-  paths: closedSign.paths.map((path) =>
-    path.fill === "shop-string" ? { ...path, fill: "palm-trunk-shade" } : path,
-  ),
 };

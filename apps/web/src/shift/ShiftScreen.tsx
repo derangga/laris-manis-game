@@ -789,12 +789,23 @@ export function ShiftScreen(props: {
     }
     return phase === "paying" ? m.customer_pay() : m.customer_thanks();
   };
+  // Where the bubbles are. While change is given, a view that draws it itself looks from another
+  // place.
+  const places = () => {
+    const now = layout();
+    return (view().hud.step && now.change) || now;
+  };
   const bubbleAt = () => {
-    const { wide, bubble } = layout();
-    const { x, y } = (hasLeft(customer()) && bubble.goodbye) || bubble;
+    const { wide } = layout();
+    const { bubble } = places();
+    const goodbye = hasLeft(customer()) ? bubble.goodbye : undefined;
+    const { x, y } = goodbye ?? bubble;
     // The cap of the child reaches further right.
     const cap = wide ? 8 : 5;
-    return { left: `${x + (customer().regular === "kid" ? cap : 0)}px`, top: `${y}px` };
+    const left = `${x + (customer().regular === "kid" ? cap : 0)}px`;
+    return goodbye || bubble.bottom === undefined
+      ? { left, top: `${y}px` }
+      : { left, bottom: `${bubble.bottom}px` };
   };
   // The help that Nenek speaks. A puzzled customer speaks for themself.
   const nenekSays = () => {
@@ -846,12 +857,18 @@ export function ShiftScreen(props: {
     return isItem(target) ? tips.items[target] : tips[target];
   };
   const guideBox = () => {
-    const { right, bottom, paying = right } = layout().guide;
+    const { right, bottom, paying = right } = places().guide;
     const inset = customer().phase === "paying" ? paying : right;
     return { right: `${inset}px`, bottom: `${bottom}px`, "z-index": "var(--layer-ui)" };
   };
+  const countRoom = () => {
+    if (layout().change) {
+      return "low";
+    }
+    return layout().wide ? "full" : "small";
+  };
   const hintBox = () => {
-    const { right, top, bottom } = layout().hint;
+    const { right, top, bottom } = places().hint;
     return {
       right: `${right}px`,
       top: top === undefined ? undefined : `${top}px`,
@@ -939,17 +956,17 @@ export function ShiftScreen(props: {
                           </OrderBubble>
                         ) : (
                           <div
-                            class="lm-abs"
+                            class={["lm-abs", { "shift-over": "bottom" in bubbleAt() }]}
                             style={{ ...bubbleAt(), "z-index": "var(--layer-ui)" }}
                           >
-                            <SpeechBubble maxWidth={layout().bubble.maxWidth}>{say()}</SpeechBubble>
+                            <SpeechBubble maxWidth={places().bubble.maxWidth}>{say()}</SpeechBubble>
                           </div>
                         )
                       }
                     >
                       {(line) => (
                         <div class="lm-abs shift-hint shift-guide" style={guideBox()}>
-                          <SpeechBubble speaker="nenek" maxWidth={layout().guide.maxWidth}>
+                          <SpeechBubble speaker="nenek" maxWidth={places().guide.maxWidth}>
                             {line()}
                           </SpeechBubble>
                         </div>
@@ -968,8 +985,8 @@ export function ShiftScreen(props: {
                     };
                     return (
                       <div class="lm-abs shift-hint" style={hintBox()}>
-                        <SpeechBubble speaker="nenek" maxWidth={layout().hint.maxWidth}>
-                          {ChangeBlocks && <ChangeBlocks help={help()} compact={!layout().wide} />}
+                        <SpeechBubble speaker="nenek" maxWidth={places().hint.maxWidth}>
+                          {ChangeBlocks && <ChangeBlocks help={help()} room={countRoom()} />}
                           {OrderBlocks && <OrderBlocks help={help()} compact={!layout().wide} />}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (

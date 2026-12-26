@@ -2,6 +2,7 @@
 // eyes lie over the open ones for a moment.
 import { For } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { present } from "../present";
 // Made by design/3d/warung-look-3/scripts/story.py, as the pictures. A pair of eyes is its middle,
 // from the bottom left of its picture, and its place in shut.webp.
 import places from "./eyes.json";
@@ -14,15 +15,32 @@ const COUNT = Object.values(places).flat().length;
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 
-export function ShutEyes(props: {
-  picture: keyof typeof places;
-  // The size of the picture in the units of its places, and pixels of the sheet in one unit.
-  width: number;
-  height: number;
-  scale: number;
-}) {
+// Eyes with a sheet of their own, which only the world that shows them downloads.
+export type Blinking = {
+  readonly eyes: ReadonlyArray<ReadonlyArray<number>>;
+  readonly sheet: string;
+  // Pairs of eyes in the sheet.
+  readonly cells: number;
+};
+
+// Which eyes are in a picture: by name, those of the sheet of World 1, or `eyes` of another sheet.
+type Faces = { readonly picture?: keyof typeof places; readonly eyes?: Blinking };
+
+// A still picture and the eyes in it.
+export type Still = Faces & { readonly src: string };
+
+export function ShutEyes(
+  props: Faces & {
+    // The size of the picture in the units of its places, and pixels of the sheet in one unit.
+    width: number;
+    height: number;
+    scale: number;
+  },
+) {
+  const art = (): Blinking =>
+    props.eyes ?? { eyes: places[present(props.picture, "a picture")], sheet, cells: COUNT };
   return (
-    <For each={places[props.picture]}>
+    <For each={art().eyes}>
       {([x = 0, y = 0, index = 0]) => {
         const [width, height] = [CELL.width / props.scale, CELL.height / props.scale];
         return (
@@ -33,9 +51,9 @@ export function ShutEyes(props: {
               bottom: percent(y - height / 2, props.height),
               width: percent(width, props.width),
               height: percent(height, props.height),
-              "background-image": `url("${sheet}")`,
-              "background-size": `100% ${COUNT * 100}%`,
-              "background-position": `0 ${percent(index, COUNT - 1)}`,
+              "background-image": `url("${art().sheet}")`,
+              "background-size": `100% ${art().cells * 100}%`,
+              "background-position": `0 ${percent(index, art().cells - 1)}`,
               // Nobody blinks together.
               "--blink": `${-1.7 * index}s`,
             }}
@@ -56,14 +74,14 @@ export function placeIn({ view, wide }: Screen, x: number, y: number) {
   return { left: x * unit, bottom: (y - (wide ? BELOW : 0)) * unit };
 }
 
-export function VillagePicture(props: {
-  picture: keyof typeof places;
-  src: string;
-  screen: Screen;
-  hidden?: boolean;
-  // Drawn on the picture, under the shut eyes.
-  children?: JSX.Element;
-}) {
+export function VillagePicture(
+  props: Still & {
+    screen: Screen;
+    hidden?: boolean;
+    // Drawn on the picture, under the shut eyes.
+    children?: JSX.Element;
+  },
+) {
   return (
     <div class="village-picture" hidden={props.hidden}>
       <div
@@ -75,7 +93,13 @@ export function VillagePicture(props: {
         {/* Decoded with the tap, so that no empty sky comes between two pictures. */}
         <img src={props.src} alt="" decoding="sync" />
         {props.children}
-        <ShutEyes picture={props.picture} width={WIDTH} height={HEIGHT} scale={1440 / WIDTH} />
+        <ShutEyes
+          picture={props.picture}
+          eyes={props.eyes}
+          width={WIDTH}
+          height={HEIGHT}
+          scale={1440 / WIDTH}
+        />
       </div>
     </div>
   );

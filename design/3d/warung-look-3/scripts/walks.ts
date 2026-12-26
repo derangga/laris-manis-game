@@ -2,30 +2,38 @@
 // Writes every body of a played stage wherever someone moved, and hits_game.py checks them in Blender.
 // Run from the folder of the project:
 //   bun design/3d/warung-look-3/scripts/walks.ts /tmp/walks 1-2
-// `end` in place of the stage checks the title and both results.
+// `end` in place of the stage checks the title and both results, and `end2` the results of the market.
 //   $B -b --factory-startup design/3d/warung-look-3-light.blend -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
+// The market of stages 2-x has no scene file, and hits_game.py builds it itself:
+//   $B -b --factory-startup -P design/3d/warung-look-3/scripts/hits_game.py -- /tmp/walks
 import { OFFSETS, readLook3, STRIDE } from "../../../../packages/renderer/src/look3/model";
 import type { Part } from "../../../../packages/renderer/src/look3/model";
 import type { Drawn3 } from "../../../../packages/renderer/src/look3/renderer";
 import { ROWS } from "../../../../packages/renderer/src/look3/moves";
-import { isStageId } from "../../../../packages/game/src/stages";
+import { isStageId, STAGES } from "../../../../packages/game/src/stages";
+import type { Stage } from "../../../../packages/game/src/stages";
 import { layoutFor } from "../../../../apps/web/src/shift/layout";
 import { played } from "../../../../apps/web/src/village/played";
 import { backdropThings } from "../../../../apps/web/src/village/backdrop";
 import { createThings } from "../../../../apps/web/src/village/things";
+import { WARUNG } from "../../../../apps/web/src/village/places";
+import { MARKET } from "../../../../apps/web/src/village/market-place";
 
 const out = process.argv[2] ?? "/tmp/walks";
 const root = new URL("../../../../", import.meta.url);
-const model = readLook3(
-  await Bun.file(new URL("apps/web/src/world/village.glb", root)).arrayBuffer(),
-);
 const asked = process.argv[3] ?? "1-2";
-if (asked !== "end" && !(isStageId(asked) && asked.startsWith("1-"))) {
-  throw new Error(`Not a stage of World 1: ${asked}`);
+if (asked !== "end" && asked !== "end2" && !(isStageId(asked) && /^[12]-/.test(asked))) {
+  throw new Error(`Not a stage of World 1 or 2: ${asked}`);
 }
+const market = asked === "end2" || asked.startsWith("2-");
+const file = (name: string) =>
+  Bun.file(new URL(`apps/web/src/world/${name}.glb`, root)).arrayBuffer();
+const village = readLook3(await file("village"));
+const model = market ? readLook3(await file("market"), village) : village;
 // 1: the first customer needs help.
 const ahead = process.argv[4] === "1" ? 1 : 0;
-const layout = layoutFor(844, 390, 3);
+const { waiting } = (isStageId(asked) ? STAGES[asked] : {}) as Partial<Stage>;
+const layout = layoutFor(844, 390, market ? 2 : 3, waiting);
 const view = new DataView(model.vertices);
 
 const cornersOf = ({ first, count }: Part) => {
@@ -66,7 +74,7 @@ const parts: Array<Float32Array> = [];
 let before = new Map<string, readonly [number, number]>();
 // Of a stage, or of the title and both results.
 function* scenes(): Generator<{ now: number; drawn: Array<Drawn3> }> {
-  if (asked === "end") {
+  if (!isStageId(asked)) {
     for (let now = 0; now < 7000; now += 40) {
       for (const backdrop of ["title", "cheer", "closing"] as const) {
         yield { now, drawn: backdropThings(model, backdrop, now / 1000, false) };
@@ -74,7 +82,7 @@ function* scenes(): Generator<{ now: number; drawn: Array<Drawn3> }> {
     }
     return;
   }
-  const things = createThings(model, asked);
+  const things = createThings(model, asked, market ? MARKET : WARUNG);
   for (const { shift, moments, now } of played(40, asked, ahead)) {
     yield { now, drawn: things(layout, shift, moments, now, false) };
   }
@@ -85,7 +93,7 @@ for (const { now, drawn } of scenes()) {
     return name ? [{ name, rows }] : [];
   });
   // The strolling ones never stand, so they count only every 30 cm.
-  const moved = asked === "end" || bodies.some(({ name, rows }) => {
+  const moved = !isStageId(asked) || bodies.some(({ name, rows }) => {
     const [x, z] = before.get(name) ?? [99, 99];
     const far = Math.hypot((rows[3] ?? 0) - x, (rows[11] ?? 0) - z);
     return far > (name.startsWith("Villager") ? 0.3 : 0.05);
@@ -99,6 +107,6 @@ for (const { now, drawn } of scenes()) {
 const sizes = Object.fromEntries(
   [...shapes].map(([name, { corners, triangles }]) => [name, { count: corners.length, triangles }]),
 );
-await Bun.write(`${out}/walks.json`, JSON.stringify({ frames, sizes }));
+await Bun.write(`${out}/walks.json`, JSON.stringify({ frames, sizes, market }));
 await Bun.write(`${out}/walks.bin`, new Blob(parts.map((part) => part.slice())));
 console.log(`${frames.length} moments`);

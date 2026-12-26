@@ -17,6 +17,8 @@ export type Layout = ReturnType<typeof layoutFor>;
 
 export type Bubble = Point & {
   readonly maxWidth: number;
+  // It is over the customer, and grows up from here in place of down from `y`.
+  readonly bottom?: number;
   // Where it is for one who leaves, in a view that looks from further away then.
   readonly goodbye?: Point;
 };
@@ -27,6 +29,23 @@ export type Guide = {
   readonly maxWidth: number;
   // `right` while they pay, where that is another one.
   readonly paying?: number;
+};
+
+// Where things are while change is given, in a view that draws the note and the open hand itself and
+// looks from another place then.
+export type ChangeLayout = {
+  readonly bubble: Bubble;
+  readonly hint: {
+    readonly right: number;
+    readonly top: number | undefined;
+    readonly bottom: number | undefined;
+    readonly maxWidth: number;
+  };
+  readonly guide: Guide;
+  // PaidAmount, beside the note on the counter.
+  readonly amount: Point;
+  // The middle of the open hand, where the change goes.
+  readonly hand: Point;
 };
 
 // Where the middle of the tip of the guide's tap hand goes.
@@ -184,5 +203,7 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     pile,
     // PaidAmount, beside the 74 wide pile.
     amount: { x: pile.x + 88, y: up(56 + 54) },
+    // Absent: ChangeView draws the note and the hand.
+    change: undefined as ChangeLayout | undefined,
   };
 }

@@ -26,16 +26,24 @@ const shut=(x,y,w=62)=>`<path d="M${x-w} ${y+8} Q${x} ${y+52} ${x+w} ${y+8}" str
 const sadBrow=(x,y,flip,c,s)=>`<path d="M${x-58*flip} ${y-26} Q${x} ${y-14} ${x+60*flip} ${y+22}" stroke="${c}" stroke-width="${s}" fill="none" stroke-linecap="round"/>`;
 const who={
  tala:{e:{lash:1,w:64,h:94},b:["#3a211a",16],by:372}, ibu:{e:{lash:1,w:58,h:84,iris:"#4a2c1d"},b:["#4a2a20",13],by:384},
- bimo:{e:{w:62,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",21],by:370}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1}};
+ bimo:{e:{w:62,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",21],by:370}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1},
+ // the market
+ ojek:{e:{w:58,h:82,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",23],by:388}, koki:{e:{w:62,h:88,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",19],by:374}, tante:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#3a211a",12],by:366,lip:"#d3283a",mole:1},
+ kakek:{e:{w:46,h:58,iris:"#3d2f2a",light:"#7a5a46"},b:["#fbf7f0",30],by:410,beard:1}, adik:{e:{lash:1,w:66,h:96,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:362,freckles:1}};
+const whiskers=(m)=>`<path d="M96 560 C150 640 214 664 300 652 C380 640 430 628 512 630 C594 628 644 640 724 652 C810 664 874 640 928 560 L960 1024 H64Z" fill="#f4efe8"/><path d="M512 634 C450 596 372 626 330 690 C392 704 462 694 512 668 C562 694 632 704 694 690 C652 626 574 596 512 634Z" fill="#fffdf8" stroke="#d9d0cc" stroke-width="6"/>`;
 const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="";
- const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n));
+ const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n||o.beard));
  s+= mood==="blink"?shut(...E1,o.e.w)+shut(...E2,o.e.w): closed?smileEye(...E1,60)+smileEye(...E2,60): eye(...E1,{...o.e,flip:-1})+eye(...E2,o.e);
  s+= mood==="sad"?sadBrow(350,o.by,-1,c,sw)+sadBrow(674,o.by,1,c,sw):brow(350,o.by-(mood==="happy"?14:0),-1,c,0,sw)+brow(674,o.by-(mood==="happy"?14:0),1,c,0,sw);
- s+=blush(636);
- const my=o.m?24:0;
+ if(o.beard) s+=whiskers();
+ s+=blush(o.beard?606:636);
+ const my=o.m?24:o.beard?44:0;
  s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m?46:64): smile(684+my+(o.m?8:0),o.m?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
  if(o.n) s+=`<path d="M414 660 q-22 30 -6 62 M610 660 q22 30 6 62" stroke="#b0714c" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6"/>`;
+ if(o.lip) s=s.replaceAll("#7c2f25",o.lip).replaceAll('stroke-width="13"','stroke-width="19"').replaceAll('fill="#8c2b26"/>',`fill="#8c2b26" stroke="${o.lip}" stroke-width="15" stroke-linejoin="round"/>`);
+ if(o.mole) s+=`<circle cx="634" cy="700" r="11" fill="#5a2c20"/>`;
+ if(o.freckles) for(const [x,y] of [[222,610],[262,596],[300,612],[724,612],[762,596],[802,610]]) s+=`<circle cx="${x}" cy="${y}" r="8" fill="#a5613c" opacity=".75"/>`;
  return s};
 // calm, happy / sad, blink: the picture of a mood is a quarter of the file
 const atlas=(p)=>["calm","happy","sad","blink"].map((m,i)=>`<g transform="translate(${(i%2)*1024} ${i<2?0:1024})">${face(p,m).replaceAll('id="c','id="'+m+'c').replaceAll('url(#c','url(#'+m+'c')}</g>`).join("");
@@ -46,7 +54,15 @@ const kaw=()=>{let s=`<rect width="512" height="512" fill="#14716c"/>`;
 const batik=()=>{let s=`<rect width="512" height="512" fill="#6d2f1f"/>`;
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=j*128+(i%2)*64,y=i*128+64;for(const dx of [0,-512,512]) s+=`<g transform="translate(${x+dx} ${y})">`+[0,72,144,216,288].map(a=>`<ellipse transform="rotate(${a})" cy="-24" rx="13" ry="20" fill="#eab64a"/>`).join("")+`<circle r="10" fill="#fbeec8"/><path d="M34 34 q24 -4 30 20" stroke="#c98a3a" stroke-width="6" fill="none"/></g>`;}
  return s};
-const page_=[...Object.keys(who).map((n)=>['face-'+n,2048,2048,atlas(n)]),["sign",1024,256,sign],["kawung",512,512,kaw()],["batik",512,512,batik()],
+// the market: the names of the other stalls, corn, the numbers on the notes, and the flowered cloth of Tante Rol
+const board=(t,c)=>`<rect width="512" height="160" fill="#fff6e2"/><rect x="10" y="10" width="492" height="140" rx="16" fill="none" stroke="${c}" stroke-width="9"/><text x="256" y="117" font-size="112" text-anchor="middle" fill="${c}" font-family="G" font-weight="800">${t}</text>`;
+const value=(t,c,d)=>`<rect width="512" height="288" fill="${c}"/><rect x="16" y="16" width="480" height="256" rx="18" fill="none" stroke="#fff8e8" stroke-width="10"/><ellipse cx="256" cy="144" rx="142" ry="106" fill="#fff8e8"/><text x="256" y="202" font-size="164" text-anchor="middle" fill="${d}" font-family="G" font-weight="800">${t}</text>`;
+const corn=()=>{let s=`<rect width="256" height="256" fill="#e8a51c"/>`; for(let i=0;i<8;i++)for(let j=0;j<8;j++) s+=`<rect x="${i*32+3}" y="${j*32+3}" width="26" height="26" rx="10" fill="#ffd23f"/><rect x="${i*32+7}" y="${j*32+6}" width="12" height="8" rx="4" fill="#fff0a8"/>`; return s};
+const kembang=()=>{let s=`<rect width="512" height="512" fill="#f2857c"/>`;
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=j*128+(i%2)*64,y=i*128+64,k=(i+j)%2?1:.72; for(const dx of [0,-512,512]) s+=`<g transform="translate(${x+dx} ${y}) scale(${k})">`+[0,72,144,216,288].map(a=>`<ellipse transform="rotate(${a})" cy="-26" rx="16" ry="22" fill="#fff6e2"/>`).join("")+`<circle r="12" fill="#ffc53d"/></g>`;}
+ return s};
+const market_=[["sayur",512,160,board("Sayur","#2f8a43")],["roti",512,160,board("Roti","#c23a6e")],["buah",512,160,board("Buah","#2f6fc4")],["jagung",256,256,corn()],["uang10",512,288,value("10","#a77be0","#4b2a86")],["uang20",512,288,value("20","#5cbf7a","#1b5e36")],["kembang",512,512,kembang()]];
+const page_=[...market_,...Object.keys(who).map((n)=>['face-'+n,2048,2048,atlas(n)]),["sign",1024,256,sign],["kawung",512,512,kaw()],["batik",512,512,batik()],
 ["mi",256,256,`<rect width="256" height="256" fill="#d8392d"/><rect y="18" width="256" height="10" fill="#ffd45a"/><rect y="228" width="256" height="10" fill="#ffd45a"/><text x="128" y="112" font-size="96" text-anchor="middle" fill="#fff8e4" font-family="G" font-weight="800">Mi</text><path d="M40 146 H216 Q210 214 128 214 Q46 214 40 146Z" fill="#2f6fc4"/><path d="M52 146 q12 -30 26 0 q12 -34 26 0 q12 -34 26 0 q12 -34 26 0 q12 -34 26 0 q10 -28 22 0Z" fill="#ffd45a"/>`],
 ["kecap",512,128,[0,256].map(x=>`<rect x="${x}" width="256" height="128" fill="#ffd45a"/><rect x="${x}" width="256" height="12" fill="#d8392d"/><rect x="${x}" y="116" width="256" height="12" fill="#d8392d"/><text x="${x+128}" y="84" font-size="62" text-anchor="middle" fill="#4a2216" font-family="G" font-weight="800">Kecap</text>`).join("")],
 ["sabun",256,128,`<rect width="256" height="128" fill="#ff9cc4"/><rect x="10" y="10" width="236" height="108" rx="14" fill="none" stroke="#fff" stroke-width="6"/><text x="128" y="84" font-size="66" text-anchor="middle" fill="#fff" font-family="G" font-weight="800">Sabun</text>`],

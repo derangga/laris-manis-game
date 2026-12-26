@@ -2,47 +2,81 @@
 // pause, a late frame or a resize can never leave it on the way.
 import { mixCameras } from "@laris/renderer/3d/camera";
 import type { Camera } from "@laris/renderer/3d/camera";
+import { multiplyTurns, turnAround } from "@laris/renderer/3d/math";
 import { inOut } from "@laris/renderer/easing";
 import type { Look3Model } from "@laris/renderer/look3/model";
 import type { Shift } from "@laris/game/shift";
 import { WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
 import { progress } from "../shift/people";
+import { GIVE_MS } from "../world/change/step";
 import { camerasOf } from "./figures";
+import type { Place } from "./places";
+
+// While change is given the camera sees this much wider and looks this much lower, in radians, so
+// that everybody stands higher, over the tray and the drawer. It does not move from its place: seen
+// from elsewhere, the model has holes.
+const WIDER = 1 / 0.85;
+const LOWER = 0.056;
+
+const drawerOf = ({ position, rotation, yfov }: Camera): Camera => ({
+  position,
+  rotation: multiplyTurns(rotation, turnAround([1, 0, 0], -LOWER)),
+  yfov: 2 * Math.atan(Math.tan(yfov / 2) * WIDER),
+});
 
 // The camera stands still from the first item to the money.
-export function viewsOf(model: Look3Model) {
+export function viewsOf(model: Look3Model, place: Place) {
   const { wide, count } = camerasOf(model);
-  return { customer: wide, work: count, pay: count };
+  return { customer: wide, work: count, pay: count, drawer: place.change && drawerOf(count) };
 }
 
 export function cameraAt(
-  { customer, work, pay }: ReturnType<typeof viewsOf>,
+  { customer, work, pay, drawer }: ReturnType<typeof viewsOf>,
   { index }: Shift,
-  { arrivedAt, payingAt, departure }: Moments,
+  { arrivedAt, payingAt, takenAt, departure }: Moments,
   time: number,
   still: boolean,
 ): Camera {
   // The view at `now` of a move that started at `since`. With reduced motion it cuts.
-  const move = (from: Camera, to: Camera, since: number, now: number) => {
-    const t = still ? Number(now >= since) : inOut(progress(now, since, WALK_MS));
+  const move = (from: Camera, to: Camera, since: number, now: number, ms = WALK_MS) => {
+    const t = still ? Number(now >= since) : inOut(progress(now, since, ms));
     if (t === 0) {
       return from;
     }
     return t === 1 ? to : mixCameras(from, to, t);
   };
-  // Where it was as the last customer left: on the way to their money, if they paid.
-  const left = () =>
-    departure?.served && departure.payingAt !== undefined
+  // Where it was as the last customer left: with them while they took their change, or on the way to
+  // their money, if they paid.
+  const left = () => {
+    if (departure?.changed && drawer) {
+      return drawer;
+    }
+    return departure?.served && departure.payingAt !== undefined
       ? move(work, pay, departure.payingAt, departure.at)
       : work;
+  };
+  // When it leaves them. It stays while they take their change.
+  let off = departure?.at ?? arrivedAt;
+  if (departure?.changed && drawer) {
+    off += Math.min(GIVE_MS, departure.hold);
+  }
 
   // Nobody is next, so it watches them go.
   if (departure?.index === index) {
-    return move(left(), customer, departure.at, time);
+    return move(left(), customer, off, time);
   }
   // Where it was as this customer started to walk up: the first one finds it at the customers.
-  const from = departure ? move(left(), customer, departure.at, arrivedAt) : customer;
-  const walking = (now: number) => move(from, work, arrivedAt, now);
-  return payingAt === undefined ? walking(time) : move(walking(payingAt), pay, payingAt, time);
+  const from = departure ? move(left(), customer, off, arrivedAt) : customer;
+  // It is at the counter when they are, also if it left late.
+  const start = Math.max(arrivedAt, off);
+  const walking = (now: number) => move(from, work, start, now, arrivedAt + WALK_MS - start);
+  if (payingAt === undefined) {
+    return walking(time);
+  }
+  const paid = (now: number) => move(walking(payingAt), pay, payingAt, now);
+  // The time of the last customer's note is before this one paid.
+  return drawer && takenAt !== undefined && takenAt >= payingAt
+    ? move(paid(takenAt), drawer, takenAt, time)
+    : paid(time);
 }

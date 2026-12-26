@@ -197,3 +197,33 @@ async function giveChange(page: Page, total: number, before: number) {
   await expect(served(page)).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
   await page.clock.runFor(4000);
 }
+
+// The total of one customer of the market, then their note, up to the open drawer. Gives back the
+// change that is due.
+export async function takeNote(page: Page) {
+  const total = await checkPrices(page);
+  await typeTotal(page, total);
+  const note = page.getByRole("button", { name: /^Ambil uang \d+$/ });
+  const paid = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]);
+  await note.tap();
+  await page.clock.runFor(1500);
+  await expect(page.locator(".change-drawer")).toBeVisible();
+  return paid - total;
+}
+
+// Puts `due` on the tray.
+export async function fillTray(page: Page, due: number) {
+  for (const value of [5, 2, 1]) {
+    for (; due >= value; due -= value) {
+      await page.getByRole("button", { name: new RegExp(`^Ambil ${value}(,|$)`) }).tap();
+    }
+  }
+}
+
+export async function serveMarket(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  await fillTray(page, await takeNote(page));
+  await page.getByRole("button", { name: "Oke, beri kembalian", exact: true }).tap();
+  await expect(served(page)).toHaveAccessibleName(new RegExp(`^${before + 1} dari `));
+  await page.clock.runFor(4000);
+}

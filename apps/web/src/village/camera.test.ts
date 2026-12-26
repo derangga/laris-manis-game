@@ -9,9 +9,11 @@ import { readLook3 } from "@laris/renderer/look3/model";
 import { isStocked, observe, WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
 import { cameraAt, viewsOf } from "./camera";
+import { WARUNG } from "./places";
 
 const cameras = viewsOf(
   readLook3(await Bun.file(new URL("../world/village.glb", import.meta.url)).arrayBuffer()),
+  WARUNG,
 );
 const FRAME = 16;
 

@@ -17,14 +17,25 @@ export const LIMIT = 100 * 1024;
 // The village draws bodies with bones, shadows and pictures.
 const VILLAGE_JS_LIMIT = 112 * 1024;
 
+// The market adds the drawer, the tray and change to every shift of World 2.
+const MARKET_JS_LIMIT = 144 * 1024;
+const MARKET_VILLAGE_JS_LIMIT = 140 * 1024;
+
 // A world's model, as Cloudflare sends it: gzipped.
 export const MODEL_LIMIT = 200 * 1024;
 // The village has a whole street in it, and people with bones and pictures.
 const VILLAGE_LIMIT = 600 * 1024;
 
+// The stall, its street and its people, without what it borrows from the village.
+const MARKET_LIMIT = 560 * 1024;
+
 // A build puts a hash behind the name.
-export const modelLimit = (file: string): number =>
-  /(^|\/)village[-.]/.test(file) ? VILLAGE_LIMIT : MODEL_LIMIT;
+export const modelLimit = (file: string): number => {
+  if (/(^|\/)village[-.]/.test(file)) {
+    return VILLAGE_LIMIT;
+  }
+  return /(^|\/)market[-.]/.test(file) ? MARKET_LIMIT : MODEL_LIMIT;
+};
 
 // The chunks a child needs to play stage 1-1, loaded with import(): the shift, and the drawing of
 // one look.
@@ -34,8 +45,13 @@ const LOOKS = {
   village: "src/village/village.ts",
 };
 
-// The JavaScript of the entry and of a shift in one look, with their static imports.
-export function chunksOf(manifest: Manifest, look: keyof typeof LOOKS): Array<string> {
+// The JavaScript of the entry and of a shift in one look, with their static imports. `world`: and of
+// the set of a later world, which only 2D draws from a second file.
+export function chunksOf(
+  manifest: Manifest,
+  look: keyof typeof LOOKS,
+  world?: "market",
+): Array<string> {
   const seen = new Set<string>();
   const visit = (key: string) => {
     const chunk = manifest[key];
@@ -58,6 +74,12 @@ export function chunksOf(manifest: Manifest, look: keyof typeof LOOKS): Array<st
   }
   visit(PLAY);
   visit(LOOKS[look]);
+  if (world) {
+    visit(`src/world/${world}.ts`);
+    if (look === "2d") {
+      visit(`src/world/${world}-drawings.ts`);
+    }
+  }
   return [...seen].filter((file) => file.endsWith(".js"));
 }
 
@@ -83,13 +105,15 @@ if (import.meta.main) {
     console.log(`${what}: ${bytes} bytes gzipped, limit ${limit} (${limit / 1024} * 1024)`);
     tooLarge ||= bytes > limit;
   };
-  for (const [look, limit] of [
-    ["2d", LIMIT],
-    ["village", VILLAGE_JS_LIMIT],
+  for (const [stage, look, limit, world] of [
+    ["1-1", "2d", LIMIT],
+    ["1-1", "village", VILLAGE_JS_LIMIT],
+    ["2-1", "2d", MARKET_JS_LIMIT, "market"],
+    ["2-1", "village", MARKET_VILLAGE_JS_LIMIT, "market"],
   ] as const) {
-    const sizes = await Promise.all(chunksOf(manifest, look).map(gzipped));
+    const sizes = await Promise.all(chunksOf(manifest, look, world).map(gzipped));
     const total = sizes.reduce((sum, size) => sum + size, 0);
-    check(`JavaScript for stage 1-1 in ${look}`, total, limit);
+    check(`JavaScript for stage ${stage} in ${look}`, total, limit);
   }
   for (const model of await modelsOf(dist)) {
     check(`Model ${model}`, await gzipped(model), modelLimit(model));

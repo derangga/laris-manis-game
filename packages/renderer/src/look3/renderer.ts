@@ -32,10 +32,16 @@ export interface Look3Renderer {
 const MOST_PIXELS = 2;
 // The still world: the shadows that never change, and what the camera never sees but that casts one.
 const STILL = ["World", "Counter"];
-const STILL_CASTERS = [...STILL, "Casters", "Oyen"];
-// The boxes that have shadows, in meters: all that stands still, and where people walk.
-const STILL_BOX = { min: [-8, 0, -9], max: [7, 2.6, 3.5] } as const;
-const MOVING_BOX = { min: [-7.5, 0, -5], max: [5, 1.5, 2] } as const;
+// What is different from place to place, in meters and with y up.
+export type Site = {
+  // The boxes that have shadows: all that stands still, and where people walk.
+  readonly still: Box;
+  readonly moving: Box;
+  // The middles of the warm light in the evening: at the street lamp and in the shop.
+  readonly lamp: Vec3;
+  readonly shop: Vec3;
+};
+type Box = { readonly min: Vec3; readonly max: Vec3 };
 const STILL_SIZE = 2048;
 const MOVING_SIZE = 1024;
 // How far the sun stands behind those boxes, so that a high palm still casts its shadow.
@@ -101,7 +107,7 @@ void main() {
 }`;
 
 // Colors are squared, which is close to linear light and costs no pow().
-const FRAGMENT = `#version 300 es
+const fragmentOf = ({ lamp, shop }: Site) => `#version 300 es
 precision mediump float;
 precision mediump sampler2DArray;
 precision highp sampler2DShadow;
@@ -153,8 +159,8 @@ void main() {
   // What is far away gets paler.
   c = mix(c, vec3(0.744, 0.857, 0.621), smoothstep(13.0, 30.0, far) * 0.55);
   // In the evening everything is purple, but for the warm light in the shop and at the street lamp.
-  highp vec3 lamp = vWorld - vec3(-3.55, 2.1, -0.55);
-  highp vec3 shop = (vWorld - vec3(0.3, 1.25, -0.4)) * vec3(0.75, 1, 1);
+  highp vec3 lamp = vWorld - vec3(${lamp.join()});
+  highp vec3 shop = (vWorld - vec3(${shop.join()})) * vec3(0.75, 1, 1);
   float glow = exp(-dot(lamp, lamp) * 0.5) + exp(-dot(shop, shop) * 0.9);
   c *= mix(vec3(1), vec3(0.36, 0.25, 0.5) + vec3(1.0, 0.62, 0.28) * glow, dusk);
   color = vec4(sqrt(c), 1);
@@ -185,7 +191,7 @@ precision mediump float;
 void main() {}`;
 
 // From the world to a shadow picture that holds the box, with the sun straight above it.
-export function sunView(sun: Vec3, box: { readonly min: Vec3; readonly max: Vec3 }): Mat4 {
+export function sunView(sun: Vec3, box: Box): Mat4 {
   const side = Math.hypot(sun[2], sun[0]);
   const right: Vec3 = [sun[2] / side, 0, -sun[0] / side];
   const up: Vec3 = [
@@ -232,6 +238,7 @@ export function createLook3(
   canvas: HTMLCanvasElement,
   model: Look3Model,
   pictures: ReadonlyArray<ImageBitmap>,
+  site: Site,
 ): Look3Renderer | undefined {
   const gl = canvas.getContext("webgl2", {
     alpha: false,
@@ -243,7 +250,9 @@ export function createLook3(
   }
   const { parts, sun, looks } = model;
   const partOf = (name: string) => present(parts.get(name), name);
-  const views = { still: sunView(sun, STILL_BOX), moving: sunView(sun, MOVING_BOX) };
+  // Not every place has a counter with goods on it.
+  const standing = STILL.filter((name) => parts.has(name));
+  const views = { still: sunView(sun, site.still), moving: sunView(sun, site.moving) };
   const nowhere = Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
 
   const programOf = (vertex: string, fragment: string) => {
@@ -361,7 +370,7 @@ export function createLook3(
   };
 
   const build = () => {
-    const main = programOf(vertexOf(looks.length), FRAGMENT);
+    const main = programOf(vertexOf(looks.length), fragmentOf(site));
     const line = programOf(LINE_VERTEX, LINE_FRAGMENT);
     const shadow = programOf(LINE_VERTEX, SHADOW_FRAGMENT);
 
@@ -414,7 +423,7 @@ export function createLook3(
       oyen && compose(oyen.position, oyen.rotation, [oyen.scale, oyen.scale, oyen.scale]);
     drawShadow(
       ...([shadow, still, views.still] as const),
-      STILL_CASTERS.map((name) => ({
+      [...standing, "Casters", "Oyen"].map((name) => ({
         part: partOf(name),
         rows: name === "Oyen" && seat ? rowsOf(seat) : nowhere,
       })),
@@ -484,7 +493,7 @@ export function createLook3(
         drawPart(part);
       }
       gl.uniform4fv(at("rows"), nowhere);
-      for (const name of STILL) {
+      for (const name of standing) {
         drawPart(partOf(name));
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, ground);
@@ -495,7 +504,11 @@ export function createLook3(
       gl.uniform3fv(line.at("eye"), camera.position);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.FRONT);
-      for (const { part, rows } of [...things, { part: partOf("Counter"), rows: nowhere }]) {
+      const lined = standing.filter((name) => name !== "World");
+      for (const { part, rows } of [
+        ...things,
+        ...lined.map((name) => ({ part: partOf(name), rows: nowhere })),
+      ]) {
         if (part.line > 0) {
           gl.uniform1f(line.at("line"), part.line);
           gl.uniform4fv(line.at("rows"), rows);

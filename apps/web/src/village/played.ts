@@ -1,20 +1,22 @@
 // Plays a stage without a screen, for the tests and for design/3d/warung-look-3/scripts/walks.ts.
 import { apply } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { totalOf } from "@laris/game/customer";
+import { changeDue, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { expire, isOver, start } from "@laris/game/shift";
 import type { Seat, Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
 import type { Stage, StageId } from "@laris/game/stages";
-import { isStocked, observe, WALK_MS } from "../shift/moments";
+import { isStocked, observe, TAKE_MS, WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
+import { piecesFor } from "../world/change/help";
+import { stepOf } from "../world/change/step";
 
 export type Played = { readonly shift: Shift; readonly moments: Moments; readonly now: number };
 
 /**
  * Every moment of a shift, `frame` ms apart. The first customer is answered at once, the second
- * after two wrong totals, and the third waits until their patience is over, again and again.
+ * after two wrong totals (and three times wrong change), and the third waits until their patience is over, again and again.
  * `ahead` starts with a later one of the three. A stage with a guide has it on, as for a new child.
  */
 export function* played(
@@ -25,7 +27,12 @@ export function* played(
   const { guided }: Stage = STAGES[stage];
   const options = { players: "solo", timer: true, patient: false, guided: !!guided } as const;
   let shift = start(stage, options, 42, 0);
-  const moments: Moments = { pressed: new Map(), arrivedAt: 0 };
+  const moments: Moments = {
+    pressed: new Map(),
+    arrivedAt: 0,
+    // What the set of a world with change brings.
+    ...(stage.startsWith("2-") && { stepOf }),
+  };
   let last = 0;
   const to = (next: Shift, now: number) => {
     if (next !== shift) {
@@ -61,6 +68,14 @@ export function* played(
       }
     } else if (customer.phase === "paying" && now - (moments.payingAt ?? 0) > 1200) {
       act("money", { kind: "takeMoney" });
+    } else if (customer.phase === "change") {
+      // The right change at once, and from the second customer three wrong ones first.
+      const tries = customer.changeMisses;
+      if (now - (moments.takenAt ?? 0) > TAKE_MS + 2000 + tries * 1500) {
+        const due = changeDue(customer);
+        const wrong = way === 1 && tries < 3;
+        act("money", { kind: "giveChange", pieces: piecesFor(wrong ? due + 1 : due) });
+      }
     }
     yield { shift, moments: { ...moments }, now };
   }

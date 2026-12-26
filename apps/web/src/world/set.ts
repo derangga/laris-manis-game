@@ -8,10 +8,12 @@ import type { ItemKind, StageId } from "@laris/game/stages";
 import type { Element } from "solid-js";
 import type { Layout } from "../shift/layout";
 import type { EffectId } from "../sound/effects";
+import type { VillageMapArt } from "../map/road";
 import type { SoonGate } from "../map/SoonGate";
+import type { Still } from "../ui/VillagePicture";
 import type { TrackName } from "../sound/sound";
 import type { bread, wedding } from "./bread/bread";
-import type { change } from "./change/change";
+import type { change, ChangeDrawings } from "./change/change";
 import type { QueueView } from "./basket/QueueView";
 import type { lineUp } from "./basket/queues";
 
@@ -43,7 +45,8 @@ export type Evening = Pick<
 // The awning's color, which the jar's lid has too (design/rules.md).
 export type AwningColor = "red" | "tarp" | "pink" | "purple";
 
-type Good = { readonly drawing: Drawing; readonly name: () => string };
+// The drawing is for the flat look.
+type Good = { readonly drawing?: Drawing; readonly name: () => string };
 // The parts of the regulars. Only the names count, not the colors of each part.
 type Person = Readonly<Record<keyof typeof regulars.ibu, Drawing>>;
 type Faces = Readonly<Record<"calm" | "sad" | "happy", Drawing>>;
@@ -91,8 +94,11 @@ export type WorldMap = {
   readonly spots: ReadonlyArray<readonly [x: number, y: number]>;
   // How much lower the child stands at the first stage.
   readonly firstDrop?: number;
-  // Absent: World 1, whose road is a picture of the village.
+  // The road as drawings. Absent: this world has `village`.
   readonly road?: Road;
+  // The road in the look of the village, and its drawings, which only `?look=2d` downloads.
+  readonly village?: VillageMapArt;
+  readonly flatRoad?: () => Promise<{ readonly road: Road }>;
   readonly badge: {
     readonly art: Drawing;
     readonly label: () => string;
@@ -114,7 +120,13 @@ export type WorldMap = {
 };
 
 export type WorldSet = {
-  readonly shop: ShopArt;
+  // Absent, as the drawings of the goods, people and change: the set of a world that is 3D has them
+  // only after loadDrawings.
+  readonly shop?: ShopArt;
+  // Brings the whole set, for the flat look.
+  readonly drawings?: () => Promise<WorldSet>;
+  // A "Tutup" sign that both looks show. Absent: the evening's.
+  readonly closedSign?: Drawing;
   // The stages whose shop looks different during the shift.
   readonly shops?: Readonly<Partial<Record<StageId, ShopArt>>>;
   // The same for the result and closed screens.
@@ -122,9 +134,9 @@ export type WorldSet = {
   // Absent: the warung's, which comes with the results and is not in the first download.
   readonly evening?: Evening;
   readonly goods: Readonly<Partial<Record<ItemKind, Good>>>;
-  readonly people: Readonly<Partial<Record<Look, Person>>>;
+  readonly people?: Readonly<Partial<Record<Look, Person>>>;
   // For those who do not have the shared faces.
-  readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
+  readonly ownFaces?: Readonly<Partial<Record<Look, Faces>>>;
   readonly color: AwningColor;
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
@@ -136,20 +148,24 @@ export type WorldSet = {
     readonly art: Drawing;
     readonly title: () => string;
     readonly people: readonly [Look, Look];
+    // The screen as a picture in the look of the village, with everyone in it.
+    readonly village?: Still;
   };
   readonly music: TrackName;
   // Sets the music's tempo for how many wait. Absent: no stage of this world has a crowd.
   readonly pace?: (waiting: number) => void;
   // Absent: the customers pay the exact total.
-  readonly change?: typeof change;
+  readonly change?: typeof change & Partial<ChangeDrawings>;
   // Absent: each item is one piece, drawn on the counter with its price tag.
   readonly order?: OrderParts;
   // Absent: no stage of this world is a wedding.
   readonly wedding?: typeof wedding;
 };
 
-// A set that has all the goods and people of its world.
+// A set that has all the goods and people of its world, with their drawings.
 export type SetWith<Kind extends ItemKind, Who extends Look> = WorldSet & {
-  readonly goods: Readonly<Record<Kind, Good>>;
+  readonly shop: ShopArt;
+  readonly ownFaces: Readonly<Partial<Record<Look, Faces>>>;
+  readonly goods: Readonly<Record<Kind, Required<Good>>>;
   readonly people: Readonly<Record<Who, Person>>;
 };

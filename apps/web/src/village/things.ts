@@ -1,10 +1,9 @@
 // Everyone and everything that moves in the village at a moment of the shift. All movement is a
 // function of the shift, its moments and the game clock, so a pause freezes it.
 import { customerAt } from "@laris/game/customer";
-import type { Look } from "@laris/game/customer";
 import { patienceLeft } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
-import type { ItemKind, StageId } from "@laris/game/stages";
+import type { StageId } from "@laris/game/stages";
 import { compose, mix, mixVec3, multiplyTurns, turnAround } from "@laris/renderer/3d/math";
 import type { Quat, Vec3 } from "@laris/renderer/3d/math";
 import { fastStart, inOut } from "@laris/renderer/easing";
@@ -14,17 +13,20 @@ import type { Drawn3, Mood } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
 import type { Layout } from "../shift/layout";
 import { isGuiding } from "../shift/guide";
-import { GOODBYE_MS, isPaidShown, isStocked, WALK_MS } from "../shift/moments";
+import { isHelping } from "../shift/help";
+import { GOODBYE_MS, isPaidShown, isStocked, TAKE_MS, WALK_MS } from "../shift/moments";
 import type { Moments } from "../shift/moments";
 import { peopleOf, progress } from "../shift/people";
-import type { Person, Spot as Place } from "../shift/people";
+import type { Person, Spot as Post } from "../shift/people";
 import { patienceLevel } from "../ui/patience";
+import { GIVE_MS } from "../world/change/step";
 import {
   basketAt,
   basketOn,
   blinks,
   facing,
   noteIn,
+  OPEN_WRIST,
   oyenOf,
   partOf,
   pose,
@@ -32,33 +34,9 @@ import {
   sized,
 } from "./figures";
 import type { Act, Spot } from "./figures";
-import {
-  BAG_GIVEN,
-  BAG_PACKS,
-  BAG_WAITS,
-  COUNTER,
-  HELPING,
-  LEAVING,
-  lengthOf,
-  NENEK,
-  QUEUE,
-  slotsFor,
-  STATION,
-  STROLL,
-  TALA,
-  TRAY,
-  walkOn,
-} from "./places";
-import type { Stand } from "./places";
+import { COUNTER, lengthOf, slotsFor, TRAY, walkOn } from "./places";
+import type { Place, Stand } from "./places";
 
-const LOOKS: Partial<Record<Look, string>> = { kid: "Kid", ibu: "Ibu", bapak: "Bapak" };
-// How large each good stands on its tray. The packet leans back.
-const GOODS: Partial<Record<ItemKind, { part: string; size: number; lean?: number }>> = {
-  egg: { part: "Egg", size: 1.25 },
-  noodles: { part: "Noodles", size: 1.28, lean: -14 },
-  soap: { part: "Soap", size: 1.12 },
-  soySauce: { part: "SoySauce", size: 1 },
-};
 const MOODS = { good: "happy", mid: "calm", low: "sad" } as const;
 
 // One round of the walk, in frames, and how far it goes at the speed of the film.
@@ -70,6 +48,12 @@ const ASK_FRAMES = 44;
 // How long the way out takes. It is longer than the walk of the game, so it starts before it. In 1-3
 // the next one comes at once, and it ends after it.
 const LEAVE_MS = 1400;
+// How long the change takes to reach the hand.
+const COINS_MS = 300;
+// In a world with change, how long the arm takes out or back.
+const REACH_MS = 350;
+// How long one takes to the queue from off the picture, where that is far.
+const ENTER_MS = 1500;
 // Then the next one lets them go first, and steps up this fast.
 const ROOM_MS = 300;
 const STEP_MS = 500;
@@ -89,12 +73,25 @@ const walking = (meters: number, how: number): Act => ({
   how,
   repeats: true,
 });
-const placeOf = (place: Place): Stand =>
-  place === "station" || place === "left" ? STATION : present(QUEUE[place], "a place in the queue");
+// Where the money leaves the hand of the customer.
+const HANDED: Spot = [-1.42, -0.47];
 // Lying on its back.
 const flat = (angle: number) => multiplyTurns(facing(angle), turnAround([1, 0, 0], -Math.PI / 2));
 
-export function createThings(model: Look3Model, stage: StageId) {
+// How long after they left they walk off. One with change takes it first.
+const lag = (hold: number, changed = false) =>
+  Math.max(changed ? Math.min(hold, GIVE_MS) : 0, hold + WALK_MS - LEAVE_MS);
+
+// The arm of the market, `how` far out. Blended, so that it can swing around the counter.
+const reach = (how: number, wrist?: Quat): Act => ({
+  move: "Pay",
+  frame: HELD,
+  how,
+  swing: true,
+  ...(wrist && { wrist }),
+});
+
+export function createThings(model: Look3Model, stage: StageId, place: Place) {
   const boneOf = (name: string) => {
     const index = model.bones.findIndex((bone) => bone.name === name);
     return { index, head: present(model.bones[index], name).head };
@@ -131,7 +128,8 @@ export function createThings(model: Look3Model, stage: StageId) {
   ): Array<Drawn3> => {
     const { customer, index: here } = shift;
     const { phase, items, misses } = customer;
-    const { departure, closedAt, payingAt, helpAt, arrivedAt } = moments;
+    const { departure, closedAt, payingAt, takenAt, helpAt, arrivedAt } = moments;
+    const step = moments.stepOf?.(shift, moments, time);
     const things: Array<Drawn3> = [];
     // The frames since `at`, and how far something is that takes `ms`. With reduced motion it is
     // over at once.
@@ -170,18 +168,30 @@ export function createThings(model: Look3Model, stage: StageId) {
     };
     // How far the money is held out: the arm stays there until it is taken.
     const paying = (since: number | undefined, now: number): Act => {
+      if (place.change) {
+        return reach(
+          still || since === undefined ? after(since, 0) : progress(now, since, REACH_MS),
+        );
+      }
       const frame = since === undefined ? 0 : ((now - since) / 1000) * FRAMES_PER_SECOND;
       const how = still ? Number(frame >= 0) : ramp(frame, 0, 4);
       return { move: "Pay", frame: still ? HELD : Math.min(HELD, frame), how };
     };
-    const goingFrom = (since: number, hold: number) => {
-      const start = since + Math.max(0, hold + WALK_MS - LEAVE_MS);
-      return still ? 0 : setOff(progress(time, start, LEAVE_MS));
-    };
+    const goingFrom = (since: number, wait: number) =>
+      still ? 0 : setOff(progress(time, since + wait, LEAVE_MS));
 
+    const standOf = (post: Post): Stand => {
+      if (post === "station" || post === "left") {
+        return place.station;
+      }
+      // The queue may be shorter than the place has room for.
+      return post < layout.queue.length
+        ? present(place.queue[post], "a place in the queue")
+        : place.enters;
+    };
     const comes = ({ from, to, walked }: Person) => {
-      const a = placeOf(from);
-      const b = placeOf(to);
+      const a = standOf(from);
+      const b = standOf(to);
       const { meters, ...stand } = walkOn([a.at, b.at], walked, a.turn, b.turn);
       return {
         stand,
@@ -190,14 +200,19 @@ export function createThings(model: Look3Model, stage: StageId) {
     };
 
     const leaves = (name: string, who: number) => {
-      const { at, hold, served, payingAt: paidAt } = present(departure, "one who leaves");
-      const going = goingFrom(at, hold);
-      const { meters, ...stand } = walkOn(LEAVING, going, STATION.turn);
+      const { at, hold, served, changed, payingAt: paidAt } = present(departure, "one who leaves");
+      const going = goingFrom(at, lag(hold, changed));
+      const { meters, ...stand } = walkOn(place.leaving, going, place.station.turn);
       const walk = ramp(going, 0, 0.08);
       const back = paying(paidAt, at);
+      // The arm goes back once the money is taken, and with the change once that is in the hand.
+      const arm = changed
+        ? reach(1 - after(at + COINS_MS, REACH_MS), OPEN_WRIST)
+        : { ...back, how: served ? back.how * (1 - after(at, 250)) : 0 };
       const rows = person(name, who, stand, served ? "happy" : "sad", [
-        { ...back, how: served ? back.how * (1 - after(at, 250)) : 0 },
-        ...(served ? [waving(at + 80, 1 - walk)] : []),
+        arm,
+        // A wave moves both arms, so with change it waits for the hand to be back.
+        ...(served ? [waving(at + (changed ? COINS_MS + REACH_MS : 80), 1 - walk)] : []),
         walking(meters, walk),
       ]);
       if (name === "Ibu") {
@@ -207,10 +222,10 @@ export function createThings(model: Look3Model, stage: StageId) {
         return;
       }
       // The bag goes from the counter into the hand, and Ibu's into her basket.
-      const taken = inOut(after(at, 350));
+      const taken = inOut(after(changed ? at + COINS_MS : at, 350));
       const [x, y, z] = name === "Ibu" ? basketAt(model, rows) : atHand(rows);
       const carried: Vec3 = name === "Ibu" ? [x, y + 0.07, z] : [x, y - 0.3, z];
-      const [bx, by, bz] = mixVec3(over(BAG_GIVEN, COUNTER), carried, taken);
+      const [bx, by, bz] = mixVec3(over(place.bag.given, COUNTER), carried, taken);
       things.push(
         put("Bag", [bx, by + 0.2 * Math.sin(Math.PI * taken), bz], {
           turn: facing(stand.turn * taken),
@@ -225,9 +240,10 @@ export function createThings(model: Look3Model, stage: StageId) {
       if (closedAt === undefined) {
         return person(name, who.index, stand, "calm", [walk]);
       }
-      const going = goingFrom(closedAt, GOODBYE_MS);
+      const going = goingFrom(closedAt, lag(GOODBYE_MS));
       const [x, y] = stand.at;
-      const { meters, ...gone } = walkOn([stand.at, [x - 2.6, y]], going, stand.turn);
+      const [right, away] = place.home;
+      const { meters, ...gone } = walkOn([stand.at, [x + right, y + away]], going, stand.turn);
       const how = ramp(going, 0, 0.08);
       const acts = [waving(closedAt + who.index * 90, 1 - how), walking(meters, how)];
       return person(name, who.index, gone, "happy", acts);
@@ -244,30 +260,62 @@ export function createThings(model: Look3Model, stage: StageId) {
         walk,
         { move: "Ask", frame: asked, how: points * (1 - ramp(asked, ASK_FRAMES - 6, ASK_FRAMES)) },
         ...(phase === "paying" ? [paying(payingAt, time)] : []),
+        // The arm goes back from the note, and comes out empty as the drawer opens.
+        ...(step === "take" ? [reach(1 - after(takenAt, REACH_MS))] : []),
+        ...(step === "open"
+          ? [reach(after(present(takenAt, "a time") + TAKE_MS, REACH_MS), OPEN_WRIST)]
+          : []),
       ]);
+      // A note of 10 or 20 with change, and else the one without a number.
+      const { payment } = shift.customer;
+      let money: "Uang10" | "Uang20" | "Note" = "Note";
+      if (payment !== null) {
+        money = payment === 10 ? "Uang10" : "Uang20";
+      }
       if (phase === "paying") {
-        things.push(noteIn(model, rows).note);
+        things.push(noteIn(model, rows, money).note);
+      }
+      // It slides to the counter, and lies there, its number to the child, until it is in the drawer.
+      if (step === "take" && place.change) {
+        const slid = fastStart(after(takenAt, 350));
+        const [x, y, z] = mixVec3(
+          over(HANDED, COUNTER + 0.13),
+          over(place.change.note, COUNTER + 0.008),
+          slid,
+        );
+        things.push(put(money, [x, y, z], { turn: flat(-8), size: 2.4 }));
       }
       return rows;
     };
 
     const nameOf = (index: number) => {
       const { regular } = customerAt(stage, shift.seed, index);
-      return present(LOOKS[regular], regular);
+      return present(place.looks[regular], regular);
     };
     // With reduced motion they are gone as soon as the next one is here.
-    const seen = (hold: number) => (still ? hold : Math.max(hold + WALK_MS, LEAVE_MS));
-    if (departure && time - departure.at < seen(departure.hold)) {
+    const seen = ({ hold, changed }: NonNullable<Moments["departure"]>) =>
+      still ? hold : Math.max(hold + WALK_MS, lag(hold, changed) + LEAVE_MS);
+    if (departure && time - departure.at < seen(departure)) {
       leaves(nameOf(departure.index), departure.index);
     }
-    const rushed = !still && departure?.hold === 0 && departure.index !== here;
+    // The next one comes at once, also while the last one takes their change.
+    const rushed =
+      !still &&
+      departure !== undefined &&
+      departure.index !== here &&
+      (departure.hold === 0 || (departure.changed && departure.hold < WALK_MS));
     for (const one of peopleOf(layout, shift, moments, time, still, true)) {
       if (one.index === departure?.index) {
         continue;
       }
-      const who = rushed
-        ? { ...one, walked: inOut(progress(time, arrivedAt + ROOM_MS, STEP_MS)) }
-        : one;
+      let who = one;
+      if (rushed) {
+        who = { ...one, walked: inOut(progress(time, arrivedAt + ROOM_MS, STEP_MS)) };
+      }
+      // The market's queue starts far from the edge, so one who comes to it takes longer.
+      if (place.change && !still && one.from === layout.queue.length) {
+        who = { ...one, walked: inOut(progress(time, arrivedAt, ENTER_MS)) };
+      }
       const name = nameOf(who.index);
       const rows = who.index > here ? waits(name, who) : buys(name, who);
       if (name === "Ibu") {
@@ -277,27 +325,42 @@ export function createThings(model: Look3Model, stage: StageId) {
 
     // Tala waves at the first one of the day, and at everyone who paid.
     const { served = false, at: leftAt } = departure ?? {};
-    const thanks = phase === "paying" || (served && time - present(leftAt, "a time") < GOODBYE_MS);
-    person("Tala", 5, TALA, thanks ? "happy" : "calm", [
+    const thanks =
+      phase === "paying" ||
+      phase === "change" ||
+      (served && time - present(leftAt, "a time") < GOODBYE_MS);
+    person("Tala", 5, place.tala, thanks ? "happy" : "calm", [
       ...(departure ? [] : [waving(arrivedAt)]),
       ...(served && leftAt !== undefined ? [waving(leftAt + 200)] : []),
     ]);
 
-    // Nenek helps from the second wrong total until the right one, and then walks back. The guided
-    // first customer finds her there already, and she stays until they leave.
-    const guides = isGuiding(shift);
-    const leaver = departure && departure.customer.misses >= 2 ? departure : undefined;
-    let doneAt = misses >= 2 ? (payingAt ?? leftAt) : (leaver?.payingAt ?? leaver?.at);
+    // Nenek helps from the second wrong total, or wrong change, until the right one, and then walks
+    // back. The guided first customer of 1-1 finds her there already, and the one of 2-1 sees her
+    // come as the drawer opens. She stays until they leave.
+    const guides = isGuiding(shift, step);
+    const there = guides && shift.customer.payment === null;
+    const helping = isHelping(shift.customer);
+    // When the help of one customer ended.
+    const doneWith = (one: typeof customer, paidAt?: number, goneAt?: number) => {
+      if (one.changeMisses >= 2) {
+        return goneAt;
+      }
+      return one.misses >= 2 ? (paidAt ?? goneAt) : undefined;
+    };
+    let doneAt =
+      misses >= 2 || shift.customer.changeMisses >= 2
+        ? doneWith(shift.customer, payingAt, leftAt)
+        : departure && doneWith(departure.customer, departure.payingAt, departure.at);
     if (shift.options.guided && departure?.index === 0 && (shift.index === 0 || misses < 2)) {
       doneAt = departure.at;
     }
-    const helps = guides || (misses >= 2 && phase === "asking");
-    const done = guides ? 1 : inOut(after(helps ? helpAt : doneAt, HELP_MS));
+    const helps = guides || helping;
+    const done = there ? 1 : inOut(after(helps ? helpAt : doneAt, HELP_MS));
     const { meters, ...stand } = helps
-      ? walkOn(HELPING, done, NENEK.turn, 0)
-      : walkOn(HELPING.toReversed(), doneAt === undefined ? 1 : done, 0, NENEK.turn);
+      ? walkOn(place.helping, done, place.nenek.turn, 0)
+      : walkOn(place.helping.toReversed(), doneAt === undefined ? 1 : done, 0, place.nenek.turn);
     // She points at the goods as she starts to help, and not into the wave of Tala.
-    const showsAt = guides && misses < 2 ? arrivedAt + WAVE_MS : (helpAt ?? time) + HELP_MS;
+    const showsAt = there && misses < 2 ? arrivedAt + WAVE_MS : (helpAt ?? time) + HELP_MS;
     const shows = helps && !still ? frames(showsAt) : 0;
     person("Nenek", 8, stand, helps ? "happy" : "calm", [
       walking(meters, Math.min(ramp(done, 0, 0.1), 1 - ramp(done, 0.85, 1))),
@@ -308,19 +371,19 @@ export function createThings(model: Look3Model, stage: StageId) {
       },
     ]);
 
-    const slots = slotsFor(items.length);
+    const slots = slotsFor(items.length, place.trays);
     const crowded = slots.length > 3;
-    const bagAt = crowded ? BAG_PACKS : BAG_WAITS;
+    const bagAt = crowded ? place.bag.packs : place.bag.waits;
     things.push(
       ...slots.map((slot) => ({
         part: partOf(model, "Tray"),
-        rows: rowsOf(compose(over(slot, COUNTER), facing(0), sized(1))),
+        rows: rowsOf(compose(over(slot, COUNTER), facing(0), sized(place.trays.size))),
       })),
     );
     // The goods stand on their trays, and hop into the bag once the total is right.
     if (phase === "paying" || (phase === "asking" && isStocked(moments, time))) {
       for (const [i, { kind }] of items.entries()) {
-        const { part, size, lean = 0 } = present(GOODS[kind], kind);
+        const { part, size, lean = 0 } = present(place.goods[kind], kind);
         const packed = phase === "paying" ? after(payingAt, 260, i * 60) : 0;
         if (packed < 1) {
           const lift = !still && time < (moments.pressed.get(i) ?? 0) ? 0.06 : 0;
@@ -340,8 +403,8 @@ export function createThings(model: Look3Model, stage: StageId) {
     // The bag of the one at the station. Tala hands it over when the goods are in.
     const out = crowded ? fastStart(after(payingAt, 160)) * Number(phase === "paying") : 1;
     if (out > 0 && (departure?.index !== here || !served)) {
-      const given = phase === "paying" ? inOut(after(payingAt, 380, 380)) : 0;
-      const [x, y, z] = mixVec3(over(bagAt, COUNTER), over(BAG_GIVEN, COUNTER), given);
+      const given = phase === "paying" || phase === "change" ? inOut(after(payingAt, 380, 380)) : 0;
+      const [x, y, z] = mixVec3(over(bagAt, COUNTER), over(place.bag.given, COUNTER), given);
       things.push(put("Bag", [x, y + 0.45 * Math.sin(Math.PI * given), z], { size: out }));
     }
 
@@ -350,21 +413,22 @@ export function createThings(model: Look3Model, stage: StageId) {
       const slid = fastStart(after(departure.at, 350));
       for (const [i, angle] of [-14, 12].entries()) {
         const lies = over(bagAt, COUNTER + 0.006 + i * 0.01);
-        const [x, y, z] = mixVec3(over([-1.42, -0.47], COUNTER + 0.13), lies, slid);
+        const [x, y, z] = mixVec3(over(HANDED, COUNTER + 0.13), lies, slid);
         things.push(put("Note", [x, y, z], { turn: flat(angle), size: 1.15 }));
       }
     }
 
     things.push(...oyenOf(model, still ? 0 : time / 1000));
 
-    if (!close) {
-      const long = lengthOf(STROLL);
+    // The market's street shows also from the counter. In 2-4 the queue is all the crowd there is.
+    if (stage !== "2-4" && (!close || place.change)) {
+      const long = lengthOf(place.stroll);
       for (const [i, name] of ["Villager_1", "Villager_2"].entries()) {
         // One behind the other. With reduced motion they stand on the path.
         const since = still ? 6000 : (time + 5000 - i * 900) % STROLL_EVERY;
         const walked = Math.max(0, (since / 1000) * STROLL_SPEED);
         if (walked < long) {
-          const stand = walkOn(STROLL, still ? 0.62 - i * 0.07 : walked / long, 0);
+          const stand = walkOn(place.stroll, still ? 0.62 - i * 0.07 : walked / long, 0);
           person(name, 11 + i, stand, "happy", still ? [] : [walking(walked, 1)]);
         }
       }

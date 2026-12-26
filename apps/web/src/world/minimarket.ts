@@ -34,6 +34,7 @@ import { basket } from "./basket/basket";
 import { basketGoods } from "./basket/goods";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
+import { changeDrawings } from "./change/drawings";
 import { minimarketMap } from "./minimarket-map";
 import type { SetWith } from "./set";
 
@@ -101,10 +102,10 @@ export const minimarket: SetWith<
     ...change,
     sign: (stage) => m.stage_minimarket({ stage }),
     help: breadChangeHelp,
-    held: { ...change.held, 50: heldNote50, 100: heldNote100 },
+    held: { ...changeDrawings.held, 50: heldNote50, 100: heldNote100 },
     art: {
-      hands: { ...change.art.hands, ...takeBread, ...takeMinimarket },
-      notes: { ...change.art.notes, 50: uang50, 100: uang100 },
+      hands: { ...changeDrawings.art.hands, ...takeBread, ...takeMinimarket },
+      notes: { ...changeDrawings.art.notes, 50: uang50, 100: uang100 },
     },
   },
   order: basket,

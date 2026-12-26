@@ -14,15 +14,7 @@ for n in s.world.node_tree.nodes:
     if n.type=='BACKGROUND': n.inputs[0].default_value=(0,0,0,1); n.inputs[1].default_value=0
 s.view_settings.view_transform='Standard'; s.render.engine='BLENDER_EEVEE'
 
-# ---- the camera, and where a point of the 844 x 390 drawing lies on the ground ----
-W,H,TALL=844,390,740            # a tablet shows more above the drawing, up to TALL
-EYE=Vector((0,-17,7.6)); DOWN=radians(20); F=W/2/math.tan(radians(17.5))
-def ground_at(px,py):
-    r,u=(px-W/2)/F,(H/2-py)/F; d=Vector((r,cos(DOWN)+u*sin(DOWN),-sin(DOWN)+u*cos(DOWN))); return EYE+d*(-EYE.z/d.z)
-def pixel(p):
-    v=Vector(p)-EYE; f=v.y*cos(DOWN)-v.z*sin(DOWN); u=v.y*sin(DOWN)+v.z*cos(DOWN); return W/2+F*v.x/f,H/2-F*u/f,F/f
-cam=bpy.data.objects.new('Map_Camera',bpy.data.cameras.new('Map_Camera')); s.collection.objects.link(cam); cam.location=EYE; cam.rotation_euler=(pi/2-DOWN,0,0)
-cam.data.sensor_fit='HORIZONTAL'; cam.data.angle=radians(35); cam.data.shift_y=(TALL-H)/2/W; cam.data.clip_end=300
+exec(open(HERE+"mapkit.py").read())
 
 # ---- the road ----
 SPOTS=[(200,306),(326,214),(466,304),(586,206)]                      # SPOTS of apps/web/src/map/spots.ts
@@ -41,16 +33,6 @@ def placed(names,x,y,turn,scale):
         for o in coll(c).objects:
             if o.parent is None and o is not e: o.parent=e
     e.location=(x,y,0); e.rotation_euler=(0,0,radians(turn)); e.scale=(scale,)*3; return e
-def umbrella(x,y,c1,c2,h=2.0,r=1.0):
-    tube('pole',[(x,y,0),(x,y,h+.1)],.035,wood('wood-up','#b9713a','#d28b4c',2),n=1)
-    vs=[(x,y,h+.42)];fs=[];mi=[];k=8;m=4
-    for j in range(1,m+1):
-        for i in range(k*4): a=2*pi*i/(k*4); q=j/m; rr=r*q*(1-.05*abs(sin(a*k/2))*q); vs.append((x+cos(a)*rr,y+sin(a)*rr,h+.42-.50*q**1.7))
-    n=k*4
-    for i in range(n): fs.append((0,1+i,1+(i+1)%n)); mi.append((i//4)%2)
-    for j in range(m-1):
-        for i in range(n): a=1+j*n+i; b=1+j*n+(i+1)%n; fs.append((a,a+n,b+n,b)); mi.append((i//4)%2)
-    o=obj('umbrella',(vs,[],fs),[toon('um'+c1,c1),toon('um'+c2,c2)]); o.data.polygons.foreach_set('material_index',mi); s_=o.modifiers.new('t','SOLIDIFY'); s_.thickness=.02
 def crate(x,y,turn,kind):
     e=empty('crate',(x,y,0),turn); w=wood('wood-top','#f2b95c','#ffd383',0); d=wood('wood-dark','#b9713a','#d28b4c',0)
     for z in(.08,.2,.32):
@@ -113,41 +95,14 @@ def world():
     for px,py,sx,sy,n_,c in((40,300,.35,.3,34,['#ff9fc0','#ffffff','#ffd84a']),(322,296,.22,.25,30,['#ffffff','#ffd84a','#7db8f2']),(604,326,.5,.25,40,['#ff9fc0','#ffffff']),(716,316,.5,.2,34,['#ffd84a','#ff7fa6']),(640,176,.4,.3,26,['#ffd84a','#ffffff']),(250,372,.6,.2,36,['#7db8f2','#ffffff','#ffd84a']),(520,376,.7,.2,40,['#ff9fc0','#ffd84a'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
     def near(x,y): px,py,_=pixel((x,y,0)); a,b=G(388,212),G(506,156); return py>400 or py<100 or (a.x-.2<x<b.x+.2 and a.y-.2<y<b.y+.2) or off_road(x,y)<.45 or math.hypot(x-q.x,y-q.y)<1.5
     grass(near,(-10,10,-4,20),5600)
-    into('Sky'); obj('sky',([(-160,150,-20),(160,150,-20),(160,150,80),(-160,150,80)],[],[(0,1,2,3)]),flat('sky','#8fd4ea'),smooth=False)
-    for x,y,z,a,b,c_ in((-34,62,-3,30,7,'#9fd08a'),(8,72,-3,30,7.6,'#8cc787'),(42,60,-3,26,6.6,'#9fd08a'),(-14,100,-3,60,8.4,'#a9d6b0'),(50,110,-3,50,8.4,'#9accb0')): ball('hill',(a,8,b),(x,y,z),toon('hill'+c_,c_,rim=0,ao=0),seg=48)
-    for x,z,k in((-30,11.2,1.),(-4,12.6,1.3),(26,11.4,.9)):
-        for a,b,r_ in((-2.6,0,1.1),(-1,.5,1.7),(.9,.3,1.5),(2.5,0,1.)): ball('cloud',(r_*k*1.25,.4,r_*k*.8),(x+a*k,130,z+b*k),flat('cloud','#f3fbff'),seg=20)
-def pose(o,name,frame=1,mood=0):
-    ad=o.animation_data_create(); a=bpy.data.actions[name]; ad.action=a; ad.action_slot=a.slots[0]; s.frame_set(int(frame),subframe=frame%1)
-    next(c for c in o.children if c.type=='MESH')['mood']=mood
-def shot(path,w,h,scale=2,clear=False,samples=48):
-    s.render.film_transparent=clear; s.render.resolution_x=w*scale; s.render.resolution_y=h*scale; s.render.resolution_percentage=100; s.eevee.taa_render_samples=samples
-    s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA' if clear else 'RGB'; s.render.filepath=path; bpy.ops.render.render(write_still=True)
-
-sun=bpy.data.objects.new('Sun',bpy.data.lights.new('Sun','SUN')); s.collection.objects.link(sun); sun.data.energy=3.2; sun.data.angle=radians(1.5); sun.rotation_euler=(radians(44),radians(-22),0)
-world()
-for c in('Goods','Cat','Props','Gate','Market'):
-    for o in coll(c).objects:
-        if o.type=='MESH' and not o.name.startswith(('tr','rim','in')): outline(o,.006)
-# leaves and grass that shade each other look dirty from this far, so only the round core of a crown gives a shadow
-for o in bpy.data.objects:
-    if o.type=='MESH' and o.data.attributes.get('tone'): o.visible_shadow=False
-for m in bpy.data.materials:
-    if m.name.startswith('leaves'): next(i for n in m.node_tree.nodes if n.type=='GROUP' for i in n.inputs if i.name=='Corners').default_value=.08
-# the haze starts behind the road here, because this camera stands farther away
-t=bpy.data.node_groups['Toon']; z=next(n for n in t.nodes if n.type=='CAMERA'); m=z.outputs['View Distance'].links[0].to_node; m.inputs[1].default_value=27; m.inputs[2].default_value=95
-for i in bpy.data.images:
-    if i.source=='FILE' and not i.packed_file: i.pack()
-s.camera=cam; road=[[round(x,1),round(y,1),round(k*1.0/(F/20),3)] for x,y,k in map(pixel,ROAD[::4])]
+    skyline()
+sunlight(); world(); far_light(('Goods','Cat','Props','Gate','Market'))
+s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map.blend')
 shot(OUT+'map.png',W,TALL)
 
 # ---- the children: 10 pictures to a row, up the road, along it and down it, and one of them standing ----
-CELL=(76,112); TURNS=(124,90,50)
-for c in s.collection.children: c.hide_render=c.name!='Kids'
-look=bpy.data.objects.new('Kid_Camera',bpy.data.cameras.new('Kid_Camera')); s.collection.objects.link(look); look.rotation_euler=cam.rotation_euler
-look.data.sensor_fit='HORIZONTAL'; look.data.angle=2*math.atan(CELL[0]/2/F); look.location=Vector((0,-20*cos(DOWN),20*sin(DOWN)+.70)); s.camera=look
-def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,'-vf',','.join(filters),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
+kid_camera()
 for make,name in((bimo,'bimo'),(tala,'tala')):
     BASKET.clear(); k=rigged(make,name,1.,'Kids'); coll('Kids').hide_render=False; os.makedirs(OUT+name,exist_ok=True)
     for q in range(30): put(k,0,0,TURNS[q//10]); pose(k,'Walk',q%10*2,1); shot(OUT+name+'/%02d.png'%q,*CELL,3,True,16)

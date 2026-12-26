@@ -78,6 +78,13 @@
     transition: none;
   }
 }
+/* The words of a customer whose bubble is over them. The tail points down at them, and not at the
+   one who waits beside it. */
+.lm .shift-over .lm-tail {
+  left: 12px;
+  bottom: -17px;
+  transform: scaleX(-1) rotate(-90deg);
+}
 /* The guide's tap hand. Its box is moved so the tip of the finger lands on the given point, and
    a tap goes through to the thing under it. */
 .shift-hand {

@@ -87,6 +87,36 @@ test("what only a later world's set reaches is left for when it is asked for", (
   expect(later.map(([path, , of]) => [path, of])).toEqual([["/market.js", ["market"]]]);
 });
 
+test("the drawings of a world, which its set asks for, are left for that world", () => {
+  const worlds = laterWorlds([
+    chunk("index.js", [], ["play.js", "flat.js"]),
+    chunk("play.js", [], ["market.js"]),
+    chunk("flat.js"),
+    chunk("market.js", [], ["drawings.js"], "market"),
+    { ...chunk("drawings.js"), facadeModuleId: "/repo/apps/web/src/world/market-drawings.ts" },
+  ]);
+  expect([...worlds]).toEqual([
+    ["market.js", ["market"]],
+    ["drawings.js", ["market"]],
+  ]);
+  const [, later] = precache([["assets/market-Ab1_-xY9.glb", "x"]], worlds);
+  expect(later.map(([, , of]) => of)).toEqual([["assets/market.glb"]]);
+});
+
+test("a picture that only a later world asks for is kept with that world", () => {
+  const asks = (...importedAssets: Array<string>) => ({
+    viteMetadata: { importedAssets: new Set(importedAssets) },
+  });
+  const worlds = laterWorlds([
+    { ...chunk("index.js", [], ["market.js"]), ...asks("oyen.webp") },
+    { ...chunk("market.js", [], [], "market"), ...asks("oyen.webp", "pasar.webp") },
+  ]);
+  expect([...worlds]).toEqual([
+    ["market.js", ["market"]],
+    ["pasar.webp", ["market"]],
+  ]);
+});
+
 test("a model and a walking child are left for when it is asked for, under names that an update keeps", () => {
   const [first, later] = precache(
     ["assets/village-Ab1_-xY9.glb", "assets/tala-walk-Ab1_-xY9.webp", "assets/index-abc.js"].map(
@@ -98,4 +128,8 @@ test("a model and a walking child are left for when it is asked for, under names
     ["/assets/tala-walk-Ab1_-xY9.webp", ["assets/tala-walk.webp"]],
     ["/assets/village-Ab1_-xY9.glb", ["assets/village.glb"]],
   ]);
+  // Also when a later world asks for it, or a player of that world would get both children.
+  const strip = "assets/bimo-stride-walk-Ab1_-xY9.webp";
+  const [, market] = precache([[strip, "x"]], new Map([[strip, ["market"]]]));
+  expect(market.map(([, , of]) => of)).toEqual([["assets/bimo-stride-walk.webp"]]);
 });

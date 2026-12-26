@@ -1,0 +1,77 @@
+import { expect, test } from "bun:test";
+import { gzipSync } from "node:zlib";
+import { OFFSETS, readLook3, STRIDE } from "@laris/renderer/look3/model";
+import type { Look3Model, Part } from "@laris/renderer/look3/model";
+import { MARKET } from "../village/market-place";
+
+const read = (name: string) => Bun.file(new URL(name, import.meta.url)).arrayBuffer();
+const file = await read("market.glb");
+const village = readLook3(await read("village.glb"));
+const market = readLook3(file, village);
+const LIMIT = 560 * 1024;
+// The places of the pictures that only the warung shows. The market has its own there.
+const WARUNG_ONLY = [7, 8, 10];
+
+const cornersOf = (model: Look3Model, { first, count }: Part) => [
+  ...new Set(model.indices.subarray(first, first + count)),
+];
+const kindOf = (model: Look3Model, corner: number) => {
+  const view = new DataView(model.vertices);
+  const at = corner * STRIDE + OFFSETS.kind;
+  return { look: view.getUint8(at), layer: view.getUint8(at + 1) };
+};
+
+test("has the place, the goods, the notes and everyone who buys there", () => {
+  for (const name of ["World", "Casters", "Ground", "Uang10", "Uang20", "Oyen", "Bag", "Tray"]) {
+    expect(market.parts.get(name)?.count, name).toBeGreaterThan(0);
+  }
+  for (const { part } of Object.values(MARKET.goods)) {
+    expect(market.parts.get(part)?.count, part).toBeGreaterThan(0);
+  }
+  for (const name of [...Object.values(MARKET.looks), "Tala", "Nenek", "Villager_1"]) {
+    expect(market.people.get(name)?.part.count, name).toBeGreaterThan(0);
+  }
+  // The goods on the counter of the warung stay there.
+  expect(market.parts.has("Counter")).toBe(false);
+  expect(gzipSync(new Uint8Array(file)).length).toBeLessThanOrEqual(LIMIT);
+});
+
+test("what it borrows is drawn as in the village", () => {
+  const drawn = (model: Look3Model, part: Part) => {
+    const bytes = new Uint8Array(model.vertices);
+    return cornersOf(model, part).map((corner) => {
+      const own = bytes.subarray(corner * STRIDE, (corner + 1) * STRIDE);
+      return own.join();
+    });
+  };
+  for (const [name, { part, scale }] of village.people) {
+    const there = market.people.get(name)!;
+    expect(there.scale).toBe(scale);
+    expect(drawn(market, there.part), name).toEqual(drawn(village, part));
+  }
+  expect(market.looks.slice(0, village.looks.length)).toEqual([...village.looks]);
+  expect(market.bones).toBe(village.bones);
+  expect(market.keys).toBe(village.keys);
+  expect(market.sun).toEqual(village.sun);
+});
+
+test("every corner has a picture and a look that exist, and none of the warung", () => {
+  for (const [name, part] of [
+    ...market.parts,
+    ...[...market.people].map(([name, { part }]) => [name, part] as const),
+  ]) {
+    const own = part.first >= village.indices.length;
+    for (const corner of cornersOf(market, part)) {
+      const { look, layer } = kindOf(market, corner);
+      expect(look).toBeLessThan(market.looks.length);
+      expect(layer).toBeLessThan(market.pictures.length - 1);
+      if (!own) {
+        expect(WARUNG_ONLY, name).not.toContain(layer);
+      }
+    }
+  }
+});
+
+test("a market without the village cannot be read", () => {
+  expect(() => readLook3(file)).toThrow("no picture");
+});

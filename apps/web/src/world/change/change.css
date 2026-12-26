@@ -1,5 +1,6 @@
 /* The drawer, the tray and the note (design/bundle.css: Money drawer, tray and counting). */
 .change-note,
+.change-amount,
 .change-on-tray,
 .change-in,
 .shift .change-hand {
@@ -113,11 +114,26 @@
   position: absolute;
   transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
+/* The right change goes to the open hand. With reduced motion it stays on the tray. */
+@media (prefers-reduced-motion: no-preference) {
+  .change-piece-gone {
+    transform: translate(calc(var(--to-x) - 50%), calc(var(--to-y) - 50%)) scale(0.6);
+    opacity: 0;
+    transition:
+      transform 0.28s cubic-bezier(0.23, 1, 0.32, 1) var(--after),
+      opacity 0.08s linear calc(var(--after) + 0.22s);
+  }
+}
 .change-coins {
   margin-top: -5px;
 }
 /* Nenek's blocks, in her bubble. */
 .change-count {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.change-count-rows {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -134,11 +150,23 @@
 .change-count-block:nth-child(5) {
   margin-right: var(--space-4);
 }
-.change-count-compact .change-count-row {
+:is(.change-count-small, .change-count-low) .change-count-row {
   gap: 1px;
 }
-.change-count-compact .change-count-block {
+:is(.change-count-small, .change-count-low) .change-count-block {
   width: 8px;
+}
+.change-count-low {
+  flex-flow: row wrap;
+  gap: 2px var(--space-8);
+}
+.change-count-low .change-count-rows {
+  gap: 2px;
+}
+.change-count-low .change-count-text {
+  order: -1;
+  flex-basis: 100%;
+  padding-top: 0;
 }
 .change-count .change-count-text {
   padding-top: var(--space-4);

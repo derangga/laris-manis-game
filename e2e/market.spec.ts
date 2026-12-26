@@ -72,6 +72,20 @@ async function guided(page: Page, line: string) {
       });
     });
     expect(onSlot, `${line} at ${width} x ${height}`).toBe(false);
+    // Nor do her words lie on the money, in the drawer or on the tray.
+    const covered = await page.evaluate(() => {
+      const words = document.querySelector(".shift-guide")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".change-slot, .change-tray, .lm-key")].filter((one) => {
+        const box = one.getBoundingClientRect();
+        return (
+          words.left < box.right &&
+          box.left < words.right &&
+          words.top < box.bottom &&
+          box.top < words.bottom
+        );
+      }).length;
+    });
+    expect(covered, `her words at ${width} x ${height}`).toBe(0);
   }
 }
 

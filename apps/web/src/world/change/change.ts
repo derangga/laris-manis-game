@@ -1,7 +1,5 @@
 // What a world with change adds to the shift screen. It loads with the world's set.
 import type { Drawing } from "@laris/art/format";
-import { cash, heldNotes } from "@laris/art/market-cash";
-import { take } from "@laris/art/market-customers";
 import { changeDue, totalOf } from "@laris/game/customer";
 import type { Customer, Look } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
@@ -20,14 +18,15 @@ import { stepOf } from "./step";
 import { keyed } from "./tray";
 import type { Tray } from "./tray";
 
-const heldByValue: Readonly<Record<number, Drawing>> = heldNotes;
-
-// The open hands and the notes on the counter. Another world adds its own.
-type Looks = {
-  readonly hands: Partial<Record<Look, Drawing>>;
-  readonly notes: Readonly<Record<number, Drawing>>;
+// The note in the customer's hand, in place of World 1's, the open hands and the notes on the
+// counter. Another world adds its own.
+export type ChangeDrawings = {
+  readonly held: Readonly<Record<number, Drawing>>;
+  readonly art: {
+    readonly hands: Partial<Record<Look, Drawing>>;
+    readonly notes: Readonly<Record<number, Drawing>>;
+  };
 };
-const art: Looks = { hands: take, notes: cash };
 
 // What the screen knows while change is given.
 type Now = {
@@ -57,9 +56,6 @@ export const change = {
       show(done);
     }
   },
-  // The note in the customer's hand, in place of World 1's.
-  held: heldByValue,
-  art,
   sign: (stage: StageId): string => m.stage_market({ stage }),
   takeLabel: ({ payment }: Customer) => m.take_note({ value: Number(payment) }),
   padLabels: (step: ChangeStep | undefined) =>

@@ -1,6 +1,6 @@
 // A world as a road from its shop to the gate of the next, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, hasBadge, WORLDS, worldStars } from "@laris/game/progress";
+import { gate, hasBadge, newestWorld, WORLDS, worldStars } from "@laris/game/progress";
 import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
@@ -11,7 +11,7 @@ import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
-import { asked2d } from "../shift/view";
+import { asked2d, fetchAhead } from "../shift/view";
 import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
 import { fill, Layers } from "../ui/layers";
@@ -20,10 +20,10 @@ import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
 import type { Road, WorldMap } from "../world/set";
 import { badgeLayer, BOX, childLayer, handLayer, scenery } from "./art";
-import type * as Flat from "./flat-road";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
+import { roadOf } from "./road";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
 import { loadWalk, VillageChild, VillageRoad } from "./VillageMap";
@@ -72,20 +72,47 @@ export function MapScreen(props: {
   const nameId = createUniqueId();
   let region!: HTMLElement;
 
-  // World 1 has a road of its own, with the child on it. A map never changes its world.
-  const ours = untrack(() => !props.map.road);
+  // A road in the look of the village has the child on it. A map never changes its world.
+  const village = untrack(() => (asked2d ? undefined : props.map.village));
+  const way =
+    village &&
+    roadOf(
+      village.way,
+      untrack(() => props.map.spots),
+    );
+  // The market's model, once the child can go there and this map has all its pictures.
+  const comeAhead = () =>
+    untrack(() => {
+      if (index() === 0 && newestWorld(props.progress) !== world()) {
+        fetchAhead();
+      }
+    });
   const walk =
-    ours && !asked2d
-      ? createWalk(
-          () => map().current,
-          () => loadWalk(untrack(() => props.player)),
-        )
-      : undefined;
-  const [flat, setFlat] = createSignal<typeof Flat>();
-  if (ours && asked2d) {
-    void import("./flat-road").then(setFlat, () => {});
+    village &&
+    way &&
+    createWalk(
+      untrack(world),
+      way,
+      village.strip,
+      () => map().current,
+      () => {
+        const loaded = loadWalk(
+          village.strip,
+          untrack(() => props.player),
+        );
+        loaded.then(comeAhead, comeAhead);
+        return loaded;
+      },
+    );
+  const [flat, setFlat] = createSignal<Road>();
+  // Only `?look=2d` downloads the drawings of such a road.
+  if (asked2d) {
+    void untrack(() => props.map.flatRoad)?.().then(
+      ({ road }) => setFlat(road),
+      () => {},
+    );
   }
-  const road = () => props.map.road ?? flat()?.road;
+  const drawings = () => props.map.road ?? flat();
 
   // A screen reader hears where it is, and Tab goes on to the buttons.
   onSettled(() => region.focus({ preventScroll: true }));
@@ -111,8 +138,10 @@ export function MapScreen(props: {
             aria-labelledby={nameId}
             ref={(element) => (region = element)}
           >
-            {walk && <VillageRoad place={place()} walk={walk} />}
-            <Show when={road()} keyed>
+            {village && way && walk && (
+              <VillageRoad map={village} road={way} place={place()} walk={walk} />
+            )}
+            <Show when={drawings()} keyed>
               {(drawn: Road) => (
                 <Layers layers={[fill(scenery(map().current, drawn), place().art, "none")]} />
               )}
@@ -149,7 +178,7 @@ export function MapScreen(props: {
             </div>
             <PlayerButton
               player={props.player}
-              village={ours && !asked2d}
+              village={village !== undefined}
               onClick={press(() => props.onPlayer())}
             />
             <SettingsButton scale={screen().scale} />
@@ -172,8 +201,14 @@ export function MapScreen(props: {
               wide={screen().wide}
             />
             <div class="map-over">
-              {walk ? (
-                <VillageChild player={props.player} place={place()} walk={walk} />
+              {village && way && walk ? (
+                <VillageChild
+                  player={props.player}
+                  strip={village.strip}
+                  road={way}
+                  place={place()}
+                  walk={walk}
+                />
               ) : (
                 <Layers layers={[child()]} />
               )}

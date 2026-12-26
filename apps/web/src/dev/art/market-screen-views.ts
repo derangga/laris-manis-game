@@ -7,6 +7,7 @@ import * as closing from "@laris/art/market-closed";
 import { marketJarFront } from "@laris/art/market-jar";
 import * as map from "@laris/art/market-map";
 import * as market from "@laris/art/market-scene";
+import { marketClosedSign } from "@laris/art/market-sign";
 import { nenek } from "@laris/art/nenek";
 import { BOX, childLayer, handLayer, stageLayers } from "../../map/art";
 import type { MapSpot } from "../../map/stages";
@@ -101,7 +102,7 @@ function marketClosed(width: number, height: number): ArtView {
       fill([duskShade], [0, height - sill, width, sill], "none"),
       at([lampGlow], lampX, 26),
       at([lamp], lampX, 26),
-      at([closing.marketClosedSign], nenekX + (wide ? 30 : 12), 26),
+      at([marketClosedSign], nenekX + (wide ? 30 : 12), 26),
       at([ropes(board.left + 34)], 0, 0),
       at([ropes(board.left + board.width - 39)], 0, 0),
       at([nenek], nenekX, height - sill - nenekWidth * 1.3, nenekWidth / 100),

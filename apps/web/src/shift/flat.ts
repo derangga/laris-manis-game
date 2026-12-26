@@ -4,6 +4,9 @@ import { layoutFor } from "./layout";
 import { createScene } from "./scene";
 import type { ShiftView } from "./view";
 
+// With the 2D view, as only it needs them.
+export { loadDrawings } from "../world/load";
+
 export const flat: ShiftView = {
   layoutFor,
   open(canvas, set, stage, layout) {

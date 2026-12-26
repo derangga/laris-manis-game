@@ -29,6 +29,7 @@ import { bread, wedding } from "./bread/bread";
 import { breadGoods } from "./bread/goods";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
+import { changeDrawings } from "./change/drawings";
 import type { SetWith } from "./set";
 
 // One tile for the four: apart, they make the atlas half as high again on a sharp phone.
@@ -79,10 +80,10 @@ export const bakery: SetWith<
     ...change,
     sign: (stage) => m.stage_bakery({ stage }),
     help: breadChangeHelp,
-    held: { ...change.held, 50: heldNote50 },
+    held: { ...changeDrawings.held, 50: heldNote50 },
     art: {
-      hands: { ...change.art.hands, ...takeBread },
-      notes: { ...change.art.notes, 50: uang50 },
+      hands: { ...changeDrawings.art.hands, ...takeBread },
+      notes: { ...changeDrawings.art.notes, 50: uang50 },
     },
   },
   order: bread,

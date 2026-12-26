@@ -9,7 +9,7 @@ import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
 import { present } from "../../present";
 import { m } from "../../paraglide/messages.js";
-import type { Layout } from "../../shift/layout";
+import type { Layout, Point } from "../../shift/layout";
 import { play } from "../../sound/sound";
 import { PaidAmount } from "../../ui/PaidAmount";
 import type { ChangeStep } from "../../shift/moments";
@@ -17,7 +17,7 @@ import { picked, spread } from "./tray";
 import type { Tray } from "./tray";
 import { acrossOf } from "./guide";
 import { changeHelp, nextPiece } from "./help";
-import type { change } from "./change";
+import type { ChangeDrawings } from "./change";
 import "./change.css";
 
 // In the receipt's box while the player picks.
@@ -122,7 +122,17 @@ function MoneyDrawer(props: {
   );
 }
 
-function ChangeTray(props: { money: Tray; right: boolean; width: number }) {
+// The stagger of the coins that leave. The last is gone within 0.35 s, the shortest that the step "give" lasts.
+const AFTER_MS = 12;
+const LAST_AFTER = 3;
+
+function ChangeTray(props: {
+  money: Tray;
+  right: boolean;
+  width: number;
+  // Where the coins go once they are right, from the tray's corner. Absent: they stay.
+  to?: Point | undefined;
+}) {
   // The pieces, never their sum.
   const label = () => m.tray_label({ pieces: props.money.join(", ") || m.tray_none() });
   return (
@@ -141,8 +151,19 @@ function ChangeTray(props: { money: Tray; right: boolean; width: number }) {
           <span class="change-empty">{m.tray_hint()}</span>
         </Show>
         <For each={spread(props.money, props.width)} keyed={false}>
-          {(at) => (
-            <span class="change-piece" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
+          {(at, i) => (
+            <span
+              class={["change-piece", { "change-piece-gone": !!props.to }]}
+              style={{
+                left: `${at().x}px`,
+                top: `${at().y}px`,
+                ...(props.to && {
+                  "--to-x": `${props.to.x - at().x}px`,
+                  "--to-y": `${props.to.y - at().y}px`,
+                  "--after": `${Math.min(i, LAST_AFTER) * AFTER_MS}ms`,
+                }),
+              }}
+            >
               <Cash value={at().piece} width={at().width} />
             </span>
           )}
@@ -162,7 +183,8 @@ export function ChangeView(props: {
     readonly hud: { readonly step: ChangeStep | undefined };
   };
   layout: Layout;
-  art: (typeof change)["art"];
+  // Absent with `layout.change`: the canvas draws the note and the hand then.
+  art: ChangeDrawings["art"] | undefined;
   onPick: (tray: Tray) => void;
 }) {
   const step = () => props.now.hud.step;
@@ -180,7 +202,17 @@ export function ChangeView(props: {
   // Where the customer stands, from the left.
   const left = () => props.layout.feet.x - props.layout.front / 2;
   // Only those who have been drawn with an open hand.
-  const handOf = () => present(props.art.hands[look()], `the open hand of ${look()}`);
+  const drawn = () => present(props.art, "the drawings of change");
+  const handOf = () => present(drawn().hands[look()], `the open hand of ${look()}`);
+  // A view that draws the note and the open hand itself says where they are.
+  const own = () => props.layout.change;
+  // The tray's corner is 93 above the bottom, and the tray 54 high (change.css).
+  const toHand = () => {
+    const at = own();
+    return step() === "give" && at
+      ? { x: at.hand.x - across().tray.left, y: at.hand.y - (props.layout.view.height - 147) }
+      : undefined;
+  };
   // The hand of the person box, which is 160 x 200 above the middle of the feet.
   const hand = () => {
     const { box } = handOf();
@@ -194,7 +226,7 @@ export function ChangeView(props: {
   };
   return (
     <>
-      <Show when={step() === "take"}>
+      <Show when={step() === "take" && !own()}>
         <div
           class="change-note"
           style={{
@@ -204,7 +236,7 @@ export function ChangeView(props: {
         >
           <span class="change-slide" role="img" aria-label={m.cash_label({ value: paid() })}>
             <Art
-              drawings={[present(props.art.notes[paid()], `a note of ${paid()}`)]}
+              drawings={[present(drawn().notes[paid()], `a note of ${paid()}`)]}
               class="change-cash"
               style={{ width: `${wide() ? 88 : 80}px` }}
             />
@@ -212,9 +244,26 @@ export function ChangeView(props: {
           <PaidAmount amount={paid()} />
         </div>
       </Show>
+      <Show when={step() === "take" && own()}>
+        {(at) => (
+          <div
+            class="change-amount"
+            style={{ left: `${at().amount.x}px`, top: `${at().amount.y}px` }}
+          >
+            {/* The note is on the canvas. A screen reader still hears it. */}
+            <span class="lm-heard" role="img" aria-label={m.cash_label({ value: paid() })} />
+            <PaidAmount amount={paid()} />
+          </div>
+        )}
+      </Show>
       <Show when={step() === "open" || step() === "give"}>
         <div class="change-on-tray" style={{ left: `${across().tray.left}px` }}>
-          <ChangeTray money={tray()} right={step() === "give"} width={across().tray.width} />
+          <ChangeTray
+            money={tray()}
+            right={step() === "give"}
+            width={across().tray.width}
+            to={toHand()}
+          />
         </div>
         <div class="change-in" style={{ left: `${across().drawer.left}px` }}>
           <MoneyDrawer
@@ -231,7 +280,7 @@ export function ChangeView(props: {
           />
         </div>
       </Show>
-      <Show when={step() === "give"}>
+      <Show when={step() === "give" && !own()}>
         <Art drawings={[handOf()]} class="change-hand" style={hand()} />
       </Show>
     </>

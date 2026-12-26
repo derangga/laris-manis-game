@@ -41,7 +41,13 @@ const sky: Drawing = {
 };
 
 const goodOf = (set: WorldSet, kind: ItemKind) =>
-  present(set.goods[kind], "the drawing of an item").drawing;
+  present(set.goods[kind]?.drawing, "the drawing of an item");
+
+const shopOf = (set: WorldSet, stage: StageId) =>
+  present(set.shops?.[stage] ?? set.shop, "the drawing of the shop");
+
+const personOf = (set: WorldSet, look: Look) =>
+  present(set.people?.[look], `the drawing of ${look}`);
 
 // Only what this shift can show, so that the atlas stays small.
 const tilesOf = (set: WorldSet, stage: StageId, art: ShopArt): ReadonlyArray<Tile> => {
@@ -49,8 +55,8 @@ const tilesOf = (set: WorldSet, stage: StageId, art: ShopArt): ReadonlyArray<Til
   const looks = set.order?.looks(stage);
   const garland = set.wedding?.(stage)?.garland;
   const people = looks
-    ? looks.map((look) => present(set.people[look], `the drawing of ${look}`))
-    : Object.values(set.people);
+    ? looks.map((look) => personOf(set, look))
+    : Object.values(present(set.people, "the drawings of the people"));
   return [
     sky,
     ...back,
@@ -80,7 +86,7 @@ const tilesOf = (set: WorldSet, stage: StageId, art: ShopArt): ReadonlyArray<Til
     faceCalm,
     faceSad,
     faceHappy,
-    ...Object.values(set.ownFaces).flatMap((faces) => Object.values(faces)),
+    ...Object.values(set.ownFaces ?? {}).flatMap((faces) => Object.values(faces)),
     nenek,
     ...people.flatMap((parts) => Object.values(parts)),
     ...Object.values(set.change?.held ?? {}),
@@ -111,8 +117,8 @@ function lidsAt(seconds: number, still: boolean) {
 }
 
 function puppet(set: WorldSet, look: Look, paid: number | null) {
-  const art = present(set.people[look], `the drawing of ${look}`);
-  const own = set.ownFaces[look] ?? { calm: faceCalm, sad: faceSad, happy: faceHappy };
+  const art = personOf(set, look);
+  const own = set.ownFaces?.[look] ?? { calm: faceCalm, sad: faceSad, happy: faceHappy };
   const root = createPart({});
   // Parts share the 160 x 200 person box, whose bottom middle is the root.
   const under = (drawing: Drawing) =>
@@ -141,7 +147,7 @@ function puppet(set: WorldSet, look: Look, paid: number | null) {
       y: drawing.pivot[1] - art.payArm.pivot[1],
     });
   // A note with its number is drawn tilted already. The warung's is tilted here.
-  const held = set.change?.held[paid ?? 0];
+  const held = set.change?.held?.[paid ?? 0];
   const money = onArm(held ?? note);
   money.rotation = held ? 0 : radians(-6);
   const thumb = onArm(art.thumb);
@@ -172,7 +178,7 @@ export function createScene(layout: Layout, set: WorldSet, stage: StageId) {
   // One puppet for each customer on screen, by their number.
   const puppets = new Map<number, ReturnType<typeof puppet>>();
   const unit = layout.front / 160;
-  const art = set.shops?.[stage] ?? set.shop;
+  const art = shopOf(set, stage);
   const { back, postLeft, postRight, awningShade, hang, counter, awning, flags } = art;
   const behind: Array<Sprite> = [
     place(sky, 0, 0, width / 8, height / 8),

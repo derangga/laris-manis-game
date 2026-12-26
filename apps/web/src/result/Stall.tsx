@@ -73,16 +73,24 @@ export function Stall(props: {
   const press = tapGuard();
   let board!: HTMLElement;
   // The shift before it had the set.
-  const set = present(setFor(untrack(() => props.stage)), "the set of the stage");
-  const dusk = set.evening ?? WARUNG_EVENING;
-  const art = set.endShops?.[untrack(() => props.stage)] ?? set.shop;
+  const stage = untrack(() => props.stage);
+  // Read again when it draws: a set that was 3D gets its drawings on the way to 2D.
+  const drawn = () => present(setFor(stage), "the set of the stage");
+  const set = drawn();
+  const dusk = () => drawn().evening ?? WARUNG_EVENING;
   const rope = set.rope && `var(--${set.rope})`;
 
   const [solid, setSolid] = createSignal(endOf(untrack(() => props.stage)));
   // It cannot draw, so this result is 2D, and the next shift too.
   const fail = () => {
-    setSolid(undefined);
-    dropSolid().catch(() => {});
+    // The 2D stall needs its drawings. A world that is 3D has to wait for them.
+    if (drawn().shop) {
+      setSolid(undefined);
+    }
+    dropSolid().then(
+      () => setSolid(undefined),
+      () => {},
+    );
   };
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
@@ -127,8 +135,8 @@ export function Stall(props: {
                     screen().view.width,
                     screen().view.height,
                     behind() + lift(),
-                    props.closing ? dusk : false,
-                    art,
+                    props.closing ? dusk() : false,
+                    drawn().endShops?.[stage] ?? drawn().shop,
                   )}
                 />
               }
@@ -160,7 +168,7 @@ export function Stall(props: {
                 class="result-closed-sign"
                 style={{ left: `${spots().sign.left}px`, top: `${spots().sign.top}px` }}
               >
-                <Layers layers={[at([dusk.closedSign], 0, 0)]} />
+                <Layers layers={[at([set.closedSign ?? dusk().closedSign], 0, 0)]} />
                 <span>{m.closed_sign()}</span>
               </div>
             </Show>

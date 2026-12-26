@@ -26,6 +26,25 @@ test("follows static imports from the entry, a shift and its look, each chunk on
   expect(chunksOf(manifest, "village")).toEqual([...shared, "village.js", "e.js"]);
 });
 
+test("a stage of the market adds its set, and in 2D its drawings", () => {
+  const market = {
+    ...manifest,
+    "src/world/market.ts": { file: "market.js", imports: ["d"], dynamicImports: ["e"] },
+    "src/world/market-drawings.ts": { file: "drawings.js", imports: ["src/world/market.ts"] },
+  };
+  expect(chunksOf(market, "2d", "market").slice(-3)).toEqual([
+    "flat.js",
+    "market.js",
+    "drawings.js",
+  ]);
+  expect(chunksOf(market, "village", "market").slice(-3)).toEqual([
+    "village.js",
+    "e.js",
+    "market.js",
+  ]);
+  expect(() => chunksOf(manifest, "2d", "market")).toThrow("src/world/market.ts");
+});
+
 test("fails when a chunk of a shift is missing", () => {
   const index = { "index.html": { file: "index.js", isEntry: true } };
   expect(() => chunksOf(index, "2d")).toThrow("src/shift/Play.tsx");
@@ -34,7 +53,8 @@ test("fails when a chunk of a shift is missing", () => {
   expect(() => chunksOf(play, "village")).toThrow("src/village/village.ts");
 });
 
-test("only the village may be larger than the other models", () => {
+test("only the village and the market may be larger than the other models", () => {
   expect(modelLimit("assets/village-Ab_1.glb")).toBe(600 * 1024);
-  expect(modelLimit("assets/market-Ab_1.glb")).toBe(200 * 1024);
+  expect(modelLimit("assets/market-Ab_1.glb")).toBe(560 * 1024);
+  expect(modelLimit("assets/bakery-Ab_1.glb")).toBe(200 * 1024);
 });

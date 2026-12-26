@@ -1,9 +1,10 @@
 // The art of the market shift, placed as the mockup places it.
 import type { Drawing } from "@laris/art/format";
 import { goodsPool } from "@laris/art/goods";
-import { cash, heldNotes } from "@laris/art/market-cash";
+import { cash } from "@laris/art/market-cash";
 import { marketCustomers, ownFaces, take } from "@laris/art/market-customers";
 import * as goods from "@laris/art/market-goods";
+import { heldNotes } from "@laris/art/market-held";
 import * as market from "@laris/art/market-scene";
 import { eyes, faceCalm, faceHappy, faceSad, regulars } from "@laris/art/regulars";
 import { at, fill } from "../../ui/layers";

@@ -1,7 +1,7 @@
-// The map of World 1 in the look of the village, and the child who walks on it.
+// The maps of Worlds 1 and 2 in the look of the village, and the child who walks on it.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { passShift, tapWhenReady } from "./play";
+import { endShift, passShift, serveMarket, tapWhenReady } from "./play";
 
 let errors: Array<string>;
 
@@ -114,4 +114,57 @@ test("the address of 2D shows the drawn map, without the pictures", async ({ pag
   await expect(child(page)).toHaveCount(0);
   await expect(hand(page)).toBeVisible();
   expect(pictures).toEqual([]);
+});
+
+const THREE = { stars: 3, gold: true };
+
+// Passes a stage of the market with every stage before it passed.
+async function passMarket(page: Page, stage: string, passed: ReadonlyArray<string>) {
+  const save = JSON.stringify({
+    version: 1,
+    player: "tala",
+    progress: Object.fromEntries(
+      ["1-1", "1-2", "1-3", "1-4", ...passed].map((one) => [one, THREE] as const),
+    ),
+    failsInARow: {},
+    settings: { timer: true, sound: false, music: false },
+    profileId: null,
+  });
+  await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
+  await page.goto("/");
+  await tap(page, /^Main$/);
+  await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+  await expect(page.locator(".map-village")).toBeVisible();
+  const before = await feet(page);
+  await tap(page, new RegExp(`^Pasar ${stage}`));
+  await tap(page, /^Mulai$/);
+  // All of them, because the badge asks for three stars.
+  const label = await page.getByLabel(/pelanggan terlayani$/).getAttribute("aria-label");
+  const target = Number(label!.match(/dari (\d+)/)![1]);
+  for (let count = 0; count < target; count++) {
+    await serveMarket(page);
+  }
+  await endShift(page);
+  await tap(page, /^Lanjut$/);
+  return before;
+}
+
+test("on the market map the child walks to the next stage too", async ({ page }) => {
+  const before = await passMarket(page, "2-2", ["2-1"]);
+  await expect(button(page, /^Pasar 2-3, main berikutnya/)).toBeVisible();
+  expect(Math.abs((await feet(page)) - before)).toBeLessThan(2);
+  await expect(async () => {
+    await page.clock.runFor(50);
+    await expect(walking(page)).toHaveCount(1, { timeout: 100 });
+  }).toPass();
+  await page.clock.runFor(6000);
+  await expect(walking(page)).toHaveCount(0);
+  await expect(hand(page)).toBeVisible();
+  expect(await feet(page)).toBeGreaterThan(before + 60);
+});
+
+test("the badge of the market is in the village", async ({ page }) => {
+  await passMarket(page, "2-4", ["2-1", "2-2", "2-3"]);
+  await expect(page.getByRole("heading", { name: "Jagoan Pasar!" })).toBeVisible();
+  await expect(page.locator('.village-picture img[src*="pasar"]')).toBeVisible();
 });

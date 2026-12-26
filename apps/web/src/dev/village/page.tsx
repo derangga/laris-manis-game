@@ -8,6 +8,7 @@ import { createLook3 } from "@laris/renderer/look3/renderer";
 import { createSignal, onSettled } from "solid-js";
 import { layoutFor } from "../../shift/layout";
 import { camerasOf } from "../../village/figures";
+import { WARUNG } from "../../village/places";
 import file from "../../world/village.glb?url";
 import { createPhoneTest } from "../renderer/phone-test";
 import { END, thingsAt } from "./film";
@@ -53,7 +54,7 @@ export default function VillagePage() {
   };
 
   onSettled(() => {
-    const renderer = createLook3(canvas, model, pictures);
+    const renderer = createLook3(canvas, model, pictures, WARUNG.site);
     if (!renderer) {
       setStatus("This browser has no WebGL2, so the scene cannot be drawn.");
       return;

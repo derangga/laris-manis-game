@@ -68,15 +68,22 @@ const NOTE_ASIDE = 0.0455;
 // The arm stretches out straight. The wrist turns the thumb to the camera, and the note with it.
 const WRIST = multiplyTurns(turnAround(THUMB, 0.4), turnAround(FINGERS, 0.6));
 
-/** Turns the hand that holds the money out, in a stance. */
-export function turnWrist({ bones }: Look3Model, stance: Stance, how: number) {
+// The same arm, the palm up and empty.
+export const OPEN_WRIST = multiplyTurns(turnAround(THUMB, 0.2), turnAround(FINGERS, -1.2));
+
+/** Turns the hand that is held out, in a stance. */
+export function turnWrist({ bones }: Look3Model, stance: Stance, how: number, wrist = WRIST) {
   const at = bones.findIndex(({ name }) => name === "hand.L") * 4;
   const [x = 0, y = 0, z = 0, w = 1] = stance.subarray(at, at + 4);
-  stance.set(multiplyTurns([x, y, z, w], mixTurns(NO_TURN, WRIST, how)), at);
+  stance.set(multiplyTurns([x, y, z, w], mixTurns(NO_TURN, wrist, how)), at);
 }
 
 /** The middle of the note in the hand of a bent body, and the note itself. */
-export function noteIn(model: Look3Model, rows: Float32Array) {
+export function noteIn(
+  model: Look3Model,
+  rows: Float32Array,
+  name: "Uang10" | "Uang20" | "Note" = "Note",
+) {
   const hand = model.bones.findIndex(({ name }) => name === "hand.L");
   const [x, y, z] = present(model.bones[hand], "a hand").head;
   const middle: Vec3 = [x + FINGERS[0] * NOTE_ALONG, y + FINGERS[1] * NOTE_ALONG, z + NOTE_ASIDE];
@@ -87,7 +94,7 @@ export function noteIn(model: Look3Model, rows: Float32Array) {
   };
   // Its long side goes along the fingers, and its front looks to the thumb.
   const note: Drawn3 = {
-    part: partOf(model, "Note"),
+    part: partOf(model, name),
     rows: rowsOf([
       axis(FINGERS[0], FINGERS[1], 0),
       axis(-FINGERS[1], FINGERS[0], 0),
@@ -115,7 +122,20 @@ export type Act = {
   readonly frame: number;
   readonly how: number;
   readonly repeats?: boolean;
+  // Of "Pay", in place of the wrist that shows the money.
+  readonly wrist?: Quat;
+  // Of "Pay": the arm swings forward on its way, around the corner of the market's counter.
+  readonly swing?: boolean;
 };
+
+// How far forward, in radians, half of the way.
+const SWING = 0.5;
+function swingArm({ bones }: Look3Model, stance: Stance, how: number) {
+  const at = bones.findIndex(({ name }) => name === "upper_arm.L") * 4;
+  const [x = 0, y = 0, z = 0, w = 1] = stance.subarray(at, at + 4);
+  const forward = turnAround([1, 0, 0], -SWING * Math.sin(Math.PI * how));
+  stance.set(multiplyTurns(forward, [x, y, z, w]), at);
+}
 
 /** The matrices of a body that stands there and does these acts, the last one on top. */
 export function pose(
@@ -134,7 +154,10 @@ export function pose(
         ...([act.how, stance] as const),
       );
       if (act.move === "Pay") {
-        turnWrist(model, stance, act.how);
+        turnWrist(model, stance, act.how, act.wrist);
+        if (act.swing) {
+          swingArm(model, stance, act.how);
+        }
       }
     }
   }

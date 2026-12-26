@@ -5,19 +5,27 @@ import { createLook3 } from "@laris/renderer/look3/renderer";
 import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { layoutFor } from "../shift/layout";
 import { dropSolid } from "../shift/view";
-import type { ShiftView, Solid } from "../shift/view";
-import file from "../world/village.glb?url";
+import type { ShiftView, Solid, SolidWorld } from "../shift/view";
+import market from "../world/market.glb?url";
+import village from "../world/village.glb?url";
 import { cameraAt, viewsOf } from "./camera";
 import { duskAt, backdropCamera, resultLayout, backdropThings } from "./backdrop";
 import { villageLayout } from "./layout";
+import { MARKET } from "./market-place";
 import { createPace } from "./pace";
+import { WARUNG } from "./places";
+import type { Place } from "./places";
 import { createThings } from "./things";
 
 // The title and the results move little, so they save the battery.
 const FRAME_MS = 1000 / 30;
 
-function villageView(model: Look3Model, pictures: ReadonlyArray<ImageBitmap>): ShiftView {
-  const cameras = viewsOf(model);
+function villageView(
+  model: Look3Model,
+  pictures: ReadonlyArray<ImageBitmap>,
+  place: Place,
+): ShiftView {
+  const cameras = viewsOf(model, place);
   const canvas = document.createElement("canvas");
   let renderer: Look3Renderer | undefined;
   // The screen that draws now.
@@ -25,7 +33,7 @@ function villageView(model: Look3Model, pictures: ReadonlyArray<ImageBitmap>): S
 
   const take = () => {
     try {
-      renderer ??= createLook3(canvas, model, pictures);
+      renderer ??= createLook3(canvas, model, pictures, place.site);
     } catch {
       // A shader that does not build here. The screen is drawn in 2D.
     }
@@ -101,14 +109,14 @@ function villageView(model: Look3Model, pictures: ReadonlyArray<ImageBitmap>): S
 
   return {
     solid,
-    layoutFor: (...screen) => villageLayout(layoutFor(...screen), model),
+    layoutFor: (...screen) => villageLayout(layoutFor(...screen), model, place),
     open(_canvas, _set, stage, first) {
       const taken = take();
       if (!taken) {
         return undefined;
       }
       const { scene, leave } = taken;
-      const things = createThings(model, stage);
+      const things = createThings(model, stage, place);
       const pace = createPace();
       let layout = first;
       let last: number | undefined;
@@ -135,8 +143,7 @@ function villageView(model: Look3Model, pictures: ReadonlyArray<ImageBitmap>): S
   };
 }
 
-// Rejects when the model does not download or cannot be read.
-export async function loadSolid(): Promise<ShiftView> {
+async function fetchModel(file: string): Promise<ArrayBuffer> {
   const { serviceWorker } = navigator;
   // On the first visit the title asks before there is a service worker. Once it is there, it keeps
   // the model for playing offline, from the copy that the browser has.
@@ -148,9 +155,27 @@ export async function loadSolid(): Promise<ShiftView> {
       : undefined;
   const response = await fetch(file);
   if (!response.ok) {
-    throw new Error(`The village did not load: ${response.status}`);
+    throw new Error(`A model did not load: ${response.status}`);
   }
-  const model = readLook3(await response.arrayBuffer());
+  const model = await response.arrayBuffer();
   void late?.then(() => fetch(file)).catch(() => {});
-  return villageView(model, await decodePictures(model));
+  return model;
+}
+
+// The market's model may be on its way already, for a child who has not tapped a stage yet.
+let coming: Promise<ArrayBuffer> | undefined;
+export const fetchMarket = () =>
+  (coming ??= fetchModel(market).finally(() => {
+    coming = undefined;
+  }));
+
+// Rejects when a model does not download or cannot be read. The market borrows from the village.
+export async function loadSolid(world: SolidWorld): Promise<ShiftView> {
+  const [base, own] = await Promise.all([
+    fetchModel(village),
+    world === "2" ? fetchMarket() : undefined,
+  ]);
+  const shared = readLook3(base);
+  const model = own ? readLook3(own, shared) : shared;
+  return villageView(model, await decodePictures(model), own ? MARKET : WARUNG);
 }

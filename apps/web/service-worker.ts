@@ -33,9 +33,12 @@ type Chunk = {
   isDynamicEntry: boolean;
   imports: ReadonlyArray<string>;
   dynamicImports: ReadonlyArray<string>;
+  // Vite's list of the pictures and other files that the chunk asks for.
+  viteMetadata?: { importedAssets: ReadonlySet<string> } | undefined;
 };
 
-// The chunks that are reached only through the set of a later world, each with those worlds.
+// The chunks that are reached only through the set of a later world, and the pictures that only
+// those chunks ask for, each with those worlds.
 export function laterWorlds(chunks: ReadonlyArray<Chunk>) {
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
   const sets = new Map(
@@ -72,6 +75,17 @@ export function laterWorlds(chunks: ReadonlyArray<Chunk>) {
       }
     }
   }
+  const assetsOf = (name: string) => byName.get(name)?.viteMetadata?.importedAssets ?? [];
+  const inFirst = new Set(
+    chunks.flatMap(({ fileName }) => (later.has(fileName) ? [] : [...assetsOf(fileName)])),
+  );
+  for (const [file, worlds] of later) {
+    for (const asset of assetsOf(file)) {
+      if (!inFirst.has(asset)) {
+        later.set(asset, [...new Set([...(later.get(asset) ?? []), ...worlds])]);
+      }
+    }
+  }
   return later;
 }
 
@@ -97,8 +111,7 @@ export function precache(
     // A model is not for a phone without 3D, and a player has one of the two children who walk. Each
     // counts as a world of its own, by its name without the hash, so a player who has it gets the new
     // one at an update.
-    const worlds =
-      later.get(name) ?? (ASKED.test(name) ? [name.replace(/-[\w-]{8}(?=\.\w+$)/, "")] : undefined);
+    const worlds = ASKED.test(name) ? [name.replace(/-[\w-]{8}(?=\.\w+$)/, "")] : later.get(name);
     if (worlds) {
       rest.push([path, integrity, worlds]);
     } else {

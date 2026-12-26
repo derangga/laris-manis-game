@@ -1,45 +1,48 @@
-// The map of World 1 in the look of the village: a still picture, the dots of the road, and the child.
+// A map in the look of the village: a still picture, the dots of the road, and the child.
 import { For } from "solid-js";
 import type { Player } from "../save/check";
 import bimo from "./bimo.webp";
-import bimoWalk from "./bimo-walk.webp";
-import { DOTS, roadAt } from "./road";
+import type { Strip, VillageMapArt, VillageRoadWay } from "./road";
 import tala from "./tala.webp";
-import talaWalk from "./tala-walk.webp";
 import type { createWalk } from "./walk";
 // Made by design/3d/warung-look-3/scripts/map.py, as the children.
-import picture from "./warung.webp";
+import warung from "./warung.webp";
 
-const CHILD = { bimo: [bimo, bimoWalk], tala: [tala, talaWalk] } as const;
+const CHILD = { bimo, tala } as const;
 // One picture of a child, and where their feet are in it.
 const [WIDTH, HEIGHT, FEET] = [76, 112, 0.945];
 
 type Place = { art: readonly [left: number, top: number, width: number, height: number] };
 type Walk = ReturnType<typeof createWalk>;
 
-// Asked for before the map is, after everything the title needs.
+// World 1's map is fetched before the child opens it, after everything the title needs.
 export function preloadMap() {
-  Object.assign(new Image(), { fetchPriority: "low", src: picture });
+  Object.assign(new Image(), { fetchPriority: "low", src: warung });
 }
 
-export function loadWalk(player: Player) {
+export function loadWalk(strip: Strip, player: Player) {
   const image = new Image();
-  image.src = CHILD[player][1];
+  image.src = strip.src[player];
   return image.decode();
 }
 
-export function VillageRoad(props: { place: Place; walk: Walk }) {
+export function VillageRoad(props: {
+  map: VillageMapArt;
+  road: VillageRoadWay;
+  place: Place;
+  walk: Walk;
+}) {
   const box = () => {
     const [left, top, width, height] = props.place.art;
     return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` };
   };
   return (
     <div class="map-village" style={box()}>
-      <img src={picture} alt="" />
+      <img src={props.map.picture} alt="" style={{ background: props.map.blank }} />
       <svg viewBox="0 0 844 390" aria-hidden="true">
-        <For each={DOTS}>
+        <For each={props.road.dots}>
           {(distance) => {
-            const { x, y } = roadAt(distance);
+            const { x, y } = props.road.at(distance);
             return (
               <ellipse
                 class={{ "map-dot": true, "map-dot-walked": distance < props.walk.far() }}
@@ -56,30 +59,39 @@ export function VillageRoad(props: { place: Place; walk: Walk }) {
   );
 }
 
-export function VillageChild(props: { player: Player; place: Place; walk: Walk }) {
+export function VillageChild(props: {
+  player: Player;
+  strip: Strip;
+  road: VillageRoadWay;
+  place: Place;
+  walk: Walk;
+}) {
   const spot = () => {
     const [left, top, width] = props.place.art;
-    const { x, y, scale, slope } = roadAt(props.walk.far());
+    const { x, y, scale, slope } = props.road.at(props.walk.far());
     const unit = width / 844;
     return { left: left + x * unit, top: top + y * unit, size: scale * 0.95 * unit, slope };
   };
-  // The rows of the pictures: up the road, along it and down it.
-  const row = () => {
+  // Of the strip: up the road, along it and down it.
+  const direction = () => {
     if (Math.abs(spot().slope) < 0.35) {
       return 1;
     }
     return spot().slope < 0 ? 0 : 2;
   };
   const art = () => {
-    const [standing, walking] = CHILD[props.player];
     const picture = props.walk.picture();
-    return picture === undefined
-      ? { "background-image": `url("${standing}")` }
-      : {
-          "background-image": `url("${walking}")`,
-          "background-size": "1000% 300%",
-          "background-position": `${-picture * WIDTH}px ${-row() * HEIGHT}px`,
-        };
+    if (picture === undefined) {
+      return { "background-image": `url("${CHILD[props.player]}")` };
+    }
+    const { src, columns, pictures } = props.strip;
+    const rows = pictures / columns;
+    const row = direction() * rows + Math.floor(picture / columns);
+    return {
+      "background-image": `url("${src[props.player]}")`,
+      "background-size": `${columns * 100}% ${rows * 300}%`,
+      "background-position": `${-(picture % columns) * WIDTH}px ${-row * HEIGHT}px`,
+    };
   };
   return (
     <div
