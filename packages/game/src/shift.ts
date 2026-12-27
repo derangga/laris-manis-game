@@ -93,7 +93,8 @@ export const patienceOf = ({ stage, options, customer }: Shift): number => {
   return lengthened(options, customer.rush && rush ? rush.patience : patience);
 };
 
-const lengthOf = ({ stage, options }: Shift): number => lengthened(options, STAGES[stage].length);
+export const lengthOf = ({ stage, options }: Shift): number =>
+  lengthened(options, STAGES[stage].length);
 
 const hasLeft = ({ customer }: Shift): boolean =>
   customer.phase === "leaving" || customer.phase === "gaveUp";

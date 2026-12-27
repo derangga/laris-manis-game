@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
 import { customerAt } from "@laris/game/customer";
+import { money } from "@laris/game/money";
 import { STAGES } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
 import { loadDrawings, loadSet, setFor } from "./load";
@@ -23,6 +24,7 @@ await mock.module("./basket/solid-art", () => ({ solidBasketArt: {}, PICTURES: [
 await mock.module("./deal/art", () => ({ dealArt: {}, PICTURES: [] }));
 await mock.module("./deal/DealView", () => ({ DealView: () => null }));
 await mock.module("./deal/DealBlocks", () => ({ DealBlocks: () => null }));
+await mock.module("./deal/Rush", () => ({ DealBubble: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
@@ -77,4 +79,15 @@ test("the set of the hypermarket has an order and no flat look", async () => {
     undefined,
   ]);
   expect(set.order?.solidArt).toBeDefined();
+});
+
+test("the button of two notes says so", async () => {
+  const { change } = await loadSet("5-4");
+  const label = (payment: number) =>
+    change?.takeLabel({ ...customerAt("5-4", 1, 0), payment: money(payment) });
+  expect([label(100), label(150), label(200)].map(String)).toEqual([
+    "Ambil uang 100",
+    "Ambil uang 150, dua lembar",
+    "Ambil uang 200, dua lembar",
+  ]);
 });

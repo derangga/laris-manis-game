@@ -216,7 +216,7 @@ export function NenekBlocks(props: { help: Help; compact: boolean }) {
             {(pieces) => (
               <Give
                 pieces={pieces()}
-                fromHundred={jumps()?.jumps.at(-1) === 100}
+                fromHundred={(jumps()?.jumps.at(-1) ?? 0) >= 100}
                 compact={props.compact}
               />
             )}

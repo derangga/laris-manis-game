@@ -6,12 +6,15 @@ import type { Shift } from "@laris/game/shift";
 import { createMemo, For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
+import type { Layout } from "../../shift/layout";
 import { play } from "../../sound/sound";
 import { scannerAt } from "../basket/belt";
 import "../basket/basket.css";
 import { dealArt } from "./art";
 import { dealRow, itemMark, RIBBON, scannerMark } from "./belt";
 import { dealLabel, isSolved } from "./labels";
+import { Rush } from "./Rush";
+import { ShopClock } from "./ShopClock";
 import "./deal.css";
 
 type Place = ReturnType<typeof dealRow>["places"][number];
@@ -167,8 +170,12 @@ function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) =
 }
 
 export function DealView(props: {
-  now: { readonly shift: Shift; readonly hud: { readonly stocked: boolean } };
+  now: {
+    readonly shift: Shift;
+    readonly hud: { readonly stocked: boolean; readonly clock: string | null };
+  };
   wide: boolean;
+  layout: Layout;
   onTap: (item: number) => void;
 }) {
   const customer = () => props.now.shift.customer;
@@ -195,6 +202,11 @@ export function DealView(props: {
     <>
       {/* First, so that the goods and the scanner stand on it. */}
       {dealArt.Belt && <dealArt.Belt end={end()} />}
+      <Rush shift={props.now.shift} layout={props.layout} stocked={props.now.hud.stocked} />
+      {/* A screen never changes its stage. */}
+      <Show when={props.now.shift.stage === "5-4"}>
+        <ShopClock shift={props.now.shift} left={props.now.hud.clock} />
+      </Show>
       <Scanner
         reading={read()?.price}
         // Not once one gave up: nobody is working it out then.

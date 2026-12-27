@@ -235,6 +235,7 @@ export function ShiftScreen(props: {
       setNewPrice(undefined);
     }
     cues = cuesAfter(cues, before, shift, now, !!Cake);
+    cues.push(...(set.order?.cues?.(before, shift, now) ?? []));
     state = {
       ...state,
       ...changes,
@@ -541,6 +542,10 @@ export function ShiftScreen(props: {
   const press = (key: PadKey) => {
     // The pad does nothing while nobody is served, or while the shelf is open.
     if (clock.stopped() || choosing(state.shift) || state.shift.customer.missing?.open) {
+      return;
+    }
+    // Nor under "Serbu!", where the rules take nothing either.
+    if (state.shift.startingUntil !== undefined) {
       return;
     }
     // Only Hapus works on the trays.
@@ -1049,6 +1054,7 @@ export function ShiftScreen(props: {
                 art={orderArt()}
                 now={view()}
                 wide={layout().wide}
+                layout={layout()}
                 onTap={reveal}
                 onShelf={(action) => act("items", action)}
                 onTray={(tray) => act("items", { kind: "fillBox", tray })}

@@ -708,9 +708,9 @@ export function createThings(
       }
     }
 
-    // Where a shop always has a sign, it is left out while the bubbles need its room: on a small
-    // phone, while a crowd waits, and while Nenek speaks.
-    const noSign = place.sign !== undefined && (!layout.wide || stood >= CROWD || helps);
+    // Where a shop always has a sign, it is left out while words need its room: on a small phone,
+    // while Nenek speaks, and in a stage with a rush, whose announcements are there.
+    const noSign = place.sign !== undefined && (!layout.wide || rush !== undefined || helps);
     const room = roomOf(model, place, stage, { wide: layout.wide, over: noSign });
     things.push(...room, ...oyenOf(model, still ? 0 : time / 1000));
     if (place.cake?.stage === stage) {

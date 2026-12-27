@@ -5,8 +5,10 @@ import type { regulars } from "@laris/art/regulars";
 import type { Look, ShelfAction } from "@laris/game/customer";
 import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
+import type { Shift } from "@laris/game/shift";
 import type { Element } from "solid-js";
 import type { Layout } from "../shift/layout";
+import type { Cue } from "../shift/moments";
 import type { EffectId } from "../sound/effects";
 import type { VillageMapArt } from "../map/road";
 import type { SoonGate } from "../map/SoonGate";
@@ -65,7 +67,12 @@ export type OrderParts = Pick<
   Partial<Pick<Bakery, "heard" | "holds" | "parcel" | "solve">> & {
     // onShelf: only where a price may be missing.
     readonly View: (
-      props: Parameters<Bakery["View"]>[0] & { readonly onShelf: (action: ShelfAction) => void },
+      props: Parameters<Bakery["View"]>[0] & {
+        readonly onShelf: (action: ShelfAction) => void;
+        readonly layout: Layout;
+        // The shift clock as the screen shows it.
+        readonly now: { readonly hud: { readonly clock: string | null } };
+      },
     ) => Element;
     // `art`, `gift` and `belt` are drawings: absent until loadDrawings.
     readonly art?: OrderArt;
@@ -75,6 +82,8 @@ export type OrderParts = Pick<
     readonly gift?: Drawing;
     // The sound of a first tap on an item. Absent: `price`.
     readonly scan?: EffectId;
+    // Sounds of its own for what a change of the shift brings.
+    readonly cues?: (before: Shift, after: Shift, now: number) => ReadonlyArray<Cue>;
     // Drawn on the counter, under the bag and the money. It ends at `end` from the left.
     readonly belt?: { readonly drawing: Drawing; readonly end: (layout: Layout) => number };
     // What the stages with two queues need.

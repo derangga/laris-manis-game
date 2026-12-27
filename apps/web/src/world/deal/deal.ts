@@ -4,15 +4,16 @@ import type { Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
-import { OrderBubble } from "../order/Bubble";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { dealArt } from "./art";
+import { dealCues } from "./cues";
 import { DealBlocks } from "./DealBlocks";
 import { DealView } from "./DealView";
 import { nameIn } from "./goods";
 import { dealGuide } from "./guide";
 import { dealHelp } from "./help";
+import { DealBubble } from "./Rush";
 
 // The new faces with words of their own (design: HypermarketShiftScreen). Om Piyama has none.
 // Only the twins say the count again.
@@ -27,7 +28,7 @@ const WORDS: Partial<
 
 export const deal: OrderParts = {
   View: DealView,
-  Bubble: OrderBubble,
+  Bubble: DealBubble,
   looks: looksOf,
   // The customer names the discounted item, and Bang Kuat the big one. Undefined where they say what
   // every customer says.
@@ -51,5 +52,6 @@ export const deal: OrderParts = {
   Blocks: DealBlocks,
   sum: sumOfLine,
   scan: "scan",
+  cues: dealCues,
   solidArt: dealArt,
 };

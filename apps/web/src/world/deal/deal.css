@@ -166,3 +166,82 @@
 .deal-groups-compact .deal-piece {
   height: 26px;
 }
+/* The rush (design/bundle.css: lm-announce, lm-appear) and the clock on the wall (lm-shop-clock). */
+.deal-announce {
+  position: absolute;
+  z-index: var(--layer-ui);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.lm .deal-announce p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 11px 5px 8px;
+  border: var(--outline) solid var(--ink);
+  border-radius: 14px;
+  background: var(--cream);
+  font-size: 16px;
+  line-height: 19px;
+  font-weight: 900;
+  white-space: pre;
+  animation: deal-appear 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.deal-announce p > span:last-child {
+  padding-top: 3px;
+}
+.deal-horn {
+  width: 26px;
+  height: 23px;
+}
+.deal-horn svg,
+.deal-hurry svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lm .deal-announce p.deal-announce-big {
+  padding: 12px 20px 8px 14px;
+  border-width: var(--outline-dialog);
+  border-radius: 20px;
+  font-size: 32px;
+  line-height: 36px;
+}
+.deal-announce p.deal-announce-big > span:last-child {
+  padding-top: var(--nudge-4);
+}
+.deal-announce-big .deal-horn {
+  width: 46px;
+  height: 40px;
+}
+.deal-hurry {
+  position: absolute;
+  z-index: var(--layer-ui);
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+}
+.lm.deal-clock {
+  position: absolute;
+  top: 56px;
+  left: 3px;
+  padding: 5px 6px 1px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--ink);
+  color: var(--smile);
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.shift-still .deal-announce p {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm .deal-announce p {
+    animation: none;
+  }
+}

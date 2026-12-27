@@ -256,7 +256,7 @@ describe.each(SIZES)("at %i x %i", (width, height) => {
           }
         }
       }
-      expect(seen.sign > 0).toBe(two.wide);
+      expect(seen.sign > 0).toBe(two.wide && stage !== "5-3");
       expect(seen.notes).toBeGreaterThan(0);
       expect(seen.big > 0).toBe(stage === "5-4");
     },
@@ -446,8 +446,7 @@ test("5-4 is a bright midnight sale, and its results keep the night", () => {
   for (const stage of STAGE_IDS) {
     const night = stage === "5-4";
     const things = createThings(model, stage, HYPERMARKET);
-    // The fifth customer: the sign is left out while Nenek guides the first one, and until the crowd
-    // of 5-3 is gone.
+    // A later customer: the sign is left out while Nenek guides the first one, and in all of 5-3.
     const { shift, moments, now } = first(stage, ({ shift }) => shift.index === 4);
     const drawn = things(layout, shift, moments, now, false);
     expect(["View_Night", "Bulbs", "Obral"].map((name) => has(drawn, name))).toEqual([
@@ -455,7 +454,10 @@ test("5-4 is a bright midnight sale, and its results keep the night", () => {
       night,
       night,
     ]);
-    expect([has(drawn, "View_Day"), has(drawn, "Buka")]).toEqual([!night, !night]);
+    expect([has(drawn, "View_Day"), has(drawn, "Buka")]).toEqual([
+      !night,
+      !night && stage !== "5-3",
+    ]);
     expect(has(drawn, "Shutter")).toBe(false);
     expect(duskOf(HYPERMARKET, stage)).toBe(0);
     const shop = { place: HYPERMARKET, stage, served: 2 };
