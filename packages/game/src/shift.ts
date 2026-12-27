@@ -66,6 +66,8 @@ export type Shift = {
   readonly clock: Clock;
   readonly wait: Wait;
   readonly pausedAt: number | null;
+  // "Serbu!" is on the screen until then. Absent at every other moment.
+  readonly startingUntil?: number;
   // Absent: one queue.
   readonly queues?: Queues;
 };
@@ -77,14 +79,19 @@ export type Step = { readonly shift: Shift };
 // A customer leaves this long after the meter looks empty, so a slightly late tap still counts.
 export const GRACE = 1000;
 
+// How long "Serbu!" stops time.
+export const RUSH_MS = 1800;
+
 export const NONE: Wait = { kind: "none" };
 
 // Patience and shift length of this shift. Nenek's help rounds up to whole seconds.
 const lengthened = (options: ShiftOptions, ms: number): number =>
   options.patient ? Math.ceil((ms * 1.5) / 1000) * 1000 : ms;
 
-export const patienceOf = ({ stage, options }: Shift): number =>
-  lengthened(options, STAGES[stage].patience);
+export const patienceOf = ({ stage, options, customer }: Shift): number => {
+  const { patience, rush }: Stage = STAGES[stage];
+  return lengthened(options, customer.rush && rush ? rush.patience : patience);
+};
 
 const lengthOf = ({ stage, options }: Shift): number => lengthened(options, STAGES[stage].length);
 
@@ -152,11 +159,14 @@ export function leave(shift: Shift, phase: "leaving" | "gaveUp", at: number): Sh
   const clock: Clock =
     shift.clock.kind === "still" ? { kind: "running", endsAt: at + lengthOf(shift) } : shift.clock;
   const another = clock.kind === "running" || (clock.kind === "off" && came(shift) < clock.limit);
+  const { gap, rush }: Stage = STAGES[shift.stage];
+  // Inside a rush the next one is there at once.
+  const inRush = shift.customer.rush && rush && shift.index < rush.to;
   const left: Shift = {
     ...shift,
     clock,
     customer: { ...shift.customer, phase },
-    wait: another ? { kind: "arrival", at: at + STAGES[shift.stage].gap } : NONE,
+    wait: another ? { kind: "arrival", at: at + (inRush ? 0 : gap) } : NONE,
   };
   if (!left.queues) {
     return left;
@@ -173,11 +183,12 @@ export function stopPatience(shift: Shift, now: number): Wait {
   return { kind: "stopped", left: Math.max(0, wait.endsAt - GRACE - now) };
 }
 
-export function nextDeadline({ clock, wait, pausedAt, queues }: Shift): number | null {
+export function nextDeadline(shift: Shift): number | null {
+  const { clock, wait, pausedAt, startingUntil, queues } = shift;
   if (pausedAt !== null) {
     return null;
   }
-  const times: Array<number> = [];
+  const times: Array<number> = startingUntil === undefined ? [] : [startingUntil];
   if (clock.kind === "running") {
     times.push(clock.endsAt);
   }
@@ -195,9 +206,20 @@ export function nextDeadline({ clock, wait, pausedAt, queues }: Shift): number |
   return times.length > 0 ? Math.min(...times) : null;
 }
 
+// "Serbu!" moves every deadline, as a pause of its length would.
+function startRush(shift: Shift, at: number): Shift {
+  const until = at + RUSH_MS;
+  return { ...resume({ ...shift, pausedAt: at }, until), startingUntil: until };
+}
+
 // Deadlines at the same time are taken in the order of the tests here.
 function passDeadline(shift: Shift, at: number): Shift {
   const { clock, wait, queues } = shift;
+  // Alone at its time, as startRush() puts every other deadline after it.
+  if (shift.startingUntil === at) {
+    const { startingUntil: _, ...started } = shift;
+    return started;
+  }
   // Checked first: an arrival due at 0:00 does not happen.
   if (clock.kind === "running" && clock.endsAt === at) {
     const closed: Shift = {
@@ -222,13 +244,14 @@ function passDeadline(shift: Shift, at: number): Shift {
     return theQueues().open(shift, at);
   }
   const index = shift.index + 1;
-  return {
-    ...shift,
-    index,
-    customer: customerAt(shift.stage, shift.seed, index),
+  const arrived: Shift = { ...shift, index, customer: customerAt(shift.stage, shift.seed, index) };
+  const next: Shift = {
+    ...arrived,
     wait:
-      clock.kind === "off" ? NONE : { kind: "patience", endsAt: at + patienceOf(shift) + GRACE },
+      clock.kind === "off" ? NONE : { kind: "patience", endsAt: at + patienceOf(arrived) + GRACE },
   };
+  const { rush }: Stage = STAGES[shift.stage];
+  return index === rush?.from ? startRush(next, at) : next;
 }
 
 // Handles every deadline up to `now`, each at its own time, so a late timer changes nothing.
@@ -258,7 +281,7 @@ function postponed(wait: Wait, by: number): Wait {
 }
 
 export function resume(shift: Shift, now: number): Shift {
-  const { clock, wait, pausedAt } = shift;
+  const { clock, wait, pausedAt, startingUntil } = shift;
   if (pausedAt === null) {
     return shift;
   }
@@ -268,6 +291,7 @@ export function resume(shift: Shift, now: number): Shift {
     pausedAt: null,
     clock: clock.kind === "running" ? { ...clock, endsAt: clock.endsAt + length } : clock,
     wait: postponed(wait, length),
+    ...(startingUntil !== undefined && { startingUntil: startingUntil + length }),
   };
   return running.queues ? theQueues().resume(running, length) : running;
 }
@@ -298,7 +322,10 @@ export function stopTimer(shift: Shift, now: number): Shift {
     : theQueues().retime(stopped, now);
 }
 
-// The rest is for the screen. While paused, the values stand still.
+// The rest is for the screen. While paused, and during "Serbu!", the values stand still.
+
+const readAt = ({ pausedAt, startingUntil }: Shift, now: number): number =>
+  Math.max(pausedAt ?? now, startingUntil ?? -Infinity);
 
 export const isOver = (shift: Shift): boolean =>
   shift.wait.kind === "none" &&
@@ -312,7 +339,7 @@ export function shiftLeft(shift: Shift, now: number): number | null {
     case "still":
       return lengthOf(shift);
     case "running":
-      return Math.max(0, clock.endsAt - (shift.pausedAt ?? now));
+      return Math.max(0, clock.endsAt - readAt(shift, now));
     case "closing":
       return 0;
     case "off":
@@ -335,6 +362,6 @@ export function patienceLeft(shift: Shift, now: number): number | null {
   if (wait.kind !== "patience") {
     return null;
   }
-  const left = wait.endsAt - GRACE - (shift.pausedAt ?? now);
+  const left = wait.endsAt - GRACE - readAt(shift, now);
   return Math.min(1, Math.max(0, left / patienceOf(shift)));
 }

@@ -47,7 +47,9 @@ for (const { stage, deals, singles, big, totals, amounts } of ORDERS) {
     const bad: Array<unknown> = [];
     const seen = new Set<string>();
     for (let seed = 0; seed < 10_000; seed++) {
-      const { items, payment } = customerAt(stage, seed, seed % 16);
+      const { items, payment, rush } = customerAt(stage, seed, seed % 16);
+      // Customers 2 and 3 of 5-3 are its rush, with one normal item less.
+      const wanted = stage === "5-3" && [1, 2].includes(seed % 16) ? singles - 1 : singles;
       const lines = linesOf(items);
       const [first, ...others] = items;
       const { deal, kind, price, count = 1 } = present(first, "a discounted item");
@@ -65,7 +67,8 @@ for (const { stage, deals, singles, big, totals, amounts } of ORDERS) {
         others.every((item) => item.deal === undefined && item.count === undefined) &&
         others.filter((item) => item.kind in BIG).length === big &&
         (big === 0 || (others[0] !== undefined && isBig(others[0].kind))) &&
-        normals === (big === 1 && deal === "free" ? 0 : singles) &&
+        normals === (big === 1 && deal === "free" ? 0 : wanted) &&
+        (rush === true) === wanted < singles &&
         others.length === big + normals &&
         new Set(items.map((item) => item.kind)).size === items.length &&
         items.every((item) => {

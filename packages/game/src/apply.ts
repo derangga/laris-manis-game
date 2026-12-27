@@ -61,7 +61,8 @@ export function apply(
   }
   // A late timer must not let a customer be served after they left.
   const { shift } = expire(before, now);
-  if (isOver(shift)) {
+  // Taps do nothing during "Serbu!".
+  if (isOver(shift) || shift.startingUntil !== undefined) {
     return reject("wrongMoment");
   }
   if (seat !== SEATS[action.kind]) {

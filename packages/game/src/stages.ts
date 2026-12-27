@@ -113,6 +113,8 @@ export type Stage = Ordering & {
   readonly queues?: true;
   // One price of every order is not in the computer, and is looked up on a shelf.
   readonly missing?: true;
+  // The customers, by position and both included, for whom the shop fills up once.
+  readonly rush?: { readonly from: number; readonly to: number; readonly patience: number };
   // Customers served, for a solo shift.
   readonly minimum: number;
   readonly target: number;
@@ -340,7 +342,6 @@ export const STAGES = {
     first: ["kembar"],
     guided: true,
   },
-  // Its rush is not here yet.
   "5-3": {
     ...deals,
     deals: ["half"],
@@ -349,6 +350,7 @@ export const STAGES = {
     waiting: 1,
     target: 4,
     first: ["gamer"],
+    rush: { from: 1, to: 2, patience: 50_000 },
   },
   // The boss: a midnight sale with big items.
   "5-4": {

@@ -94,6 +94,8 @@ export type Customer = {
   readonly packing?: Packing;
   // Absent: every price is in the computer.
   readonly missing?: Missing;
+  // Comes while the shop is full.
+  readonly rush?: true;
 };
 
 const WARUNG: ReadonlyArray<Look> = ["ibu", "kid", "bapak"];
@@ -194,10 +196,12 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   const older = rules.bundle ? theBasket().people : market;
   const people = rules.deals ? theDeals().people(stage) : older;
   const first = rules.first ?? [];
+  const rush = rules.rush && index >= rules.rush.from && index <= rules.rush.to;
   return {
     // Before the order, which may start with packing instead.
     phase: "asking",
-    ...pickAny(rules, random),
+    ...pickAny(rules, random, rush),
+    ...(rush && { rush }),
     regular: first[index] ?? present(people[(index - first.length) % people.length], "regular"),
     line: 0,
     misses: 0,
@@ -259,12 +263,13 @@ export const addDeals = (rules: Deals): void => {
 };
 export const theDeals = (): Deals => present(deals, "the hypermarket's rules");
 
-function pickAny(rules: Stage, random: Random): Order {
+function pickAny(rules: Stage, random: Random, rush?: boolean): Order {
   if (rules.pieces) {
     return theBread().pick(rules, random);
   }
   if (rules.deals) {
-    return theDeals().pick(rules, random);
+    // A rush order has one normal item less.
+    return theDeals().pick(rush ? { ...rules, singles: rules.singles - 1 } : rules, random);
   }
   return rules.bundle ? theBasket().pick(rules, random) : pickGoods(rules, random);
 }

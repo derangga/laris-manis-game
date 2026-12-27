@@ -98,7 +98,9 @@ for (const stage of STAGE_IDS) {
     let shift = start(stage, timed, 1, 0);
     let now = 0;
     while (!isOver(shift)) {
-      if (["choosing", "packing", "asking"].includes(shift.customer.phase)) {
+      // "Serbu!" is waited out.
+      const busy = ["choosing", "packing", "asking"].includes(shift.customer.phase);
+      if (busy && shift.startingUntil === undefined) {
         now += 10_000;
         shift = serve(shift, now);
       } else {
