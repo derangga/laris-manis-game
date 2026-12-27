@@ -3,6 +3,10 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { passShift, tapWhenReady } from "./play";
 
+// Before the page loads, or tapWhenReady() starts its time again, and the title takes the first tap
+// for one that came too soon.
+test.beforeEach(({ page }) => page.clock.install());
+
 const tap = (page: Page, name: string) =>
   tapWhenReady(page, page.getByRole("button", { name, exact: true }));
 const pictures = (page: Page) =>
@@ -134,7 +138,6 @@ test("the badge of World 1 is in the village, and so is the face on the map", as
     settings: { timer: true, sound: false, music: false },
     profileId: null,
   });
-  await page.clock.install();
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   await page.goto("/");
   await tap(page, "Main");
