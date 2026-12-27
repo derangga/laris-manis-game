@@ -13,7 +13,7 @@ import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
-import { asked2d } from "./shift/view";
+import { asked2d, onlySolid } from "./shift/view";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
@@ -42,9 +42,17 @@ const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
 const loadWorld = (stage: StageId) => () =>
   fetchScreen(playScreen).then((play) => play.loadSet(stage));
 
+// A map needs only the set, and a phone that cannot draw a world without 2D still shows its map.
+const loadMap = (stage: StageId) => () =>
+  fetchScreen(playScreen).then((play) =>
+    onlySolid(stage) ? play.loadMapSet(stage) : play.loadSet(stage),
+  );
+
 type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
+
+const NOTE_AFTER_MS = 800;
 
 // A click or a close reaches the window from an element.
 const isElement = (target: EventTarget | null): target is Element =>
@@ -67,10 +75,13 @@ export function App() {
 
   // Every tap and closed card, so that a slow download opens its screen only if neither came after.
   let taps = 0;
+  // Takes away the note of a stage that is on its way.
+  let hideNote: (() => void) | undefined;
   // Not the turn-phone screen's: turning the phone takes back nothing that was asked for.
   const count = (event: Event) => {
     if (!(isElement(event.target) && event.target.closest(".turn"))) {
       taps++;
+      hideNote?.();
     }
   };
 
@@ -78,46 +89,88 @@ export function App() {
   const [loading, setLoading] = createSignal(0);
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
-  const open = <T,>(lazy: LazyScreen<T>, show: (loaded: T) => void, failed?: () => void) => {
+  const open = async <T,>(
+    lazy: LazyScreen<T>,
+    show: (loaded: T) => void,
+    failed?: (why: string) => void,
+  ) => {
     const asked = taps;
     setLoading((count) => count + 1);
-    void fetchScreen(lazy)
-      .then(
-        (loaded) => {
-          if (taps === asked) {
-            show(loaded);
-          }
-        },
-        () => {
-          if (taps === asked) {
-            failed?.();
-          }
-        },
-      )
-      .finally(() => setLoading((count) => count - 1));
+    try {
+      let loaded: T;
+      try {
+        loaded = await fetchScreen(lazy);
+      } catch (error) {
+        if (taps === asked) {
+          failed?.(String(error));
+        }
+        return;
+      }
+      if (taps === asked) {
+        show(loaded);
+      }
+    } finally {
+      setLoading((count) => count - 1);
+    }
   };
 
-  // Nenek's card for a world that did not download.
-  const [offline, setOffline] = createSignal<{ retry: () => void; loaded: typeof Card }>();
-  const tellOffline = (retry: () => void) => {
+  // Nenek's card for a world that did not download, or that cannot be drawn here.
+  const [trouble, setTrouble] = createSignal<{
+    message: "offline" | "cannotDraw";
+    retry?: () => void;
+    loaded: typeof Card;
+  }>();
+  const tellTrouble = (message: "offline" | "cannotDraw", retry?: () => void) => {
     const asked = taps;
     void import("./message/MessageCard").then(
       (loaded) => {
         if (taps === asked) {
-          setOffline({ retry, loaded });
+          setTrouble({ message, ...(retry && { retry }), loaded });
         }
       },
       () => {},
     );
   };
+  // A stage without 2D has no time limit, so a child who waits reads why.
+  const noteWhileOpening = (opening: Promise<void>) => {
+    const asked = taps;
+    let over = false;
+    const late = setTimeout(() => {
+      void import("./message/MessageCard").then(
+        ({ waitNote }) => {
+          if (!over && taps === asked) {
+            hideNote = waitNote();
+          }
+        },
+        () => {},
+      );
+    }, NOTE_AFTER_MS);
+    void opening.finally(() => {
+      over = true;
+      clearTimeout(late);
+      // After a tap the note is gone, and the one there now is another stage's.
+      if (taps === asked) {
+        hideNote?.();
+      }
+    });
+  };
   // A shift needs the screen and the set of its world.
-  const openStage = (stage: StageId) =>
-    open(
+  const openStage = (stage: StageId) => {
+    const opening = open(
       { load: loadWorld(stage) },
       () => setScreen(stage),
       // World 1 is in the first download, and its stages only wait for the next tap.
-      stage.startsWith("1-") ? undefined : () => tellOffline(() => openStage(stage)),
+      stage.startsWith("1-")
+        ? undefined
+        : (why) =>
+            why === "CannotDraw"
+              ? tellTrouble("cannotDraw")
+              : tellTrouble("offline", () => openStage(stage)),
     );
+    if (onlySolid(stage)) {
+      noteWhileOpening(opening);
+    }
+  };
 
   // The world whose map is shown, or was last.
   const [map, setMap] = createSignal<WorldMap>(WARUNG_MAP);
@@ -131,22 +184,22 @@ export function App() {
     if (known) {
       return showMap(known);
     }
-    open(
-      { load: loadWorld(stage) },
+    void open(
+      { load: loadMap(stage) },
       (set) => showMap(present(set.map, "the map of a world")),
       () => {
         // World 1's map is behind the card, so the child can always play.
         if (screen() !== "map") {
           showMap(WARUNG_MAP);
         }
-        tellOffline(() => openMap(stage));
+        tellTrouble("offline", () => openMap(stage));
       },
     );
   };
   const openNewest = () => openMap(newestWorld(data().progress).stages[0]);
 
-  const tell = () => open(openingScreen, () => setScreen("opening"));
-  const choose = () => open(choosingScreen, () => setScreen("choosing"));
+  const tell = () => void open(openingScreen, () => setScreen("opening"));
+  const choose = () => void open(choosingScreen, () => setScreen("choosing"));
 
   // From the shift that earns the badge until its result is left.
   let badgeDue = false;
@@ -171,7 +224,7 @@ export function App() {
     }
     // A badge that is slow or fails to download leaves the child on the map, never on the result.
     if (due) {
-      open(badgeScreen, () => setScreen("badge"));
+      void open(badgeScreen, () => setScreen("badge"));
     }
   };
 
@@ -311,17 +364,21 @@ export function App() {
                 saved={worldStars(data().progress, worldOf(stage))}
                 onFinish={(outcome) => finish(stage, outcome)}
                 onMap={() => leaveShift(stage)}
+                onNoPicture={() => {
+                  leaveShift(stage);
+                  tellTrouble("cannotDraw");
+                }}
               />
             );
           }}
         </Match>
       </Switch>
       <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
-      <Show when={offline()} keyed>
-        {({ retry, loaded }: NonNullable<ReturnType<typeof offline>>) => (
+      <Show when={trouble()} keyed>
+        {({ message, retry, loaded }: NonNullable<ReturnType<typeof trouble>>) => (
           <loaded.MessageCard
-            message="offline"
-            onClose={() => setOffline(undefined)}
+            message={message}
+            onClose={() => setTrouble(undefined)}
             onRetry={retry}
           />
         )}

@@ -22,6 +22,9 @@ export type Drawn3 = {
 export interface Look3Renderer {
   // Matches the canvas to its layout size, on a page that shows it `scale` times larger.
   resize(scale?: number): void;
+  // For a slow phone: one pixel for each point, no outlines and no moving shadows. Call resize and
+  // draw after it, as a new size clears the canvas.
+  light(on: boolean): void;
   // `dusk` goes from 0, the day, to 1, the evening.
   draw(camera: Shot, things: ReadonlyArray<Drawn3>, dusk?: number): void;
   dispose(): void;
@@ -446,9 +449,15 @@ export function createLook3(
     gl.bindTexture(target, texture);
   };
 
+  let lighter = false;
+
   return {
+    light(on) {
+      lighter = on;
+    },
+
     resize(scale = 1) {
-      const ratio = Math.min(devicePixelRatio, MOST_PIXELS) * scale;
+      const ratio = (lighter ? 1 : Math.min(devicePixelRatio, MOST_PIXELS)) * scale;
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       // Setting a canvas size clears it, even to the same value.
@@ -467,7 +476,8 @@ export function createLook3(
       const { main, line, shadow, layers, ground, still, moving } = gpu;
       drawShadow(
         ...([shadow, moving, views.moving] as const),
-        things.filter(({ moves }) => moves),
+        // Still cleared when light, or the last shadows would stay.
+        lighter ? [] : things.filter(({ moves }) => moves),
       );
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -498,6 +508,9 @@ export function createLook3(
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, ground);
       drawPart(partOf("Ground"));
+      if (lighter) {
+        return;
+      }
 
       gl.useProgram(line.program);
       gl.uniformMatrix4fv(line.at("view"), false, inOne(view));

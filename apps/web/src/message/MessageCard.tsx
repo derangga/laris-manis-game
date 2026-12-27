@@ -19,7 +19,22 @@ const TEXT = {
   cannotSave: m.message_cannot_save,
   rest: m.message_rest,
   offline: m.message_no_internet_world,
+  cannotDraw: m.message_hypermarket_cannot,
 };
+
+// The note while the hypermarket is on its way, under the stage card or else at the foot of the map.
+// Returns how to take it away. It is not a card, so that any tap still reaches what is under it.
+export function waitNote() {
+  const note = document.createElement("p");
+  note.className = "lm wait-note";
+  note.setAttribute("role", "status");
+  (document.querySelector("dialog[open]:not(.turn)") ?? document.querySelector(".map"))?.append(
+    note,
+  );
+  // Written after it is in the page, so that a screen reader hears it.
+  setTimeout(() => (note.textContent = m.message_hypermarket_wait()), 50);
+  return () => note.remove();
+}
 
 // A page older than the last deploy cannot download a world, so a waiting version takes over and the
 // page reloads. False when there is none, or it does not take over.
@@ -42,10 +57,10 @@ async function reloadIntoNewer() {
 }
 
 export function MessageCard(props: {
-  message: Message | "offline";
+  message: Message | "offline" | "cannotDraw";
   onClose: () => void;
   // For a download that failed: "Coba lagi" and the way back to the map, in place of "Oke".
-  onRetry?: () => void;
+  onRetry?: (() => void) | undefined;
 }) {
   const press = tapGuard();
   const textId = createUniqueId();

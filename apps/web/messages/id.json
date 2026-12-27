@@ -259,6 +259,8 @@
   "message_damaged": "Catatan bintangnya rusak. Yuk, mulai lagi dari awal.",
   "message_rest": "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan.",
   "message_no_internet_world": "Internetnya putus. Main di warung tetap bisa.",
+  "message_hypermarket_wait": "Sebentar, hypermarketnya disiapkan dulu.",
+  "message_hypermarket_cannot": "Hypermarket belum bisa dibuka di sini. Toko yang lain tetap bisa dimainkan, ya.",
   "test_label": "Uji coba",
   "playtest_save": "Simpan catatan",
   "playtest_number": "Nomor anak?",

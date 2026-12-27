@@ -1,5 +1,6 @@
 // The one seam between the shift screen and what draws its scene: ../village/village.ts in 3D, or
 // flat.ts in 2D. Worlds 1 to 4 are 3D, unless the address says `?look=2d` or the phone cannot do it.
+// World 5 is only 3D, and a slow phone gets it lighter.
 import type { World } from "@laris/game/progress";
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
@@ -53,9 +54,16 @@ export type Solid = {
     served?: number,
   ): { resize(scale: number): void; dispose(): void } | undefined;
   resultLayout(screen: Size): ResultLayout;
+  // Builds the renderer now. False when it cannot draw.
+  prepare(): boolean;
   // Gives the memory back.
   free(): void;
 };
+
+// A world without a 2D look cannot be drawn here: no WebGL2, or the shader does not build.
+export class CannotDraw extends Error {
+  override readonly name = "CannotDraw";
+}
 
 // A model that takes longer than this gives a 2D shift.
 const LATE_MS = 4000;
@@ -63,9 +71,13 @@ const LATE_MS = 4000;
 // Read once, from the address of the page.
 export const asked2d = new URLSearchParams(location.search).get("look") === "2d";
 let flat: ShiftView | undefined;
-export type SolidWorld = "1" | "2" | "3" | "4";
+export type SolidWorld = "1" | "2" | "3" | "4" | "5";
 // The worlds that have a model, whose files ../village/village.ts names.
-const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4"];
+const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4", "5"];
+// Those without a 2D look.
+const ONLY_SOLID: ReadonlyArray<SolidWorld> = ["5"];
+export const onlySolid = (stage: StageId) =>
+  ONLY_SOLID.some((world) => stage.startsWith(`${world}-`));
 // The one world that is in, or on its way. Each takes over 45 MB.
 let solid:
   | { readonly world: SolidWorld; readonly coming: Promise<void>; view?: ShiftView }
@@ -73,11 +85,13 @@ let solid:
 // The view of the last shift.
 let shown: ShiftView | undefined;
 // 3D is slow or cannot draw here, for the rest of this visit.
+let slow = false;
+// And the 2D view is in, so the worlds that have it are 2D.
 let dropped = false;
 
 // The world to draw this stage in, if it is 3D.
 const solidWorld = (stage: StageId): SolidWorld | undefined => {
-  if (dropped || asked2d || !("WebGL2RenderingContext" in window)) {
+  if (!("WebGL2RenderingContext" in window) || (!onlySolid(stage) && (dropped || asked2d))) {
     return undefined;
   }
   return SOLID.find((world) => stage.startsWith(`${world}-`));
@@ -154,6 +168,18 @@ export function fetchAhead({ stages }: World<StageId>): void {
 
 // Must be in before a stage opens: a shift never starts its clock without a picture.
 export async function loadView(stage: StageId): Promise<void> {
+  if (onlySolid(stage)) {
+    return loadOnlySolid(stage);
+  }
+  // A shift of a world without 2D found the phone slow. Without the 2D look it stays 3D.
+  if (slow && !dropped) {
+    await within(LATE_MS, loadFlat(stage)).then(
+      () => {
+        dropped = true;
+      },
+      () => {},
+    );
+  }
   const world = solidWorld(stage);
   if (world) {
     try {
@@ -169,11 +195,28 @@ export async function loadView(stage: StageId): Promise<void> {
   await loadFlat(stage);
 }
 
+// No time limit, as there is nothing else to show.
+async function loadOnlySolid(stage: StageId) {
+  const world = solidWorld(stage);
+  if (!world) {
+    throw new CannotDraw();
+  }
+  await loadWorld(world);
+  const view = present(solidFor(stage), "the view of the shift");
+  if (!view.solid?.prepare()) {
+    freeSolid();
+    throw new CannotDraw();
+  }
+}
+
+// Whether a new shift of this stage is drawn light.
+export const lightFor = (stage: StageId) => slow && onlySolid(stage);
+
 // The view of a new shift. One in 2D has no use for a model. The next 3D stage loads it again, from the
 // files that the phone keeps.
 export function viewFor(stage: StageId): ShiftView {
   playing = stage;
-  shown = present(solidFor(stage) ?? flat, "a view of the shift");
+  shown = present(solidFor(stage) ?? (onlySolid(stage) ? undefined : flat), "a view of the shift");
   if (!solidWorld(stage)) {
     freeSolid();
   }
@@ -196,8 +239,12 @@ export async function loadTitleSolid(): Promise<Solid | undefined> {
 }
 
 // Later shifts are 2D, once the 2D view is in, and the drawings of the stage on the screen. If they
-// do not download, 3D stays.
+// do not download, 3D stays. On a world without 2D it rejects, so what is on the screen stays 3D.
 export async function dropSolid(): Promise<void> {
+  slow = true;
+  if (playing && onlySolid(playing)) {
+    throw new Error("No 2D look");
+  }
   await loadFlat(playing);
   dropped = true;
 }

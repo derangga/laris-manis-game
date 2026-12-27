@@ -5,7 +5,7 @@ import { createLook3 } from "@laris/renderer/look3/renderer";
 import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
 import { layoutFor } from "../shift/layout";
-import { dropSolid } from "../shift/view";
+import { dropSolid, lightFor, onlySolid } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
 import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
@@ -51,13 +51,17 @@ function villageView(
   // The screen that draws now.
   let user: symbol | undefined;
 
-  const take = () => {
+  const build = () => {
     try {
       renderer ??= createLook3(canvas, model, pictures, place.site);
     } catch {
-      // A shader that does not build here. The screen is drawn in 2D.
+      // A shader that does not build here. The screen is drawn in 2D, or the world stays closed.
     }
-    if (!renderer) {
+    return renderer;
+  };
+  const take = () => {
+    const scene = build();
+    if (!scene) {
       return undefined;
     }
     const me = Symbol("a screen");
@@ -73,7 +77,7 @@ function villageView(
         }
       });
     };
-    return { scene: renderer, leave };
+    return { scene, leave };
   };
 
   const solid: Solid = {
@@ -124,6 +128,7 @@ function villageView(
       };
     },
     resultLayout: (screen) => resultLayout(model, screen),
+    prepare: () => build() !== undefined,
     free() {
       renderer?.dispose();
       renderer = undefined;
@@ -143,7 +148,9 @@ function villageView(
       const pace = createPace();
       let layout = first;
       let last: number | undefined;
-      let slow = false;
+      // A light shift that is slow goes on as it is.
+      let slow = lightFor(stage);
+      scene.light(slow);
       return {
         resize(next) {
           layout = next;
@@ -158,6 +165,13 @@ function villageView(
             slow = true;
             // This shift goes on in 3D, and the next one is 2D. Without a network it stays 3D.
             dropSolid().catch(() => {});
+            // A world without 2D goes light at once.
+            if (onlySolid(stage)) {
+              scene.light(true);
+              // Resizing clears the canvas.
+              scene.resize();
+              scene.draw(camera, drawn, duskOf(place, stage));
+            }
           }
           last = time;
         },

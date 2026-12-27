@@ -11,7 +11,7 @@ import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
-import { asked2d, fetchAhead } from "../shift/view";
+import { asked2d, fetchAhead, onlySolid } from "../shift/view";
 import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
 import { fill, Layers } from "../ui/layers";
@@ -73,7 +73,9 @@ export function MapScreen(props: {
   let region!: HTMLElement;
 
   // A road in the look of the village has the child on it. A map never changes its world.
-  const village = untrack(() => (asked2d ? undefined : props.map.village));
+  const village = untrack(() =>
+    asked2d && !onlySolid(props.map.world.stages[0]) ? undefined : props.map.village,
+  );
   const way =
     village &&
     roadOf(

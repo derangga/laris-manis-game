@@ -57,7 +57,7 @@ import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { queued } from "./people";
 import "./shift.css";
-import { dropSolid, viewFor } from "./view";
+import { dropSolid, onlySolid, viewFor } from "./view";
 import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
@@ -111,6 +111,8 @@ export function ShiftScreen(props: {
   onEnd: (outcome: Outcome) => void;
   // The 3D view could not draw, and the 2D one is in: the same shift starts again.
   onNoSolid: () => void;
+  // It could not draw, and the stage has no 2D view.
+  onNoPicture: () => void;
   // From the pause dialog. Neither one ends the shift with a result.
   onRestart: () => void;
   onMap: () => void;
@@ -677,8 +679,12 @@ export function ShiftScreen(props: {
     screen = shiftView.open(canvas, set, stage, liveLayout);
     const open = screen;
     if (!open) {
-      // A shift always has a picture: without 3D it starts again in 2D.
-      if (shiftView.solid) {
+      // A shift always has a picture: without 3D it starts again in 2D, or it is left.
+      if (onlySolid(stage)) {
+        deadline.stop();
+        // Later, as leaving takes this screen away.
+        queueMicrotask(props.onNoPicture);
+      } else if (shiftView.solid) {
         deadline.stop();
         void dropSolid().then(props.onNoSolid, () => setBlind(true));
       } else {

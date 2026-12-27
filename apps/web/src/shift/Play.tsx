@@ -13,7 +13,8 @@ import type { WorldSet } from "../world/set";
 import { ShiftScreen } from "./ShiftScreen";
 import { loadView } from "./view";
 
-export { setFor } from "../world/load";
+// A map needs only the set of its world.
+export { loadSet as loadMapSet, setFor } from "../world/load";
 
 // For whoever opens a stage: its set and the view of its shift must be in first.
 export async function loadSet(stage: StageId): Promise<WorldSet> {
@@ -53,6 +54,8 @@ export function Play(props: {
   // Called once for each finished shift. True when it earned the badge.
   onFinish: (outcome: Outcome) => boolean;
   onMap: () => void;
+  // A stage without 2D could not draw. Absent: to the map.
+  onNoPicture?: () => void;
 }) {
   const [round, setRound] = createSignal<Round>({ seed: untrack(() => props.seed) ?? newSeed() });
   const [outcome, setOutcome] = createSignal<Outcome>();
@@ -170,6 +173,7 @@ export function Play(props: {
               onEnd={end}
               // The same seed and help, on a fresh canvas.
               onNoSolid={() => setRound({ ...shift })}
+              onNoPicture={() => (props.onNoPicture ?? props.onMap)()}
               onRestart={restart}
               onMap={() => {
                 record({ event: "peta" });
