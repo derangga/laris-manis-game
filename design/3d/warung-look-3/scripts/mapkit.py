@@ -121,3 +121,31 @@ def minimarket_front(w=2.6,doors=True):
     for o in e.children:
         if o.type=='MESH' and not o.name.startswith('nn'): outline(o,.008)
     return e
+HM_ORANGE='#f0801f'; HM_CREAM='#fff1d8'
+def hypermarket_front(w=3.1,H=2.95):
+    "the hypermarket from outside, open: an orange roof and awning, lit windows, glass doors and balloons. Its front is at y=0. Needs market3.py and minimarket3.py"
+    e=empty('hmf',(0,0,0)); wall=toon('hmf-wall','#fff3df',shade=srgb('#c7a59a')); orange=toon('hmf-orange',HM_ORANGE,gloss=.2); gold=toon('hmf-gold','#ffc53d'); calm_=toon('hmf-calm','#ffe4bd'); frame=toon('hmf-frame','#b4bfc6',gloss=.4); lit_=toon('hmf-lit','#ffe59a',rim=0,ao=0); glass=toon('hmf-glass','#cfeefa',rim=0,ao=.1)
+    box('w',(w,1.2,H),(0,.6,H/2),wall,.02,parent=e); box('c',(w+.2,1.36,.2),(0,.6,H+.08),orange,.04,parent=e); box('l',(w+.04,1.24,.09),(0,.6,H-.11),gold,.01,parent=e)
+    # the calm wall above, where a sign of the page hangs
+    ph=H-2.13; box('p',(w*.8,.04,ph),(0,-.01,1.89+ph/2),calm_,.015,parent=e)
+    box('sb',(w*.82,.08,.48),(0,-.07,1.62),orange,.05,parent=e); words(e,'Hypermarket',(0,-.125,1.615),.36,'#ffffff',w*.74)
+    awning(-w/2-.08,w/2+.08,-.46,1.14,0.,1.37,15,HM_ORANGE,HM_CREAM,par=e,flap=.08,sag=.015,m=3,ns=3)
+    R=random.Random(3)
+    for q in(-1,1):
+        x=q*w*.325; box('wf',(w*.3,.05,.92),(x,-.01,.57),orange,.015,parent=e); box('wi',(w*.27,.02,.82),(x,-.04,.57),lit_,.005,parent=e)
+        for z in(.2,.55):
+            box('sh',(w*.27,.13,.035),(x,-.1,z),wall,.005,parent=e); packs(R,x-w*.135+.01,x+w*.135,-.16,z+.018,.3,'y',['#f7988c','#8fbdf0','#98d9ab','#c3a4ee','#f9a04a'],e)
+    box('df',(w*.3,.07,1.1),(0,-.01,.57),frame,.02,parent=e); box('dg',(w*.27,.02,1.02),(0,-.05,.56),glass,.005,parent=e); box('dm',(.05,.03,1.02),(0,-.065,.56),frame,.005,parent=e)
+    for q in(-1,1): box('dh',(.035,.04,.32),(q*.09,-.09,.56),orange,.01,parent=e); tube('gl',[(q*w*.08-.08,-.07,.5),(q*w*.08+.08,-.07,.9)],.018,flat('glint','#f4fdff'),e,seg=6,n=1)
+    box('mat',(w*.34,.4,.03),(0,-.25,.015),orange,.01,parent=e)
+    # balloons at both ends
+    cols=['#f7685c','#5aa6e0','#ffd23c','#ee5c9c','#6fbf6a','#9a6fd8']
+    for q in(-1,1):
+        x=q*(w/2+.02)
+        for i,(dx,dz) in enumerate(((-.17,0),(.17,.05),(0,.3))):
+            p=(x+dx,-.5-(.05 if i>1 else 0),1.95+dz); c=cols[(i+(3 if q>0 else 0))%6]
+            ball('bl',(.16,.15,.2),p,toon('hmf-balloon'+c,c,gloss=.7),e,seg=14)
+            tube('nns',[(x,-.5,1.25),(p[0],p[1],p[2]-.19)],.008,toon('hmf-string','#8a6a6a'),e,seg=4,n=1,cap=False)
+    for o in e.children:
+        if o.type=='MESH' and not o.name.startswith('nn'): outline(o,.008)
+    return e

@@ -75,10 +75,10 @@ Worlds 2 to 5:
 | `scripts/marketcast.py` | The five of the market in a row, with one face: `-- OUT mood`, 0 to 3. |
 | `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
 | `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and the walk of both children for all maps, with 40 pictures a round. Stage circles: `apps/web/src/world/market-map.ts`. |
-| `scripts/bakerymap.py`, `minimarketmap.py` | Make the maps of Worlds 3 and 4 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts` or `minimarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
-| `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the front of the minimarket. |
-| `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py` | Make the badge pictures of Worlds 2 to 4 and their shut eyes, into `apps/web/src/badge`. |
-| `scripts/storykit.py` | What `story.py` and the three badges share: the walk, the cheer, the cameras and the shut eyes. |
+| `scripts/bakerymap.py`, `minimarketmap.py`, `hypermarketmap.py` | Make the maps of Worlds 3 to 5 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts`, `minimarket-map.ts` or `hypermarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
+| `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the fronts of the minimarket and the hypermarket. |
+| `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
+| `scripts/storykit.py` | What `story.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
 
@@ -143,6 +143,8 @@ $B -b --factory-startup -P scripts/minimarketmap.py -- /tmp/mini ../../../apps/w
 $B -b --factory-startup -P scripts/marketbadge.py -- /tmp/pasar ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/bakerybadge.py -- /tmp/roti ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/minimarketbadge.py -- /tmp/mini ../../../apps/web/src/badge
+$B -b --factory-startup -P scripts/hypermarketmap.py -- /tmp/hyper ../../../apps/web/src/map
+$B -b --factory-startup -P scripts/hypermarketbadge.py -- /tmp/hyper ../../../apps/web/src/badge
 ```
 
 After a new `village.glb`, run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.

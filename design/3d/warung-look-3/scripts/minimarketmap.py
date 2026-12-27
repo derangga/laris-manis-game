@@ -1,5 +1,5 @@
 # The map of World 4 in the village look: the wide street with its crossing, from the minimarket to the
-# hypermarket that is not open yet. The walk of the children on it is the one that marketmap.py makes.
+# hypermarket, open. The walk of the children on it is the one that marketmap.py makes.
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/minimarketmap.py -- /tmp/mini ../../../apps/web/src/map
 # Writes minimarket.blend and the large picture to the first folder. With a second one, it also writes the
@@ -30,29 +30,6 @@ def nenek_counter():
         for i in range(5): ball('fr',.11,(x+(i%3-1)*.13+(.06 if i>2 else 0),-.08,CT+.1+(.13 if i>2 else 0)),calm('pk'+c,c,gloss=.6),seg=10)
     oyen((1.02,-.03,CT),-14,1.0)
 
-def hypermarket(w=3.1):
-    "big, white and blue, its shutters down, and still with a bamboo scaffold: not open yet. Its front is at y=0"
-    e=empty('hm',(0,0,0)); wall=toon('hm-wall','#f2f5fb',shade=srgb('#aab0d4')); blue=toon('hm-blue','#2f6fb3',gloss=.2); sky=toon('hm-sky','#cfe4f7'); yellow=toon('hm-yellow','#ffc53d'); H=2.95
-    box('w',(w,1.2,H),(0,.6,H/2),wall,.02,parent=e); box('c',(w+.2,1.36,.2),(0,.6,H+.08),blue,.04,parent=e); box('l',(w+.04,1.24,.09),(0,.6,H-.11),yellow,.01,parent=e)
-    # the calm wall above, where the sign of the page hangs
-    box('p',(w*.8,.04,.82),(0,-.01,H-.66),sky,.03,parent=e)
-    box('sb',(w*.82,.08,.5),(0,-.07,1.62),blue,.05,parent=e); words(e,'Hypermarket',(0,-.125,1.615),.36,'#ffffff',w*.74)
-    box('lip',(w+.12,.4,.09),(0,-.14,1.3),yellow,.02,parent=e)
-    m=[toon('hm-shut','#c4c6da',gloss=.35),toon('hm-shut-d','#a9abc6',gloss=.35)]
-    for q in(-1,0,1):
-        x=q*w*.31; box('fr',(w*.28,.05,1.18),(x,-.01,.6),blue,.01,parent=e)
-        for i in range(9): box('s',(w*.25,.04,.115),(x,-.045-(i%2)*.012,.09+i*.122),m[i%2],.012,parent=e)
-    # bamboo at the right corner, where the last workers were
-    b=toon('hm-bamboo','#d9b45a',gloss=.3)
-    for x in(w/2-.3,w/2+.18): tube('pl',[(x,-.3,0),(x,-.3,H+.25)],.04,b,e,seg=8,n=1)
-    for z in(.9,1.95): tube('pl2',[(w/2-.4,-.3,z),(w/2+.28,-.3,z)],.035,b,e,seg=8,n=1); box('pk',(.62,.24,.05),(w/2-.06,-.18,z+.05),wood('wood-top','#f2b95c','#ffd383',0),.01,parent=e)
-    tube('x',[(w/2-.3,-.31,.9),(w/2+.18,-.31,1.95)],.025,b,e,seg=6,n=1)
-    for o in e.children:
-        if o.type=='MESH' and not o.name.startswith('nn'): outline(o,.008)
-    return e
-def cone(x,y):
-    lathe('cn',[(0,.14,.14),(.04,.11,.11),(.42,.025,.025)],toon('cone','#f26a2e',gloss=.3),(x,y,.03),seg=12,cap=True); lathe('cb',[(.16,.085,.085),(.25,.062,.062)],toon('cone-w','#fff7ea'),(x,y,.03),seg=12)
-    box('cf',(.32,.32,.04),(x,y,.02),toon('cone','#f26a2e'),.01)
 def angkot():
     "the little bus of the town, side on"
     e=empty('ak',(0,0,0)); body=toon('angkot','#3fb6c9',gloss=.4); glass=toon('glass','#8fd3e0',rim=0); white=toon('mmf-wall','#f3f1f7')
@@ -104,10 +81,9 @@ def world():
     movements(rigged(nenek,'Proxy',1.,'Proxy')); coll('Proxy').hide_render=True
     into('Folk'); q=G(122,220); n=rigged(nenek,'Nenek',.98*.72); put(n,q.x-.06,q.y+.36,10); pose(n,'Counter',9,1)
     # ---- the hypermarket at the end of the street ----
-    into('Shop'); built(hypermarket,704,240,-5,.8)
+    into('Shop'); built(hypermarket_front,704,240,-5,.8)
     into('Folk'); person('Satpam',*MINIMARKET['Satpam'],524,170,-8); person('Dino',*MINIMARKET['Dino'],396,166,14)
     into('Props'); built(angkot,462,160,0,.9)
-    for px,py in((796,254),(790,280),(630,236)): p=G(px,py); cone(p.x,p.y)
     # ---- the town ----
     into('Village')
     R_=random.Random(9)
