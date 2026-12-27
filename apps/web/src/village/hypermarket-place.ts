@@ -6,8 +6,8 @@ import { MARKET } from "./market-place";
 import { MINIMARKET } from "./minimarket-place";
 import type { Place } from "./places";
 
-// On a wide phone the pills of the top bar are before the signs.
-const LOWER = 0.36;
+// The signs hang where the top bar has a gap, over the bubble of the customer.
+const LOWER = 0;
 
 export const HYPERMARKET: Place = {
   ...MARKET,

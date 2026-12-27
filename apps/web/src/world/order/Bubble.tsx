@@ -22,9 +22,6 @@ const BRIMS: Partial<Record<Look, readonly [number, number]>> = {
   pos: BRIM,
   kribo: BRIM,
   dino: BRIM,
-  gamer: BRIM,
-  piyama: BRIM,
-  kembar: [20, 14],
   lari: HAT,
   pantai: HAT,
 };

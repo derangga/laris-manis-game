@@ -6,7 +6,7 @@
 
 **Goal.** A child who finishes the minimarket walks into a hypermarket with discounts, a rush and a midnight sale, in the same village look.
 
-**Today.** World 5 has a design and 12 issues (#90 to #101), and no code. The gate on the World 4 map says "Segera buka". `master` has nothing newer than this branch.
+**Before this plan.** World 5 had a design and 12 issues (#90 to #101), and no code. The gate on the World 4 map said "Segera buka". `master` has nothing newer than this branch.
 
 **What we want.** The map, stages 5-1 to 5-4, both results and the badge, only in 3D. The rules, sums, prices, times, sounds and saves of Worlds 1 to 4 do not change.
 
@@ -141,3 +141,35 @@ World 6 and its gate, co-op, new prices, `design/rules.md`, `docs/tech-stack.md`
 ## Risks
 
 No cheap phone has run any 3D world, and World 5 is the first without a 2D one behind it. The owner sees the look only at the end.
+
+## What came out, 27 December 2026
+
+World 5 is built: the map, the four stages, both results by day and at night, and the badge. The sizes are gzipped bytes from `bun run size`. The limits marked "new" are Claude's proposal, which the owner approved in advance.
+
+| | Measured | Limit |
+|---|---|---|
+| People of the hypermarket | 226,879 | 307,200 (new) |
+| Hypermarket | 77,348 | 368,640 (new) |
+| JavaScript of 5-1 in 3D | 164,098 | 176,128 (new) |
+| JavaScript of 1-1 in 2D | 101,002 | 102,400 |
+| JavaScript of 1-1 in 3D | 110,330 | 114,688 |
+
+A child who has Worlds 1 to 4 downloads about 485 KB more for World 5, of which 304 KB are the two models. The whole game with one child is about 4.5 MB. Nothing of World 5 but 1 KB of styles is in the first visit.
+
+On an Apple M4 Mac, the rush of 5-3, 5-4 and 2-4 all run at 60 frames a second at 844 x 390 with three pixels to a point, which is as fast as that screen goes. The rush draws 126,000 triangles in a frame with the shadow, 5-4 draws 104,000 and 2-4 draws 150,000. That says nothing about a cheap phone: **nobody has measured this on one yet.**
+
+Claude played all five worlds once from a new save, by script in Chromium. All 20 stages had 3 stars after a reload. Going through the five worlds five times left one WebGL context and about 7 MB of JavaScript memory, and it leveled off.
+
+Every row of the table in answer 1 was tried: slow, late, missing, no WebGL2, and graphics that were lost in the middle of the rush.
+
+What is different from the plan above:
+
+- **"Sebentar lagi ramai!" and "Fiuh, sepi lagi." stand where the customer's bubble is**, and the bubble is away meanwhile. At the place of the design they covered Nenek's face.
+- **"Baru buka!" and "Obral malam!" hang only on a wide phone, in the gap of the top bar, while Nenek is silent, and never in 5-3.** The words of the page need their room.
+- **The gate "Cabang" stands left of the bus station**, at x 596 and not 718. Over the station the sign hid its clock and its name.
+- **The mirrored wave is on the twin who pays.** So both wave with the arm that is away from the other.
+- **The big item is drawn at about half its size on the palm**, or it would cross the customer's face as they turn around.
+- **Bang Kuat needs no turned arms.** His shape alone keeps them clear of his body in every movement.
+- **The twins say "ya, 6!" only for more than one piece.** With a half price item they use the words of everyone else.
+
+Not checked: any real phone or tablet, how the sounds and the music sound, a real screen reader, and what children think of it (#102).
