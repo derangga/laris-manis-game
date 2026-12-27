@@ -10,7 +10,7 @@ import { play } from "../../sound/sound";
 import { scannerAt } from "../basket/belt";
 import "../basket/basket.css";
 import { dealArt } from "./art";
-import { dealRow, HALF_MARK, RIBBON } from "./belt";
+import { dealRow, itemMark, RIBBON, scannerMark } from "./belt";
 import { dealLabel, isSolved } from "./labels";
 import "./deal.css";
 
@@ -83,7 +83,13 @@ function DealItem(props: { item: Item; place: Place; solved: boolean; onTap: () 
           )}
         </For>
         <Show when={half()}>
-          <HalfMark size={HALF_MARK} style={{ right: `${props.place.side - 6}px`, top: "-7px" }} />
+          <HalfMark
+            size={itemMark(props.place).size}
+            style={{
+              right: `${itemMark(props.place).right}px`,
+              top: `${itemMark(props.place).top}px`,
+            }}
+          />
         </Show>
       </span>
       <span
@@ -123,20 +129,16 @@ function Scanner(props: { reading: number | undefined; half: boolean; wide: bool
       </div>
       <Show when={props.half}>
         <HalfMark
-          size={24}
+          size={scannerMark(props.wide).size}
           style={{
-            left: `${at().x - 14}px`,
-            // Higher on a small phone, where the third item ends right under the design's place.
-            bottom: `${scannerTop(at().width) - (props.wide ? 39 : 19)}px`,
+            left: `${scannerMark(props.wide).left}px`,
+            bottom: `${scannerMark(props.wide).bottom}px`,
           }}
         />
       </Show>
     </>
   );
 }
-
-// From the bottom of the screen: 50 under it, and 92 of its 54 wide.
-const scannerTop = (width: number) => 50 + Math.round((92 * width) / 54);
 
 // The items of one customer, who arrive together.
 function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) => void }) {
@@ -195,7 +197,8 @@ export function DealView(props: {
       {dealArt.Belt && <dealArt.Belt end={end()} />}
       <Scanner
         reading={read()?.price}
-        half={read()?.deal === "half" && !isSolved(customer())}
+        // Not once one gave up: nobody is working it out then.
+        half={customer().phase === "asking" && !isSolved(customer()) && read()?.deal === "half"}
         wide={props.wide}
       />
       <Show when={asking()}>

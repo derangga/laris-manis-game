@@ -22,6 +22,7 @@ await mock.module("./bread/solid-art", () => ({ solidBreadArt: {}, PICTURES: {} 
 await mock.module("./basket/solid-art", () => ({ solidBasketArt: {}, PICTURES: [] }));
 await mock.module("./deal/art", () => ({ dealArt: {}, PICTURES: [] }));
 await mock.module("./deal/DealView", () => ({ DealView: () => null }));
+await mock.module("./deal/DealBlocks", () => ({ DealBlocks: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 

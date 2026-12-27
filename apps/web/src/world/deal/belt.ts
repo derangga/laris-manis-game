@@ -4,7 +4,7 @@ import type { Item } from "@laris/game/customer";
 import { scannerAt } from "../basket/belt";
 
 export const RIBBON = { width: 46, height: 18 };
-export const HALF_MARK = 28;
+const HALF_MARK = 28;
 
 type Good = Pick<Item, "kind" | "count" | "deal">;
 
@@ -58,6 +58,23 @@ function sizeOf({ kind, count = 1, deal }: Good, wide: boolean, two: boolean, wi
   // From the right edge of the box to the right edge of the pieces.
   return { piece, width, height, spots, side: (width - inner) / 2 };
 }
+
+// From the bottom of the screen: 50 under the scanner, which is 54 x 92.
+const scannerTop = (width: number) => 50 + Math.round((92 * width) / 54);
+
+// The ½ mark beside the scanner, from the left and the bottom of the screen. Higher on a small
+// phone, where the third item ends right under the design's place.
+export function scannerMark(wide: boolean) {
+  const { x, width } = scannerAt(wide);
+  return { size: 24, left: x - 14, bottom: scannerTop(width) - (wide ? 39 : 19) };
+}
+
+// The ½ mark on an item, from the right and the top of its picture.
+export const itemMark = ({ side }: { readonly side: number }) => ({
+  size: HALF_MARK,
+  right: side - 6,
+  top: -7,
+});
 
 // The items in one row, each with how far its picture slides to the middle of the scanner.
 export function dealRow(items: ReadonlyArray<Good>, wide: boolean) {

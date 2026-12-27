@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { Item } from "@laris/game/customer";
+import { isBig } from "@laris/game/deals";
 import { SMALLEST } from "../../shift/layout";
 import { scannerAt } from "../basket/belt";
-import { dealRow, RIBBON } from "./belt";
+import { dealRow, itemMark, RIBBON, scannerMark } from "./belt";
 
 type Good = Pick<Item, "kind" | "count" | "deal">;
 
@@ -21,6 +22,15 @@ const ORDERS: ReadonlyArray<ReadonlyArray<Good>> = [
   ...BUNDLES.flatMap((count) => [[free(count)], [free(count), normal], [free(count), big]]),
 ];
 
+const box = (left: number, bottom: number, width: number, height: number) => ({
+  left,
+  right: left + width,
+  bottom,
+  top: bottom + height,
+});
+const meet = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) =>
+  a.left < b.right && b.left < a.right && a.bottom < b.top && b.bottom < a.top;
+
 describe.each([
   ["a small phone", false, 408],
   ["a wide phone", true, 612],
@@ -35,6 +45,63 @@ describe.each([
       }
       expect(end).toBeLessThanOrEqual(scannerAt(wide).x);
       expect(scannerAt(wide).end).toBeLessThanOrEqual(scene);
+    }
+  });
+
+  // The boxes, up from the bottom of the screen: a tag of 42 at 5, and the picture from 51.
+  test("the tags and the ½ marks cover no other tag, picture middle or number", () => {
+    const scanner = scannerAt(wide);
+    const s = scanner.width / 54;
+    // The digits on the scanner's screen: two of them while its mark shows.
+    const number = box(scanner.x + 15 * s, 50 + 62 * s, 24 * s, 22 * s);
+    for (const items of ORDERS) {
+      const { places } = dealRow(items, wide);
+      // As wide as measured on the page: "48 24", a piece and a price, or "140".
+      const tags = places.map(({ x, width }, i) => {
+        const { deal, count } = items[i]!;
+        const tagWidth = () => {
+          if (deal === "half") {
+            return 84;
+          }
+          if (count) {
+            return 70;
+          }
+          // Only a big item has three digits.
+          return isBig(items[i]!.kind) ? 68 : 56;
+        };
+        return box(x + (width - tagWidth()) / 2, 5, tagWidth(), 42);
+      });
+      tags.forEach((tag, i) => {
+        expect(tag.left).toBeGreaterThanOrEqual(0);
+        expect(tag.right).toBeLessThanOrEqual(scene);
+        expect(meet(tag, number)).toBe(false);
+        expect(tags.slice(i + 1).some((other) => meet(tag, other))).toBe(false);
+      });
+      if (items[0]!.deal !== "half") {
+        continue;
+      }
+      const first = places[0]!;
+      const on = itemMark(first);
+      const beside = scannerMark(wide);
+      const marks = [
+        box(
+          first.x + first.width - on.right - on.size,
+          51 + first.height - on.top - on.size,
+          on.size,
+          on.size,
+        ),
+        box(beside.left, beside.bottom, beside.size, beside.size),
+      ];
+      marks.forEach((mark, at) => {
+        expect(mark.left).toBeGreaterThanOrEqual(0);
+        expect(mark.right).toBeLessThanOrEqual(scene);
+        expect(meet(mark, number)).toBe(false);
+        expect(tags.some((tag) => meet(mark, tag))).toBe(false);
+        // The first mark is on its own picture.
+        for (const { x, width, height } of places.slice(at === 0 ? 1 : 0)) {
+          expect(meet(mark, box(x + width / 2, 51 + height / 2, 0, 0))).toBe(false);
+        }
+      });
     }
   });
 

@@ -66,20 +66,18 @@ function lineHelp(line: Line, shown: boolean, wide: boolean): Help {
         }
       : { kind: "own", text: skipText(count, price, wide) };
   }
-  // The discount lines of World 5 have no steps yet: only the answer, so that nobody is stuck.
-  if (line.op !== "+") {
-    const total = line.answer;
-    return shown
-      ? { kind: "own", text: `${m.nenek_so({ total })}\n${m.nenek_type({ total })}` }
-      : { kind: "none" };
-  }
-  const { parts } = line;
+  // The discount lines of World 5 never come here: their help is in deal/help.ts.
+  return addHelp(line.op === "+" ? line.parts : [], shown, wide);
+}
+
+// The parts in the order she counts them.
+export function addHelp(parts: ReadonlyArray<number>, shown: boolean, wide: boolean): Help {
   const numbers = jumpsAdding(parts);
   return shown
     ? {
         kind: "own",
         drawing: { jumps: numbers },
-        text: shownText(parts.join(" + "), line.answer, wide),
+        text: shownText(parts.join(" + "), numbers.at(-1) ?? 0, wide),
       }
     : { kind: "own", text: addText(numbers) };
 }

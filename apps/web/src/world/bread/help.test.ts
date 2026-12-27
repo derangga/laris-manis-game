@@ -179,12 +179,3 @@ test("counts change from 200 up to the next ten first", () => {
     drawing: { jumps: [184, 190, 200], give: [10, 5, 1] },
   });
 });
-
-test("says only the answer of a discount line, from the third miss", () => {
-  const half = customer([{ kind: "payung", price: money(24), deal: "half", revealed: true }], {});
-  expect(breadHelp(half, false)).toEqual({ kind: "none" });
-  expect(breadHelp({ ...half, misses: 3 }, false)).toEqual({
-    kind: "own",
-    text: "Jadi 12.\nKetik 12, ya!",
-  });
-});

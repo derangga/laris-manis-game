@@ -4,14 +4,15 @@ import type { Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
-import { breadHelp } from "../bread/help";
-import { NenekBlocks } from "../bread/NenekBlocks";
 import { OrderBubble } from "../order/Bubble";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { dealArt } from "./art";
+import { DealBlocks } from "./DealBlocks";
 import { DealView } from "./DealView";
 import { nameIn } from "./goods";
+import { dealGuide } from "./guide";
+import { dealHelp } from "./help";
 
 // The new faces with words of their own (design: HypermarketShiftScreen). Om Piyama has none.
 // Only the twins say the count again.
@@ -37,15 +38,17 @@ export const deal: OrderParts = {
     }
     const big = customer.regular === "kuat" && customer.items.find(({ kind }) => isBig(kind));
     const { kind, count = 1 } = big || first;
-    const goods = `${count} ${nameIn(kind)}`;
-    return WORDS[customer.regular]?.({ goods, count }) ?? askFor(customer, index, goods);
+    // Never a line break between the number and its goods.
+    const goods = `${count}\u00A0${nameIn(kind)}`;
+    // One of anything is not said twice by the twins.
+    const own = customer.regular === "kembar" && count === 1 ? undefined : WORDS[customer.regular];
+    return own?.({ goods, count }) ?? askFor(customer, index, goods);
   },
   receipt: sumReceipt,
   padLabels: () => undefined,
-  // No guide yet, and no help of its own with the discounts.
-  guide: () => null,
-  help: breadHelp,
-  Blocks: NenekBlocks,
+  guide: dealGuide,
+  help: dealHelp,
+  Blocks: DealBlocks,
   sum: sumOfLine,
   scan: "scan",
   solidArt: dealArt,

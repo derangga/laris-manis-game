@@ -55,8 +55,12 @@ function MultiplyBlocks(props: { count: number; price: number; compact: boolean 
 
 // A number line with a jump from each number to the next.
 function JumpLine(props: { numbers: ReadonlyArray<number>; compact: boolean }) {
-  const width = () => (props.compact ? 106 : 200);
-  const x = (at: number) => 12 + ((width() - 24) * at) / (props.numbers.length - 1);
+  // Over 100, as only World 5 counts, the numbers at the ends are wider.
+  const long = () => (props.numbers.at(-1) ?? 0) > 100;
+  const inset = () => (long() ? 17 : 12);
+  const small = () => (long() ? 132 : 106);
+  const width = () => (props.compact ? small() : 200);
+  const x = (at: number) => inset() + ((width() - 2 * inset()) * at) / (props.numbers.length - 1);
   const said = () =>
     props.numbers.map(String).reduce((first, second) => m.jump_then({ first, second }));
   return (
@@ -70,7 +74,7 @@ function JumpLine(props: { numbers: ReadonlyArray<number>; compact: boolean }) {
         aria-hidden="true"
       >
         <path
-          d={`M12 33H${width() - 12}`}
+          d={`M${inset()} 33H${width() - inset()}`}
           stroke="var(--ink)"
           stroke-width="3"
           stroke-linecap="round"

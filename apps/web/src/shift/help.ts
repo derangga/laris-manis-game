@@ -3,12 +3,16 @@
 import { isAnswerShown, isHelping, totalOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
+import type { ItemKind } from "@laris/game/stages";
 import { m } from "../paraglide/messages.js";
 
 // What a world's own help draws over its text: rows to count, or jumps along a number line.
 export type Drawing =
   | { readonly count: number; readonly price: number }
-  | { readonly jumps: ReadonlyArray<number>; readonly give?: ReadonlyArray<Money> };
+  | { readonly jumps: ReadonlyArray<number>; readonly give?: ReadonlyArray<Money> }
+  // The two discounts of World 5: a price in two equal rows, and pieces in groups of three.
+  | { readonly half: number }
+  | { readonly free: number; readonly good: ItemKind };
 
 export type Help =
   | { readonly kind: "none" }

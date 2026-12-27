@@ -79,3 +79,90 @@
   bottom: 135px;
   left: 360px;
 }
+/* Nenek's blocks for the discounts (design/bundle.css: lm-half-ten, lm-free-group). */
+.deal-halves {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 0 1px;
+}
+.deal-halves-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.deal-ten {
+  box-sizing: border-box;
+  width: 40px;
+  height: 18px;
+  padding-top: 3px;
+  border-radius: 3px;
+  background: var(--block);
+  color: var(--paper);
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 900;
+  text-align: center;
+}
+.deal-one {
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--block);
+}
+.deal-halves-compact .deal-ten {
+  width: 24px;
+}
+.deal-halves-compact .deal-one {
+  width: 7px;
+}
+.deal-half-sum {
+  padding: var(--space-4) 0 0 var(--space-4);
+  font-size: 17px;
+  line-height: 17px;
+  font-weight: 900;
+}
+.deal-groups {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: 1px 0;
+}
+.deal-group {
+  display: flex;
+  gap: var(--space-2);
+  padding: 2px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.deal-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 28px;
+}
+.deal-piece-free img {
+  opacity: 0.45;
+}
+.deal-piece svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+/* Lower over the heads of the 3D look, so that two groups stay under the top bar. */
+.deal-groups-compact {
+  gap: var(--space-2);
+  padding: 0;
+}
+.deal-groups-compact .deal-group {
+  padding-block: 0;
+}
+.deal-groups-compact .deal-piece {
+  height: 26px;
+}
