@@ -42,6 +42,7 @@ function ArtSection(props: ArtGroup) {
               }}
             >
               <Layers layers={view.layers} />
+              {view.picture && <img src={view.picture} alt="" width="100%" height="100%" />}
               {view.texts?.map(({ text, x, top, size }) => (
                 <span
                   style={{

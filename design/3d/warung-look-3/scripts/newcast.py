@@ -1,17 +1,17 @@
 # Any people side by side, as the game shows them: lighter and with their outline. OUT gets a picture for calm, happy and sad:
 #   $B -b --factory-startup -P scripts/newcast.py -- OUT Pos,Guru,Satpam [mood ...]        mood: 0 calm, 1 happy, 2 sad, 3 blink
-# Names are those of MARKET, BAKERY and MINIMARKET. A script of yours can run this one for rig_cast() and row(), with ARGS empty.
+# Names are those of MARKET, BAKERY, MINIMARKET and HYPERMARKET. A script of yours can run this one for rig_cast() and row(), with ARGS empty.
 import os,sys
 if 'ARGS' not in globals(): HERE=os.path.dirname(os.path.abspath(__file__))+'/'; ARGS=sys.argv[sys.argv.index('--')+1:]
 import bpy; bpy.ops.wm.read_homefile(use_empty=True)
-for n in('scene3.py','marketpeople3.py','bakerypeople3.py','minimarketpeople3.py'): exec(open(HERE+n).read())
+for n in('scene3.py','marketpeople3.py','bakerypeople3.py','minimarketpeople3.py','hypermarketpeople3.py'): exec(open(HERE+n).read())
 def rig_cast(names,light=True):
     "everyone in the list, with the movements on the skeleton"
     s=bpy.context.scene; w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True
     for n in w.node_tree.nodes:
         if n.type=='BACKGROUND': n.inputs[1].default_value=0
     s.view_settings.view_transform='Standard'; s.render.engine='BLENDER_EEVEE'
-    ALL={**MAKE,**MARKET,**BAKERY,**MINIMARKET}; F={n:rigged(*((ALL[n][0],n,ALL[n][1]))) for n in names}
+    ALL={**MAKE,**MARKET,**BAKERY,**MINIMARKET,**HYPERMARKET}; F={n:rigged(*((ALL[n][0],n,ALL[n][1]))) for n in names}
     for o in list(coll('Baskets').objects): bpy.data.objects.remove(o)
     movements(next(iter(F.values())))
     src=open(HERE+'stage.py').read(); G=dict(globals()); G['D']=bpy.data.objects; exec(src[src.index('def cheer'):src.index('tala(); cheer()')],G); G['cheer']()
@@ -19,7 +19,7 @@ def rig_cast(names,light=True):
     sun=bpy.data.objects.new('Sun',bpy.data.lights.new('Sun','SUN')); s.collection.objects.link(sun); sun.data.energy=3.2; sun.data.angle=radians(1.5); sun.rotation_euler=(radians(44),radians(-22),0)
     into('Cast'); obj('floor',([(-30,-9,0),(30,-9,0),(30,40,0),(-30,40,0)],[],[(0,1,2,3)]),toon('floor','#ead2a4',rim=0),smooth=False)
     if light:
-        src=open(HERE+'light.py').read(); G=dict(globals()); G['C']=bpy.data.objects; exec(src[src.index('PERSON=4500'):src.index('frame=bpy.context.scene.frame_current')],G); G['lighter']()
+        src=open(HERE+'light.py').read(); G=dict(globals()); G['C']=bpy.data.objects; exec(src[src.index('PERSON=4500'):src.index('frame=bpy.context.scene.frame_current')],G); G['lighter'](); lighten_children()
         for o in bpy.data.objects:
             if o.get('line'): outline(o,o['line'])
     for o in F.values(): o.hide_render=True; body(o).hide_render=True

@@ -35,17 +35,26 @@ const who={
  kribo:{e:{w:66,h:94,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:364,grin:1}, mempelai:{e:{lash:1,w:62,h:90,iris:"#4a2c1d"},b:["#3a211a",11],by:374,lip:"#d3283a",brides:1}, pengantin:{e:{w:56,h:78,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",18],by:384},
  // the minimarket
  satpam:{e:{w:52,h:70,iris:"#33221a",light:"#6b452e"},b:["#241513",30],by:396,tache:"#241513"}, dino:{e:{w:70,h:100,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:378,freckles:1},
- lari:{e:{lash:1,w:62,h:88,iris:"#3a2417",light:"#8a5230"},b:["#2f1c18",15],by:372}, koper:{e:{w:52,h:72,iris:"#3a2417",light:"#7d4a2c"},b:["#77727c",22],by:392,goatee:"#aaa6b2"}, pantai:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#6b3719",13],by:378,lip:"#d9424a"}};
+ lari:{e:{lash:1,w:62,h:88,iris:"#3a2417",light:"#8a5230"},b:["#2f1c18",15],by:372}, koper:{e:{w:52,h:72,iris:"#3a2417",light:"#7d4a2c"},b:["#77727c",22],by:392,goatee:"#aaa6b2"}, pantai:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#6b3719",13],by:378,lip:"#d9424a"},
+ // the hypermarket. sleepy is heavy lids and a yawn when calm. kembar is both twins
+ kupon:{e:{lash:1,w:60,h:86,iris:"#4a2c1d"},b:["#6b3719",15],by:380,lip:"#c8434f"}, kembar:{e:{w:66,h:94,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",17],by:366},
+ gamer:{e:{w:60,h:86,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",19],by:376}, kuat:{e:{w:54,h:74,iris:"#33221a",light:"#6b452e"},b:["#2b1a15",34],by:390,stubble:1},
+ piyama:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:366,sleepy:1}};
 const whiskers=(m)=>`<path d="M96 560 C150 640 214 664 300 652 C380 640 430 628 512 630 C594 628 644 640 724 652 C810 664 874 640 928 560 L960 1024 H64Z" fill="#f4efe8"/><path d="M512 634 C450 596 372 626 330 690 C392 704 462 694 512 668 C562 694 632 704 694 690 C652 626 574 596 512 634Z" fill="#fffdf8" stroke="#d9d0cc" stroke-width="6"/>`;
 const tache=(c)=>`<path d="M512 628 C486 604 432 606 396 650 C368 684 330 690 296 668 C308 726 372 748 430 716 C462 698 490 690 512 694 C534 690 562 698 594 716 C652 748 716 726 728 668 C694 690 656 684 628 650 C592 606 538 604 512 628Z" fill="${c}"/><path d="M490 588 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+// a heavy lid over the top of an eye, down to `k` of its height: the eye is cut off there, so no skin is painted
+const lid=(eye,x,y,w,h,k)=>{const Y=y-h+2*h*k, l=x-w-60, r=x+w+60; return `<clipPath id="clid${x}"><path d="M${l} ${Y} Q${x} ${Y+52} ${r} ${Y} V${y+h+60} H${l}Z"/></clipPath><g clip-path="url(#clid${x})">${eye}</g><path d="M${x-w-4} ${Y+2} Q${x} ${Y+52} ${x+w+4} ${Y+2}" stroke="#2a1714" stroke-width="19" fill="none" stroke-linecap="round"/>`};
+const yawn=`<ellipse cx="512" cy="716" rx="40" ry="50" fill="#8c2b26" stroke="#7c2f25" stroke-width="10"/><ellipse cx="512" cy="744" rx="24" ry="17" fill="#ef7f78"/>`;
+const stubble=`<path d="M236 660 C262 800 388 868 512 868 S762 800 788 660 C742 704 700 716 660 716 C610 790 414 790 364 716 C324 716 282 704 236 660Z" fill="#3a211a" opacity=".2"/>`;
 const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="";
  const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n||o.beard));
- s+= mood==="blink"?shut(...E1,o.e.w)+shut(...E2,o.e.w): closed?smileEye(...E1,60)+smileEye(...E2,60): eye(...E1,{...o.e,flip:-1})+eye(...E2,o.e);
+ s+= mood==="blink"?shut(...E1,o.e.w)+shut(...E2,o.e.w): closed?smileEye(...E1,60)+smileEye(...E2,60): o.sleepy?[E1,E2].map(([x,y],i)=>lid(eye(x,y,{...o.e,flip:i?1:-1}),x,y,o.e.w,o.e.h,mood==="happy"?.2:.46)).join(""): eye(...E1,{...o.e,flip:-1})+eye(...E2,o.e);
  s+= mood==="sad"?sadBrow(350,o.by,-1,c,sw)+sadBrow(674,o.by,1,c,sw):brow(350,o.by-(mood==="happy"?14:0),-1,c,0,sw)+brow(674,o.by-(mood==="happy"?14:0),1,c,0,sw);
  if(o.beard) s+=whiskers();
+ if(o.stubble) s+=stubble;
  s+=blush(o.beard?606:636);
  const my=o.m?24:o.beard?44:o.tache?58:o.goatee?-22:0;
- s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
+ s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
  if(o.tache) s=s.replace(nose,tache(o.tache));
  if(o.brides) s+=`<path d="M512 300 q18 30 0 52 q-18 -22 0 -52Z" fill="#c9861c"/>`;

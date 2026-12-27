@@ -16,8 +16,9 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 2 | `village`, `market-people`, `market` |
 | 3 | `village`, `market-people`, `bakery-people`, `bakery` |
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
+| 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, each other people file 260 KB, each other place 360 KB.
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 and 4 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
@@ -56,22 +57,23 @@ The film and the village of World 1:
 | `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/story.py` | Makes the still pictures of the game: the four of the story, the choice of a child, the badge of World 1 and Nenek on her cards, with the shut eyes of everyone in them. In the first one Bimo and Tala walk in and wave, from a strip of pictures each (`Coming.tsx`). They go to `opening`, `title`, `badge` and `ui` in `apps/web/src`. Its first lines have the command. The places of the words are in `OpeningScreen.tsx`; a person who moves may need new ones, and `e2e/story.spec.ts` tells you if words cover a face. |
 
-Worlds 2 to 4:
+Worlds 2 to 5:
 
 | File | What it is |
 |---|---|
 | `scripts/ownkit.py` | What the exports share: the chains, what a file may borrow and fill, and the two calls `people()` and `place()`. Read it before you add a person or a place. |
-| `scripts/marketpeople3.py`, `bakerypeople3.py`, `minimarketpeople3.py` | Build the five customers of each world. The dicts `MARKET`, `BAKERY` and `MINIMARKET` give their names in the model and their sizes. |
+| `scripts/marketpeople3.py`, `bakerypeople3.py`, `minimarketpeople3.py`, `hypermarketpeople3.py` | Build the five customers of each world. The dicts `MARKET`, `BAKERY`, `MINIMARKET` and `HYPERMARKET` give their names in the model and their sizes. Si Kembar are two bodies, `Kembar` and `Kembar_2`, with one face picture. |
 | `scripts/marketexport.py` | Writes `market-people.glb` or `market.glb`: after the file name comes `people` or `place`. |
-| `scripts/peopleexport.py` | Writes `bakery-people.glb` or `minimarket-people.glb`: before the file name comes `bakery` or `minimarket`. |
-| `scripts/market3.py`, `bakery3.py`, `minimarket3.py` | Build the three places, with the parts that the game draws on its own. The bakery and the minimarket reuse pieces of the market, such as the notes and the ground. |
-| `scripts/bakeryexport.py`, `minimarketexport.py` | Write `bakery.glb` and `minimarket.glb`, the places alone. |
+| `scripts/peopleexport.py` | Writes `bakery-people.glb`, `minimarket-people.glb` or `hypermarket-people.glb`: before the file name comes `bakery`, `minimarket` or `hypermarket`. |
+| `scripts/market3.py`, `bakery3.py`, `minimarket3.py`, `hypermarket3.py` | Build the four places, with the parts that the game draws on its own. The bakery and the minimarket reuse pieces of the market, such as the notes and the ground. |
+| `scripts/bakeryexport.py`, `minimarketexport.py`, `hypermarketexport.py` | Write `bakery.glb`, `minimarket.glb` and `hypermarket.glb`, the places alone. |
 | `scripts/bakerytex.mjs` | Draws the 50 note and the shop sign of the bakery into `scripts/tex`, with Node. |
 | `scripts/bakerygoods.py` | The pictures of the page for World 3 (breads, plate, tray, boxes), into `apps/web/src/world/bread/pictures`. |
 | `scripts/minimarketgoods.py` | The pictures of the page for World 4, into `apps/web/src/world/basket/pictures`, and the `mini-*` textures that the place needs. |
-| `scripts/newcast.py` | Renders any new people of Worlds 2 to 4 side by side, as light and outlined as in the game: `-- OUT Pos,Guru,Satpam`. |
+| `scripts/hypermarketgoods.py` | The pictures of the page for World 5, into `apps/web/src/world/deal/pictures`. It also builds the fan and the rice cooker that stand on the counter in 3D (`kipas3`, `penanak3`), which `hypermarket3.py` uses. |
+| `scripts/newcast.py` | Renders any new people of Worlds 2 to 5 side by side, as light and outlined as in the game: `-- OUT Pos,Guru,Satpam`. |
 | `scripts/marketcast.py` | The five of the market in a row, with one face: `-- OUT mood`, 0 to 3. |
-| `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
+| `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
 | `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and the walk of both children for all maps, with 40 pictures a round. Stage circles: `apps/web/src/world/market-map.ts`. |
 | `scripts/bakerymap.py`, `minimarketmap.py` | Make the maps of Worlds 3 and 4 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts` or `minimarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
 | `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the front of the minimarket. |
@@ -101,7 +103,7 @@ $B -b --factory-startup ../warung-look-3-light.blend -P scripts/stage.py       #
 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/export3.py -- ../../../apps/web/src/world/village.glb
 ```
 
-Worlds 2 to 4 come from their scripts alone, without a scene file. They borrow from `village.glb`, and each file borrows from those before it, so keep this order. `PYTHONHASHSEED=0` keeps the grain of the wood the same from run to run. Even so, an export is never byte for byte the same, so do not commit a new one of a file you did not mean to change.
+Worlds 2 to 5 come from their scripts alone, without a scene file. They borrow from `village.glb`, and each file borrows from those before it, so keep this order. `PYTHONHASHSEED=0` keeps the grain of the wood the same from run to run. Even so, an export is never byte for byte the same, so do not commit a new one of a file you did not mean to change.
 
 ```sh
 export PYTHONHASHSEED=0
@@ -115,14 +117,19 @@ $B -b --factory-startup -P scripts/bakeryexport.py -- $W/bakery.glb
 $B -b --factory-startup -P scripts/minimarketgoods.py -- $W/basket/pictures                # pictures of the page and textures, before the minimarket
 $B -b --factory-startup -P scripts/minimarketexport.py -- $W/minimarket.glb
 $B -b --factory-startup -P scripts/bakerygoods.py -- $W/bread/pictures                     # pictures of the page
+$B -b --factory-startup -P scripts/peopleexport.py -- hypermarket $W/hypermarket-people.glb
+$B -b --factory-startup -P scripts/hypermarket3.py                                         # 4 textures of the hypermarket
+$B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
+$B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
 ```
 
 | After a new | Export again, in this order |
 |---|---|
-| `village.glb` | all six files above |
-| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `bakery`, `minimarket` |
-| `bakery-people.glb` | `minimarket-people`, `bakery`, `minimarket` |
-| `minimarket-people.glb` | `minimarket` |
+| `village.glb` | all eight files above |
+| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `bakery`, `minimarket`, `hypermarket` |
+| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `bakery`, `minimarket`, `hypermarket` |
+| `minimarket-people.glb` | `hypermarket-people`, `minimarket`, `hypermarket` |
+| `hypermarket-people.glb` | `hypermarket` |
 
 Nothing borrows from a place.
 

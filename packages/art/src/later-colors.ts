@@ -106,6 +106,15 @@ export const LATER_COLORS = {
   "sunset-low": "#ffdf9e",
   "lamp-on": "#fff3c4",
   sand: "#f6dfae",
+  // World 5: Hypermarket.
+  orange: "#ef7d1a",
+  "orange-shade": "#c4600c",
+  fan: "#3fb3a6",
+  "fan-shade": "#2b8a80",
+  "hyper-wall": "#fdf3df",
+  "hyper-low": "#f7d9b4",
+  "hyper-shelf": "#c3d0da",
+  "hyper-shelf-shade": "#a5b5c2",
 } as const;
 
 Object.assign(colors, LATER_COLORS);

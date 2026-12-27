@@ -46,6 +46,9 @@ const MODEL_LIMITS = [
   [/(^|\/)bakery[-.]/, 360 * 1024],
   [/(^|\/)minimarket-people[-.]/, 260 * 1024],
   [/(^|\/)minimarket[-.]/, 360 * 1024],
+  // One body more than the others: a customer who is two children.
+  [/(^|\/)hypermarket-people[-.]/, 300 * 1024],
+  [/(^|\/)hypermarket[-.]/, 360 * 1024],
 ] as const;
 
 // A build puts a hash behind the name.

@@ -5,6 +5,7 @@
 #   World 2: village, market-people, market
 #   World 3: village, market-people, bakery-people, bakery
 #   World 4: village, market-people, bakery-people, minimarket-people, minimarket
+#   World 5: village, market-people, bakery-people, minimarket-people, hypermarket-people, hypermarket
 # A file borrows from the people before it only, so the bases of a place never hold another place.
 #
 # Exact calls, after exec(open(HERE+'ownkit.py').read()) in the same globals:
@@ -19,6 +20,7 @@
 #   put(rigged(make,name,scale),x,y,turn)       make(loc,turn) builds them, as in marketpeople3.py
 # name is the name in the game. Their skin materials are skin('skin-<name lower>','#color','<name lower>') and
 # 'skin-<name lower>-b', their face picture is scripts/tex/face-<name lower>.png. The scene holds nothing else.
+# Two bodies share a face when the second is named <name>_2 and wears the skin of the first (Kembar, Kembar_2).
 # Their materials may use the pictures of the village, 'kembang', plain toon colors and their own faces, never
 # 'brick', 'stonebrick', 'l-...' labels or other pictures: a place takes those slots.
 # toon(name,...) returns the material of that name if one is there, so give a new look a name of its own.
@@ -78,7 +80,7 @@ def people(names,bases,cloths={}):
             # the first people after the village bring the cloth of the Tante, in a slot that no place has
             if n=='stonebrick': layer('kembang',resize(pixels('kembang.png'),L,L))
             else: layer(n,None)
-        for n in names: layer('face-'+n.lower(),resize(pixels('face-'+n.lower()+'.png'),L,L))
+        for n in dict.fromkeys(n.split('_')[0].lower() for n in names): layer('face-'+n,resize(pixels('face-'+n+'.png'),L,L))
     return borrowed(bases,layers,{},{},list(names),cloths)
 def place(goods,pictures,bases,cloths={}):
     assert not bpy.data.armatures,'a place has no people'
