@@ -35,14 +35,14 @@ def kupon(loc,turn):
     ball('knot',(.052,.045,.042),(0,-.035,.29),scd,H,seg=14)
     return P
 def twin(name,loc,turn,girl):
-    P=empty(name,loc,turn,.91); sk=skin('skin-kembar','#d99a68','kembar'); s2=skin('skin-kembar-b','#d99a68'); hair=glossy('hair-dark','#3b2730','#8d6577'); w=WHITE()
+    P=empty(name,loc,turn,.91); sk=skin('skin-kembar','#d99a68','kembar'); s2=skin('skin-kembar-b','#d99a68'); hair=glossy('hair-dark','#4b2c37','#a9707f'); w=WHITE()
     bl=toon('twin-blue','#3f6fb0'); yl=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); navy=toon('navy','#294a86'); pink=toon('flower-pink','#ee5c9c',shade=srgb('#a878b8'))
     shirt,band=(yl,bl) if girl else (bl,yl)
     for s in(-1,1):
         leg(P,s,s2,shoe=pink if girl else red_(),sock=w,x=.072)
         if not girl: tube('shorts',[(s*.07,0,.42),(s*.078,0,.27)],[.088,.09],navy,P,n=4)
     if girl: lathe('skirt',[(.28,.19,.162),(.31,.188,.160),(.39,.166,.138),(.445,.158,.128),(.475,.148,.118)],navy,parent=P,seg=48,fold=lambda t,h:1+.05*(1-h)*sin(t*12))
-    else: lathe('hips',[(.33,.12,.1),(.4,.142,.112),(.45,.14,.11)],navy,parent=P,cap=True,seg=32)
+    else: lathe('hips',[(.25,.09,.045),(.4,.142,.112),(.45,.14,.11)],navy,parent=P,cap=True,seg=32)
     B=[(.42,.148,.118),(.46,.146,.116),(.56,.136,.108),(.66,.142,.108),(.72,.128,.096),(.77,.09,.074),(.80,.052,.05)]
     lathe('shirt',B,shirt,parent=P,seg=44)     # its stripes are cut into it later, by lighten_children
     lathe('collar',[(.772,.094,.078),(.80,.072,.064),(.815,.054,.05)],CREAM(),parent=P,seg=28)
@@ -72,7 +72,7 @@ def gamer(loc,turn):
     hd=toon('hoodie','#4a4766',shade=srgb('#8478b8')); hdd=toon('hoodie-d','#35324c',shade=srgb('#8478b8')); cy=toon('lari','#16a3b4'); yl=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98'))
     ink=toon('ink','#33303f',shade=srgb('#7a72a8'),gloss=.3); band=toon('headset-band','#4a4857',gloss=.5); ph=toon('headset-red','#d8392d',shade=srgb('#8c5f8f'),gloss=.5); je=toon('jeans','#35507a')
     for s in(-1,1): leg(P,s,s2,shoe=w,trouser=je,x=.078); ball('sole',(.056,.092,.016),(s*.078,-.028,.012),red,P,seg=14)
-    lathe('hips',[(.33,.12,.1),(.4,.146,.116),(.45,.146,.114)],je,parent=P,cap=True,seg=32)
+    lathe('hips',[(.25,.09,.045),(.4,.146,.116),(.45,.146,.114)],je,parent=P,cap=True,seg=32)
     B=[(.39,.174,.146),(.43,.170,.142),(.52,.160,.132),(.63,.162,.126),(.70,.156,.116),(.76,.116,.090),(.80,.060,.055)]
     lathe('hoodie',B,hd,parent=P,seg=44); lathe('hemb',[(.385,.178,.150),(.425,.175,.147)],hdd,parent=P,seg=44)
     # the hood lies round the neck and down the back
@@ -179,7 +179,7 @@ def lighten_children():
         b.modifiers['less'].ratio*=3200/4500; arms=b.modifiers['Skeleton']; arms.show_viewport=False; bpy.context.view_layer.update()
         me=bpy.data.meshes.new_from_object(b.evaluated_get(bpy.context.evaluated_depsgraph_get()),preserve_all_data_layers=True,depsgraph=bpy.context.evaluated_depsgraph_get())
         b.modifiers.remove(b.modifiers['less']); arms.show_viewport=True; b.data=me
-        names=[m.name for m in me.materials]; at=names.index(shirt)
+        shirt,band=shirt+'.person',band+'.person'; names=[m.name for m in me.materials]; at=names.index(shirt)
         if band not in names: me.materials.append(bpy.data.materials[band]); names.append(band)
         bm=bmesh.new(); bm.from_mesh(me)
         for z in sorted({z for pair in STRIPES for z in pair}):

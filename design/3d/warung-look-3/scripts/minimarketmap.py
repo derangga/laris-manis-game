@@ -7,7 +7,7 @@
 import os,sys,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
-SCALE=int(os.environ.get('SCALE',2))
+SCALE=int(os.environ.get('SCALE',4))
 import bpy, numpy as np; bpy.ops.wm.read_homefile(use_empty=True)
 for f in('scene3','marketpeople3','market3','bakerypeople3','minimarketpeople3','minimarket3'): exec(open(HERE+f+".py").read())
 s=bpy.context.scene; D=bpy.data.objects
@@ -109,4 +109,4 @@ sunlight(); world(); far_light(('Goods','Cat','Props'))
 s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'minimarket.blend')
 shot(OUT+'minimarket.png',W,TALL,SCALE)
-if GAME and SCALE==2: webp(OUT+'minimarket.png',GAME+'minimarket.webp',30,'scale=1440:-2:flags=lanczos'); open(GAME+'minimarket-road.json','w').write(json.dumps(road)+'\n')
+if GAME and SCALE==4: map_files(OUT+'minimarket.png','minimarket'); open(GAME+'minimarket-road.json','w').write(json.dumps(road)+'\n')

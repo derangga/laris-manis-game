@@ -1,29 +1,24 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("@playwright/test");
 // 1024 square = 0.5 m of the front of a head, middle of the head at 512,512
-const eye=(x,y,o={})=>{const {w=62,h=92,iris="#5b3420",light="#a8693c",lash=0,flip=1}=o;
- return `<g transform="translate(${x} ${y}) scale(${flip} 1)">
- <ellipse rx="${w}" ry="${h}" fill="#fffaf2"/>
- <clipPath id="c${x}"><ellipse rx="${w}" ry="${h}"/></clipPath>
- <g clip-path="url(#c${x})"><ellipse cx="-4" cy="6" rx="${w*0.9}" ry="${h*0.95}" fill="${iris}"/>
- <ellipse cx="-4" cy="${h*0.5}" rx="${w*0.6}" ry="${h*0.42}" fill="${light}"/>
- <ellipse cx="-4" cy="2" rx="${w*0.4}" ry="${h*0.5}" fill="#1f1210"/>
- <rect x="-90" y="${-h-10}" width="180" height="${h*0.42}" fill="#2a1512" opacity=".28"/></g>
- <ellipse cx="${-22*flip}" cy="${-h*0.38}" rx="19" ry="24" fill="#fff"/><circle cx="${22*flip}" cy="${h*0.42}" r="10" fill="#fff" opacity=".9"/>
- <path d="M${-w-4} ${-h*0.35} Q${-w*0.6} ${-h-16} 6 ${-h-10} Q${w*0.8} ${-h-4} ${w+10} ${-h*0.2} Q${w*0.7} ${-h*0.72} 4 ${-h*0.82} Q${-w*0.6} ${-h*0.8} ${-w-4} ${-h*0.35}Z" fill="#2a1714"/>
- ${lash?`<path d="M${w-2} ${-h*0.5} q22 -10 30 -30 q2 26 -18 48z M${w-14} ${-h*0.75} q14 -14 16 -34 q12 26 -4 48z" fill="#2a1714"/>`:""}
- <path d="M${-w*0.5} ${h+4} Q0 ${h+14} ${w*0.55} ${h}" stroke="#7a4630" stroke-width="6" fill="none" stroke-linecap="round" opacity=".55"/></g>`};
-const smileEye=(x,y,w=66)=>`<path d="M${x-w} ${y+18} Q${x} ${y-62} ${x+w} ${y+18}" stroke="#2a1714" stroke-width="20" fill="none" stroke-linecap="round"/>`;
-const brow=(x,y,flip,c="#3a211a",t=0,s=16)=>`<path d="M${x-60*flip} ${y+t} Q${x} ${y-26} ${x+62*flip} ${y+6}" stroke="${c}" stroke-width="${s}" fill="none" stroke-linecap="round"/>`;
-const blush=(y=640)=>`<ellipse cx="262" cy="${y}" rx="62" ry="36" fill="#f0705c" opacity=".38"/><ellipse cx="762" cy="${y}" rx="62" ry="36" fill="#f0705c" opacity=".38"/>`;
-const nose=`<path d="M500 606 q14 14 28 0" stroke="#a5613c" stroke-width="11" fill="none" stroke-linecap="round"/>`;
-const smile=(y=684,w=52)=>`<path d="M${512-w} ${y} Q512 ${y+46} ${512+w} ${y}" stroke="#7c2f25" stroke-width="13" fill="none" stroke-linecap="round"/>`;
-const open=(y=668,w=66)=>`<path d="M${512-w} ${y} Q512 ${y+14} ${512+w} ${y} Q${512+w*0.8} ${y+88} 512 ${y+90} Q${512-w*0.8} ${y+88} ${512-w} ${y}Z" fill="#8c2b26"/><path d="M${512-w*0.55} ${y+62} Q512 ${y+30} ${512+w*0.55} ${y+62} Q512 ${y+104} ${512-w*0.55} ${y+62}Z" fill="#ef7f78"/>`;
-const E1=[355,512],E2=[669,512];
+// The iris fills the eye and gets lighter below. w and h are half its size, o.flip is -1 for the eye on the left.
+const L="#3a211c";
+const eye=(x,y,o={})=>{const {iris="#4a281d",light="#c07a3e",lash=0,flip=1}=o, w=(o.w??62)*.83, h=(o.h??92)*.84;
+ return `<linearGradient id="cg${x}" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${iris}"/><stop offset="1" stop-color="${light}"/></linearGradient><g transform="translate(${x} ${y}) scale(${flip} 1)">
+ <path d="M${-w-9} ${-h*.35} Q${-w-6} ${h*.72} 0 ${h} Q${w+9} ${h*.72} ${w+11} ${-h*.35}Z" fill="#fffaf4"/><ellipse rx="${w}" ry="${h}" fill="url(#cg${x})"/><ellipse cy="-6" rx="${w*.46}" ry="${h*.5}" fill="#2a1512"/>
+ <ellipse cx="${-w*.3*flip}" cy="${-h*.36}" rx="${w*.28}" ry="${h*.24}" fill="#fff"/>
+ <path d="M${-w-10} ${-h*.42} Q${-w*.55} ${-h-13} 2 ${-h-11} Q${w*.8} ${-h-8} ${w+15} ${-h*.36} ${lash?"l20 -8 q-6 26 -26 34":""} Q${w*.7} ${-h*.72} 0 ${-h*.76} Q${-w*.6} ${-h*.74} ${-w-10} ${-h*.42}Z" fill="${L}"/></g>`};
+const smileEye=(x,y,w=56)=>`<path d="M${x-w} ${y+24} Q${x} ${y-44} ${x+w} ${y+24}" stroke="${L}" stroke-width="17" fill="none" stroke-linecap="round"/>`;
+const brow=(x,y,flip,c="#3a211a",t=0,s=16)=>`<path d="M${x-50*flip} ${y+t} Q${x} ${y-20} ${x+52*flip} ${y+7}" stroke="${c}" stroke-width="${s*.8}" fill="none" stroke-linecap="round"/>`;
+const blush=(y=664)=>`<radialGradient id="cb"><stop offset=".2" stop-color="#f2705f" stop-opacity=".5"/><stop offset="1" stop-color="#f2705f" stop-opacity="0"/></radialGradient><ellipse cx="282" cy="${y}" rx="84" ry="54" fill="url(#cb)"/><ellipse cx="742" cy="${y}" rx="84" ry="54" fill="url(#cb)"/>`;
+const nose=`<path d="M504 612 q8 7 16 0" stroke="#b56e4e" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+const smile=(y=684,w=52)=>`<path d="M${512-w*.68} ${y} Q512 ${y+28} ${512+w*.68} ${y}" stroke="#7c2f25" stroke-width="11" fill="none" stroke-linecap="round"/>`;
+const open=(y=668,w=66)=>`<g transform="translate(${512-512*.76} ${y-y*.76}) scale(.76)"><path d="M${512-w} ${y} Q512 ${y+14} ${512+w} ${y} Q${512+w*0.8} ${y+88} 512 ${y+90} Q${512-w*0.8} ${y+88} ${512-w} ${y}Z" fill="#8c2b26"/><path d="M${512-w*0.55} ${y+62} Q512 ${y+30} ${512+w*0.55} ${y+62} Q512 ${y+104} ${512-w*0.55} ${y+62}Z" fill="#ef7f78"/></g>`;
+const E1=[368,546],E2=[656,546];
 
-const sadMouth=(y=694)=>`<path d="M466 ${y+14} Q488 ${y-22} 512 ${y} T560 ${y-8}" stroke="#7c2f25" stroke-width="13" fill="none" stroke-linecap="round"/>`;
-const shut=(x,y,w=62)=>`<path d="M${x-w} ${y+8} Q${x} ${y+52} ${x+w} ${y+8}" stroke="#2a1714" stroke-width="17" fill="none" stroke-linecap="round"/>`;
-const sadBrow=(x,y,flip,c,s)=>`<path d="M${x-58*flip} ${y-26} Q${x} ${y-14} ${x+60*flip} ${y+22}" stroke="${c}" stroke-width="${s}" fill="none" stroke-linecap="round"/>`;
+const sadMouth=(y=694)=>`<path d="M480 ${y+10} Q512 ${y-16} 544 ${y+10}" stroke="#7c2f25" stroke-width="11" fill="none" stroke-linecap="round"/>`;
+const shut=(x,y,w=62)=>`<path d="M${x-w*.84} ${y+8} Q${x} ${y+46} ${x+w*.84} ${y+8}" stroke="${L}" stroke-width="15" fill="none" stroke-linecap="round"/>`;
+const sadBrow=(x,y,flip,c,s)=>`<path d="M${x-50*flip} ${y-22} Q${x} ${y-14} ${x+52*flip} ${y+20}" stroke="${c}" stroke-width="${s*.8}" fill="none" stroke-linecap="round"/>`;
 const who={
  tala:{e:{lash:1,w:64,h:94},b:["#3a211a",16],by:372}, ibu:{e:{lash:1,w:58,h:84,iris:"#4a2c1d"},b:["#4a2a20",13],by:384},
  bimo:{e:{w:62,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",21],by:370}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1},
@@ -31,7 +26,7 @@ const who={
  ojek:{e:{w:58,h:82,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",23],by:388}, koki:{e:{w:62,h:88,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",19],by:374}, tante:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#3a211a",12],by:366,lip:"#d3283a",mole:1},
  kakek:{e:{w:46,h:58,iris:"#3d2f2a",light:"#7a5a46"},b:["#fbf7f0",30],by:410,beard:1}, adik:{e:{lash:1,w:66,h:96,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:362,freckles:1},
  // the bakery. tache is a thick moustache in that color, grin a wider open mouth when happy
- pos:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",26],by:392,tache:"#2e1c18"}, guru:{e:{lash:1,w:50,h:68,iris:"#3a2417",light:"#7d4a2c"},b:["#3a211a",13],by:376,lip:"#c23a4c"},
+ pos:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",26],by:392,tache:"#2e1c18"}, guru:{glasses:1,e:{lash:1,w:50,h:68,iris:"#3a2417",light:"#7d4a2c"},b:["#3a211a",13],by:376,lip:"#c23a4c"},
  kribo:{e:{w:66,h:94,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:364,grin:1}, mempelai:{e:{lash:1,w:62,h:90,iris:"#4a2c1d"},b:["#3a211a",11],by:374,lip:"#d3283a",brides:1}, pengantin:{e:{w:56,h:78,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",18],by:384},
  // the minimarket
  satpam:{e:{w:52,h:70,iris:"#33221a",light:"#6b452e"},b:["#241513",30],by:396,tache:"#241513"}, dino:{e:{w:70,h:100,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:378,freckles:1},
@@ -46,13 +41,12 @@ const tache=(c)=>`<path d="M512 628 C486 604 432 606 396 650 C368 684 330 690 29
 const lid=(eye,x,y,w,h,k)=>{const Y=y-h+2*h*k, l=x-w-60, r=x+w+60; return `<clipPath id="clid${x}"><path d="M${l} ${Y} Q${x} ${Y+52} ${r} ${Y} V${y+h+60} H${l}Z"/></clipPath><g clip-path="url(#clid${x})">${eye}</g><path d="M${x-w-4} ${Y+2} Q${x} ${Y+52} ${x+w+4} ${Y+2}" stroke="#2a1714" stroke-width="19" fill="none" stroke-linecap="round"/>`};
 const yawn=`<ellipse cx="512" cy="716" rx="40" ry="50" fill="#8c2b26" stroke="#7c2f25" stroke-width="10"/><ellipse cx="512" cy="744" rx="24" ry="17" fill="#ef7f78"/>`;
 const stubble=`<path d="M236 660 C262 800 388 868 512 868 S762 800 788 660 C742 704 700 716 660 716 C610 790 414 790 364 716 C324 716 282 704 236 660Z" fill="#3a211a" opacity=".2"/>`;
-const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="";
+const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="", BY=o.by+(o.n?14:o.glasses?22:46), [e1,e2]=o.n||o.glasses?[[E1[0],514],[E2[0],514]]:[E1,E2];
  const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n||o.beard));
- s+= mood==="blink"?shut(...E1,o.e.w)+shut(...E2,o.e.w): closed?smileEye(...E1,60)+smileEye(...E2,60): o.sleepy?[E1,E2].map(([x,y],i)=>lid(eye(x,y,{...o.e,flip:i?1:-1}),x,y,o.e.w,o.e.h,mood==="happy"?.2:.46)).join(""): eye(...E1,{...o.e,flip:-1})+eye(...E2,o.e);
- s+= mood==="sad"?sadBrow(350,o.by,-1,c,sw)+sadBrow(674,o.by,1,c,sw):brow(350,o.by-(mood==="happy"?14:0),-1,c,0,sw)+brow(674,o.by-(mood==="happy"?14:0),1,c,0,sw);
- if(o.beard) s+=whiskers();
+ s+= mood==="blink"?shut(...e1,o.e.w)+shut(...e2,o.e.w): closed?smileEye(...e1)+smileEye(...e2): o.sleepy?[e1,e2].map(([x,y],i)=>lid(eye(x,y,{...o.e,flip:i?1:-1}),x,y,o.e.w,o.e.h,mood==="happy"?.2:.46)).join(""): eye(...e1,{...o.e,flip:-1})+eye(...e2,o.e);
+ s+= mood==="sad"?sadBrow(e1[0],BY,-1,c,sw)+sadBrow(e2[0],BY,1,c,sw):brow(e1[0],BY-(mood==="happy"?14:0),-1,c,0,sw)+brow(e2[0],BY-(mood==="happy"?14:0),1,c,0,sw);
+ s+=blush(o.beard?640:664); const eyes=s; s="";
  if(o.stubble) s+=stubble;
- s+=blush(o.beard?606:636);
  const my=o.m?24:o.beard?44:o.tache?58:o.goatee?-22:0;
  s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
@@ -60,10 +54,11 @@ const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="";
  if(o.brides) s+=`<path d="M512 300 q18 30 0 52 q-18 -22 0 -52Z" fill="#c9861c"/>`;
  if(o.goatee) s+=`<path d="M416 722 Q452 768 512 746 Q572 768 608 722 Q628 836 512 884 Q396 836 416 722Z" fill="${o.goatee}"/><path d="M466 778 q8 40 30 66 M558 778 q-8 40 -30 66" stroke="#c9c6cf" stroke-width="10" fill="none" stroke-linecap="round"/>`;
  if(o.n) s+=`<path d="M414 660 q-22 30 -6 62 M610 660 q22 30 6 62" stroke="#b0714c" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6"/>`;
- if(o.lip) s=s.replaceAll("#7c2f25",o.lip).replaceAll('stroke-width="13"','stroke-width="19"').replaceAll('fill="#8c2b26"/>',`fill="#8c2b26" stroke="${o.lip}" stroke-width="15" stroke-linejoin="round"/>`);
+ if(o.lip) s=s.replaceAll("#7c2f25",o.lip).replaceAll('stroke-width="11"','stroke-width="16"').replaceAll('fill="#8c2b26"/>',`fill="#8c2b26" stroke="${o.lip}" stroke-width="15" stroke-linejoin="round"/>`);
  if(o.mole) s+=`<circle cx="634" cy="700" r="11" fill="#5a2c20"/>`;
  if(o.freckles) for(const [x,y] of [[222,610],[262,596],[300,612],[724,612],[762,596],[802,610]]) s+=`<circle cx="${x}" cy="${y}" r="8" fill="#a5613c" opacity=".75"/>`;
- return s};
+ const low=o.beard||o.stubble?8:26;
+ return (o.beard?whiskers():"")+eyes+`<g transform="translate(0 ${low})">${s}</g>`};
 // calm, happy / sad, blink: the picture of a mood is a quarter of the file
 const atlas=(p)=>["calm","happy","sad","blink"].map((m,i)=>`<g transform="translate(${(i%2)*1024} ${i<2?0:1024})">${face(p,m).replaceAll('id="c','id="'+m+'c').replaceAll('url(#c','url(#'+m+'c')}</g>`).join("");
 const sign=`<rect x="8" y="8" width="1008" height="240" rx="28" fill="#f8e7c0"/><rect x="26" y="26" width="972" height="204" rx="18" fill="none" stroke="#c23a2c" stroke-width="10"/><text x="512" y="172" font-size="132" text-anchor="middle" fill="#b32f24" font-family="G" font-weight="800">Warung Nenek</text>`;
@@ -73,6 +68,15 @@ const kaw=()=>{let s=`<rect width="512" height="512" fill="#14716c"/>`;
 const batik=()=>{let s=`<rect width="512" height="512" fill="#6d2f1f"/>`;
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=j*128+(i%2)*64,y=i*128+64;for(const dx of [0,-512,512]) s+=`<g transform="translate(${x+dx} ${y})">`+[0,72,144,216,288].map(a=>`<ellipse transform="rotate(${a})" cy="-24" rx="13" ry="20" fill="#eab64a"/>`).join("")+`<circle r="10" fill="#fbeec8"/><path d="M34 34 q24 -4 30 20" stroke="#c98a3a" stroke-width="6" fill="none"/></g>`;}
  return s};
+// The sewn borders of the clothes, each on a see-through ground: the color of the cloth shows there. They repeat to the side.
+const bloom=(x,y,r,c,k)=>[0,72,144,216,288].map(a=>`<ellipse transform="translate(${x} ${y}) rotate(${a})" cy="${-r}" rx="${r*.62}" ry="${r*.85}" fill="${c}"/>`).join("")+`<circle cx="${x}" cy="${y}" r="${r*.45}" fill="${k}"/>`;
+const leaf=(x,y,a,s,c="#6fb35a")=>`<path transform="translate(${x} ${y}) rotate(${a}) scale(${s})" d="M0 0 Q14 -16 0 -40 Q-14 -16 0 0Z" fill="${c}"/>`;
+const scallops=(y,n,r,c)=>Array.from({length:n+1},(_,i)=>`<circle cx="${i*256/n}" cy="${y}" r="${r}" fill="${c}"/>`).join("");
+const line=(y,h,c)=>`<rect y="${y}" width="256" height="${h}" fill="${c}"/>`;
+const sewn_=[["sew-ibu",256,320,scallops(56,4,34,"#ffe9b8")+line(56,264,"#ffe9b8")+scallops(68,4,32,"#7c2f3c")+line(68,252,"#7c2f3c")+bloom(128,168,30,"#ffc94d","#fff3d6")+leaf(78,190,-50,1.2)+leaf(178,190,50,1.2)+bloom(0,150,19,"#ff9db0","#fff3d6")+bloom(256,150,19,"#ff9db0","#fff3d6")+line(244,14,"#ffc94d")+scallops(284,8,8,"#ffe9b8")],
+["sew-apron",256,320,line(20,8,"#dd3f33")+`<path d="M0 128 Q64 76 128 128 T256 128" stroke="#5b9d4c" stroke-width="9" fill="none"/>`+leaf(34,106,30,1,"#5b9d4c")+leaf(168,140,30,1,"#5b9d4c")+bloom(64,88,19,"#ef5f6b","#ffd45a")+bloom(192,158,19,"#f5a53b","#fff3d6")+line(208,10,"#dd3f33")+scallops(320,4,46,"#dd3f33")+scallops(320,4,28,"#fff6e2")],
+["sew-skirt",256,224,line(140,84,"#dd3f33")+line(126,14,"#ffd45a")+[0,128,256].map(x=>[45,135,225,315].map(a=>`<ellipse transform="translate(${x} 62) rotate(${a})" cy="-32" rx="13" ry="26" fill="#f6e3b6"/>`).join("")).join("")+[64,192].map(x=>bloom(x,62,11,"#ffd45a","#fff")).join("")+scallops(182,8,9,"#fff1d0")],
+["sew-nenek",256,192,`<path d="M0 118 Q64 78 128 118 T256 118" stroke="#8fc46a" stroke-width="7" fill="none"/>`+leaf(24,104,40,.9,"#8fc46a")+leaf(152,130,40,.9,"#8fc46a")+bloom(64,92,21,"#ffb7cf","#ffe08a")+bloom(192,134,21,"#fff1cf","#f5a53b")]];
 // the market: the names of the other stalls, corn, the numbers on the notes, and the flowered cloth of Tante Rol
 const board=(t,c)=>`<rect width="512" height="160" fill="#fff6e2"/><rect x="10" y="10" width="492" height="140" rx="16" fill="none" stroke="${c}" stroke-width="9"/><text x="256" y="117" font-size="112" text-anchor="middle" fill="${c}" font-family="G" font-weight="800">${t}</text>`;
 const value=(t,c,d)=>`<rect width="512" height="288" fill="${c}"/><rect x="16" y="16" width="480" height="256" rx="18" fill="none" stroke="#fff8e8" stroke-width="10"/><ellipse cx="256" cy="144" rx="142" ry="106" fill="#fff8e8"/><text x="256" y="202" font-size="164" text-anchor="middle" fill="${d}" font-family="G" font-weight="800">${t}</text>`;
@@ -81,19 +85,42 @@ const kembang=()=>{let s=`<rect width="512" height="512" fill="#f2857c"/>`;
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=j*128+(i%2)*64,y=i*128+64,k=(i+j)%2?1:.72; for(const dx of [0,-512,512]) s+=`<g transform="translate(${x+dx} ${y}) scale(${k})">`+[0,72,144,216,288].map(a=>`<ellipse transform="rotate(${a})" cy="-26" rx="16" ry="22" fill="#fff6e2"/>`).join("")+`<circle r="12" fill="#ffc53d"/></g>`;}
  return s};
 const market_=[["sayur",512,160,board("Sayur","#2f8a43")],["roti",512,160,board("Roti","#c23a6e")],["buah",512,160,board("Buah","#2f6fc4")],["jagung",256,256,corn()],["uang10",512,288,value("10","#a77be0","#4b2a86")],["uang20",512,288,value("20","#5cbf7a","#1b5e36")],["kembang",512,512,kembang()]];
-const page_=[...market_,...Object.keys(who).map((n)=>['face-'+n,2048,2048,atlas(n)]),["sign",1024,256,sign],["kawung",512,512,kaw()],["batik",512,512,batik()],
+// Oyen: half of his head, half of his body and his tail, as oyen() in scene3.py lays them on. 2560 pixels to a metre
+const oyen=()=>{
+  const fur="#f7953a",dark="#dc6a1e",cream="#fff3e0",ink="#3b1f1a",K=2560;
+  const hx=(x)=>x*K,hy=(z)=>1024-(z+.158)*K,bx=(x)=>470+x*K,by=(z)=>720-z*K;
+  const e=(cx,cy,rx,ry,fill,more="")=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
+  const stripe=(x0,y0,cx,cy,x1,y1,w)=>`<path d="M${x0} ${y0-w/2} Q${cx} ${cy-w/2} ${x1} ${y1} Q${cx} ${cy+w/2} ${x0} ${y0+w/2}Z" fill="${dark}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"/>`;
+  const X=hx(.078),Y=hy(-.006);
+  const head=e(0,hy(-.092),hx(.098),.056*K,cream)+`<path d="M0 ${hy(.052)} C26 ${hy(.02)} 34 ${hy(-.02)} 120 ${hy(-.05)} L0 ${hy(-.07)}Z" fill="${cream}"/>`
+    +`<path d="M${hx(.080)} ${hy(.118)} L${hx(.124)} ${hy(.182)} L${hx(.140)} ${hy(.100)} Q${hx(.112)} ${hy(.092)} ${hx(.080)} ${hy(.118)}Z" fill="#f6a5a0" stroke="#f6a5a0" stroke-width="10" stroke-linejoin="round"/>`
+    +`<path d="M0 ${hy(.128)} H17 L10 ${hy(.070)} Q0 ${hy(.062)} 0 ${hy(.062)}Z" fill="${dark}"/><path d="M${hx(.028)} ${hy(.124)} L${hx(.043)} ${hy(.120)} L${hx(.036)} ${hy(.076)}Z" fill="${dark}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"/>`
+    +stripe(460,hy(.004),410,hy(.004),hx(.134),hy(-.006),34)+stripe(460,hy(-.034),410,hy(-.036),hx(.138),hy(-.040),32)
+    +e(hx(.112),hy(-.062),44,25,"#f47c66",'opacity=".5"')
+    +`<path d="M${X-88} ${Y-22} Q${X-70} ${Y-112} ${X+6} ${Y-112} Q${X+84} ${Y-108} ${X+104} ${Y-52} L${X+80} ${Y-30}Z" fill="${ink}"/>`+e(X,Y,86,104,ink)+e(X,Y+7,77,92,"#3f8f3a")+e(X,Y+44,62,54,"#a6dc62")+e(X-1,Y+4,57,76,"#1d1416")+e(X-25,Y-38,28,32,"#fff")+e(X+24,Y+44,13,15,"#fff")
+    +`<path d="M0 ${hy(-.034)} H24 Q34 ${hy(-.035)} 26 ${hy(-.042)} Q12 ${hy(-.050)} 0 ${hy(-.050)}Z" fill="#e8647a"/>`
+    +`<path d="M0 ${hy(-.048)} V${hy(-.057)} Q8 ${hy(-.069)} 28 ${hy(-.068)} Q48 ${hy(-.066)} 54 ${hy(-.055)}" stroke="#6b3427" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const toe=(x)=>`<path d="M${bx(x)} ${by(.006)} V${by(.024)}" stroke="#c99a86" stroke-width="8" stroke-linecap="round"/>`;
+  const body=`<path d="M${bx(0)} ${by(.30)} H${bx(.052)} Q${bx(.066)} ${by(.19)} ${bx(.034)} ${by(.118)} Q${bx(.016)} ${by(.09)} ${bx(.012)} ${by(.0)} H${bx(0)}Z" fill="${cream}"/>`
+    +`<path d="M${bx(0)} 760 V${by(.046)} Q${bx(.024)} ${by(.060)} ${bx(.050)} ${by(.054)} Q${bx(.080)} ${by(.056)} ${bx(.092)} ${by(.036)} Q${bx(.12)} ${by(.054)} ${bx(.156)} ${by(.032)} V760Z" fill="${cream}"/>`
+    +stripe(870,by(.128),bx(.13),by(.134),bx(.098),by(.118),30)+stripe(870,by(.092),bx(.13),by(.096),bx(.102),by(.084),30)+stripe(bx(.092),by(.10),bx(.07),by(.106),bx(.046),by(.098),20)
+    +toe(.040)+toe(.061)+toe(.106)+toe(.124);
+  const tail=[.30,.46,.62].map((v)=>`<rect x="890" y="${1024*(1-v)-34}" width="134" height="68" fill="${dark}"/>`).join("")+`<rect x="890" y="0" width="134" height="190" fill="${cream}"/>`;
+  return `<rect width="1024" height="1024" fill="${fur}"/><svg x="0" y="0" width="462" height="1024">${head}</svg><svg x="466" y="0" width="414" height="770" viewBox="466 0 414 770">${body}</svg>${tail}`;
+};
+const page_=[...market_,...sewn_,...Object.keys(who).map((n)=>['face-'+n,2048,2048,atlas(n)]),["sign",1024,256,sign],["kawung",512,512,kaw()],["batik",512,512,batik()],
 ["mi",256,256,`<rect width="256" height="256" fill="#d8392d"/><rect y="18" width="256" height="10" fill="#ffd45a"/><rect y="228" width="256" height="10" fill="#ffd45a"/><text x="128" y="112" font-size="96" text-anchor="middle" fill="#fff8e4" font-family="G" font-weight="800">Mi</text><path d="M40 146 H216 Q210 214 128 214 Q46 214 40 146Z" fill="#2f6fc4"/><path d="M52 146 q12 -30 26 0 q12 -34 26 0 q12 -34 26 0 q12 -34 26 0 q12 -34 26 0 q10 -28 22 0Z" fill="#ffd45a"/>`],
 ["kecap",512,128,[0,256].map(x=>`<rect x="${x}" width="256" height="128" fill="#ffd45a"/><rect x="${x}" width="256" height="12" fill="#d8392d"/><rect x="${x}" y="116" width="256" height="12" fill="#d8392d"/><text x="${x+128}" y="84" font-size="62" text-anchor="middle" fill="#4a2216" font-family="G" font-weight="800">Kecap</text>`).join("")],
 ["sabun",256,128,`<rect width="256" height="128" fill="#ff9cc4"/><rect x="10" y="10" width="236" height="108" rx="14" fill="none" stroke="#fff" stroke-width="6"/><text x="128" y="84" font-size="66" text-anchor="middle" fill="#fff" font-family="G" font-weight="800">Sabun</text>`],
 ["teh",512,128,[0,256].map(x=>`<rect x="${x}" width="256" height="128" fill="#4fae5a"/><circle cx="${x+128}" cy="64" r="46" fill="#fff4d2"/><path d="M${x+100} 86 q0 -50 56 -50 q0 54 -56 50Z" fill="#2f8a43"/>`).join("")],
 ["kopi",256,256,`<rect width="256" height="256" fill="#2f9a5f"/><rect y="0" width="256" height="34" fill="#227a49"/><ellipse cx="128" cy="140" rx="74" ry="56" fill="#fff4d2"/><ellipse cx="128" cy="140" rx="24" ry="36" fill="#7a4424"/><path d="M128 106 q14 34 0 68" stroke="#fff4d2" stroke-width="6" fill="none"/>`],
 ["permen",256,256,`<rect width="256" height="256" fill="#ef5b98"/><rect y="0" width="256" height="34" fill="#c93f7b"/><ellipse cx="128" cy="140" rx="74" ry="56" fill="#fff4d2"/><circle cx="128" cy="140" r="30" fill="#ef5b98"/><path d="M98 140 l-34 -22 v44Z M158 140 l34 -22 v44Z" fill="#ef5b98"/>`],
-["oyen",1024,1024,`<ellipse cx="350" cy="520" rx="60" ry="78" fill="#2a1a16"/><ellipse cx="674" cy="520" rx="60" ry="78" fill="#2a1a16"/><circle cx="328" cy="490" r="24" fill="#fff"/><circle cx="652" cy="490" r="24" fill="#fff"/><circle cx="372" cy="556" r="11" fill="#fff"/><circle cx="696" cy="556" r="11" fill="#fff"/><ellipse cx="512" cy="700" rx="150" ry="96" fill="#fff4e2"/><path d="M476 636 h72 q-8 40 -36 42 q-28 -2 -36 -42Z" fill="#7a3a2c"/><path d="M512 678 v24 M512 702 q-34 44 -70 10 M512 702 q34 44 70 10" stroke="#7a3a2c" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M512 190 v150 M420 210 q14 60 6 116 M604 210 q-14 60 -6 116 M130 520 l110 24 M130 620 l110 4 M894 520 l-110 24 M894 620 l-110 4" stroke="#d8691f" stroke-width="34" fill="none" stroke-linecap="round"/><ellipse cx="236" cy="650" rx="56" ry="32" fill="#f0705c" opacity=".4"/><ellipse cx="788" cy="650" rx="56" ry="32" fill="#f0705c" opacity=".4"/>`]];
+["oyen",1024,1024,oyen()]];
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:2048,height:2048}});
 import { readdirSync, readFileSync } from "node:fs";
 const F=new URL("../../../fonts/",import.meta.url).pathname; const f=readdirSync(F).find(x=>/\.(woff2|ttf)$/.test(x));
 const font=readFileSync(F+f).toString("base64");
 const only=process.argv[2]; // one picture: node faces3.mjs face-bimo
 for(const [n,w,h,s] of page_.filter(([n])=>!only||n===only)){ await p.setContent(`<style>@font-face{font-family:G;src:url(data:font/woff2;base64,${font});font-weight:100 900}body{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`); await p.evaluate(()=>document.fonts.load("800 100px G")); await p.evaluate(()=>document.fonts.ready);
- await p.locator("svg").screenshot({path:new URL(`tex/${n}.png`,import.meta.url).pathname,omitBackground:true}); }
+ await p.locator("svg").first().screenshot({path:new URL(`tex/${n}.png`,import.meta.url).pathname,omitBackground:true}); }
 await b.close();

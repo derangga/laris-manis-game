@@ -33,14 +33,20 @@ def noise2(w,h,cx,cy,seed,octaves=3):
 def clear(w=L,h=L): return np.zeros((h,w,4))
 def paint(w,h,rgb,alpha): p=np.empty((h,w,4)); p[...,:3]=np.array(rgb)/255; p[...,3]=alpha; return p
 ATLAS={'sign':(0,0,512,128),'mi':(0,128,192,192),'kopi':(192,128,128,128),'permen':(320,128,128,128),'sabun':(192,256,256,128),'kecap':(0,384,256,64),'teh':(256,384,256,64)}   # x, y from the bottom, size
-HAIR={'hair-dark':(0,'#8d6577'),'hair-grey':(1,'#c9c6cf'),'hair-white':(2,'#ffffff')}
+# the sewn borders, one above the other in the picture 'cloth': y from the bottom, height. Each is tex/<name>.png, twice across
+SEWN={'sew-apron':(0,128),'sew-ibu':(128,176),'sew-skirt':(304,112),'sew-nenek':(416,96)}
+def sewn():
+    p=clear()
+    for n,(y,h) in SEWN.items(): p[y:y+h]=np.tile(resize(pixels(n+'.png'),L//2,h),(1,2,1))
+    return p
+HAIR={'hair-dark':(0,'#a9707f'),'hair-grey':(1,'#c9c6cf'),'hair-white':(2,'#ffffff')}
 def atlas():
     p=clear()
     for n,(x,y,w,h) in ATLAS.items():
         a=pixels(n+'.png'); a=np.roll(a,-a.shape[1]//4,1) if n=='kecap' else a; p[y:y+h,x:x+w]=resize(a,w,h)
     # hair: the band of light by how far a strand faces up
     for n,(k,hi) in HAIR.items():
-        nz=(np.arange(64)+.5)/64*2-1; v=nz[:,None]+.35*(.25+.5*noise2(160,64,9,1,k+3,2)); b=smooth(v,.55,.63)*(1-smooth(v,.71,.79)); p[448:512,k*160:k*160+160]=paint(160,64,hexc(hi),b*.55)
+        nz=(np.arange(64)+.5)/64*2-1; v=nz[:,None]+.30*(.25+.5*noise2(160,64,6,1,k+3,2)); b=smooth(v,.57,.61)*(1-smooth(v,.75,.79)); p[448:512,k*160:k*160+160]=paint(160,64,hexc(hi),b*.62)
     return p
 def bricks(c1,c2,mortar,seed):
     R=random.Random(seed); w=L; h=L; bw=L//4; bh=L//8; p=np.empty((h,w,4)); p[...,3]=1; p[...,:3]=np.array(hexc(mortar))/255; m=8
@@ -57,7 +63,7 @@ def ground_far(): return resize(pixels('ground-far'),L,L)
 LAYERS={}
 def layer(n,p): LAYERS[n]=(len(LAYERS),p)
 def village_layers():
-    layer('atlas',atlas()); layer('kawung',resize(pixels('kawung.png'),L,L)); bt=resize(pixels('batik.png'),L,L); layer('batik',bt); layer('batik-green',hue(bt,.80,1,1)); layer('batik-blue',hue(bt,.08,.9,1))
+    layer('atlas',atlas()); layer('kawung',resize(pixels('kawung.png'),L,L)); bt=resize(pixels('batik.png'),L,L); layer('batik',bt); layer('cloth',sewn()); layer('batik-blue',hue(bt,.08,.9,1))
     ch=np.zeros((L,L)); ch[:L//2,L//2:]=.36; ch[L//2:,:L//2]=.36; layer('woven',paint(L,L,hexc('#8a5010'),ch))
     layer('wood',paint(L,L,hexc('#ffe3a8'),.30*np.round(smooth(noise2(L,L,2,30,1,2),.3,.7)*10)/10)); layer('brick',bricks('#d98a5e','#c06f4c','#efd3ae',2)); layer('stonebrick',bricks('#cfc3c4','#b9adb8','#e9ddd0',4))
     tr=np.zeros((L,L)); yy=(np.arange(L)/L*4)%1; tr[:]=(smooth(yy,.7,.95))[:,None]; layer('trunk',paint(L,L,hexc('#9c6f4a'),tr)); layer('ground-far',ground_far()); layer('oyen',resize(pixels('oyen.png'),L,L))
@@ -84,11 +90,10 @@ def dye(m,o,me,vi,face,loop,uv,nrm):
         k=n[5:]; base=dict(ibu='#d9a07a',tala='#d9a07a',kid='#d99a68',bapak='#c98a5c',nenek='#e0a679').get(k,'#d9a07a'); g=bpy.data.materials.get(n+'-b'); base=material(g)[1] if g else hexc(base)
         out=all(not(.02<me.uv_layers[0].data[l].uv[0]<.98 and .02<me.uv_layers[0].data[l].uv[1]<.98) for l in face.loop_indices); u,v=(.03,.03) if out else (min(.98,max(.02,uv[0])),min(.98,max(.02,uv[1]))); return base,at('face-'+k,u*.5,v*.5)
     if n.startswith('hair-'):
-        k=HAIR[n][0]; f=(co.x*3.1+co.y*2.3+co.z)*1.5%2; f=2-f if f>1 else f; return dict(zip(HAIR,map(hexc,('#3b2730','#8b8794','#e4e0e6'))))[n],at('atlas',(k*160+4+f*152)/L,(449.5+(nrm.z*.5+.5)*61)/L)
-    if n=='fur-face':
-        return hexc('#f7953a'),(at('oyen',co.x*3.1+.5,co.z*3.1+.55) if max(me.vertices[v].co.y for v in face.vertices)<-.0 and all(0<me.vertices[v].co.x*3.1+.5<1 for v in face.vertices) else at('oyen',.01,.01))
-    if n=='fur': return hexc('#f7953a'),at('atlas',*CLEAR)
-    if n.startswith('batik'): return (255,255,255),at({'batik-green':'batik-green','batik-blue':'batik-blue'}.get(n,'batik'),*uv)
+        k=HAIR[n][0]; f=(co.x*3.1+co.y*2.3+co.z)*1.5%2; f=2-f if f>1 else f; return dict(zip(HAIR,map(hexc,('#4b2c37','#8b8794','#e4e0e6'))))[n],at('atlas',(k*160+4+f*152)/L,(449.5+(nrm.z*.5+.5)*61)/L)
+    if n=='fur': return hexc('#f7953a'),at('oyen',uv[0],uv[1])
+    if n.startswith('batik'): return (255,255,255),at('batik-blue' if n=='batik-blue' else 'batik',*uv)
+    if n in SEWN: y,h=SEWN[n]; return hexc(m['base']),at('cloth',uv[0]/2,(y+1.5+min(1,max(0,uv[1]))*(h-3))/L)
     if OWN and n in OWN['cloths']: return (255,255,255),at(*OWN['cloths'][n](*uv))
     if n=='kawung': return (255,255,255),at('kawung',*uv)
     if n=='woven': return hexc('#d9a35c'),at('woven',uv[0]*3,uv[1]*3)
@@ -265,10 +270,11 @@ WEAR={} if OWN else {'Villager_1':('Ibu',),'Villager_2':('Kid',),'Villager_3':('
 for n,(src,) in WEAR.items():
     v=C[n+'_Body']; o=C[src+'_Body']; colors=[];layers=[]
     for x,y in zip(o.material_slots,v.material_slots):
-        if x.material==y.material or x.material.name.startswith('outline'): continue
+        # a sewn border lies on the color of its cloth, which changes with it
+        if x.material==y.material or x.material.name.startswith(('outline','sew-')): continue
         p,q=material(x.material)[1],material(y.material)[1]
         if p and q: colors.append([*p,*q])
-        else: layers.append([LAYERS['batik'][0],LAYERS[y.material.name][0]])
+        else: layers.append([LAYERS['batik'][0],LAYERS[y.material.name.split('.')[0]][0]])
     PEOPLE[n]=dict(mesh=src,scale=round(C[n].scale[0],3),colors=colors,layers=layers)
 # ---- bones and movements: turns around the axes of the body, so that the game needs no rest pose ----
 def quat(q): return (q.x,q.z,-q.y,q.w)

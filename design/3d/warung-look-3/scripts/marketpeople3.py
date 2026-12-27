@@ -47,7 +47,7 @@ def ojek(loc,turn):
         tube('strap2',[(s*.236,-.05,-.10),(s*.2,-.10,-.175),(s*.11,-.15,-.228),(0,-.165,-.243)],.0125,ink,H,seg=8,n=12,flatten=.6)
     return P
 def koki(loc,turn):
-    P=empty('Koki',loc,turn,1.03); sk=skin('skin-koki','#e6ac7e','koki'); s2=skin('skin-koki-b','#e6ac7e'); hair=glossy('hair-dark','#3b2730','#8d6577'); w=WHITE(); red=red_(); btn=toon('btn-navy','#50587a')
+    P=empty('Koki',loc,turn,1.03); sk=skin('skin-koki','#e6ac7e','koki'); s2=skin('skin-koki-b','#e6ac7e'); hair=glossy('hair-dark','#4b2c37','#a9707f'); w=WHITE(); red=red_(); btn=toon('btn-navy','#50587a')
     for s in(-1,1): leg(P,s,s2,shoe=INK(),trouser=toon('trousers','#4a4560'),x=.08)
     lathe('jk',[(.34,.182,.152),(.37,.184,.154),(.46,.170,.142),(.56,.158,.128),(.66,.153,.116),(.70,.148,.108),(.76,.11,.085),(.80,.055,.052)],w,parent=P,seg=44)
     for z in(.67,.59,.51,.43):
@@ -65,7 +65,7 @@ def koki(loc,turn):
     lathe('puff',[(.085,.236,.228),(.115,.272,.262),(.16,.296,.284),(.205,.285,.273),(.24,.225,.215),(.258,.12,.115),(.262,0,0)],w,parent=C,seg=64,fold=lambda t,h:1+.075*(abs(sin(t*4+.4))-.5)*sin(pi*min(1,h*1.1)))
     return P
 def tante(loc,turn):
-    P=empty('Tante',loc,turn,1.0); sk=skin('skin-tante','#e9b084','tante'); s2=skin('skin-tante-b','#e9b084'); hair=glossy('hair-dark','#3b2730','#8d6577'); fl=tex('kembang','kembang.png',(1,1),shade=srgb('#a883b4')); pk=toon('roller','#ee5c9c',shade=srgb('#a878b8')); pl=toon('roller-l','#ffb9d6',shade=srgb('#a878b8')); gold=toon('gold','#f5c542'); cr=CREAM()
+    P=empty('Tante',loc,turn,1.0); sk=skin('skin-tante','#e9b084','tante'); s2=skin('skin-tante-b','#e9b084'); hair=glossy('hair-dark','#4b2c37','#a9707f'); fl=tex('kembang','kembang.png',(1,1),shade=srgb('#a883b4')); pk=toon('roller','#ee5c9c',shade=srgb('#a878b8')); pl=toon('roller-l','#ffb9d6',shade=srgb('#a878b8')); gold=toon('gold','#f5c542'); cr=CREAM()
     for s in(-1,1): leg(P,s,s2,shoe=pk)
     lathe('dress',[(.15,.215,.185),(.165,.218,.188),(.26,.20,.17),(.38,.178,.148),(.5,.158,.125),(.6,.15,.116),(.70,.145,.106),(.76,.106,.082),(.80,.055,.052)],fl,parent=P,seg=54,fold=lambda t,h:1+.04*(1-h)**1.3*sin(t*10),uv=(4,3.4))
     lathe('hem2',[(.145,.222,.192),(.175,.219,.189)],cr,parent=P,seg=54,fold=lambda t,h:1+.04*sin(t*10))
@@ -114,9 +114,9 @@ def kakek(loc,turn):
     for k in range(8): a=2*pi*k/8+.39; tube('crib',[(cos(a)*r,sin(a)*r,z) for r,z in((.35,.006),(.268,.057),(.158,.122),(.06,.181),(.0,.2))],.0065,rib,C,seg=5,n=8)
     return P
 def adik(loc,turn):
-    P=empty('Adik',loc,turn,.90); sk=skin('skin-adik','#d09464','adik'); s2=skin('skin-adik-b','#d09464'); hair=glossy('hair-dark','#3b2730','#8d6577'); yl=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); bl=toon('denim','#2f6fc4'); bd=toon('denim-d','#24559b'); gold=toon('gold','#f5c542'); red=red_()
+    P=empty('Adik',loc,turn,.90); sk=skin('skin-adik','#d09464','adik'); s2=skin('skin-adik-b','#d09464'); hair=glossy('hair-dark','#4b2c37','#a9707f'); yl=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); bl=toon('denim','#2f6fc4'); bd=toon('denim-d','#24559b'); gold=toon('gold','#f5c542'); red=red_()
     for s in(-1,1): leg(P,s,s2,shoe=red,sock=WHITE()); tube('shorts',[(s*.072,0,.43),(s*.078,0,.31),(s*.082,0,.235)],[.095,.092,.092],bl,P,n=6); tube('scuff',[(s*.0815,0,.232),(s*.082,0,.258)],.096,bd,P,n=1)
-    lathe('hips',[(.33,.12,.1),(.4,.15,.12),(.46,.148,.118),(.5,.145,.114)],bl,parent=P,cap=True,seg=32)
+    lathe('hips',[(.25,.09,.045),(.4,.15,.12),(.46,.148,.118),(.5,.145,.114)],bl,parent=P,cap=True,seg=32)
     torso(P,yl,[(.44,.146,.114),(.54,.138,.108),(.62,.138,.105),(.70,.135,.1),(.76,.105,.08),(.795,.055,.05),(.83,.045,.045)])
     lathe('bib',[(.44,.153,.124),(.54,.146,.118),(.655,.146,.112)],bl,parent=P,arc=(-.86,.86),off=.006,seg=20); o=[k for k in coll(CUR[0]).objects if k.name.startswith('bib')][-1]; s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.01; s.offset=1
     box('pocket2',(.10,.012,.07),(0,-.137,.55),bd,.006,rot=(radians(-4),0,0),parent=P)

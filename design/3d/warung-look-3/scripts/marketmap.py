@@ -8,7 +8,7 @@
 import os,sys,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
-ONLY=os.environ.get('ONLY'); SCALE=int(os.environ.get('SCALE',2))
+ONLY=os.environ.get('ONLY'); SCALE=int(os.environ.get('SCALE',4))
 import bpy, numpy as np; bpy.ops.wm.read_homefile(use_empty=True)
 exec(open(HERE+"scene3.py").read()); exec(open(HERE+"marketpeople3.py").read()); exec(open(HERE+"market3.py").read())
 s=bpy.context.scene; D=bpy.data.objects
@@ -111,7 +111,7 @@ if ONLY!='walk':
     s.camera=cam; road=road_points(ROAD)
     bpy.ops.wm.save_as_mainfile(filepath=OUT+'pasar.blend')
     shot(OUT+'pasar.png',W,TALL,SCALE)
-    if GAME and SCALE==2: webp(OUT+'pasar.png',GAME+'pasar.webp',45,'scale=1440:-2:flags=lanczos'); open(GAME+'pasar-road.json','w').write(json.dumps(road)+'\n')
+    if GAME and SCALE==4: map_files(OUT+'pasar.png','pasar'); open(GAME+'pasar-road.json','w').write(json.dumps(road)+'\n')
 else: sunlight(); far_light(())   # the haze of this distance, or the children look pale
 
 # ---- the walk: 40 pictures of two steps, up the road, along it and down it, 10 to a row ----

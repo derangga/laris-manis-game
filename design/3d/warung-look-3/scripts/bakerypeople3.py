@@ -7,7 +7,7 @@ if '_weigh' not in globals():
         if name.startswith('wrap'):     # a short cloth over trousers goes with the legs, or a knee comes through it
             k=1-ss(p[2],.27,.46); l=ss(p[0],-.06,.06); return {'hips':1-k,'thigh.L':k*l,'thigh.R':k*(1-l)}
         return _weigh(name,head,p)
-DARK=lambda: glossy('hair-dark','#3b2730','#8d6577')
+DARK=lambda: glossy('hair-dark','#4b2c37','#a9707f')
 GOLD=lambda: toon('gold-shine','#f5c542',gloss=.4)
 PEARL=lambda: toon('pearl','#fffaf2',shade=srgb('#b3a8c6'),gloss=.4)
 def front(prof,x,z,out=.006):
@@ -39,7 +39,7 @@ def pos(loc,turn):
     org=toon('post-orange','#ef8a2f',shade=srgb('#b8788c')); ord_=toon('post-orange-d','#cf6d18',shade=srgb('#b8788c')); nv=toon('post-navy','#35507a'); br=toon('leather','#96602c'); bd=toon('leather-d','#70431f'); w=WHITE(); red=red_(); blk=toon('shoe-black','#3a3f52')
     for s in(-1,1): leg(P,s,s2,shoe=blk,trouser=nv,x=.078)
     B=[(.37,.166,.140),(.46,.160,.134),(.56,.153,.123),(.66,.155,.116),(.70,.152,.110),(.76,.112,.086),(.80,.06,.055)]
-    lathe('jk',B,org,parent=P,seg=44); lathe('belt',[(.385,.170,.144),(.42,.168,.142)],blk,parent=P,seg=44); lathe('hips',[(.33,.12,.1),(.375,.160,.134)],nv,parent=P,cap=True,seg=32)
+    lathe('jk',B,org,parent=P,seg=44); lathe('belt',[(.385,.170,.144),(.42,.168,.142)],blk,parent=P,seg=44); lathe('hips',[(.25,.09,.045),(.375,.160,.134)],nv,parent=P,cap=True,seg=32)
     for s in(-1,1): lock('coll',[(s*.01,-.085,.805),(s*.055,-.115,.788),(s*.09,-.11,.745)],.034,w,P)
     tube('tie',[front(B,0,z,.008) for z in(.785,.73,.64,.55,.50)],[.02,.026,.036,.04,.002],nv,P,seg=8,n=12,flatten=.25,up=(0,-1,0))
     path=[(-.10,-.03,.805),front(B,-.085,.74,.016),front(B,-.01,.64,.016),front(B,.08,.54,.016),(.15,-.11,.46),(.19,-.04,.44)]
@@ -107,10 +107,10 @@ def puff(par,name,mat,c,R,hole,bottom,lumps=46,deep=.13,seg=44):
     used=sorted({k for q in fs for k in q}); at={k:i for i,k in enumerate(used)}
     o=obj(name,([tuple(vs[k]) for k in used],[],[tuple(at[k] for k in q) for q in fs]),mat,parent=par); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.025; s.offset=-1; return o
 def kribo(loc,turn):
-    P=empty('Kribo',loc,turn,1.03); sk=skin('skin-kribo','#b9784c','kribo'); s2=skin('skin-kribo-b','#b9784c'); hair=glossy('hair-dark','#3b2730','#8d6577'); w=WHITE()
+    P=empty('Kribo',loc,turn,1.03); sk=skin('skin-kribo','#b9784c','kribo'); s2=skin('skin-kribo-b','#b9784c'); hair=glossy('hair-dark','#4b2c37','#a9707f'); w=WHITE()
     bl=toon('tee-sky','#6fb6ee'); bld=toon('tee-sky-d','#4a90d4'); je=toon('jeans','#35507a'); yl=toon('star-yellow','#ffd23f',shade=srgb('#c48f98'))
     for s in(-1,1): leg(P,s,s2,shoe=w,trouser=je,x=.078); ball('sole',(.056,.092,.016),(s*.078,-.028,.012),bld,P,seg=16)
-    lathe('hips',[(.33,.12,.1),(.4,.146,.116),(.45,.146,.114)],je,parent=P,cap=True,seg=32)
+    lathe('hips',[(.25,.09,.045),(.4,.146,.116),(.45,.146,.114)],je,parent=P,cap=True,seg=32)
     B=[(.41,.158,.128),(.46,.150,.120),(.56,.142,.112),(.66,.150,.114),(.70,.146,.108),(.76,.11,.084),(.80,.058,.052)]
     lathe('shirt',B,bl,parent=P,seg=44); lathe('hemb',[(.41,.162,.132),(.435,.160,.130)],bld,parent=P,seg=44)
     lathe('collar',[(.768,.104,.082),(.80,.078,.068),(.815,.056,.05)],w,parent=P,seg=28)

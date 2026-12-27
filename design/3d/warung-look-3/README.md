@@ -135,6 +135,8 @@ Nothing borrows from a place.
 
 The maps and badges write large pictures to the first folder and the files of the game to the second. They need ffmpeg.
 
+Each map has two sizes in the game: `pasar.webp`, 2532 pixels wide, for a phone, and `pasar-large.webp`, 3376 wide, for a tablet or a computer. The browser takes the one that fits, and the service worker keeps the large one only on a device that asked for it. `map_files()` in `mapkit.py` writes both.
+
 ```sh
 $B -b --factory-startup -P scripts/map.py -- /tmp/map ../../../apps/web/src/map            # World 1 map
 $B -b --factory-startup -P scripts/marketmap.py -- /tmp/pasar ../../../apps/web/src/map    # World 2 map and the walk
@@ -164,6 +166,11 @@ The scripts load each other in this order: `kit3` (shader and shapes), `people3`
 - The ways people walk are in the place file too (`queue`, `enters`, `leaving`, `helping`, `home`, `stroll`). A world starts from `MARKET` and changes what differs.
 - One customer can be two bodies: `pairs` in the place file names the second one. A large hand needs an entry in `hands`, and an item that stands on the counter after the total one in `big`.
 - `toon(name, ...)` returns the material that already has that name. New values need a new name.
+- People get flatter light than things. While `PERSON[0]` in `kit3.py` is true, `toon()` uses it and adds `.person` to the name of the material (`navy.person`), except for `skin-*`. Look a material of a person up by that name.
+- The sewn borders are `sew(name, base)` in `people3.py`. `faces3.mjs` draws them as `tex/sew-*.png`, and all of them share one picture of 512 x 512 in `village.glb`, `cloth`. `SEWN` in `export3.py` says which rows each one has. The picture is full: the four borders take all 512 rows.
+- `sculpt()` in `scene3.py` joins balls and tubes into one smooth skin with a voxel remesh, and mirrors it. Oyen's head and body are made with it. `light.py` leaves him as he is (`KEEP`), so his triangles are the numbers in `oyen()`.
+- Oyen's picture `tex/oyen.png` holds half of his head, half of his body and his tail, seen from the front. `oyen()` in `faces3.mjs` draws it.
+- The thumb holds the note in the game. A test, "the money is between the thumb and the fingers", fails if a new hand is too small.
 - For bold text, do not use a curve's `offset`: it makes spikes. Put copies of the text on a small ring, as `minimarketgoods.py` and `mapkit.py` do.
 - Stay under the size limits above.
 

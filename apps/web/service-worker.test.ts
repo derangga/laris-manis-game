@@ -132,6 +132,12 @@ test("a model and a walking child are left for when it is asked for, under names
   const strip = "assets/bimo-stride-walk-Ab1_-xY9.webp";
   const [, market] = precache([[strip, "x"]], new Map([[strip, ["market"]]]));
   expect(market.map(([, , of]) => of)).toEqual([["assets/bimo-stride-walk.webp"]]);
+  // A phone never asks for the large picture of a map.
+  const [kept, asked] = precache(
+    ["assets/pasar-Ab1_-xY9.webp", "assets/pasar-large-Ab1_-xY9.webp"].map((name) => [name, "x"]),
+  );
+  expect(kept.map(([path]) => path)).toEqual(["/assets/pasar-Ab1_-xY9.webp"]);
+  expect(asked.map(([, , of]) => of)).toEqual([["assets/pasar-large.webp"]]);
 });
 
 test("an update brings the people of a place to a player who has only the place", () => {

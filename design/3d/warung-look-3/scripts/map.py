@@ -100,7 +100,7 @@ def world():
 sunlight(); world(); far_light(('Goods','Cat','Props','Gate','Market'))
 s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map.blend')
-shot(OUT+'map.png',W,TALL)
+shot(OUT+'map.png',W,TALL,4)
 
 # ---- the children, standing ----
 kid_camera()
@@ -109,4 +109,4 @@ for make,name in((bimo,'bimo'),(tala,'tala')):
     put(k,0,0,14); pose(k,'Idle',1,1); shot(OUT+name+'.png',*CELL,4,True,16)
     bpy.data.objects.remove(k.children[0],do_unlink=True); bpy.data.objects.remove(k,do_unlink=True)
     if GAME: webp(OUT+name+'.png',GAME+name+'.webp',75,'scale=228:-1:flags=lanczos')
-if GAME: webp(OUT+'map.png',GAME+'warung.webp',45,'scale=1440:-2:flags=lanczos'); open(GAME+'road.json','w').write(json.dumps(road)+'\n')
+if GAME: map_files(OUT+'map.png','warung'); open(GAME+'road.json','w').write(json.dumps(road)+'\n')

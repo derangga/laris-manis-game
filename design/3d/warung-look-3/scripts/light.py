@@ -11,7 +11,7 @@ assert os.path.basename(FILE)=='warung-look-3.blend','open warung-look-3.blend f
 PERSON=4500                     # triangles of one person
 PER_PIXEL=1.25                  # triangles of a thing for each pixel of its size on the screen
 NEAR=(-6,6,-3.5,3.7); FAR=(-12,12,-5.5,18)      # the two pictures of the ground: x from, x to, y from, y to
-KEEP=('ground','grass','awning','flowers','sky','roof','p')     # made by hand below, or light already
+KEEP=('ground','grass','awning','flowers','sky','roof','p','cat','cat-head','tail','in-whisker','bow')     # made by hand below, or light already
 def tris(me): return sum(len(p.vertices)-2 for p in me.polygons)
 def full(o):
     dg=bpy.context.evaluated_depsgraph_get(); return tris(o.evaluated_get(dg).data)

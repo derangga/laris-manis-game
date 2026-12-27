@@ -2,6 +2,7 @@
 import { hypermarketBadge } from "@laris/art/hypermarket-badge";
 import { WORLD_5 } from "@laris/game/progress";
 import way from "../map/hypermarket-road.json";
+import large from "../map/hypermarket-large.webp";
 import picture from "../map/hypermarket.webp";
 import { SoonGate } from "../map/SoonGate";
 import { STRIDES } from "../map/strides";
@@ -26,7 +27,13 @@ export const hypermarketMap: WorldMap = {
     [600, 226],
   ],
   // Made by design/3d/warung-look-3/scripts/hypermarketmap.py. The colors of the sky and the grass.
-  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)" },
+  village: {
+    picture,
+    large,
+    way,
+    strip: STRIDES,
+    blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
+  },
   // At the right end of the roof, clear of the shop's name and of the map's on a small phone.
   badge: {
     art: hypermarketBadge,

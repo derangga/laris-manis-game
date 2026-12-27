@@ -44,25 +44,56 @@ def WOVEN2():
     def f(n):
         p=n.add('ShaderNodeTexCoord').outputs['Object']; return n.add('ShaderNodeTexChecker',ins={'Vector':p,'Scale':34.,'Color1':srgb('#ecc68a'),'Color2':srgb('#d3a05c')}).outputs[0]
     return toon('woven2',f)
+def sculpt(name,parts,triangles,mat,parent,uv,voxel=.0055,soft=9):
+    """many balls and tubes become one soft skin, as in sculpting: join, voxel remesh, smooth, and fewer triangles. One half
+    is made and mirrored, so that both sides are the same and an edge runs down the middle. uv(x,z,front) with x from the middle"""
+    bm=bmesh.new(); bpy.context.view_layer.update()
+    for o in parts: me=o.data.copy(); me.transform(o.matrix_basis); bm.from_mesh(me); bpy.data.meshes.remove(me); bpy.data.objects.remove(o)
+    def solid(bm,*mods):
+        o=obj('tmp',bm); 
+        for ty,kw in mods:
+            m=o.modifiers.new('m',ty)
+            for k,v in kw.items(): setattr(m,k,v)
+        bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); q=bmesh.new(); q.from_mesh(me); bpy.data.meshes.remove(me); return q
+    bm=solid(bm,('REMESH',dict(mode='VOXEL',voxel_size=voxel)),('SMOOTH',dict(factor=.5,iterations=soft)))
+    bmesh.ops.bisect_plane(bm,geom=[*bm.verts,*bm.edges,*bm.faces],plane_co=(0,0,0),plane_no=(1,0,0),clear_inner=True)
+    n=sum(len(f.verts)-2 for f in bm.faces); bm=solid(bm,('DECIMATE',dict(ratio=triangles/2/n,use_collapse_triangulate=True)))
+    for e in bm.edges:
+        if e.is_boundary:
+            for v in e.verts: v.co.x=0
+    vs=[v.co.copy() for v in bm.verts]; fs=[[v.index for v in f.verts] for f in bm.faces]; bm.free(); k=len(vs); other=[i if v.x==0 else k+i for i,v in enumerate(vs)]
+    bm=bmesh.new(); V_=[bm.verts.new(v) for v in vs]+[bm.verts.new((-v.x,v.y,v.z)) for v in vs]
+    for f in fs: bm.faces.new([V_[i] for i in f]); bm.faces.new([V_[other[i]] for i in reversed(f)])
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); o=obj(name,bm,mat,parent=parent); l=o.data.uv_layers.new(name='uv')
+    for p in o.data.polygons:
+        for i in p.loop_indices: c=o.data.vertices[o.data.loops[i].vertex_index].co; l.data[i].uv=uv(abs(c.x),c.z,p.normal.y<.35 and(p.center.y<0 or abs(p.center.x)>.08))
+    return o
 def oyen(loc,turn,s=1,wave=False):
-    into('Cat'); P=empty('Oyen',loc,turn,s)
-    def fur(name,face=None,hexc='#f7953a'):
-        def f(n):
-            c=n.add('ShaderNodeTexCoord').outputs['Object']; b=srgb(hexc)
-            if not face: return b
-            sp=n.add('ShaderNodeSeparateXYZ',ins={0:c}); uv=n.add('ShaderNodeCombineXYZ',ins={0:n.math('MULTIPLY_ADD',sp.outputs[0],3.1,.5),1:n.math('MULTIPLY_ADD',sp.outputs[2],3.1,.55)}).outputs[0]
-            t=img(n,'oyen.png',uv,'CLIP'); return n.mix(n.math('MULTIPLY',t.outputs[1],n.math('LESS_THAN',sp.outputs[1],-.02)),b,t.outputs[0])
-        return toon(name,f,shade=srgb('#b58a9c'))
-    F=fur('fur'); W=toon('fur-white','#fff1dc'); D=toon('fur-dark','#d8691f')
-    lathe('body',[(0,.10,.10),(.02,.135,.14),(.10,.135,.14),(.19,.10,.10),(.25,.075,.075),(.28,.05,.05)],F,parent=P,cap=True); ball('chest',(.075,.05,.10),(0,-.078,.14),W,P)
-    for s_ in(-1,1):
-        tube('leg',[(s_*.05,-.08,.17),(s_*.052,-.115,.08),(s_*.052,-.125,.02)],[.032,.03,.028],F,P); ball('paw',(.036,.046,.026),(s_*.052,-.14,.022),W,P,seg=14); ball('hip',(.055,.085,.07),(s_*.105,-.01,.06),F,P); ball('foot',(.035,.055,.024),(s_*.125,-.09,.022),W,P,seg=14)
-    H=empty('OH',(0,-.03,.36)); H.parent=P; H.rotation_euler=(radians(6),radians(0),radians(0)); ball('head',(.158,.135,.132),(0,0,0),fur('fur-face','oyen'),H,seg=36)
-    for s_ in(-1,1):
-        e=tube('ear',[(s_*.095,.01,.07),(s_*.115,.01,.135),(s_*.13,.008,.19)],[.058,.038,.004],F,H,flatten=.5,up=(0,1,0)); tube('ear2',[(s_*.097,-.012,.085),(s_*.115,-.014,.13),(s_*.126,-.008,.168)],[.034,.022,.003],toon('ear-in','#f6b3a4'),H,flatten=.5,up=(0,1,0))
-    t=spline([(.09,.10,.05),(.22,.12,.06),(.29,.08,.17),(.26,.05,.29),(.30,.04,.36)],16); tube('tail',t,[.03,.036,.036,.034,.02],F,P,n=24)
-    for k in(6,9,12): d=(t[k+1]-t[k-1]).normalized(); tube('ts',[t[k]-d*.013,t[k]+d*.013],.0385,D,P,n=2)
-    lathe('collar',[(.255,.078,.078),(.275,.075,.075)],red_(),parent=P); ball('bell',.022,(0,-.088,.252),toon('gold','#f5c542'),P,seg=12); return P
+    """Oyen, a chubby kitten. His picture, tex/oyen.png, has half of his head at the left, half of his body in the middle and
+    his tail at the right, all 2560 pixels to a metre and seen from the front. faces3.mjs draws it"""
+    into('Cat'); P=empty('Oyen',loc,turn,s); H=empty('OH',(0,-.035,.362)); H.parent=P; H.rotation_euler=(radians(-7),0,0); PX=2560/1024
+    F=toon('fur',lambda n:img(n,'oyen.png',n.add('ShaderNodeTexCoord').outputs['UV'],'EXTEND').outputs[0],shade=srgb('#e3ab9b'),soft=(.0,.10),rim=.10,ao=.25); bare=(660/1024,120/1024)
+    b=[ball('tmp',(.112,.112,.105),(0,.025,.100),None),ball('tmp',(.082,.080,.105),(0,-.022,.180),None),ball('tmp',(.060,.060,.05),(0,-.02,.26),None)]
+    for q in(-1,1):
+        b+=[ball('tmp',(.062,.094,.076),(q*.090,-.004,.074),None),ball('tmp',(.036,.058,.026),(q*.112,-.086,.025),None)]
+        b+=[tube('tmp',[(q*.046,-.060,.18),(q*.050,-.098,.10),(q*.050,-.108,.03)],[.040,.036,.034],None),ball('tmp',(.040,.050,.030),(q*.050,-.124,.029),None)]
+    sculpt('cat',b,860,F,P,lambda x,z,front:(470/1024+x*PX,304/1024+z*PX) if front else bare,soft=5)
+    def face(c):
+        x,y,z=c; low=max(0,-z)
+        return x*(1+.10*sin(pi*min(1,low*1.15))),(y*(.94+.06*abs(y)) if y<0 else y),z*(1.-.06*low)
+    h=[ball('tmp',(.166,.136,.138),(0,0,0),None,shape=face),ball('tmp',(.080,.040,.062),(0,-.092,-.050),None)]
+    for q in(-1,1): h+=[tube('tmp',[(q*.080,.012,.060),(q*.099,.010,.130),(q*.113,.006,.190)],lambda t:.072-.057*t,None,flatten=.6,up=(0,1,0)),ball('tmp',(.016,.011,.016),(q*.113,.006,.190),None)]
+    sculpt('cat-head',h,1200,F,H,lambda x,z,front:(x*PX,(z+.158)*PX) if front else bare,soft=14)
+    # the tail in one piece with a round end. Its stripes are in the picture, from its root at the bottom to its end at the top
+    way=[(.03,.09,.05),(.15,.135,.045),(.245,.10,.085),(.268,.065,.175),(.238,.045,.255),(.262,.035,.335)]; n=26; t=tube('tail',way,lambda t:(.033+.009*t)*math.sqrt(max(0,1-max(0,(t-.80)/.20)**2)),F,P,seg=8,n=n)
+    for p in t.data.polygons:
+        for i in p.loop_indices: t.data.uv_layers[0].data[i].uv=(960/1024,.01+.98*(t.data.loops[i].vertex_index//8)/n)
+    # whiskers, and a red bow with his bell
+    w=toon('whisker','#fff6e6',ao=0,rim=0)
+    for q in(-1,1):
+        for z,u,l in((-.040,.020,.200),(-.060,-.010,.200)): tube('in-whisker',[(q*.108,-.092,z),(q*.155,-.106,z+u*.6),(q*l,-.092,z+u)],[.0028,.0024,.0008],w,H,seg=3,n=4)
+        r=red_(); tube('bow',[(q*.004,-.112,.212),(q*.034,-.120,.217),(q*.064,-.112,.221)],[.011,.026,.031],r,P,seg=10,n=5,flatten=.5,up=(0,1,0)); tube('bow',[(q*.004,-.112,.206),(q*.020,-.122,.182),(q*.034,-.122,.160)],[.008,.013,.016],r,P,seg=8,n=4,flatten=.4,up=(0,1,0))
+    ball('bell',.018,(0,-.126,.211),toon('gold','#f5c542',gloss=.5),P,seg=9); return P
 def stall():
     into('Stall'); top=wood('wood-top','#f2b95c','#ffd383',0); dk=wood('wood-dark','#b9713a','#d28b4c',0); up=wood('wood-up','#b9713a','#d28b4c',2); teal=toon('teal','#1fa39a'); td=toon('teal-d','#157f7b'); cream=toon('cream','#fff1cf')
     W=2.9
@@ -235,19 +266,19 @@ def hue(name,file,h,sat=1.,val=1.):
         c=n.add('ShaderNodeTexCoord').outputs['UV']; return n.add('ShaderNodeHueSaturation',ins={'Hue':h,'Saturation':sat,'Value':val,'Color':img(n,file,c).outputs[0]}).outputs[0]
     return toon(name,f)
 def people():
-    BASKET.clear(); F={}
+    BASKET.clear(); F={}; PERSON[0]=True
     for n,(f,sc) in MAKE.items(): F[n]=rigged(f,n,sc)
     put(F['Tala'],.42,.52,-6); put(F['Ibu'],-1.92,-.36,26); put(F['Kid'],-2.72,-.66,30); put(F['Bapak'],-3.5,-.42,34); put(F['Nenek'],4.2,.95,-34)
     # the same bodies in other clothes: no new models
     def again(src,name,x,y,turn,scale,wear):
         b=F[src].children[0]; a=figure(name,b.data,scale,'Villagers',[g.name for g in b.vertex_groups],wear=wear); put(a,x,y,turn); return a
-    navy=toon('navy-school','#2f4f9a')
-    V=[again('Ibu','Villager_1',3.0,3.1,24,1.0,{'hijab':toon('hijab-mint','#62c7ab'),'hijab-in':toon('hijab-mint-in','#46ab90'),'gamis':toon('gamis-coral','#f0815a'),'batik-ibu':hue('batik-green','batik.png',.80)}),
+    navy=toon('navy-school','#2f4f9a'); coral=toon('sew-ibu-coral',lambda n:(lambda t:n.mix(t.outputs[1],srgb('#f0815a'),t.outputs[0]))(img(n,'sew-ibu.png',n.add('ShaderNodeTexCoord').outputs['UV'])))
+    V=[again('Ibu','Villager_1',3.0,3.1,24,1.0,{'hijab':toon('hijab-mint','#62c7ab'),'hijab-in':toon('hijab-mint-in','#46ab90'),'gamis':toon('gamis-coral','#f0815a'),'sew-ibu':coral}),
        again('Kid','Villager_2',3.55,2.75,14,1.02,{'red':navy,'red-dark':toon('navy-dark','#223c7a'),'bag-blue':toon('bag-orange','#f08a3c'),'bag-dark':toon('bag-orange-d','#cf6a22')}),
        again('Bapak','Villager_3',-5.15,1.5,62,1.1,{'batik-bapak':hue('batik-blue','batik.png',.08,.9),'batik-dark':toon('batik-blue-d','#31456f'),'trousers':toon('trousers-sand','#a98d6c')})]
     A=movements(F['Tala']); K=[k for k in BASKET][0]
     for o in list(coll('Baskets').objects): coll('Baskets').objects.unlink(o); coll('People').objects.link(o); (outline(o) if o.type=='MESH' else None)
-    c=K.constraints.new('COPY_LOCATION'); c.target=F['Ibu']; c.subtarget='forearm.L'; c.head_tail=.62; c.use_offset=True; K.location=(.03,0,-.285); K.rotation_euler=(0,0,radians(20)); K.name='Ibu_Basket'
+    c=K.constraints.new('COPY_LOCATION'); c.target=F['Ibu']; c.subtarget='forearm.L'; c.head_tail=.62; c.use_offset=True; K.location=(.03,0,-.285); K.rotation_euler=(0,0,radians(20)); K.name='Ibu_Basket'; PERSON[0]=False
     return F,V,A
 def play(o,name,start,repeat=1,blend=6,base=False,scale=1.):
     "puts a shared movement on someone's timeline"

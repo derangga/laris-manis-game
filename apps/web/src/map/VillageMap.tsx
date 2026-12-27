@@ -1,12 +1,18 @@
 // A map in the look of the village: a still picture, the dots of the road, and the child.
 import { For } from "solid-js";
 import type { Player } from "../save/check";
+import { screenFor } from "../ui/screen";
+import type { Screen } from "../ui/screen";
 import bimo from "./bimo.webp";
 import type { Strip, VillageMapArt, VillageRoadWay } from "./road";
 import tala from "./tala.webp";
 import type { createWalk } from "./walk";
 // Made by design/3d/warung-look-3/scripts/map.py, as the children.
+import warungLarge from "./warung-large.webp";
 import warung from "./warung.webp";
+
+// How wide the two pictures of a map are, in pixels, as mapkit.py makes them.
+const SIZES = { picture: 2532, large: 3376 };
 
 const CHILD = { bimo, tala } as const;
 // One picture of a child, and where their feet are in it.
@@ -15,9 +21,23 @@ const [WIDTH, HEIGHT, FEET] = [76, 112, 0.945];
 type Place = { art: readonly [left: number, top: number, width: number, height: number] };
 type Walk = ReturnType<typeof createWalk>;
 
+// The 844 x 390 drawing covers the screen's width and stands on its bottom. A taller screen gets
+// more sky (rules: Tablet), so the sides are never cut more than on a phone.
+export const scaleOf = ({ view, base }: Screen) => Math.max(view.width / 844, base.height / 390);
+
+// The browser takes the picture that fits the pixels of this screen.
+const sizesOn = (screen: Screen) => `${Math.round(844 * scaleOf(screen) * screen.scale)}px`;
+const srcsetOf = ({ picture, large }: Pick<VillageMapArt, "picture" | "large">) =>
+  `${picture} ${SIZES.picture}w, ${large} ${SIZES.large}w`;
+
 // World 1's map is fetched before the child opens it, after everything the title needs.
 export function preloadMap() {
-  Object.assign(new Image(), { fetchPriority: "low", src: warung });
+  Object.assign(new Image(), {
+    fetchPriority: "low",
+    sizes: sizesOn(screenFor(window.innerWidth, window.innerHeight)),
+    srcset: srcsetOf({ picture: warung, large: warungLarge }),
+    src: warung,
+  });
 }
 
 export function loadWalk(strip: Strip, player: Player) {
@@ -30,6 +50,7 @@ export function VillageRoad(props: {
   map: VillageMapArt;
   road: VillageRoadWay;
   place: Place;
+  screen: Screen;
   walk: Walk;
 }) {
   const box = () => {
@@ -38,7 +59,15 @@ export function VillageRoad(props: {
   };
   return (
     <div class="map-village" style={box()}>
-      <img src={props.map.picture} alt="" style={{ background: props.map.blank }} />
+      <img
+        sizes={sizesOn(props.screen)}
+        srcset={srcsetOf(props.map)}
+        src={props.map.picture}
+        alt=""
+        style={{ background: props.map.blank }}
+        // Offline, only the small one may be there.
+        onError={(event) => event.currentTarget.removeAttribute("srcset")}
+      />
       <svg viewBox="0 0 844 390" aria-hidden="true">
         <For each={props.road.dots}>
           {(distance) => {

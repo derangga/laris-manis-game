@@ -2,6 +2,7 @@
 import { bakeryBadge } from "@laris/art/bakery-badge";
 import { WORLD_3 } from "@laris/game/progress";
 import way from "../map/bakery-road.json";
+import large from "../map/bakery-large.webp";
 import picture from "../map/bakery.webp";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
@@ -26,7 +27,13 @@ export const bakeryMap: WorldMap = {
     [612, 212],
   ],
   // Made by design/3d/warung-look-3/scripts/bakerymap.py. The colors of the sky and the grass.
-  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)" },
+  village: {
+    picture,
+    large,
+    way,
+    strip: STRIDES,
+    blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
+  },
   flatRoad: () => import("./bakery-flat-road"),
   // On the roof of the bakery.
   badge: {

@@ -15,6 +15,7 @@ import way from "./road.json";
 import { SPOTS } from "./spots";
 import type { MapSpot, StageState } from "./stages";
 import { STRIDES } from "./strides";
+import large from "./warung-large.webp";
 import picture from "./warung.webp";
 
 // Where a stage's 84 x 96 box starts, from its circle.
@@ -81,7 +82,7 @@ export const WARUNG_MAP: WorldMap = {
   },
   spots: SPOTS,
   // Made by design/3d/warung-look-3/scripts/map.py.
-  village: { picture, way, strip: STRIDES },
+  village: { picture, large, way, strip: STRIDES },
   flatRoad: () => import("./flat-road"),
   // Left of the lamp, on the roof beside the name.
   badge: { art: badge, label: m.badge_label, ...(!asked2d && { spot: [184, 58] }) },

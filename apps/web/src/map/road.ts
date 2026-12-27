@@ -18,6 +18,8 @@ export type Strip = {
 // The map of one world: its picture, and the way of the child over it.
 export type VillageMapArt = {
   readonly picture: string;
+  // The same for a tablet or a computer, which show it larger.
+  readonly large: string;
   // x, y and the size of a child there.
   readonly way: ReadonlyArray<ReadonlyArray<number>>;
   readonly strip: Strip;

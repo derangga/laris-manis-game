@@ -12,7 +12,7 @@ const PREFIX = "laris-";
 const LEFT_OUT = /(^|\/)\.|\.(map|txt)$|^link-preview\.png$|^screenshots\/|^privasi\.html$/;
 
 // Kept once the game asks for them.
-const ASKED = /\.glb$|-walk-[\w-]{8}\.webp$/;
+const ASKED = /\.glb$|-(walk|large)-[\w-]{8}\.webp$/;
 
 // Removes a worker that `bun run preview` left on this port, which would hide the dev server.
 const REMOVER = `addEventListener("install", () => skipWaiting());
@@ -108,7 +108,8 @@ export function precache(
     // Some hosts redirect /index.html, and a redirected response cannot answer a navigation.
     const path = name === "index.html" ? "/" : `/${name}`;
     const integrity = `sha256-${createHash("sha256").update(content).digest("base64")}`;
-    // A model is not for a phone without 3D, and a player has one of the two children who walk. Each
+    // A model is not for a phone without 3D, a large map is not for a phone, and a player has one of the
+    // two children who walk. Each
     // counts as a world of its own, by its name without the hash, so a player who has it gets the new
     // one at an update.
     const model = ASKED.test(name) ? name.replace(/-[\w-]{8}(?=\.\w+$)/, "") : undefined;

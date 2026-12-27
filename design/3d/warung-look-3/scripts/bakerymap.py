@@ -7,7 +7,7 @@
 import os,sys,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
-SCALE=int(os.environ.get('SCALE',2))
+SCALE=int(os.environ.get('SCALE',4))
 import bpy, numpy as np; bpy.ops.wm.read_homefile(use_empty=True)
 for f in('scene3','marketpeople3','market3','bakerypeople3','bakery3'): exec(open(HERE+f+".py").read())
 bakery_counter=counter                                  # minimarket3.py has a counter() too
@@ -118,4 +118,4 @@ sunlight(); world(); far_light(('Goods','Cat','Props','Fence'))
 s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'bakery.blend')
 shot(OUT+'bakery.png',W,TALL,SCALE)
-if GAME and SCALE==2: webp(OUT+'bakery.png',GAME+'bakery.webp',28,'scale=1440:-2:flags=lanczos'); open(GAME+'bakery-road.json','w').write(json.dumps(road)+'\n')
+if GAME and SCALE==4: map_files(OUT+'bakery.png','bakery'); open(GAME+'bakery-road.json','w').write(json.dumps(road)+'\n')

@@ -2,6 +2,7 @@
 import { minimarketBadge } from "@laris/art/minimarket-badge";
 import { WORLD_4 } from "@laris/game/progress";
 import way from "../map/minimarket-road.json";
+import large from "../map/minimarket-large.webp";
 import picture from "../map/minimarket.webp";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
@@ -26,7 +27,13 @@ export const minimarketMap: WorldMap = {
     [600, 226],
   ],
   // Made by design/3d/warung-look-3/scripts/minimarketmap.py. The colors of the sky and the pavement.
-  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #ddd3cb 45%)" },
+  village: {
+    picture,
+    large,
+    way,
+    strip: STRIDES,
+    blank: "linear-gradient(#8fd4ea 25%, #ddd3cb 45%)",
+  },
   flatRoad: () => import("./minimarket-flat-road"),
   // On the roof of the minimarket.
   badge: {

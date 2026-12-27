@@ -55,7 +55,7 @@ def boy():
             m=k.material
             if m.name.split('.')[0]!='skin-kid': continue
             if m.library: m=bpy.data.materials.get(('skin-kid.light',None)) or m.copy(); m.name='skin-kid.light'; k.material=m
-            g=next(n for n in m.node_tree.nodes if n.type=='GROUP'); g.inputs['Shade'].default_value=srgb('#e8d2d6'); g.inputs['Corners'].default_value=.2
+            g=next(n for n in m.node_tree.nodes if n.type=='GROUP'); g.inputs['Shade'].default_value=srgb('#f0cdc2')
 def tala(triangles=6500):
     "she is in every picture and close by, so she gets more triangles than the others"
     o=D['Tala_Body']; m=o.modifiers['less']; m.ratio=triangles/sum(len(p.vertices)-2 for p in o.data.polygons)

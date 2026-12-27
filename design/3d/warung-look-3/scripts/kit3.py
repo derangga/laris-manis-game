@@ -11,6 +11,10 @@ def coll(name):
         c=bpy.data.collections.new(name); bpy.context.scene.collection.children.link(c)
     return c
 CUR=["Scene"]
+# True while a person is built. People have a hard edge between light and shade and almost no dark in the
+# corners, as in a drawn film, and the place around them is softer.
+PERSON=[False]
+def few(seg,r): return min(seg,max(6,4*round((7+r*95)/4))) if PERSON[0] else seg      # corners around a part of a person: a button needs fewer than a head. In fours, so that light.py can halve them
 def into(name): CUR[0]=name; return coll(name)
 class N:
     "short node building"
@@ -69,8 +73,11 @@ def toon_group():
     # haze: what is far away gets paler, so the shop stands out
     z=n.add('ShaderNodeCameraData').outputs['View Distance']; c=n.mix(n.math('MULTIPLY',n.smooth(z,13.,30.),.55),c,srgb('#dcecc9'))
     e=n.add('ShaderNodeEmission',ins={'Color':c}); n.l.new(e.outputs[0],O.inputs[0]); return g
-def toon(name,base,shade=SHADE,soft=(.05,.36),rim=.16,ao=.5,gloss=0.,both=False):
-    "a material is only a color, or f(N)->color, and a few numbers for the shared shader"
+def toon(name,base,shade=SHADE,soft=None,rim=None,ao=None,gloss=0.,both=False):
+    """a material is only a color, or f(N)->color, and a few numbers for the shared shader. The same name on a
+    person and in the place gives two materials: `red.person` and `red`"""
+    p=PERSON[0]; soft=soft or((.15,.23) if p else(.05,.36)); rim=(.10 if p else .16) if rim is None else rim; ao=(.22 if p else .5) if ao is None else ao
+    if p and not name.startswith('skin-'): name+='.person'
     m=bpy.data.materials.get(name)
     if m: return m
     m=bpy.data.materials.new(name); m.use_nodes=True; n=N(m); n.n.clear()
@@ -118,13 +125,14 @@ def box(name,size,loc,mat,r=.01,rot=(0,0,0),parent=None):
     bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1); bmesh.ops.scale(bm,vec=size,verts=bm.verts)
     return bevel(obj(name,bm,mat,loc,rot=rot,parent=parent),r)
 def ball(name,size,loc,mat,parent=None,rot=(0,0,0),seg=28,shape=None):
-    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=seg*2//3,radius=1)
+    seg=few(seg,size if isinstance(size,(int,float)) else max(size)); bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=seg*2//3,radius=1)
     if shape:
         for v in bm.verts: v.co=Vector(shape(v.co))
     s=(size,)*3 if isinstance(size,(int,float)) else size
     bmesh.ops.scale(bm,vec=s,verts=bm.verts); return obj(name,bm,mat,loc,parent=parent,rot=rot)
 def lathe(name,prof,mat,loc=(0,0,0),seg=40,fold=None,parent=None,arc=None,off=0,cap=False,rot=(0,0,0),uv=None):
-    "prof: (z, rx, ry[, y]) from low to high. fold(theta,t)->factor. arc: (from,to) around the front, -y"
+    "prof: (z, rx, ry[, y]) from low to high. fold(theta,t)->factor. arc: (from,to) around the front, -y. uv: (times around, 1/m, from this z)"
+    if not fold: seg=few(seg,max(max(p[1:3]) for p in prof))
     vs=[];fs=[]
     closed=arc is None; a0,a1=arc or (0,2*pi); n=seg if closed else seg+1
     for i,p in enumerate(prof):
@@ -144,7 +152,7 @@ def lathe(name,prof,mat,loc=(0,0,0),seg=40,fold=None,parent=None,arc=None,off=0,
             js=[v%n for v in idx]; wrap=closed and max(js)-min(js)>1
             for k,v,j in zip(poly.loop_indices,idx,js):
                 jj=j+n if wrap and j==0 else j
-                l.data[k].uv=(jj/seg*uv[0], vs[v][2]*uv[1])
+                l.data[k].uv=(jj/seg*uv[0], (vs[v][2]-(uv[2] if len(uv)>2 else 0))*uv[1])
     return o
 def spline(pts,n):
     "Catmull-Rom"
@@ -161,7 +169,7 @@ def tube(name,pts,rad,mat,parent=None,seg=14,n=14,flatten=1,up=None,cap=True):
         if callable(rad): return rad(t)
         if isinstance(rad,(int,float)): return rad
         x=t*(len(rad)-1); k=min(int(x),len(rad)-2); f=x-k; f=f*f*(3-2*f); return rad[k]*(1-f)+rad[k+1]*f
-    vs=[];fs=[]; prev=None
+    seg=few(seg,max(R(k/8) for k in range(9))); vs=[];fs=[]; prev=None
     for i,p in enumerate(c):
         d=(c[min(i+1,n)]-c[max(i-1,0)]).normalized()
         u=Vector(up) if up else (prev if prev else (Vector((0,1,0)) if abs(d.y)<.9 else Vector((1,0,0))))

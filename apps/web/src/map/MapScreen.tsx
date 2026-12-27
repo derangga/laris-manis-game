@@ -26,14 +26,13 @@ import { PlayerButton } from "./PlayerButton";
 import { roadOf } from "./road";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
-import { loadWalk, VillageChild, VillageRoad } from "./VillageMap";
+import { loadWalk, scaleOf, VillageChild, VillageRoad } from "./VillageMap";
 import { createWalk } from "./walk";
 import "./map.css";
 
-// The 844 x 390 drawing covers the screen's width and stands on its bottom. A taller screen gets
-// more sky (rules: Tablet), so the sides are never cut more than on a phone.
-function placing({ view, base }: Screen) {
-  const scale = Math.max(view.width / 844, base.height / 390);
+function placing(screen: Screen) {
+  const { view } = screen;
+  const scale = scaleOf(screen);
   const left = (view.width - 844 * scale) / 2;
   const top = view.height - 390 * scale;
   return {
@@ -142,7 +141,7 @@ export function MapScreen(props: {
             ref={(element) => (region = element)}
           >
             {village && way && walk && (
-              <VillageRoad map={village} road={way} place={place()} walk={walk} />
+              <VillageRoad map={village} road={way} place={place()} screen={screen()} walk={walk} />
             )}
             <Show when={drawings()} keyed>
               {(drawn: Road) => (

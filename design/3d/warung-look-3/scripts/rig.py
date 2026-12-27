@@ -25,7 +25,7 @@ def weigh(name,head,p):
     "which bones move a point p of a part, in the rest pose, before the legs are lifted"
     x,y,z=p; S='L' if x>0 else 'R'; s=1 if x>0 else -1
     if head:
-        if name.startswith(('hijab','fold','pin','braid','tie','tuft')):
+        if name.startswith(('hijab','fold','pin','braid','tie','tuft','sidelock')):
             k=ss(z,.74,.90); return {'head':k,'chest':1-k}
         return {'head':1}
     if name.startswith(('arm','sleeve','cuff','palm','f','ft','th','tt')) and not name.startswith(('foot','front')) and name.split('.')[0] in('arm','sleeve','cuff','palm','f','ft','th','tt'):
@@ -44,7 +44,7 @@ def weigh(name,head,p):
     return {'hips':1-a,'spine':a*(1-c),'chest':a*c*(1-n),'neck':a*c*n}
 def rigged(make,name,scale,cn='People'):
     "builds a person in the rest pose, joins it to one mesh and hangs it on the shared skeleton"
-    into('tmp'); wipe('tmp'); make((0,0,0),0); bpy.context.view_layer.update(); parts=[o for o in coll('tmp').objects if o.type=='MESH' and not any(under(o,k) for k in BASKET)]
+    into('tmp'); wipe('tmp'); was=PERSON[0]; PERSON[0]=True; make((0,0,0),0); PERSON[0]=was; bpy.context.view_layer.update(); parts=[o for o in coll('tmp').objects if o.type=='MESH' and not any(under(o,k) for k in BASKET)]
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active=parts[0]; root=next(o for o in coll('tmp').objects if o.type=='EMPTY' and o.parent is None and o not in BASKET); inv=root.matrix_world.inverted()
@@ -88,7 +88,7 @@ def figure(name,mesh,scale,cn,groups,body=None,wear=None):
     m=body.modifiers.new('Skeleton','ARMATURE'); m.object=a; body.modifiers.move(len(body.modifiers)-1,0)
     body['mood']=0
     for i,sl in enumerate(body.material_slots):
-        n=(wear or {}).get(sl.material.name)
+        n=(wear or {}).get(sl.material.name.split('.')[0])
         if n: sl.link='OBJECT'; sl.material=n
     bpy.context.view_layer.update()
     for pb in a.pose.bones: pb.rotation_mode='QUATERNION'

@@ -2,6 +2,7 @@
 import { marketBadge } from "@laris/art/market-badge";
 import { WORLD_2 } from "@laris/game/progress";
 import way from "../map/pasar-road.json";
+import large from "../map/pasar-large.webp";
 import picture from "../map/pasar.webp";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
@@ -28,7 +29,13 @@ export const marketMap: WorldMap = {
   // In the drawing of 2D, the child at 2-1 would hide Nenek.
   firstDrop: 38,
   // Made by design/3d/warung-look-3/scripts/marketmap.py. The colors of the sky and the paving.
-  village: { picture, way, strip: STRIDES, blank: "linear-gradient(#8fd4ea 25%, #e9c998 45%)" },
+  village: {
+    picture,
+    large,
+    way,
+    strip: STRIDES,
+    blank: "linear-gradient(#8fd4ea 25%, #e9c998 45%)",
+  },
   flatRoad: () => import("./market-flat-road"),
   // On the roof of Nenek's stall.
   badge: {
