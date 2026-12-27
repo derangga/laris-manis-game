@@ -66,12 +66,14 @@ function lineHelp(line: Line, shown: boolean, wide: boolean): Help {
         }
       : { kind: "own", text: skipText(count, price, wide) };
   }
-  const numbers = jumpsAdding(line.parts);
+  // The discount lines of World 5 never come here: their help is not written yet.
+  const parts = line.op === "+" ? line.parts : [];
+  const numbers = jumpsAdding(parts);
   return shown
     ? {
         kind: "own",
         drawing: { jumps: numbers },
-        text: shownText(line.parts.join(" + "), line.answer, wide),
+        text: shownText(parts.join(" + "), line.answer, wide),
       }
     : { kind: "own", text: addText(numbers) };
 }

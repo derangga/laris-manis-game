@@ -49,8 +49,10 @@ test("the orders of the later worlds have no pictures until the flat look asks",
   }
 });
 
-test("every stage has its goods and customers in the set of its world", async () => {
-  for (const stage of Object.keys(STAGES) as Array<StageId>) {
+test("every stage with a flat look has its goods and customers in the set of its world", async () => {
+  // World 5 is only 3D.
+  const stages = (Object.keys(STAGES) as Array<StageId>).filter((stage) => !stage.startsWith("5-"));
+  for (const stage of stages) {
     await loadDrawings(stage);
     const set = await loadSet(stage);
     expect(setFor(stage)).toBe(set);

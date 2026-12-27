@@ -45,6 +45,7 @@ export function basketGuide(
   if (sum.op === "×") {
     return { line: m.guide_bundle({ count: sum.count, price: sum.price }), at: tips.answer };
   }
-  const [first = 0, second = 0] = sum.parts;
+  // The discount lines of World 5 never come here: the minimarket has none.
+  const [first = 0, second = 0] = sum.op === "+" ? sum.parts : [];
   return { line: m.guide_add({ first, second }), at: tips.answer };
 }

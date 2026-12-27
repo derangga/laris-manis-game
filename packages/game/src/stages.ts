@@ -26,7 +26,18 @@ export type ItemKind =
   | "sampo"
   | "deterjen"
   | "minyak"
-  | "beras";
+  | "beras"
+  | "kauskaki"
+  | "buku"
+  | "kaus"
+  | "bola"
+  | "payung"
+  | "tas"
+  | "kipas"
+  | "penanak";
+
+// A half price item, or "buy 2, get 1 free".
+export type Deal = "half" | "free";
 
 // Both ends are included.
 export type Range<T extends number = number> = readonly [min: T, max: T];
@@ -40,13 +51,14 @@ type Paying =
   | { readonly notes: ReadonlyArray<Note>; readonly total?: never };
 
 // From World 3 on several of one kind are bought: a range of pieces for each kind in the order.
-// World 4 has one bundle of a kind beside single items.
+// World 4 has one bundle of a kind beside single items. World 5 has one discounted item.
 type Ordering =
   | (Paying & {
       readonly items: Range;
       readonly maxPerKind: number;
       readonly pieces?: never;
       readonly bundle?: never;
+      readonly deals?: never;
     })
   | {
       // Pieces in the bundle, and the number of single items beside it.
@@ -57,6 +69,21 @@ type Ordering =
       readonly maxPerKind?: never;
       readonly pieces?: never;
       readonly notes?: never;
+      readonly deals?: never;
+    }
+  | {
+      // One of these is drawn for each order.
+      readonly deals: ReadonlyArray<Deal>;
+      // Items at the normal price. A big item with "free" has none beside it.
+      readonly singles: number;
+      // One big item in every order.
+      readonly big?: true;
+      readonly total: Range<Money>;
+      readonly items?: never;
+      readonly maxPerKind?: never;
+      readonly pieces?: never;
+      readonly notes?: never;
+      readonly bundle?: never;
     }
   | {
       readonly pieces: ReadonlyArray<Range>;
@@ -65,6 +92,7 @@ type Ordering =
       readonly total?: never;
       readonly notes?: never;
       readonly bundle?: never;
+      readonly deals?: never;
     };
 
 export type Stage = Ordering & {
@@ -116,15 +144,33 @@ const cokelat = ["cokelat", range(4, 4)] as const;
 const tawar = ["tawar", range(5, 5)] as const;
 const bolu = ["bolu", range(10, 10)] as const;
 
+// Sold one at a time, in the minimarket and the hypermarket.
+const staples: Stage["prices"] = [
+  ["sampo", range(11, 15)],
+  ["deterjen", range(12, 17)],
+  ["minyak", range(15, 20)],
+  ["beras", range(25, 40)],
+];
+
 const minimarket: Stage["prices"] = [
   ["apel", range(2, 4)],
   ["susu", range(4, 7)],
   ["biskuit", range(5, 9)],
   ["tisu", range(8, 10)],
-  ["sampo", range(11, 15)],
-  ["deterjen", range(12, 17)],
-  ["minyak", range(15, 20)],
-  ["beras", range(25, 40)],
+  ...staples,
+];
+
+// A half price item has an even price, and a big one a step of 5: deals.ts draws them so.
+const hypermarket: Stage["prices"] = [
+  ["kauskaki", range(2, 5)],
+  ["buku", range(2, 6)],
+  ["kaus", range(5, 10)],
+  ["bola", range(10, 18)],
+  ["payung", range(20, 28)],
+  ["tas", range(40, 48)],
+  ["kipas", range(125, 125)],
+  ["penanak", range(110, 140)],
+  ...staples,
 ];
 
 const ten: Note = { note: money(10), total: range(3, 9) };
@@ -140,11 +186,12 @@ const smallOrders = { gap: 2000, patience: 45_000, length: 120_000 };
 const largeOrders = { gap: 2000, patience: 75_000, length: 180_000 };
 
 const basket = { gap: 2000, length: 180_000, prices: minimarket, minimum: 2, target: 3 };
+const deals = { gap: 2000, length: 180_000, patience: 75_000, prices: hypermarket, minimum: 2 };
 
 // The numbers of "Orders in World 1", "Payment and change in World 2", "Orders, boxes and payment
-// in World 3", "Orders and payment in World 4" and "Customer targets", so testing can change them
-// here. The largest total and the notes of World 3 are in bread.ts, the notes of World 4 in
-// basket.ts.
+// in World 3", "Orders and payment in World 4", "Orders and payment in World 5" and "Customer
+// targets", so testing can change them here. The largest total and the notes of World 3 are in
+// bread.ts, the notes of World 4 in basket.ts, the discounts and amounts of World 5 in deals.ts.
 export const STAGES = {
   "1-1": {
     ...shared,
@@ -274,6 +321,46 @@ export const STAGES = {
     guided: true,
     queues: true,
     missing: true,
+  },
+  "5-1": {
+    ...deals,
+    deals: ["half"],
+    singles: 2,
+    total: range(28, 84),
+    target: 3,
+    first: ["kupon"],
+    guided: true,
+  },
+  "5-2": {
+    ...deals,
+    deals: ["free"],
+    singles: 1,
+    total: range(21, 80),
+    target: 3,
+    first: ["kembar"],
+    guided: true,
+  },
+  // Its rush is not here yet.
+  "5-3": {
+    ...deals,
+    deals: ["half"],
+    singles: 2,
+    total: range(21, 83),
+    waiting: 1,
+    target: 4,
+    first: ["gamer"],
+  },
+  // The boss: a midnight sale with big items.
+  "5-4": {
+    ...deals,
+    deals: ["half", "free"],
+    singles: 1,
+    big: true,
+    total: range(114, 199),
+    patience: 90_000,
+    length: 240_000,
+    target: 3,
+    first: ["kuat", "piyama"],
   },
 } satisfies Record<string, Stage>;
 

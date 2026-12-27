@@ -3,7 +3,7 @@ import type { Money } from "./money";
 import { present } from "./present";
 import { createRandom } from "./random";
 import { STAGES } from "./stages";
-import type { ItemKind, Note, Range, Stage, StageId } from "./stages";
+import type { Deal, ItemKind, Note, Range, Stage, StageId } from "./stages";
 
 export type Regular = "ibu" | "kid" | "bapak";
 // Who can stand at a counter: the regulars, and the customers of later worlds.
@@ -23,7 +23,12 @@ export type Look =
   | "dino"
   | "lari"
   | "koper"
-  | "pantai";
+  | "pantai"
+  | "kupon"
+  | "kembar"
+  | "gamer"
+  | "kuat"
+  | "piyama";
 
 // The price is hidden from the players until the item is revealed.
 export type Item = {
@@ -31,6 +36,8 @@ export type Item = {
   readonly price: Money;
   // Pieces bought as one group, and `price` is for one. Absent: the item is one piece.
   readonly count?: number;
+  // The discount on it. Only the first item of an order has one.
+  readonly deal?: Deal;
   readonly revealed: boolean;
 };
 
@@ -39,6 +46,10 @@ export type Item = {
 export type Line = { readonly answer: Money } & (
   | { readonly op: "+"; readonly parts: ReadonlyArray<number>; readonly item?: number }
   | { readonly op: "×"; readonly item: number; readonly count: number; readonly price: Money }
+  // Half of the price.
+  | { readonly op: ":"; readonly item: number; readonly price: Money }
+  // The answer is the number of pieces to pay for.
+  | { readonly op: "free"; readonly item: number; readonly count: number }
 );
 
 // The trays of an order that goes in boxes of ten.
@@ -98,8 +109,14 @@ const MARKET: ReadonlyArray<Look> = [
   "adik",
 ];
 
+// Buy 2, get 1 free.
+export const paidPieces = (count: number): number => count - Math.floor(count / 3);
+
+const paidFor = ({ price, count = 1, deal }: Item): number =>
+  deal === "half" ? price / 2 : price * (deal === "free" ? paidPieces(count) : count);
+
 export const totalOf = (items: ReadonlyArray<Item>): Money =>
-  money(items.reduce((sum, item) => sum + item.price * (item.count ?? 1), 0));
+  money(items.reduce((sum, item) => sum + paidFor(item), 0));
 
 const sumOf = (parts: ReadonlyArray<number>): Line => ({
   op: "+",
@@ -108,6 +125,9 @@ const sumOf = (parts: ReadonlyArray<number>): Line => ({
 });
 
 export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
+  if (items[0]?.deal) {
+    return theDeals().lines(items);
+  }
   // A group is multiplied in two steps: its full tens, then its loose pieces.
   const products = items.flatMap(({ count = 0, price }, item) =>
     [count - (count % 10), count % 10].flatMap((pieces): ReadonlyArray<Line> =>
@@ -171,7 +191,8 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   const random = createRandom(seed, index);
   const rules: Stage = STAGES[stage];
   const market = rules.notes || rules.pieces ? MARKET : WARUNG;
-  const people = rules.bundle ? theBasket().people : market;
+  const older = rules.bundle ? theBasket().people : market;
+  const people = rules.deals ? theDeals().people(stage) : older;
   const first = rules.first ?? [];
   return {
     // Before the order, which may start with packing instead.
@@ -223,9 +244,27 @@ export const addBasket = (rules: Basket): void => {
 };
 export const theBasket = (): Basket => present(basket, "the minimarket's rules");
 
+type Deals = {
+  readonly pick: (stage: Extract<Stage, { deals: object }>, random: Random) => Order;
+  // The lines of an order whose first item has a discount.
+  readonly lines: (items: ReadonlyArray<Item>) => ReadonlyArray<Line>;
+  // Who comes after the new ones.
+  readonly people: (stage: StageId) => ReadonlyArray<Look>;
+};
+
+// deals.ts adds itself here, as bread.ts does.
+let deals: Deals | undefined;
+export const addDeals = (rules: Deals): void => {
+  deals = rules;
+};
+export const theDeals = (): Deals => present(deals, "the hypermarket's rules");
+
 function pickAny(rules: Stage, random: Random): Order {
   if (rules.pieces) {
     return theBread().pick(rules, random);
+  }
+  if (rules.deals) {
+    return theDeals().pick(rules, random);
   }
   return rules.bundle ? theBasket().pick(rules, random) : pickGoods(rules, random);
 }

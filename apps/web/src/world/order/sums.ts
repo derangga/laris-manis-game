@@ -13,28 +13,52 @@ function sumText(line: Line, items: Customer["items"]): string {
   if (line.op === "×") {
     return `${line.count} × ${items[line.item]?.revealed ? line.price : "?"} =`;
   }
+  if (line.op === ":") {
+    return `${items[line.item]?.revealed ? line.price : "?"} : 2 =`;
+  }
+  // The pieces are seen on the belt, so this one needs no price.
+  if (line.op === "free") {
+    return m.receipt_pieces({ count: line.count });
+  }
   // A sum that adds an item has its price last.
   const hidden = line.item !== undefined && !items[line.item]?.revealed;
   const parts = hidden ? [...line.parts.slice(0, -1), "?"] : line.parts;
   return `${parts.join(" + ")} =`;
 }
 
+function labelOf({ op }: Line) {
+  if (op === ":") {
+    return m.receipt_half;
+  }
+  return op === "free" ? m.receipt_paid : m.receipt_total;
+}
+
 // In place of the list of prices: the sum on screen.
 export function sumReceipt(customer: Customer, typed: string, state: ReceiptState) {
-  const text = sumText(currentLine(customer), customer.items);
+  const line = currentLine(customer);
+  const text = sumText(line, customer.items);
   const { length } = linesOf(customer.items);
   const done = !isWaiting(customer) && customer.phase !== "gaveUp";
   const sum = length > 1 ? [text, dots(done ? length : customer.line, length)] : text;
-  return { sum, label: m.receipt_total(), typed, state };
+  return { sum, label: labelOf(line)(), typed, state };
+}
+
+// The two discount lines have only the number they start from.
+function pricesOf(line: Line): ReadonlyArray<number> {
+  if (line.op === "+") {
+    return line.parts;
+  }
+  if (line.op === "×") {
+    return Array.from({ length: line.count }, () => line.price);
+  }
+  return [line.op === ":" ? line.price : line.count];
 }
 
 // The sum on screen, for the playtest log.
 export function sumOfLine({ index, customer }: Shift) {
   const line = currentLine(customer);
-  // The price of each piece, so that the prices always add up to the total.
-  const prices =
-    line.op === "+" ? line.parts : Array.from({ length: line.count }, () => line.price);
-  return { customer: index + 1, prices, total: line.answer };
+  // The price of each piece, so that the prices add up to the total, but for a discount line.
+  return { customer: index + 1, prices: pricesOf(line), total: line.answer };
 }
 
 // Who can come in this stage, so that the atlas holds nobody else.

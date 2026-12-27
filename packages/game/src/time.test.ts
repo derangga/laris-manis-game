@@ -5,6 +5,7 @@ import "./basket";
 import { nextTray } from "./bread";
 import { changeDue, currentLine, totalOf } from "./customer";
 import type { Customer } from "./customer";
+import "./deals";
 import { money } from "./money";
 import type { Money } from "./money";
 import { present } from "./present";
