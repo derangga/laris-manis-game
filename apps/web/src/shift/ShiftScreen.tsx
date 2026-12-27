@@ -55,7 +55,7 @@ import {
 } from "./moments";
 import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
-import { queued } from "./people";
+import { queued, waitingNow } from "./people";
 import "./shift.css";
 import { dropSolid, onlySolid, viewFor } from "./view";
 import type { Screen } from "./view";
@@ -212,7 +212,8 @@ export function ShiftScreen(props: {
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
-    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, waiting, !!Cake);
+    const behind = waitingNow(state.shift);
+    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, behind, !!Cake);
     // Set here, not in the JSX: the screen measures it now, and flush() is not allowed here.
     canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
     screen?.resize(liveLayout);

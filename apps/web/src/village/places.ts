@@ -49,10 +49,14 @@ export type Place = {
   readonly bag: { readonly waits: Spot; readonly given: Spot; readonly packs: Spot };
   // The view outside, where the room has one of its own for the evening. One is always drawn.
   readonly view?: { readonly day: string; readonly evening: string };
-  // The stage that is an evening from its start, with flags up and, until it is over, a sign.
+  // A sign that hangs while the shop is open. A holiday stage has its own.
+  readonly sign?: { readonly part: string; readonly lower: number };
+  // The stage that is an evening from its start, with flags up and, until it is over, a sign. With a
+  // `view` of its own, the room may stay as bright as it is.
   readonly holiday?: {
     readonly stage: StageId;
     readonly dusk: number;
+    readonly view?: string;
     readonly flags: string;
     readonly sign: string;
     // On a wide phone the pills of the top bar are before it, so it hangs this much lower there.
@@ -67,6 +71,18 @@ export type Place = {
     // The way on the floor, with both of its ends.
     readonly way: (from: Spot, to: Goal) => ReadonlyArray<Spot>;
   };
+  // One customer who is two bodies, side by side across the way they face. The first is nearer to the
+  // counter and pays. The middle of the two is `shift` from where one person would stand.
+  readonly pairs?: Readonly<
+    Record<string, { readonly with: string; readonly apart: number; readonly shift: Spot }>
+  >;
+  // Items that are things of their own on the counter after the total, and go home on the palm.
+  readonly big?: {
+    readonly at: Spot;
+    readonly parts: Partial<Record<ItemKind, string>>;
+  };
+  // Who has larger hands than the others: how much larger, so that the fingers stay behind a note.
+  readonly hands?: Readonly<Record<string, number>>;
   // The names in the model.
   readonly looks: Partial<Record<Look, string>>;
   // How large each good stands on its tray. One that leans does so back, in degrees.

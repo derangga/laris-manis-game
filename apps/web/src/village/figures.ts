@@ -78,16 +78,35 @@ export function turnWrist({ bones }: Look3Model, stance: Stance, how: number, wr
   stance.set(multiplyTurns([x, y, z, w], mixTurns(NO_TURN, wrist, how)), at);
 }
 
+// From the middle of a note to the end that is pinched.
+const PINCH = 0.1;
+
 /** The middle of the note in the hand of a bent body, and the note itself. */
 export function noteIn(
   model: Look3Model,
   rows: Float32Array,
   // "Note", or the one with its number.
   name = "Note",
+  // A second note of a fan is turned about its pinched end and moved `aside`, behind the first. A
+  // larger hand holds it further out.
+  { turn = 0, aside = 0, hand: size = 1 } = {},
 ) {
   const hand = model.bones.findIndex(({ name }) => name === "hand.L");
   const [x, y, z] = present(model.bones[hand], "a hand").head;
-  const middle: Vec3 = [x + FINGERS[0] * NOTE_ALONG, y + FINGERS[1] * NOTE_ALONG, z + NOTE_ASIDE];
+  const [fx, fy] = FINGERS;
+  // Along the note, and across it, both as the standing hand has them.
+  const along: Vec3 = [
+    fx * Math.cos(turn) - fy * Math.sin(turn),
+    fy * Math.cos(turn) + fx * Math.sin(turn),
+    0,
+  ];
+  const across: Vec3 = [-along[1], along[0], 0];
+  const out = NOTE_ALONG * size - PINCH;
+  const middle: Vec3 = [
+    x + fx * out + along[0] * PINCH - fy * aside,
+    y + fy * out + along[1] * PINCH + fx * aside,
+    z + NOTE_ASIDE * size - (turn ? 0.008 : 0),
+  ];
   const at = pointOn(rows, hand, middle);
   const axis = (a: number, b: number, c: number): Vec4 => {
     const to = pointOn(rows, hand, [middle[0] + a, middle[1] + b, middle[2] + c]);
@@ -96,12 +115,7 @@ export function noteIn(
   // Its long side goes along the fingers, and its front looks to the thumb.
   const note: Drawn3 = {
     part: partOf(model, name),
-    rows: rowsOf([
-      axis(FINGERS[0], FINGERS[1], 0),
-      axis(-FINGERS[1], FINGERS[0], 0),
-      axis(0, 0, 1),
-      [...at, 1],
-    ]),
+    rows: rowsOf([axis(...along), axis(...across), axis(0, 0, 1), [...at, 1]]),
     moves: true,
   };
   return { at, note };
@@ -123,6 +137,8 @@ export type Act = {
   readonly frame: number;
   readonly how: number;
   readonly repeats?: boolean;
+  // With the left and the right arm the other way around.
+  readonly mirror?: boolean;
   // Of "Pay", in place of the wrist that shows the money.
   readonly wrist?: Quat;
   // Of "Pay": the arm swings forward on its way, around the corner of the market's counter.
@@ -150,6 +166,22 @@ function raiseArm({ bones }: Look3Model, stance: Stance, angle: number) {
   stance.set(multiplyTurns(turnAround([0, 0, 1], angle), [x, y, z, w]), at);
 }
 
+const otherSide = (name: string) =>
+  name.replace(/\.([LR])$/, (_, side) => (side === "L" ? ".R" : ".L"));
+
+/** A stance as in a mirror: what the left arm did, the right one does. */
+export function mirrored({ bones }: Pick<Look3Model, "bones">, stance: Stance): Stance {
+  const into = stance.slice();
+  for (const [i, { name }] of bones.entries()) {
+    const from = bones.findIndex((bone) => bone.name === otherSide(name)) * 4;
+    const [x = 0, y = 0, z = 0, w = 1] = stance.subarray(from, from + 4);
+    into.set([x, -y, -z, w], i * 4);
+  }
+  // The hips move the other way too.
+  into[bones.length * 4] = -(stance[bones.length * 4] ?? 0);
+  return into;
+}
+
 /** The matrices of a body that stands there and does these acts, the last one on top. */
 export function pose(
   model: Look3Model,
@@ -163,8 +195,9 @@ export function pose(
   for (const act of acts) {
     if (act.how > 0) {
       const into = act.arm ? stance.slice() : stance;
+      const move = stanceAt(model, act.move, act.frame, act.repeats);
       mixStances(
-        ...([stance, stanceAt(model, act.move, act.frame, act.repeats)] as const),
+        ...([stance, act.mirror ? mirrored(model, move) : move] as const),
         ...([act.how, into] as const),
       );
       if (act.move === "Pay") {

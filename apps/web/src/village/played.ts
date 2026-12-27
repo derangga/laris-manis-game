@@ -3,6 +3,7 @@ import { apply } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
 import "@laris/game/basket";
 import "@laris/game/bread";
+import "@laris/game/deals";
 import { changeDue, currentLine, linesOf, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { expire, isOver, start } from "@laris/game/shift";
@@ -51,7 +52,7 @@ export function* played(
     pressed: new Map(),
     arrivedAt: 0,
     // What the set of a world with change brings.
-    ...(/^[234]-/.test(stage) && { stepOf }),
+    ...(/^[2345]-/.test(stage) && { stepOf }),
     ...(line && { line }),
   };
   line?.observe(undefined, shift, 0);
@@ -106,8 +107,8 @@ export function* played(
         const item = missing.shelf.findIndex((one) => one.kind === kind);
         act("items", missing.open ? { kind: "lookUp", item } : { kind: "openShelf" });
       }
-    } else if (left) {
-      // Nobody is at the counter.
+    } else if (left || shift.startingUntil !== undefined) {
+      // Nobody is at the counter, or "Serbu!" holds everything.
     } else if (phase === "packing" && way < 2) {
       if (now - moments.arrivedAt > WALK_MS + 2000 && now - touched > 700) {
         touched = now;
@@ -118,7 +119,7 @@ export function* played(
         heard(customer, shift.customer, moments, now);
       }
     } else if (
-      (customer.packing || stage.startsWith("4-")) &&
+      (customer.packing || /^[45]-/.test(stage)) &&
       phase === "asking" &&
       isStocked(moments, now) &&
       way < 2

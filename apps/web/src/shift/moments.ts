@@ -4,6 +4,7 @@ import type { Customer } from "@laris/game/customer";
 import { expire, isOver, patienceLeft, shiftLeft } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
+import type { Stage } from "@laris/game/stages";
 import type { EffectId, Variant } from "../sound/effects";
 import type { Line } from "../world/basket/queues";
 import { isGuiding } from "./guide";
@@ -103,7 +104,12 @@ function holdOf(after: Shift, arrived: boolean): number {
   if (arrived) {
     return 0;
   }
-  return after.wait.kind === "arrival" ? STAGES[after.stage].gap : GOODBYE_MS;
+  if (after.wait.kind !== "arrival") {
+    return GOODBYE_MS;
+  }
+  // Inside a rush there is no gap, as leave() in the rules has it.
+  const { gap, rush }: Stage = STAGES[after.stage];
+  return after.customer.rush && rush && after.index < rush.to ? 0 : gap;
 }
 
 // Notes what changed. `after` may be several deadlines later than `before`.

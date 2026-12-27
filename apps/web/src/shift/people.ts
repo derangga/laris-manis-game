@@ -2,6 +2,8 @@
 import type { Part, Trail } from "../world/basket/queues";
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
+import { STAGES } from "@laris/game/stages";
+import type { Stage } from "@laris/game/stages";
 import { inOut } from "@laris/renderer/easing";
 import { present } from "../present";
 import { isGuiding } from "./guide";
@@ -54,6 +56,11 @@ export type Person = {
 export type Spot = "station" | "left" | number;
 
 const between = (from: number, to: number, t: number) => from + (to - from) * t;
+
+// How many are seen behind the one at the station. While the shop is full it is a crowd.
+export const CROWD = 4;
+export const waitingNow = ({ stage, customer }: Shift): number =>
+  customer.rush ? CROWD : ((STAGES[stage] as Stage).waiting ?? 2);
 
 // How many of `most` wait. In no-timer mode the shift has a last customer, so the queue gets
 // shorter.

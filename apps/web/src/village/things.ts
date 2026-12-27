@@ -4,7 +4,8 @@ import { customerAt } from "@laris/game/customer";
 import { patienceLeft } from "@laris/game/shift";
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import type { StageId } from "@laris/game/stages";
+import { STAGES } from "@laris/game/stages";
+import type { Stage, StageId } from "@laris/game/stages";
 import { compose, mix, mixVec3, multiplyTurns, turnAround } from "@laris/renderer/3d/math";
 import type { Quat, Vec3 } from "@laris/renderer/3d/math";
 import { fastStart, inOut } from "@laris/renderer/easing";
@@ -26,7 +27,7 @@ import {
   WALK_MS,
 } from "../shift/moments";
 import type { Moments } from "../shift/moments";
-import { isPart, peopleOf, progress } from "../shift/people";
+import { CROWD, isPart, peopleOf, progress, queued, waitingNow } from "../shift/people";
 import type { Person, Spot as Post } from "../shift/people";
 import { patienceLevel } from "../ui/patience";
 import { GIVE_MS } from "../world/change/step";
@@ -64,8 +65,12 @@ const COINS_MS = 300;
 const REACH_MS = 350;
 // How long one takes to the queue from off the picture, where that is far.
 const ENTER_MS = 1500;
+// The crowd of a rush: how long each takes, and how long after the one before.
+const CROWD_MS = 1400;
+const STAGGER_MS = 120;
 // Then the next one lets them go first, and steps up this fast.
 const ROOM_MS = 300;
+const TABLE_ROOM_MS = 550;
 const STEP_MS = 500;
 const HELP_MS = 700;
 const WAVE_MS = 1900;
@@ -80,6 +85,10 @@ const DROP_MS = 400;
 // How far a customer raises what they bought, to hold it over a work table.
 const LIFT = 1;
 const ON_PALM = 0.09;
+// A big item on the palm: smaller, this much further out, and this low on the way around.
+const BIG_CARRIED = 0.55;
+const BIG_OUT = 0.16;
+const BIG_DIP = 0.6;
 // A closed box is this high, and carried a little smaller. Its bow is at this height.
 const BOX_HIGH = 0.2;
 const CARRIED = 0.8;
@@ -113,14 +122,13 @@ export function roomOf(
 ) {
   const holiday = place.holiday?.stage === stage ? place.holiday : undefined;
   const { view } = place;
-  const names = [
-    ...(view ? [holiday || dusk > 0.5 ? view.evening : view.day] : []),
-    ...(holiday ? [holiday.flags] : []),
-  ];
+  const sign = holiday ? { part: holiday.sign, lower: holiday.lower } : place.sign;
+  const outside = holiday ? (holiday.view ?? view?.evening) : dusk > 0.5 && view?.evening;
+  const names = [...(view ? [outside || view.day] : []), ...(holiday ? [holiday.flags] : [])];
   const things = names.map((name): Drawn3 => ({ part: partOf(model, name), rows: nowhere }));
-  if (holiday && !over) {
-    const lower = compose([0, wide ? -holiday.lower : 0, 0], facing(0), sized(1));
-    things.push({ part: partOf(model, holiday.sign), rows: rowsOf(lower) });
+  if (sign && !over) {
+    const lower = compose([0, wide ? -sign.lower : 0, 0], facing(0), sized(1));
+    things.push({ part: partOf(model, sign.part), rows: rowsOf(lower) });
   }
   return things;
 }
@@ -155,6 +163,10 @@ const walking = (meters: number, how: number): Act => ({
 });
 // Where the money leaves the hand of the customer.
 const HANDED: Spot = [-1.42, -0.47];
+// The second note in a hand: turned, and beside the first.
+const FAN = { turn: 0.45, aside: 0.07 };
+// How far behind the first the second one lies on the counter.
+const SECOND = 0.24;
 // Lying on its back.
 const flat = (angle: number) => multiplyTurns(facing(angle), turnAround([1, 0, 0], -Math.PI / 2));
 
@@ -209,6 +221,9 @@ export function createThings(
   const boxAt = (i: number): Vec3 =>
     over(present(place.boxes, "a place for boxes"), COUNTER + i * BOX_HIGH);
 
+  const bigOf = ({ items }: Customer) =>
+    items.map(({ kind }) => place.big?.parts[kind]).find((part) => part !== undefined);
+
   /** `close`: the camera stands at the counter, where nobody of the street is in the picture. */
   return (
     layout: Layout,
@@ -233,7 +248,7 @@ export function createThings(
       return still ? Number(time >= since) : progress(time, since + delay, ms);
     };
     const breath = (who: number) => (still ? 0 : frames(0) + who * 13);
-    const person = (
+    const body = (
       name: string,
       who: number,
       stand: Stand,
@@ -249,6 +264,37 @@ export function createThings(
         moves: true,
       });
       return rows;
+    };
+    // One customer, who may be two bodies. `beside` is what the other does besides.
+    const person = (
+      name: string,
+      who: number,
+      stand: Stand,
+      mood: Mood,
+      acts: ReadonlyArray<Act>,
+      beside: ReadonlyArray<Act> = [],
+    ) => {
+      const pair = place.pairs?.[name];
+      if (!pair) {
+        return body(name, who, stand, mood, acts);
+      }
+      const radians = (stand.turn * Math.PI) / 180;
+      // To the side of the counter, as the two face the player.
+      const at = (side: number): Stand => ({
+        at: [
+          stand.at[0] + pair.shift[0] + side * (pair.apart / 2) * Math.cos(radians),
+          stand.at[1] + pair.shift[1] + side * (pair.apart / 2) * Math.sin(radians),
+        ],
+        turn: stand.turn,
+      });
+      // Each waves and points with the arm that is away from the other: a wave is of the right arm,
+      // and whoever pays or points does it with the left. The other's arms never reach for money.
+      const own = acts.map((act) => (act.move === "Wave" ? { ...act, mirror: true } : act));
+      const others = [...acts.filter(({ move }) => move !== "Pay"), ...beside].map((act) =>
+        act.move === "Ask" ? { ...act, mirror: true } : act,
+      );
+      body(pair.with, who + 3, at(-1), mood, others);
+      return body(name, who, at(1), mood, own);
     };
     const waving = (since: number | undefined, how = 1): Act => {
       const frame = since === undefined ? 0 : frames(since);
@@ -272,14 +318,22 @@ export function createThings(
     const goingFrom = (since: number, wait: number) =>
       still ? 0 : setOff(progress(time, since + wait, LEAVE_MS));
 
+    // In a stage with a rush the queue grows and shrinks, and the shift says how long it is.
+    const { rush } = STAGES[stage] as Stage;
+    const behind = rush ? waitingNow(shift) : layout.queue.length;
+    const page = rush
+      ? { ...layout, queue: Array.from({ length: behind }, (_, i) => layout.queue[i] ?? 0) }
+      : layout;
+    // The first one after the rush. Those who are too many still stand where the crowd did.
+    const thinning = rush && here === rush.to + 1;
+    const stood = thinning ? queued({ ...shift, index: here - 1 }, closedAt, CROWD) : behind;
+
     const standOf = (post: Post): Stand => {
       if (post === "station" || post === "left") {
         return place.station;
       }
       // The queue may be shorter than the place has room for.
-      return post < layout.queue.length
-        ? present(place.queue[post], "a place in the queue")
-        : place.enters;
+      return post < stood ? present(place.queue[post], "a place in the queue") : place.enters;
     };
     const stepping = (meters: number, walked: number) =>
       walking(meters, Math.min(ramp(walked, 0, 0.12), 1 - ramp(walked, 0.8, 1)));
@@ -314,7 +368,8 @@ export function createThings(
       const walk = ramp(going, 0, 0.08);
       // A work table would hide what hangs from a hand, so they hold it up, on the open palm. Ibu's
       // bag goes into her basket.
-      const holdsUp = !!place.table && served && (boxes > 0 || (bag && name !== "Ibu"));
+      const big = bigOf(left.customer);
+      const holdsUp = !!place.table && served && (boxes > 0 || !!big || (bag && name !== "Ibu"));
       const back = paying(paidAt, at);
       // The arm goes back once the money is taken, and with the change once that is in the hand.
       const arm = changed
@@ -339,6 +394,8 @@ export function createThings(
                 : []),
               walking(meters, walk),
             ],
+        // The other of two has free hands, and waves.
+        served ? [waving(at + 80, 1 - walk)] : [],
       );
       if (name === "Ibu") {
         things.push(basketOn(model, rows));
@@ -364,12 +421,28 @@ export function createThings(
         if (name === "Ibu") {
           const [x, y, z] = basketAt(model, rows);
           carried = [x, y + 0.07, z];
+        } else if (big) {
+          // The palm has the big item, so the bag hangs from the other hand.
+          const [x, y, z] = pointOn(rows, other, otherPalm);
+          carried = [x, y - 0.3, z];
         } else if (holdsUp) {
           // On the palm, or on the boxes.
           carried = [px, py + boxes * BOX_HIGH * CARRIED, pz];
         }
         const size = name === "Ibu" ? 0.8 : 0.9;
         carries("Bag", over(place.bag.given, COUNTER), carried, stand.turn, size);
+      }
+      if (big) {
+        // Further out than the palm, clear of their own face, and low while they turn around, as it
+        // would cross the face.
+        const angle = (stand.turn * Math.PI) / 180;
+        const low = BIG_DIP * Math.sin(Math.PI * ramp(going, 0, 0.25));
+        const palmed: Vec3 = [
+          px + BIG_OUT * Math.cos(angle),
+          palmAt - low,
+          pz - BIG_OUT * Math.sin(angle),
+        ];
+        carries(big, over(present(place.big, "a big item").at, COUNTER), palmed, 0, BIG_CARRIED);
       }
       // Turned, so that the narrow side is to the body. They stand on the palm, or hang by their
       // bows, one under the other: in the free hand, or else in the other.
@@ -414,21 +487,34 @@ export function createThings(
           ? [reach(after(present(takenAt, "a time") + TAKE_MS, REACH_MS), OPEN_WRIST)]
           : []),
       ]);
-      // The note with its number, with change, and else the one without.
+      // The note with its number, with change, and else the one without. There is none of 150 or
+      // 200, so that is two of them.
       const { payment } = shift.customer;
-      const money = payment === null ? "Note" : `Uang${payment}`;
+      let notes = [payment === null ? "Note" : `Uang${payment}`];
+      if (payment !== null && payment > 100) {
+        notes = ["Uang100", `Uang${payment - 100}`];
+      }
       if (phase === "paying") {
-        things.push(noteIn(model, rows, money).note);
+        const grip = place.hands?.[name] ?? 1;
+        for (const [i, note] of notes.entries()) {
+          things.push(noteIn(model, rows, note, { ...(i > 0 && FAN), hand: grip }).note);
+        }
       }
       // It slides to the counter, and lies there, its number to the child, until it is in the drawer.
       if (step === "take" && place.change) {
         const slid = fastStart(after(takenAt, 350));
-        const [x, y, z] = mixVec3(
-          over(HANDED, COUNTER + 0.13),
-          over(place.change.note, COUNTER + 0.008),
-          slid,
-        );
-        things.push(put(money, [x, y, z], { turn: flat(-8), size: 2.4 }));
+        const [left, front] = place.change.note;
+        for (const [i, note] of notes.entries()) {
+          // A second one lies behind the first and a little under it, both numbers free.
+          const lies: Spot = [left - i * 0.05, front + i * SECOND];
+          const [x, y, z] = mixVec3(
+            over(HANDED, COUNTER + 0.13),
+            over(lies, COUNTER + 0.008 - i * 0.004),
+            slid,
+          );
+          const size = notes.length > 1 ? 2.1 : 2.4;
+          things.push(put(note, [x, y, z], { turn: flat(i ? 6 : -8), size }));
+        }
       }
       return rows;
     };
@@ -449,17 +535,29 @@ export function createThings(
       departure !== undefined &&
       departure.index !== here &&
       (departure.hold === 0 || (departure.changed && departure.hold < WALK_MS));
-    for (const one of peopleOf(layout, shift, moments, time, still, true)) {
+    for (const one of peopleOf(page, shift, moments, time, still, true)) {
       if (one.index === departure?.index) {
         continue;
       }
       let who = one;
       if (rushed) {
-        who = { ...one, walked: inOut(progress(time, arrivedAt + ROOM_MS, STEP_MS)) };
+        // In a rush the one who leaves goes close by, behind the work table, so they wait longer.
+        const wait = rush ? TABLE_ROOM_MS : ROOM_MS;
+        who = { ...one, walked: inOut(progress(time, arrivedAt + wait, STEP_MS)) };
       }
       // The market's queue starts far from the edge, so one who comes to it takes longer.
-      if (place.change && !still && one.from === layout.queue.length) {
+      if (place.change && !still && one.from === stood) {
         who = { ...one, walked: inOut(progress(time, arrivedAt, ENTER_MS)) };
+      }
+      // The crowd comes as "Serbu!" does, the one for the farthest place first, so none passes another.
+      if (rush && here === rush.from && customer.rush && who.index > here) {
+        const to = who.to === "station" || who.to === "left" ? 0 : who.to;
+        const walked = still ? 1 : progress(time, arrivedAt + to * STAGGER_MS, CROWD_MS);
+        // Not there yet: they would all stand on one spot past the edge.
+        if (walked === 0) {
+          continue;
+        }
+        who = { ...who, from: stood, walked };
       }
       const name = nameOf(who.index);
       // During the choice nobody is served, and the shift shows the front of the left queue.
@@ -471,6 +569,19 @@ export function createThings(
       const rows = act(name, who);
       if (name === "Ibu") {
         things.push(basketOn(model, rows));
+      }
+    }
+
+    // Those who are too many after the rush turn around, and walk out where they came in.
+    if (thinning && !still) {
+      for (let at = behind + 1; at < stood; at++) {
+        const going = progress(time, arrivedAt + (stood - 1 - at) * STAGGER_MS, CROWD_MS);
+        if (going < 1) {
+          const from = present(place.queue[at], "a place in the queue");
+          const { meters, ...stand } = walkOn([from.at, place.enters.at], going, from.turn);
+          const walk = walking(meters, ramp(going, 0, 0.1));
+          person(nameOf(here + at), here + at, stand, "calm", [walk]);
+        }
       }
     }
 
@@ -570,6 +681,16 @@ export function createThings(
         things.push(put("Kotak", [x, y + 0.3 * Math.sin(Math.PI * come), z]));
       }
     }
+    // The big item comes from the table once the total is right, and waits for the change.
+    const big = bigOf(shift.customer);
+    if (big && atStation && (phase === "paying" || phase === "change")) {
+      const [bx, by] = present(place.big, "a big item").at;
+      const { y: edge, up } = present(place.table, "a table");
+      const come = inOut(after(payingAt, BOX_MOVE_MS));
+      // From under its place and low, or it would cross Nenek's face on the way.
+      const [x, y, z] = mixVec3([bx, up - 0.45, -(edge - 0.3)], over([bx, by], COUNTER), come);
+      things.push(put(big, [x, y + 0.1 * Math.sin(Math.PI * come), z]));
+    }
     const out = crowded ? fastStart(after(payingAt, 160)) * Number(phase === "paying") : 1;
     if (theirs.bag && out > 0 && atStation && phase !== "choosing") {
       const given = phase === "paying" || phase === "change" ? inOut(after(payingAt, 380, 380)) : 0;
@@ -587,7 +708,11 @@ export function createThings(
       }
     }
 
-    things.push(...roomOf(model, place, stage, layout), ...oyenOf(model, still ? 0 : time / 1000));
+    // Where a shop always has a sign, it is left out while the bubbles need its room: on a small
+    // phone, while a crowd waits, and while Nenek speaks.
+    const noSign = place.sign !== undefined && (!layout.wide || stood >= CROWD || helps);
+    const room = roomOf(model, place, stage, { wide: layout.wide, over: noSign });
+    things.push(...room, ...oyenOf(model, still ? 0 : time / 1000));
     if (place.cake?.stage === stage) {
       // The newest tier drops in as the one who was served leaves.
       const dropping = departure?.served && shift.served <= TIERS.length ? departure.at : undefined;
