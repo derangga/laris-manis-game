@@ -98,17 +98,49 @@ test.each([
   },
 );
 
-test("one round of the smooth walk covers its stride on the ground, so the feet do not slip", () => {
-  const round = (STRIDES.pictures * 1000) / 60;
-  for (const road of [WARUNG, PASAR, BAKERY, MINIMARKET, HYPERMARKET]) {
-    const [start, end] = [present(road.stands[0], "stage 1"), present(road.stands[1], "stage 2")];
-    for (const rounds of [1, 2, 3]) {
-      const { far, picture } = walkAt(road, STRIDES, start, end, rounds * round + 0.001);
-      expect(road.meters(far) - road.meters(start)).toBeCloseTo(rounds * STRIDES.stride, 3);
-      expect(picture).toBe(0);
+const ROADS = [WARUNG, PASAR, BAKERY, MINIMARKET, HYPERMARKET];
+
+test.each(["step", "run"] as const)(
+  "one round of the %s covers its stride on the ground, so the feet do not slip",
+  (gait) => {
+    const { pictures, stride } = STRIDES[gait];
+    for (const road of ROADS) {
+      const [start, end] = [present(road.stands[0], "stage 1"), road.end];
+      // A time that asks for this gait.
+      const meters = road.meters(end) - road.meters(start);
+      const time = (meters / (gait === "step" ? 1.4 : 5)) * 1000;
+      const speed = gait === "step" ? 1.4 : 5;
+      for (const rounds of [1, 2]) {
+        for (const shown of [rounds * pictures, rounds * pictures + 3]) {
+          const ms = ((shown + 0.5) * (stride / pictures) * 1000) / speed;
+          const now = walkAt(road, STRIDES, start, end, ms, time);
+          expect(now.gait).toBe(gait);
+          expect(road.meters(now.far) - road.meters(start)).toBeCloseTo(
+            (shown * stride) / pictures,
+            3,
+          );
+          expect(now.picture).toBe(shown % pictures);
+        }
+      }
     }
-    // About 3 s from stage to stage, and more where the road runs up the picture.
-    expect(walkAt(road, STRIDES, start, end, 2000).done).toBe(false);
-    expect(walkAt(road, STRIDES, start, end, 6000).done).toBe(true);
+  },
+);
+
+test("back along the road the child moves toward its start", () => {
+  const [from, to] = [present(WARUNG.stands[3], "1-4"), present(WARUNG.stands[0], "1-1")];
+  const { far, done } = walkAt(WARUNG, STRIDES, from, to, 900, 1900);
+  expect(done).toBe(false);
+  expect(far).toBeLessThan(from);
+  expect(far).toBeGreaterThan(to);
+});
+
+test("from anywhere to anywhere on a road takes 2 seconds at most", () => {
+  for (const road of ROADS) {
+    const places = [0, ...road.stands, road.end];
+    for (const from of places) {
+      for (const to of places) {
+        expect(walkAt(road, STRIDES, from, to, 1900, 1900).done).toBe(true);
+      }
+    }
   }
 });

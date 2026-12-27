@@ -2,12 +2,12 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/map.py -- /tmp/map ../../../apps/web/src/map
 # Writes map.blend and the large pictures to the first folder. With a second one, it also writes the
-# files of the game there: the map, both children standing, and the road. It needs ffmpeg.
-# marketmap.py makes their walk, for both maps.
-import os,sys,json,subprocess
+# files of the game there: the map, what moves on it (life.py), both children standing, and the road. It
+# needs ffmpeg. marketmap.py makes their walk, for both maps.
+import os,sys,json,subprocess,math,random
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
-import bpy; bpy.ops.wm.read_homefile(use_empty=True)
+import bpy, numpy as np; bpy.ops.wm.read_homefile(use_empty=True)
 exec(open(HERE+"scene3.py").read())
 s=bpy.context.scene
 s.world=bpy.data.worlds.new('w'); s.world.use_nodes=True
@@ -15,13 +15,17 @@ for n in s.world.node_tree.nodes:
     if n.type=='BACKGROUND': n.inputs[0].default_value=(0,0,0,1); n.inputs[1].default_value=0
 s.view_settings.view_transform='Standard'; s.render.engine='BLENDER_EEVEE'
 
-exec(open(HERE+"mapkit.py").read())
+exec(open(HERE+"mapkit.py").read()); exec(open(HERE+"life.py").read())
 
 # ---- the road ----
 SPOTS=[(200,306),(326,214),(466,304),(586,206)]                      # SPOTS of apps/web/src/map/spots.ts
 WAY=[(112,230),(128,280)]+[(x,y+18) for x,y in SPOTS]+[(668,222),(738,178),(752,150)]
 ROAD=spline([tuple(ground_at(*p)) for p in WAY],160)
 def off_road(x,y): return min(math.hypot(x-p.x,(y-p.y)) for p in ROAD)
+ROAD_HALF=.52
+# the chickens, bigger than hen() of scene3.py, or nobody sees on a phone that they peck
+K=1.4
+Bird('hen',[(315,326,-50),(323,313)],.9*K); Bird('chick',[(372,318,40),(394,326)],.5*K,'#ffd95a'); Bird('chick',[(311,367,80),(323,383)],.5*K,'#ffd95a')
 def stone_at(x,y): return -1
 def dirt_at(x,y):
     a=.52-off_road(x,y)+.10*nz(x,y,1.3,9)
@@ -91,16 +95,22 @@ def world():
     for px,py,c,d in((676,126,'#ef7fae','#fff3da'),(738,112,'#7db8f2','#fff3da'),(800,124,'#ffc53d','#fff3da')): p=G(px,py); umbrella(p.x,p.y,c,d); 
     for px,py,k in((676,136,'tomato'),(738,124,'lime'),(800,136,'mango')): p=G(px,py); crate(p.x,p.y,-8,k)
     into('Props'); a,b=G(664,300),G(770,284); fence(tuple(a),tuple(b)); lamp_at=G(226,190); lamp(lamp_at.x,lamp_at.y)
-    p=G(196,232); pot(p.x,p.y,.8,'#ff7fa6'); p=G(30,232); pot(p.x,p.y,.8,'#ffd84a'); hx=G(300,322); hen(hx.x,hx.y,-50,.9); hx=G(322,330); hen(hx.x,hx.y,40,.5,'#ffd95a'); hx=G(312,338); hen(hx.x,hx.y,80,.5,'#ffd95a')
+    p=G(196,232); pot(p.x,p.y,.8,'#ff7fa6'); p=G(30,232); pot(p.x,p.y,.8,'#ffd84a'); 
+    for b in BIRDS: b.build()
     into('Flowers')
     for px,py,sx,sy,n_,c in((40,300,.35,.3,34,['#ff9fc0','#ffffff','#ffd84a']),(322,296,.22,.25,30,['#ffffff','#ffd84a','#7db8f2']),(604,326,.5,.25,40,['#ff9fc0','#ffffff']),(716,316,.5,.2,34,['#ffd84a','#ff7fa6']),(640,176,.4,.3,26,['#ffd84a','#ffffff']),(250,372,.6,.2,36,['#7db8f2','#ffffff','#ffd84a']),(520,376,.7,.2,40,['#ff9fc0','#ffd84a'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
     def near(x,y): px,py,_=pixel((x,y,0)); a,b=G(388,212),G(506,156); return py>400 or py<100 or (a.x-.2<x<b.x+.2 and a.y-.2<y<b.y+.2) or off_road(x,y)<.45 or math.hypot(x-q.x,y-q.y)<1.5
     grass(near,(-10,10,-4,20),5600)
     skyline()
-sunlight(); world(); far_light(('Goods','Cat','Props','Gate','Market'))
+sunlight(); world(); clear_ground(); far_light(('Goods','Cat','Props','Gate','Market'))
 s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'map.blend')
 shot(OUT+'map.png',W,TALL,4)
+
+# ---- what moves ----
+freeze()
+life_files('warung',[bird_mover(BIRDS[0],'hen'),bird_mover(BIRDS[1],'chick1'),bird_mover(BIRDS[2],'chick2'),folk('Nenek',(200,1500)),oyen_mover(),
+    flags_mover('gate',[o for o in coll('Gate').objects if o.name.split('.')[0]=='flag']),palm_mover(838,150),palm_mover(16,160)],(GAME or OUT)+'life/')
 
 # ---- the children, standing ----
 kid_camera()

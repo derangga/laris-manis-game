@@ -32,6 +32,7 @@ export const minimarketMap: WorldMap = {
     large,
     way,
     strip: STRIDES,
+    life: () => import("../map/life/minimarket"),
     blank: "linear-gradient(#8fd4ea 25%, #ddd3cb 45%)",
   },
   flatRoad: () => import("./minimarket-flat-road"),

@@ -32,6 +32,7 @@ export const hypermarketMap: WorldMap = {
     large,
     way,
     strip: STRIDES,
+    life: () => import("../map/life/hypermarket"),
     blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
   },
   // At the right end of the roof, clear of the shop's name and of the map's on a small phone.

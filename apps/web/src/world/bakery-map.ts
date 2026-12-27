@@ -32,6 +32,7 @@ export const bakeryMap: WorldMap = {
     large,
     way,
     strip: STRIDES,
+    life: () => import("../map/life/bakery"),
     blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
   },
   flatRoad: () => import("./bakery-flat-road"),

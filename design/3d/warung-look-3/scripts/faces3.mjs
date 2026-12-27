@@ -86,7 +86,7 @@ const kembang=()=>{let s=`<rect width="512" height="512" fill="#f2857c"/>`;
  return s};
 const market_=[["sayur",512,160,board("Sayur","#2f8a43")],["roti",512,160,board("Roti","#c23a6e")],["buah",512,160,board("Buah","#2f6fc4")],["jagung",256,256,corn()],["uang10",512,288,value("10","#a77be0","#4b2a86")],["uang20",512,288,value("20","#5cbf7a","#1b5e36")],["kembang",512,512,kembang()]];
 // Oyen: half of his head, half of his body and his tail, as oyen() in scene3.py lays them on. 2560 pixels to a metre
-const oyen=()=>{
+const oyen=(shut)=>{
   const fur="#f7953a",dark="#dc6a1e",cream="#fff3e0",ink="#3b1f1a",K=2560;
   const hx=(x)=>x*K,hy=(z)=>1024-(z+.158)*K,bx=(x)=>470+x*K,by=(z)=>720-z*K;
   const e=(cx,cy,rx,ry,fill,more="")=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
@@ -97,7 +97,8 @@ const oyen=()=>{
     +`<path d="M0 ${hy(.128)} H17 L10 ${hy(.070)} Q0 ${hy(.062)} 0 ${hy(.062)}Z" fill="${dark}"/><path d="M${hx(.028)} ${hy(.124)} L${hx(.043)} ${hy(.120)} L${hx(.036)} ${hy(.076)}Z" fill="${dark}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"/>`
     +stripe(460,hy(.004),410,hy(.004),hx(.134),hy(-.006),34)+stripe(460,hy(-.034),410,hy(-.036),hx(.138),hy(-.040),32)
     +e(hx(.112),hy(-.062),44,25,"#f47c66",'opacity=".5"')
-    +`<path d="M${X-88} ${Y-22} Q${X-70} ${Y-112} ${X+6} ${Y-112} Q${X+84} ${Y-108} ${X+104} ${Y-52} L${X+80} ${Y-30}Z" fill="${ink}"/>`+e(X,Y,86,104,ink)+e(X,Y+7,77,92,"#3f8f3a")+e(X,Y+44,62,54,"#a6dc62")+e(X-1,Y+4,57,76,"#1d1416")+e(X-25,Y-38,28,32,"#fff")+e(X+24,Y+44,13,15,"#fff")
+    +(shut?`<path d="M${X-80} ${Y} Q${X} ${Y+70} ${X+88} ${Y-6}" stroke="${ink}" stroke-width="22" fill="none" stroke-linecap="round"/>`
+    :`<path d="M${X-88} ${Y-22} Q${X-70} ${Y-112} ${X+6} ${Y-112} Q${X+84} ${Y-108} ${X+104} ${Y-52} L${X+80} ${Y-30}Z" fill="${ink}"/>`+e(X,Y,86,104,ink)+e(X,Y+7,77,92,"#3f8f3a")+e(X,Y+44,62,54,"#a6dc62")+e(X-1,Y+4,57,76,"#1d1416")+e(X-25,Y-38,28,32,"#fff")+e(X+24,Y+44,13,15,"#fff"))
     +`<path d="M0 ${hy(-.034)} H24 Q34 ${hy(-.035)} 26 ${hy(-.042)} Q12 ${hy(-.050)} 0 ${hy(-.050)}Z" fill="#e8647a"/>`
     +`<path d="M0 ${hy(-.048)} V${hy(-.057)} Q8 ${hy(-.069)} 28 ${hy(-.068)} Q48 ${hy(-.066)} 54 ${hy(-.055)}" stroke="#6b3427" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const toe=(x)=>`<path d="M${bx(x)} ${by(.006)} V${by(.024)}" stroke="#c99a86" stroke-width="8" stroke-linecap="round"/>`;
@@ -115,7 +116,7 @@ const page_=[...market_,...sewn_,...Object.keys(who).map((n)=>['face-'+n,2048,20
 ["teh",512,128,[0,256].map(x=>`<rect x="${x}" width="256" height="128" fill="#4fae5a"/><circle cx="${x+128}" cy="64" r="46" fill="#fff4d2"/><path d="M${x+100} 86 q0 -50 56 -50 q0 54 -56 50Z" fill="#2f8a43"/>`).join("")],
 ["kopi",256,256,`<rect width="256" height="256" fill="#2f9a5f"/><rect y="0" width="256" height="34" fill="#227a49"/><ellipse cx="128" cy="140" rx="74" ry="56" fill="#fff4d2"/><ellipse cx="128" cy="140" rx="24" ry="36" fill="#7a4424"/><path d="M128 106 q14 34 0 68" stroke="#fff4d2" stroke-width="6" fill="none"/>`],
 ["permen",256,256,`<rect width="256" height="256" fill="#ef5b98"/><rect y="0" width="256" height="34" fill="#c93f7b"/><ellipse cx="128" cy="140" rx="74" ry="56" fill="#fff4d2"/><circle cx="128" cy="140" r="30" fill="#ef5b98"/><path d="M98 140 l-34 -22 v44Z M158 140 l34 -22 v44Z" fill="#ef5b98"/>`],
-["oyen",1024,1024,oyen()]];
+["oyen",1024,1024,oyen()],["oyen-blink",1024,1024,oyen(true)]];
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:2048,height:2048}});
 import { readdirSync, readFileSync } from "node:fs";
 const F=new URL("../../../fonts/",import.meta.url).pathname; const f=readdirSync(F).find(x=>/\.(woff2|ttf)$/.test(x));

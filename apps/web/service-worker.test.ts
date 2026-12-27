@@ -157,3 +157,13 @@ test("an update brings the people of a place to a player who has only the place"
   // The first one is what the worker marks when the file is asked for.
   expect(later.map(([, , of]) => of[0])).toEqual(["assets/market.glb", "assets/market-people.glb"]);
 });
+
+test("the moving things of a map are left for when the map asks for them", () => {
+  const sheets = ["assets/warung-life-Ab1_-xY9.webp", "assets/warung-life-large-Ab1_-xY9.webp"];
+  const [first, later] = precache(sheets.map((name) => [name, "x"]));
+  expect(first).toEqual([]);
+  expect(later.map(([, , of]) => of)).toEqual([
+    ["assets/warung-life.webp"],
+    ["assets/warung-life-large.webp"],
+  ]);
+});

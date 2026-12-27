@@ -1,13 +1,13 @@
-// The smooth walk of both children, with the walk of the story: feet that do not slip. Made by
+// The smooth walk and run of both children: feet that do not slip. Made by
 // design/3d/warung-look-3/scripts/marketmap.py.
-import bimo from "./bimo-stride-walk.webp";
-import type { Strip } from "./road";
-import tala from "./tala-stride-walk.webp";
+import bimoRun from "./bimo-run-walk.webp";
+import bimoStep from "./bimo-step-walk.webp";
+import type { Strips } from "./road";
+import talaRun from "./tala-run-walk.webp";
+import talaStep from "./tala-step-walk.webp";
 
-export const STRIDES: Strip = {
-  src: { bimo, tala },
-  columns: 10,
-  pictures: 40,
-  // story.py's step of 0.72 m, at the size the children have on a map.
-  stride: 0.72 * 0.95,
+// The strides are those of the script, at the size the children have on a map.
+export const STRIDES: Strips = {
+  step: { src: { bimo: bimoStep, tala: talaStep }, columns: 10, pictures: 20, stride: 1.04 * 0.95 },
+  run: { src: { bimo: bimoRun, tala: talaRun }, columns: 8, pictures: 16, stride: 2.1 * 0.95 },
 };

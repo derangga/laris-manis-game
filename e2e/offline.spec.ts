@@ -32,12 +32,13 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
     .toBe(true);
 
   await context.setOffline(true);
-  // A child who never walked has no pictures of it, and then stands at the next stage.
+  // A child who never walked has no pictures of it, and then stands at the next stage. One who never
+  // opened the map has none of what moves on it.
   const missing: Array<string> = [];
   page.on("requestfailed", (request) => {
     // The reload breaks off what the first page was still reading. That is no missing file.
     const left = request.failure()?.errorText === "net::ERR_ABORTED";
-    if (!left && !request.url().includes("-walk-")) {
+    if (!left && !/-(walk|life)-/.test(request.url())) {
       missing.push(request.url());
     }
   });
@@ -51,6 +52,41 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   await serveCustomer(page);
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
   expect(missing).toEqual([]);
+});
+
+test("after one visit to map 1, it moves without internet", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit does not reload a page offline.");
+  test.slow();
+  const kept = await open(page, { "1-1": passed });
+  const life = page.locator(".map-life");
+  // The sheet comes in real time, which the game's clock does not move.
+  const moving = () =>
+    expect(async () => {
+      await page.clock.runFor(50);
+      await expect(life).toHaveCount(1, { timeout: 100 });
+    }).toPass();
+  const main = () => tapWhenReady(page, page.getByRole("button", { name: "Main", exact: true }));
+  await main();
+  await moving();
+  await expect.poll(() => kept(/warung-life-[\w-]+\.webp$/)).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await main();
+  await moving();
+  const drawn = () =>
+    life.evaluate((element) =>
+      Array.from(element.querySelectorAll("canvas"), (canvas) => canvas.toDataURL()).join(" "),
+    );
+  const first = await drawn();
+  await expect(async () => {
+    await page.clock.runFor(1000);
+    expect(await drawn()).not.toBe(first);
+  }).toPass();
 });
 
 async function openStage(page: Page, stage = /^Pasar 2-1/) {
@@ -116,7 +152,7 @@ test("after one visit to the market, 2-1 plays in 3D without internet", async ({
   const missing: Array<string> = [];
   page.on("requestfailed", (request) => {
     const left = request.failure()?.errorText === "net::ERR_ABORTED";
-    if (!left && !request.url().includes("-walk-")) {
+    if (!left && !/-(walk|life)-/.test(request.url())) {
       missing.push(request.url());
     }
   });
@@ -205,7 +241,7 @@ for (const { name, stage, serve, before, files, picture } of [
     const missing: Array<string> = [];
     page.on("requestfailed", (request) => {
       const left = request.failure()?.errorText === "net::ERR_ABORTED";
-      if (!left && !request.url().includes("-walk-")) {
+      if (!left && !/-(walk|life)-/.test(request.url())) {
         missing.push(request.url());
       }
     });

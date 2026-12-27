@@ -82,7 +82,7 @@ export const WARUNG_MAP: WorldMap = {
   },
   spots: SPOTS,
   // Made by design/3d/warung-look-3/scripts/map.py.
-  village: { picture, large, way, strip: STRIDES },
+  village: { picture, large, way, strip: STRIDES, life: () => import("./life/warung") },
   flatRoad: () => import("./flat-road"),
   // Left of the lamp, on the roof beside the name.
   badge: { art: badge, label: m.badge_label, ...(!asked2d && { spot: [184, 58] }) },

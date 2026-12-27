@@ -3,8 +3,8 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/bakerymap.py -- /tmp/roti ../../../apps/web/src/map
 # Writes bakery.blend and the large picture to the first folder. With a second one, it also writes the
-# files of the game there: the map and its road. It needs ffmpeg. SCALE=1 makes a draft.
-import os,sys,json,subprocess
+# files of the game there: the map, what moves on it (life.py) and its road. It needs ffmpeg. SCALE=1 makes a draft.
+import os,sys,json,subprocess,math,random
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
 SCALE=int(os.environ.get('SCALE',4))
@@ -17,13 +17,16 @@ s.world=bpy.data.worlds.new('w'); s.world.use_nodes=True
 for n in s.world.node_tree.nodes:
     if n.type=='BACKGROUND': n.inputs[0].default_value=(0,0,0,1); n.inputs[1].default_value=0
 s.view_settings.view_transform='Standard'; s.render.engine='BLENDER_EEVEE'
-exec(open(HERE+"mapkit.py").read())
+exec(open(HERE+"mapkit.py").read()); exec(open(HERE+"life.py").read())
 
 # ---- the road ----
 SPOTS=[(232,306),(356,214),(486,304),(612,212)]                      # spots of apps/web/src/world/bakery-map.ts
 WAY=[(108,236),(130,286)]+[(x,y+18) for x,y in SPOTS]+[(660,240),(704,250),(744,250)]
 ROAD=smooth_road(WAY)
 def off_road(x,y): return min(math.hypot(x-p.x,(y-p.y)) for p in ROAD)
+ROAD_HALF=.55
+K=1.4     # the chickens, bigger than hen() of scene3.py, or nobody sees on a phone that they peck
+Bird('hen',[(366,364,-50),(388,339)],.9*K); Bird('chick',[(301,384,40),(278,384)],.5*K,'#ffd95a'); Bird('hen',[(611,332,60),(647,350)],.85*K)
 # grass, with a sidewalk of stones along the houses
 walk0,walk1=ground_at(422,214).y,ground_at(422,150).y
 def stone_at(x,y): return min(y-walk0,walk1-y)+.12*nz(x,y,1.7,5)
@@ -104,7 +107,7 @@ def world():
     # ---- beside the street: a lamp, a bench of pots and flowers everywhere ----
     into('Props'); p=G(250,166); lamp(p.x,p.y)
     for px,py,c in((58,244,'#ff7fa6'),(212,206,'#ffd84a'),(656,208,'#ffd84a'),(796,252,'#ff7fa6'),(404,162,'#ff7fa6'),(438,162,'#ffd84a'),(160,354,'#ff7fa6'),(540,372,'#ffd84a')): p=G(px,py); pot(p.x,p.y,.9,c)
-    h=G(300,372); hen(h.x,h.y,-50,.9); h=G(322,380); hen(h.x,h.y,40,.5,'#ffd95a'); h=G(596,336); hen(h.x,h.y,60,.85)
+    for b in BIRDS: b.build()
     into('Flowers')
     for px,py,sx,sy,n_,c in((60,336,.4,.3,50,['#ff9fc0','#ffffff','#ffd84a']),(236,384,.6,.22,50,['#7db8f2','#ffffff','#ffd84a']),(400,372,.6,.22,54,['#ff9fc0','#ffd84a']),(622,356,.5,.3,54,['#ff9fc0','#ffffff']),(746,290,.45,.3,44,['#ffd84a','#ff7fa6']),(792,348,.4,.3,36,['#ffffff','#7db8f2']),
         (424,208,.4,.2,30,['#ffd84a','#ffffff']),(286,222,.25,.18,22,['#ffffff','#7db8f2']),(560,354,.3,.2,24,['#ffd84a','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
@@ -114,8 +117,11 @@ def world():
     grass(near,(-10,10,-4,20),6500)
     skyline()
 
-sunlight(); world(); far_light(('Goods','Cat','Props','Fence'))
+sunlight(); world(); clear_ground(); far_light(('Goods','Cat','Props','Fence'))
 s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'bakery.blend')
 shot(OUT+'bakery.png',W,TALL,SCALE)
 if GAME and SCALE==4: map_files(OUT+'bakery.png','bakery'); open(GAME+'bakery-road.json','w').write(json.dumps(road)+'\n')
+if SCALE==4:
+    freeze()
+    life_files('bakery',[bird_mover(BIRDS[0],'hen1'),bird_mover(BIRDS[1],'chick'),bird_mover(BIRDS[2],'hen2'),folk('Nenek',(200,1500)),folk('Guru',(500,2000)),folk('Pos',(100,1300)),oyen_mover(),palm_mover(16,170),palm_mover(826,200)],(GAME or OUT)+'life/')

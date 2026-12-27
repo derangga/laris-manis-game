@@ -3,8 +3,8 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/minimarketmap.py -- /tmp/mini ../../../apps/web/src/map
 # Writes minimarket.blend and the large picture to the first folder. With a second one, it also writes the
-# files of the game there: the map and its road. It needs ffmpeg. SCALE=1 makes a draft.
-import os,sys,json,subprocess
+# files of the game there: the map, what moves on it (life.py) and its road. It needs ffmpeg. SCALE=1 makes a draft.
+import os,sys,json,subprocess,math,random
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=sys.argv[sys.argv.index('--')+1:]; OUT=os.path.abspath(ARGS[0])+'/'; GAME=os.path.abspath(ARGS[1])+'/' if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
 SCALE=int(os.environ.get('SCALE',4))
@@ -15,7 +15,7 @@ s.world=bpy.data.worlds.new('w'); s.world.use_nodes=True
 for n in s.world.node_tree.nodes:
     if n.type=='BACKGROUND': n.inputs[0].default_value=(0,0,0,1); n.inputs[1].default_value=0
 s.view_settings.view_transform='Standard'; s.render.engine='BLENDER_EEVEE'
-exec(open(HERE+"mapkit.py").read())
+exec(open(HERE+"mapkit.py").read()); exec(open(HERE+"life.py").read())
 
 # ---- the road ----
 SPOTS=[(214,314),(344,226),(474,316),(600,226)]                      # spots of apps/web/src/world/minimarket-map.ts
@@ -110,3 +110,6 @@ s.camera=cam; road=road_points(ROAD)
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'minimarket.blend')
 shot(OUT+'minimarket.png',W,TALL,SCALE)
 if GAME and SCALE==4: map_files(OUT+'minimarket.png','minimarket'); open(GAME+'minimarket-road.json','w').write(json.dumps(road)+'\n')
+if SCALE==4:
+    freeze()
+    life_files('minimarket',[folk('Nenek',(200,1500)),folk('Satpam',(500,2100)),folk('Dino',(100,1200)),oyen_mover(),*balloon_movers(),palm_mover(14,172),palm_mover(836,196)],(GAME or OUT)+'life/')

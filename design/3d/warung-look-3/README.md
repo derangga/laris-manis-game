@@ -74,11 +74,12 @@ Worlds 2 to 5:
 | `scripts/newcast.py` | Renders any new people of Worlds 2 to 5 side by side, as light and outlined as in the game: `-- OUT Pos,Guru,Satpam`. |
 | `scripts/marketcast.py` | The five of the market in a row, with one face: `-- OUT mood`, 0 to 3. |
 | `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
-| `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and the walk of both children for all maps, with 40 pictures a round. Stage circles: `apps/web/src/world/market-map.ts`. |
+| `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and for all maps the walk and the run of both children: four strips, `{bimo,tala}-{step,run}-walk.webp`, 20 and 16 pictures a round, to the right and to the left (not mirrored: Tala's braid is on one side). Stage circles: `apps/web/src/world/market-map.ts`. `ONLY=map` or `ONLY=walk` makes one of the two. |
 | `scripts/bakerymap.py`, `minimarketmap.py`, `hypermarketmap.py` | Make the maps of Worlds 3 to 5 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts`, `minimarket-map.ts` or `hypermarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
 | `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the fronts of the minimarket and the hypermarket. |
 | `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
 | `scripts/storykit.py` | What `story.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
+| `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
 
@@ -156,6 +157,21 @@ Run `hits.py` after you move a person, a tree or anything else on the ground. On
 Rendering the film in four parts at once takes about a minute.
 
 The scripts load each other in this order: `kit3` (shader and shapes), `people3`, `rig` (skeleton and movements), `village3`, `scene3`, `film`, `run3`, `final`.
+
+## Moving things
+
+The map stays one still picture. `life.py` poses one thing at a time in the whole scene, renders a box around it at the large size and cuts out what changed, so shadows and what stands before it are right. The cells are packed into one sheet (the small one is exactly 0.75 of the large one) with `NAME.json`, whose format `apps/web/src/map/life/life.ts` reads. All numbers are pixels of the large picture, and those of the cells are multiples of 4.
+
+- A map script makes them after its map, only at full size (`SCALE=4`, the default). A run takes a few minutes. Do not run the same map twice at once: both write to the same folder.
+- After a run, format the data: `bunx oxfmt apps/web/src/map/life/*.json`. Then run `bun test apps/web/src/map/life/life.test.ts`, which also fails when the small sheet and the gzipped data of a map are over 500 KB. The script prints the share of each thing.
+- Smooth means many pictures a second, not only many frames of the browser. Quick movements (birds, waves, Oyen's ears) have a picture every 33 ms. Slow ones (wind, breath, Oyen's tail) have few pictures, and the game fades each into the next: `blend` in `Mover.clip`. `life.test.ts` fails when a clip does neither.
+- A chicken or chick is a `Bird(kind, places, size)` near the top of its map script, with two places in pixels of the 844 x 390 drawing. The first is where it stands in the still picture, with the way it faces. It walks between them.
+- The pictures of a bird are all made at its first place, with a see-through shadow, and the game moves them. So one set does for every place, but the ground must be about the same there. `clear_ground()` takes away the grass and flowers where birds stand and walk, or a flower before the bird would leave a hole in it.
+- The script stops if a bird could touch another bird, stand on the road, or show within `x-46..x+88, y-66..y+48` of a stage circle (its stars and the tap hand). Move its places then. Bushes, pots and crates are checked by eye.
+- To add a moving thing, add its mover to the list of `life_files` at the end of the map script: `bird_mover`, `folk(name, rest)`, `oyen_mover()`, `flags_mover`, `palm_mover(px, py)` or `balloon_movers()`. `rest` is how long it stands still, from and to, in ms.
+- People whose eyes are already shut in the still picture (Nenek, Kakek) do not blink.
+- Oyen's shut eyes are `tex/oyen-blink.png`: `node scripts/faces3.mjs oyen-blink`.
+- After any change to a map's scene, run that map's script again, or the cells no longer fit the picture behind them.
 
 ## Rules for a new person or place
 

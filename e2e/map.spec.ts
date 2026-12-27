@@ -1,4 +1,4 @@
-// The maps of all four worlds in the look of the village, and the child who walks on it.
+// The maps of all four worlds in the look of the village, and the child who walks and runs on them.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { endShift, passShift, serveBasket, serveBread, serveMarket, tapWhenReady } from "./play";
@@ -60,12 +60,11 @@ test("after a passed stage the child walks to the next one, once", async ({ page
     await page.clock.runFor(50);
     await expect(walking(page)).toHaveCount(1, { timeout: 100 });
   }).toPass();
-  // This walk takes about 4 seconds.
-  await page.clock.runFor(2000);
+  await page.clock.runFor(500);
   const halfway = await feet(page);
-  expect(halfway).toBeGreaterThan(before + 30);
+  expect(halfway).toBeGreaterThan(before + 15);
 
-  await page.clock.runFor(4000);
+  await page.clock.runFor(2000);
   await expect(walking(page)).toHaveCount(0);
   await expect(hand(page)).toBeVisible();
   const there = await feet(page);
@@ -177,7 +176,7 @@ test("on the market map the child walks to the next stage too", async ({ page })
     await page.clock.runFor(50);
     await expect(walking(page)).toHaveCount(1, { timeout: 100 });
   }).toPass();
-  await page.clock.runFor(6000);
+  await page.clock.runFor(2000);
   await expect(walking(page)).toHaveCount(0);
   await expect(hand(page)).toBeVisible();
   expect(await feet(page)).toBeGreaterThan(before + 60);
@@ -218,7 +217,7 @@ for (const [world, first, next, others, title, picture] of [
       await page.clock.runFor(50);
       await expect(walking(page)).toHaveCount(1, { timeout: 100 });
     }).toPass();
-    await page.clock.runFor(6000);
+    await page.clock.runFor(2000);
     await expect(walking(page)).toHaveCount(0);
     await expect(hand(page)).toBeVisible();
     expect(await feet(page)).toBeGreaterThan(before + 60);
@@ -231,3 +230,306 @@ for (const [world, first, next, others, title, picture] of [
     await expect(page.locator(`.village-picture img[src*="${picture}"]`)).toBeVisible();
   });
 }
+
+const card = (page: Page, stage?: string) =>
+  page.getByRole("dialog", stage ? { name: new RegExp(stage) } : {});
+const stageButton = (page: Page, stage: string) =>
+  button(page, new RegExp(`^(Warung|Toko Roti) ${stage},`));
+// The rows of a strip are 112 px high. The last six of its twelve are of the way to the left.
+const facesLeft = async (page: Page) => {
+  const position = await walking(page).evaluate((art: HTMLElement) => art.style.backgroundPosition);
+  return -Number.parseInt(position.split(" ")[1]!) >= 6 * 112;
+};
+
+// Opens the map of the newest world with these stages passed, then stops the clock, so only `runFor`
+// moves the time.
+// `settled` is false for a test that keeps a picture waiting.
+async function openWith(page: Page, passed: ReadonlyArray<string>, address = "/", settled = true) {
+  const save = JSON.stringify({
+    version: 1,
+    player: "bimo",
+    progress: Object.fromEntries(passed.map((stage) => [stage, THREE])),
+    failsInARow: {},
+    settings: { timer: true, sound: false, music: false },
+    profileId: null,
+  });
+  await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
+  await page.goto(address);
+  await tap(page, /^Main$/);
+  await expect(page.getByRole("region", { name: /^Dunia / })).toBeVisible();
+  if (settled) {
+    await page.waitForLoadState("networkidle");
+  }
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+}
+
+// A tap on a stage, without the wait that a new screen needs.
+const go = (page: Page, stage: string) => stageButton(page, stage).tap();
+
+async function closeCard(page: Page) {
+  await page.clock.runFor(700);
+  await button(page, /^Tutup$/).tap();
+  await expect(card(page)).toHaveCount(0);
+}
+
+const THREE_STAGES = ["1-1", "1-2", "1-3"];
+
+test("a near and a far stage are reached within 2 seconds, forward and back", async ({ page }) => {
+  await openWith(page, THREE_STAGES);
+  const newest = await feet(page);
+  const dots = await page.locator(".map-dot-walked").count();
+  await page.clock.runFor(700);
+
+  await go(page, "1-3");
+  await page.clock.runFor(100);
+  await expect(walking(page)).toHaveCount(1);
+  expect(await facesLeft(page)).toBe(true);
+  await expect(hand(page)).toHaveCount(0);
+  await expect(card(page)).toHaveCount(0);
+  await page.clock.runFor(1900);
+  await expect(card(page, "1-3")).toBeVisible();
+  const near = await feet(page);
+  expect(near).toBeLessThan(newest - 60);
+  await expect(hand(page)).toBeVisible();
+  // The dots stay colored up to the newest open stage.
+  await expect(page.locator(".map-dot-walked")).toHaveCount(dots);
+  await closeCard(page);
+
+  await go(page, "1-1");
+  await page.clock.runFor(2000);
+  await expect(card(page, "1-1")).toBeVisible();
+  const first = await feet(page);
+  expect(first).toBeLessThan(near - 60);
+  await closeCard(page);
+
+  await go(page, "1-4");
+  await page.clock.runFor(100);
+  expect(await facesLeft(page)).toBe(false);
+  await page.clock.runFor(1900);
+  await expect(card(page, "1-4")).toBeVisible();
+  expect(Math.abs((await feet(page)) - newest)).toBeLessThan(2);
+});
+
+test("a second tap opens the card at once, but not the second half of a double tap", async ({
+  page,
+}) => {
+  await openWith(page, THREE_STAGES);
+  await page.clock.runFor(700);
+  await go(page, "1-1");
+  await go(page, "1-1");
+  await page.clock.runFor(100);
+  await expect(card(page)).toHaveCount(0);
+  await page.clock.runFor(600);
+  await expect(card(page)).toHaveCount(0);
+  await go(page, "1-1");
+  await expect(card(page, "1-1")).toBeVisible();
+  await expect(walking(page)).toHaveCount(0);
+  // They are there, so the next tap opens it at once too.
+  await closeCard(page);
+  await go(page, "1-1");
+  await expect(card(page, "1-1")).toBeVisible();
+});
+
+test("a double tap does not press Mulai", async ({ page }) => {
+  await openWith(page, THREE_STAGES);
+  await page.clock.runFor(700);
+  await go(page, "1-1");
+  await go(page, "1-1");
+  await page.clock.runFor(2000);
+  await expect(card(page, "1-1")).toBeVisible();
+  await expect(page.getByLabel(/pelanggan terlayani$/)).toHaveCount(0);
+});
+
+test("another stage on the way gives only the card of that one", async ({ page }) => {
+  await openWith(page, THREE_STAGES);
+  await page.clock.runFor(700);
+  await go(page, "1-1");
+  await page.clock.runFor(500);
+  await go(page, "1-3");
+  await page.clock.runFor(2000);
+  await expect(card(page, "1-3")).toBeVisible();
+  await closeCard(page);
+  await page.clock.runFor(3000);
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("the sign takes the child to the end of the road, and in at the start of the next", async ({
+  page,
+}) => {
+  await openWith(page, ["1-1", "1-2", "1-3", "1-4", "2-1"]);
+  await page.clock.runFor(700);
+  await button(page, /^Kembali ke Dunia 1$/).tap();
+  await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
+  const newest = await feet(page);
+  await page.clock.runFor(700);
+  await button(page, /^Buka Pasar/).tap();
+  await page.clock.runFor(1000);
+  await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
+  expect(await feet(page)).toBeGreaterThan(newest + 30);
+  await page.clock.runFor(1000);
+
+  await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+  const entrance = await feet(page);
+  await page.clock.runFor(2000);
+  await expect(walking(page)).toHaveCount(0);
+  const there = await feet(page);
+  expect(there).toBeGreaterThan(entrance + 60);
+  await expect(hand(page)).toBeVisible();
+
+  await page.clock.runFor(700);
+  await button(page, /^Kembali ke Dunia 1$/).tap();
+  await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
+  expect(Math.abs((await feet(page)) - newest)).toBeLessThan(2);
+});
+
+test.describe("without a service worker", () => {
+  // It would fetch past the route.
+  test.use({ serviceWorkers: "block" });
+
+  test("pictures that do not download still open the card", async ({ page }) => {
+    let refused = 0;
+    await page.route("**/*-walk-*.webp", (route) => {
+      refused++;
+      return route.abort();
+    });
+    await openWith(page, THREE_STAGES);
+    await page.clock.runFor(700);
+    await go(page, "1-1");
+    await page.clock.runFor(2000);
+    await expect(card(page, "1-1")).toBeVisible();
+    expect(refused).toBeGreaterThan(0);
+  });
+
+  test("pictures that come late still open the card in time, once", async ({ page }) => {
+    const { promise: late, resolve: send } = Promise.withResolvers<void>();
+    await page.route("**/*-walk-*.webp", async (route) => {
+      await late;
+      await route.continue();
+    });
+    await openWith(page, THREE_STAGES, "/", false);
+    await page.clock.runFor(700);
+    await go(page, "1-1");
+    await page.clock.runFor(1500);
+    await expect(card(page)).toHaveCount(0);
+    // Too late to run all the way: the child is there at once.
+    const loaded = page.waitForResponse(/-walk-.*\.webp$/);
+    send();
+    await loaded;
+    await page.clock.runFor(500);
+    await expect(card(page, "1-1")).toBeVisible();
+    await closeCard(page);
+    await page.clock.runFor(3000);
+    await expect(card(page)).toHaveCount(0);
+    await expect(walking(page)).toHaveCount(0);
+  });
+
+  // Holds back the script of World 2, so its map is on the way while the one before stays up.
+  async function holdWorld2(page: Page) {
+    const { promise: late, resolve: send } = Promise.withResolvers<void>();
+    await page.route(/\/assets\/market-[\w-]{8}\.js$/, async (route) => {
+      await late;
+      await route.continue();
+    });
+    return send;
+  }
+  const region = (page: Page, world: string) => page.getByRole("region", { name: world });
+  const PASSED = WORLDS.flat();
+
+  test("Back during a walk to a stage opens no card", async ({ page }) => {
+    const send = await holdWorld2(page);
+    // Main leads to World 3, which has not loaded World 2.
+    await openWith(page, PASSED.slice(0, 11), "/", false);
+    await page.clock.runFor(700);
+    await stageButton(page, "3-1").tap();
+    await page.clock.runFor(500);
+    await button(page, /^Kembali ke Dunia 2$/).tap();
+    await page.clock.runFor(3000);
+    await expect(card(page)).toHaveCount(0);
+    send();
+    await expect(region(page, "Dunia 2: Pasar")).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+  });
+
+  test("Back during the walk to the sign opens the world before, not the next", async ({
+    page,
+  }) => {
+    const send = await holdWorld2(page);
+    // Main leads to World 4, and Back to World 3 with its sign open.
+    await openWith(page, PASSED, "/", false);
+    await page.clock.runFor(700);
+    await button(page, /^Kembali ke Dunia 3$/).tap();
+    await expect(region(page, "Dunia 3: Toko Roti")).toBeVisible();
+    await page.clock.runFor(700);
+    await button(page, /^Buka Minimarket/).tap();
+    await page.clock.runFor(500);
+    await button(page, /^Kembali ke Dunia 2$/).tap();
+    await page.clock.runFor(3000);
+    await expect(region(page, "Dunia 3: Toko Roti")).toBeVisible();
+    send();
+    await expect(region(page, "Dunia 2: Pasar")).toBeVisible();
+  });
+});
+
+test("Enter on a stage opens its card, and the focus goes back to the stage", async ({ page }) => {
+  await openWith(page, THREE_STAGES);
+  await page.clock.runFor(700);
+  await stageButton(page, "1-1").focus();
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(2000);
+  await expect(card(page, "1-1")).toBeVisible();
+  await expect(button(page, /^Mulai$/)).toBeFocused();
+  await page.clock.runFor(700);
+  // Not Escape: WebKit under Playwright does not close a dialog with it.
+  await button(page, /^Tutup$/).focus();
+  await page.keyboard.press("Enter");
+  await expect(card(page)).toHaveCount(0);
+  await expect(stageButton(page, "1-1")).toBeFocused();
+});
+
+for (const [look, address, reducedMotion] of [
+  ["reduced motion", "/", "reduce"],
+  ["2D", "/?look=2d", "no-preference"],
+] as const) {
+  test.describe(look, () => {
+    test.use({ contextOptions: { reducedMotion } });
+
+    test(`${look} opens the card and the next map at once, with no walk`, async ({ page }) => {
+      const pictures: Array<string> = [];
+      page.on("request", (request) => {
+        if (/-walk-.*\.webp$/.test(request.url())) {
+          pictures.push(request.url());
+        }
+      });
+      await openWith(page, ["1-1", "1-2", "1-3", "1-4", "2-1"], address);
+      await page.clock.runFor(700);
+      await button(page, /^Kembali ke Dunia 1$/).tap();
+      await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
+      await page.clock.runFor(700);
+      await go(page, "1-1");
+      await expect(card(page, "1-1")).toBeVisible();
+      await closeCard(page);
+      await button(page, /^Buka Pasar/).tap();
+      await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+      expect(pictures).toEqual([]);
+    });
+  });
+}
+
+test("World 5 in 2D is the village picture, with no walk and nothing that moves", async ({
+  page,
+}) => {
+  const asked: Array<string> = [];
+  page.on("request", (request) => {
+    if (/-(walk|life)-.*\.webp$/.test(request.url())) {
+      asked.push(request.url());
+    }
+  });
+  const passed = [1, 2, 3, 4].flatMap((world) => [1, 2, 3, 4].map((stage) => `${world}-${stage}`));
+  await openWith(page, [...passed, "5-1"], "/?look=2d");
+  await expect(page.locator(".map-village img")).toBeVisible();
+  await page.clock.runFor(700);
+  await page.getByRole("button", { name: /^\S+ 5-1,/ }).tap();
+  await expect(card(page, "5-1")).toBeVisible();
+  await expect(page.locator(".map-life")).toHaveCount(0);
+  expect(asked).toEqual([]);
+});

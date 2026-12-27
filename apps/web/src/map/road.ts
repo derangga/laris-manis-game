@@ -3,17 +3,20 @@
 import { present } from "../present";
 import type { Player } from "../save/check";
 
-// The pictures of the walk of both children: up the road, along it and down it.
+// The pictures of one gait of both children. To the right, then to the left: up the road, along it
+// and down it.
 export type Strip = {
   readonly src: Readonly<Record<Player, string>>;
   // Pictures in a row of the file.
   readonly columns: number;
   // Of one round, which is two steps.
   readonly pictures: number;
-  // How far a child goes in one round, in meters on the ground: the walk then plays at 60 pictures a
-  // second.
+  // How far a child goes in one round, in meters on the ground.
   readonly stride: number;
 };
+
+export type Gait = "step" | "run";
+export type Strips = Readonly<Record<Gait, Strip>>;
 
 // The map of one world: its picture, and the way of the child over it.
 export type VillageMapArt = {
@@ -22,7 +25,9 @@ export type VillageMapArt = {
   readonly large: string;
   // x, y and the size of a child there.
   readonly way: ReadonlyArray<ReadonlyArray<number>>;
-  readonly strip: Strip;
+  readonly strip: Strips;
+  // What moves on it, which gives back what stops it.
+  readonly life?: () => Promise<{ default: (picture: HTMLImageElement) => () => void }>;
   // The background until the picture is in. Absent: sky and grass.
   readonly blank?: string;
 };
@@ -90,6 +95,8 @@ export function roadOf(
 
   return {
     at,
+    // Where it ends, at the sign.
+    end,
     // The dots on it, up to the gate.
     dots: Array.from({ length: Math.floor((end - 46) / 20) }, (_, i) => 30 + i * 20),
     // Where the child stands at each stage: on the road, left of its circle.

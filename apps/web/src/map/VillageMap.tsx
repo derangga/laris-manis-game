@@ -1,11 +1,13 @@
 // A map in the look of the village: a still picture, the dots of the road, and the child.
-import { For } from "solid-js";
+import { For, onSettled } from "solid-js";
 import type { Player } from "../save/check";
+import { asked2d } from "../shift/view";
 import { screenFor } from "../ui/screen";
 import type { Screen } from "../ui/screen";
 import bimo from "./bimo.webp";
-import type { Strip, VillageMapArt, VillageRoadWay } from "./road";
+import type { Strips, VillageMapArt, VillageRoadWay } from "./road";
 import tala from "./tala.webp";
+import { blockOf } from "./walk";
 import type { createWalk } from "./walk";
 // Made by design/3d/warung-look-3/scripts/map.py, as the children.
 import warungLarge from "./warung-large.webp";
@@ -40,10 +42,14 @@ export function preloadMap() {
   });
 }
 
-export function loadWalk(strip: Strip, player: Player) {
-  const image = new Image();
-  image.src = strip.src[player];
-  return image.decode();
+export async function loadWalk(strips: Strips, player: Player) {
+  await Promise.all(
+    Object.values(strips).map((strip) => {
+      const image = new Image();
+      image.src = strip.src[player];
+      return image.decode();
+    }),
+  );
 }
 
 export function VillageRoad(props: {
@@ -57,6 +63,28 @@ export function VillageRoad(props: {
     const [left, top, width, height] = props.place.art;
     return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` };
   };
+  let moving = false;
+  let gone = false;
+  let stop: (() => void) | undefined;
+  // Once the map is on the screen. Not for `?look=2d`, where World 5 is still in the village.
+  const move = (picture: HTMLImageElement) => {
+    if (moving || asked2d || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    moving = true;
+    void props.map.life?.().then(
+      (life) => {
+        if (!gone) {
+          stop = life.default(picture);
+        }
+      },
+      () => {},
+    );
+  };
+  onSettled(() => () => {
+    gone = true;
+    stop?.();
+  });
   return (
     <div class="map-village" style={box()}>
       <img
@@ -65,6 +93,7 @@ export function VillageRoad(props: {
         src={props.map.picture}
         alt=""
         style={{ background: props.map.blank }}
+        onLoad={(event) => move(event.currentTarget)}
         // Offline, only the small one may be there.
         onError={(event) => event.currentTarget.removeAttribute("srcset")}
       />
@@ -74,7 +103,7 @@ export function VillageRoad(props: {
             const { x, y } = props.road.at(distance);
             return (
               <ellipse
-                class={{ "map-dot": true, "map-dot-walked": distance < props.walk.far() }}
+                class={{ "map-dot": true, "map-dot-walked": distance < props.walk.dots() }}
                 cx={x}
                 cy={y}
                 rx="5.2"
@@ -90,7 +119,7 @@ export function VillageRoad(props: {
 
 export function VillageChild(props: {
   player: Player;
-  strip: Strip;
+  strip: Strips;
   road: VillageRoadWay;
   place: Place;
   walk: Walk;
@@ -101,24 +130,18 @@ export function VillageChild(props: {
     const unit = width / 844;
     return { left: left + x * unit, top: top + y * unit, size: scale * 0.95 * unit, slope };
   };
-  // Of the strip: up the road, along it and down it.
-  const direction = () => {
-    if (Math.abs(spot().slope) < 0.35) {
-      return 1;
-    }
-    return spot().slope < 0 ? 0 : 2;
-  };
   const art = () => {
-    const picture = props.walk.picture();
-    if (picture === undefined) {
+    const walk = props.walk.walking();
+    if (!walk) {
       return { "background-image": `url("${CHILD[props.player]}")` };
     }
-    const { src, columns, pictures } = props.strip;
+    const { gait, picture, back } = walk;
+    const { src, columns, pictures } = props.strip[gait];
     const rows = pictures / columns;
-    const row = direction() * rows + Math.floor(picture / columns);
+    const row = blockOf(spot().slope, back) * rows + Math.floor(picture / columns);
     return {
       "background-image": `url("${src[props.player]}")`,
-      "background-size": `${columns * 100}% ${rows * 300}%`,
+      "background-size": `${columns * 100}% ${rows * 600}%`,
       "background-position": `${-(picture % columns) * WIDTH}px ${-row * HEIGHT}px`,
     };
   };

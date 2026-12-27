@@ -58,8 +58,9 @@ export function MapScreen(props: {
   const world = () => props.map.world;
   const index = () => WORLDS.indexOf(world());
   const before = () => WORLDS[index() - 1];
-  const after = () => WORLDS[index() + 1];
-  const goTo = (other: ReturnType<typeof after>) => other && props.onWorld(other.stages[0]);
+  // A map never changes its world.
+  const after = untrack(() => WORLDS[index() + 1]);
+  const goTo = (other: typeof after) => other && props.onWorld(other.stages[0]);
   const map = () =>
     import.meta.env.DEV && offers().allOpen
       ? everyStageOpen(props.progress, world())
@@ -84,28 +85,29 @@ export function MapScreen(props: {
   // The models of the next world, once the child can go there and this map has all its pictures.
   const comeAhead = () =>
     untrack(() => {
-      const next = after();
-      if (next && newestWorld(props.progress) !== world()) {
-        fetchAhead(next);
+      if (after && newestWorld(props.progress) !== world()) {
+        fetchAhead(after);
       }
     });
+  // World 5 shows the village in `?look=2d` too, but without a walk.
+  const still = asked2d || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const walk =
     village &&
     way &&
-    createWalk(
-      untrack(world),
-      way,
-      village.strip,
-      () => map().current,
-      () => {
-        const loaded = loadWalk(
-          village.strip,
-          untrack(() => props.player),
-        );
+    createWalk(untrack(world), way, village.strip, {
+      current: () => map().current,
+      pictures: () => {
+        const loaded = still
+          ? Promise.resolve()
+          : loadWalk(
+              village.strip,
+              untrack(() => props.player),
+            );
         loaded.then(comeAhead, comeAhead);
         return loaded;
       },
-    );
+      still,
+    });
   const [flat, setFlat] = createSignal<Road>();
   // Only `?look=2d` downloads the drawings of such a road.
   if (asked2d) {
@@ -165,7 +167,10 @@ export function MapScreen(props: {
             </Show>
             <BackButton
               label={props.map.back?.() ?? m.back_to_title()}
-              onClick={press(() => (before() ? goTo(before()) : props.onTitle()))}
+              onClick={press(() => {
+                walk?.forget();
+                return before() ? goTo(before()) : props.onTitle();
+              })}
             />
             <h1 id={nameId} class="map-sign">
               <StageSign>{props.map.title()}</StageSign>
@@ -181,7 +186,10 @@ export function MapScreen(props: {
             <PlayerButton
               player={props.player}
               village={village !== undefined}
-              onClick={press(() => props.onPlayer())}
+              onClick={press(() => {
+                walk?.forget();
+                props.onPlayer();
+              })}
             />
             <SettingsButton scale={screen().scale} />
             <For each={map().stages} keyed={false}>
@@ -190,7 +198,11 @@ export function MapScreen(props: {
                   {...spot()}
                   name={props.map.stageName(spot().stage)}
                   {...corner(index)}
-                  onTap={press(() => setCard(spot().stage))}
+                  onTap={press(() => {
+                    const { stage } = spot();
+                    const open = () => setCard(stage);
+                    return walk ? walk.go(index, open) : open();
+                  })}
                 />
               )}
             </For>
@@ -198,7 +210,7 @@ export function MapScreen(props: {
               state={gate(props.progress, world())}
               gate={props.map.gate}
               boss={world().stages[3]}
-              onNext={after() && (() => goTo(after()))}
+              onNext={after && (() => (walk ? walk.leave(after, () => goTo(after)) : goTo(after)))}
               place={place()}
               wide={screen().wide}
             />

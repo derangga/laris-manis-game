@@ -34,6 +34,7 @@ export const marketMap: WorldMap = {
     large,
     way,
     strip: STRIDES,
+    life: () => import("../map/life/pasar"),
     blank: "linear-gradient(#8fd4ea 25%, #e9c998 45%)",
   },
   flatRoad: () => import("./market-flat-road"),
