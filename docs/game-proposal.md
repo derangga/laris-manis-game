@@ -1,6 +1,6 @@
 # Laris Manis: game proposal
 
-**Bantu Nenek, Jadi Jagoan Warung!**
+**Bantu Nenek, jadi Jagoan Warung!**
 
 *Draft 22, 24 December 2026.*
 
@@ -30,7 +30,7 @@ It borrows the teamwork and chaos of Overcooked, but the register never adds any
 | Where | Text |
 |---|---|
 | Title | Laris Manis |
-| Subtitle, on the title screen and posters | Bantu Nenek, Jadi Jagoan Warung! |
+| Subtitle, on the title screen and posters | Bantu Nenek, jadi Jagoan Warung! |
 | Tagline, for social media | Seru-Seruan Jaga Warung! |
 | Link preview and search description | Bantu Nenek jaga warung sambil belajar berhitung. |
 
@@ -55,10 +55,10 @@ The link preview is the first thing parents see when someone shares the game, so
 
 The opening is four pictures. It plays once, the first time a player taps **Main** on the title screen.
 
-1. It is the first day of the school holiday. Bimo and Tala arrive at the warung, still without aprons: "Libur sekolah! Bimo dan Tala datang ke warung Nenek."
-2. The queue is long, Nenek is tired, and her old calculator has just died: "Aduh, ramai sekali! Kalkulator Nenek mati."
-3. Nenek adds up in her head. A thought bubble shows an egg for 3 and a candy for 2, which make 5: "Tidak apa-apa. Nenek bisa hitung di kepala. Kalian juga bisa!"
-4. She hands them two aprons: "Ini celemek untuk kalian. Ayo, bantu Nenek!" The aprons are the same: cream, with red scallops like the warung awning.
+1. It is the first day of the school holiday. Bimo and Tala arrive at the warung, still without aprons: "Hore, libur sekolah! Bimo dan Tala main ke warung Nenek."
+2. The queue is long, Nenek is tired, and her old calculator has just died: "Aduh, ramai sekali! Kalkulator Nenek malah mati."
+3. Nenek adds up in her head. A thought bubble shows an egg for 3 and a candy for 2, which make 5: "Tenang, Nenek bisa hitung tanpa kalkulator. Kalian juga bisa!"
+4. She hands them two aprons: "Ini celemek buat kalian. Ayo, bantu Nenek!" The aprons are the same: cream, with red scallops like the warung awning.
 
 **Lewati** skips the pictures, but never the next step. After the opening the player chooses Bimo or Tala, and then the World 1 map opens.
 
@@ -131,11 +131,11 @@ The guide in 1-1:
 
 | Step | The hand points at | Nenek says |
 |---|---|---|
-| 1 | The first item | "Ketuk barangnya. Harganya berapa?" |
-| 2 | The second item | "Sekarang yang ini." |
+| 1 | The first item | "Ketuk barangnya, yuk. Berapa harganya?" |
+| 2 | The second item | "Nah, sekarang yang ini." |
 | 3 | The answer box, not a key | "3 tambah 4 jadi berapa? Ketik di sini." |
 | 4 | **Oke**, after the player types | "Sudah? Ketuk Oke." |
-| 5 | The money | "Betul! Sekarang ambil uangnya." |
+| 5 | The money | "Pintar! Sekarang ambil uangnya." |
 
 The hand never points at the right number. A wrong answer gets the same three steps of help as always.
 
@@ -164,15 +164,15 @@ These guides teach only the new step. The steps the child already knows get no h
 | 2-1 | **Oke** | "Sudah pas? Ketuk Oke." |
 | 3-1 | The group of items | "Ada 6. Harga satunya berapa? Ketuk." |
 | 3-1 | The answer box | "6 kali 2 jadi berapa? Ketik di sini." |
-| 3-3 | The row of trays, not one tray | "Isi kotaknya sampai 10. Ketuk nampannya." |
+| 3-3 | The row of trays, not one tray | "Isi kotaknya sampai 10. Ketuk loyangnya." |
 | 3-3 | The box, after the first tray | "Hitung isinya. Kurang berapa lagi?" |
 | 3-3 | The answer box, after the box closes | "Kotaknya penuh! Sekarang hitung harganya." |
-| 4-1 | The bundle | "Ketuk barangnya. Harganya muncul di alat ini." |
+| 4-1 | The bundle | "Ketuk barangnya. Tit! Harganya muncul." |
 | 4-1 | The answer box | "Yang ini dulu. 2 kali 6 jadi berapa?" |
 | 4-1 | The next item | "Sekarang ketuk yang ini." |
 | 4-1 | The answer box | "12 tambah 18 jadi berapa?" |
 | 4-3 | Between the two front customers | "Ada dua antrean. Siapa dulu? Kamu yang pilih." |
-| 4-4 | The tag with the magnifier | "Harganya tidak ada. Ketuk ini, cari di rak." |
+| 4-4 | The tag with the magnifier | "Lho, harganya hilang! Ketuk ini, cari di rak." |
 | 4-4 | Nothing, while the shelf is open | "Cari barang yang sama, ya." |
 | 5-1 | The half price item | "Yang ini setengah harga. Ketuk dulu." |
 | 5-1 | The answer box | "Setengah dari 24 berapa? Ketik di sini." |
@@ -215,13 +215,13 @@ In 4-3 and 4-4 there are two queues, and each front customer has a patience mete
 1. After each goodbye, the front customers of both queues step up. The receipt asks "Siapa dulu?", and the player taps who is next. The meters drop at half speed while the player chooses.
 2. An order is always finished before the next choice.
 3. The front customer of the other queue waits at half speed. Their meter stops while the player takes money or gives change, while grandma helps, and while the price shelf is open.
-4. If their meter runs out, they say "Maaf, lain kali, ya." and leave. The next person steps up.
+4. If their meter runs out, they say "Maaf, lain kali saja, ya." and leave. The next person steps up.
 
 ### Missing prices
 
 In 4-4, the shop computer does not know the price of one item in every order.
 
-1. The scanner shows "?", the tag gets a magnifier, and the customer says "Cek harga di rak, ya."
+1. The scanner shows "?", the tag gets a magnifier, and the customer says "Harganya ada di rak, ya."
 2. The player taps the tag. A shelf opens with six items and their prices.
 3. The player taps the same item, and its price goes onto the receipt.
 
@@ -694,7 +694,7 @@ The map is a road with travel points, and grandma's shops sit along it. The play
 
 ### A world that is not built yet
 
-Worlds 1 to 5 are built. When a player has 6 stars in the hypermarket and has passed 5-4, the gate "Cabang" says "Segera buka" on a cream sign. A tap makes Nenek say: "Terminalnya masih disiapkan. Main di hypermarket dulu, yuk!" Later worlds use the same sign until the next one is built.
+Worlds 1 to 5 are built. When a player has 6 stars in the hypermarket and has passed 5-4, the gate "Cabang" says "Segera buka" on a cream sign. A tap makes Nenek say: "Cabang di terminal masih disiapkan. Main di hypermarket dulu, yuk!" Later worlds use the same sign until the next one is built.
 
 ### Savings jar
 
@@ -842,8 +842,8 @@ Nenek also tells the player when something goes wrong and what to do. A message 
 
 | Problem | Text | Buttons |
 |---|---|---|
-| Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di HP ini. Main terus boleh, tapi jangan tutup dulu, ya." | Oke |
-| The save is damaged | "Catatan bintangnya rusak. Yuk, mulai lagi dari awal." | Oke |
+| Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di sini. Kamu masih bisa main, tapi jangan tutup dulu, ya." | Oke |
+| The save is damaged | "Aduh, catatan bintangnya rusak. Yuk, mulai dari awal lagi." | Oke |
 | No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |
 | The connection drops in co-op | "Sambungan putus. Sebentar, ya." | None. It tries again by itself. |
 | The code is wrong or closed | "Kodenya tidak ketemu. Coba lihat lagi, ya." | Oke |

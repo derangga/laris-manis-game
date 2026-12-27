@@ -121,7 +121,7 @@ test("without its pictures the story can still be read and passed", async ({ pag
   await page.route(/\.webp$/, (route) => route.abort());
   await page.goto("/");
   await tap(page, "Main");
-  await expect(page.locator(".opening-sign")).toContainText("Libur sekolah!");
+  await expect(page.locator(".opening-sign")).toContainText("libur sekolah!");
   await tap(page, "Lewati");
   await tap(page, "Bimo");
   await tap(page, "Pilih Bimo");

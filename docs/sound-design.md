@@ -110,4 +110,4 @@ Every track uses the same sequencer. "Lead" is what plays the melody. The faster
 
 ## Settings
 
-The switches "Suara" and "Musik" are on or off. A small line under them says "Di iPhone, matikan mode hening dulu, ya.", only on an iPhone.
+The switches "Suara" and "Musik" are on or off. A small line under them says "Tidak ada suara? Matikan mode hening, ya.", only on an iPhone.

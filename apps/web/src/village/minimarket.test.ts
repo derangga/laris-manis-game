@@ -136,7 +136,7 @@ describe.each(SIZES)("the choice between two queues at %i x %i", (width, height)
       ["left bar", barBox(bars[0], layout.wide ? 90 : 72), [left, right]],
       ["right bar", barBox(bars[1], layout.wide ? 90 : 72), [left, right]],
       ["bar beside an order", barBox(other, 72), [left, queues.stands.other, queues.stands.behind]],
-      // "Maaf, lain kali, ya." in one row, or in two on a wide phone.
+      // "Maaf, lain kali saja, ya." in one row, or in two on a wide phone.
       [
         "sorry",
         rectBox({ ...sorry, height: layout.wide ? 52 : 33 }),

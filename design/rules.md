@@ -70,17 +70,18 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 
 ## Words
 
-- Write short, spoken Indonesian: "Halo, saya beli ini, ya!", "Hmm, hitung lagi, ya."
+- Write short, spoken Indonesian: "Permisi, saya mau beli!", "Hmm, coba hitung lagi, ya."
 - Nenek gives the next step, not a verdict: "Mulai dari 5. Tambah 4 jadi 9. Lalu tambah 3."
+- Nenek talks like a grandmother at home, with everyday words: "Mau Nenek bantuin?", "Pas semua! Nenek bangga!", "Santai aja. Mulai dari angka terbesar, ya." She calls herself "Nenek" and never calls the child "Cu". "bantuin" and "aja" are only for her.
 - Never say "salah" or "gagal". A lost shift ends with "Besok kita coba lagi!" and "Kurang 1 lagi untuk lulus."
 - A total or change that was wrong on the first try is a "hitung ulang": "boleh 1 hitung ulang", "tanpa hitung ulang".
 - For change, Nenek counts up: "Mulai dari 12. Hitung sampai 20." From a 50 she goes to the next ten first: "Mulai dari 36. Hitung ke 40, lalu ke 50." From a 100 she goes straight on from the next ten: "Mulai dari 64. Hitung ke 70, lalu ke 100."
 - For a large sum, Nenek adds the tens first: "Mulai dari 42. Tambah 10 jadi 52. Lalu tambah 8."
 - For a multiplication, Nenek skips: "Hitung lompat 3: 3, 6, 9, ... sampai 6 kali." On a small phone: "Lompat 3: 3, 6, 9, ... 6 kali, ya."
 - In a multiplication the number of pieces comes first: 6 donuts at 3 are "6 × 3".
-- A customer says how many pieces they want: "Buat kelas, 6 donat." In the minimarket they name only the bundle: "Siap! Beli 2 susu!"
+- A customer says how many pieces they want: "Buat murid saya, 6 donat." In the minimarket they name only the bundle: "Halo, Bos! Beli 2 susu, ya."
 - A wrong tap on the price shelf is not a mistake: "Bukan yang itu. Cari yang sama, ya."
-- With two queues the game asks "Siapa dulu?". A customer who leaves the other queue says "Maaf, lain kali, ya."
+- With two queues the game asks "Siapa dulu?". A customer who leaves the other queue says "Maaf, lain kali saja, ya."
 - A discount sign says "Setengah harga" or "Beli 2 gratis 1" in World 5, never "50%". World 6 uses "Diskon 10%", "Diskon 25%" and "Diskon 50%", and no other percentage.
 - For a half price, Nenek halves the tens and then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." For free items: "Tiap 3 buah, 1 gratis. Sisanya dibayar."
 - For a sum in World 5, Nenek starts from the bigger number, whichever comes first.
@@ -93,7 +94,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 - Choosing a child asks "Kamu mau jadi siapa?". The button says "Pilih", then "Pilih Bimo" or "Pilih Tala". "Lihat cerita" plays the opening again.
 - One idea in each bubble. Aim for five words from a customer, and one line at 640 x 360.
 - Buttons are one or two words: "Oke", "Hapus", "Lanjut", "Main lagi", "Coba lagi".
-- "Laris manis!" is only for a shift with 3 stars. 1 star is "Lulus!" and 2 stars is "Target tercapai!". "Laris manis!" stays the same in English.
+- "Laris manis!" is only for a shift with 3 stars. 1 star is "Lulus!" and 2 stars is "Hebat sekali!". "Laris manis!" stays the same in English.
 - No emoji.
 - For a problem, Nenek says what happened and what still works: "Internetnya putus. Main sendiri tetap bisa." Never show a code or a technical word.
 - In co-op say "Main bareng", "kode" and "temanmu". Never say "kamar" for a room.

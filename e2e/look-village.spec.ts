@@ -296,7 +296,7 @@ test("Nenek guides a new player through the first customer in the village", asyn
   );
   const hand = handInPage(page);
   const items = page.getByRole("button", { name: /^Lihat harga / });
-  await expect(page.locator(".shift-guide")).toContainText("Ketuk barangnya.");
+  await expect(page.locator(".shift-guide")).toContainText("Ketuk barangnya, yuk.");
   // The tip of its finger is on the first item, and then on the second.
   const pointsAt = async (item: { x: number; y: number; width: number; height: number }) => {
     const box = (await hand.boundingBox())!;
@@ -308,7 +308,7 @@ test("Nenek guides a new player through the first customer in the village", asyn
   await pointsAt((await items.first().boundingBox())!);
   const second = (await items.nth(1).boundingBox())!;
   await items.first().tap();
-  await expect(page.locator(".shift-guide")).toContainText("Sekarang yang ini.");
+  await expect(page.locator(".shift-guide")).toContainText("Nah, sekarang yang ini.");
   await pointsAt(second);
 
   await serveCustomer(page);

@@ -65,7 +65,7 @@ test("Minimarket leads to 4-1, and Main there after a star", async ({ page }) =>
   await tap(page, "Minimarket 4-1, main berikutnya, belum ada bintang");
   await tap(page, "Mulai");
   // With no star yet, Nenek guides the first customer.
-  const line = page.getByText("Ketuk barangnya. Harganya muncul di alat ini.");
+  const line = page.getByText("Ketuk barangnya. Tit! Harganya muncul.");
   await page.clock.runFor(1000);
   await expect(line).toBeVisible();
   // The two that pass 4-1.

@@ -144,7 +144,7 @@ describe.each([
       {
         view: count,
         boxes: {
-          // "Halo, saya beli ini, ya!" and "Mulai dari 9. Lalu hitung 8 lagi."
+          // "Permisi, saya mau beli!" and "Mulai dari 9. Lalu hitung 8 lagi."
           ...boxes(layout.bubble, layout.hint, { bubble: 24, hint: 34 }),
           meter: {
             left: layout.meter.x,

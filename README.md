@@ -1,6 +1,6 @@
 # Laris Manis
 
-**Bantu Nenek, Jadi Jagoan Warung!**
+**Bantu Nenek, jadi Jagoan Warung!**
 
 A web game for children aged 7 to 10. They help their grandma run her warung and do the math themselves, because the register never adds anything up. It plays alone, or later with a friend online.
 

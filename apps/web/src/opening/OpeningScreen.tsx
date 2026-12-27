@@ -27,9 +27,12 @@ const WORDS = { 1: m.opening_1, 2: m.opening_2, 3: m.opening_3, 4: m.opening_4 }
 // Which words start a new line in the mockup, on a wide and on a small phone.
 // The numbers are word positions, so a changed opening_* text needs new ones.
 const BREAKS: Record<Picture, readonly [ReadonlyArray<number>, ReadonlyArray<number>]> = {
-  1: [[2], [2, 6]],
+  1: [[3], [3, 7]],
   2: [[3], [3]],
-  3: [[4], [3, 7]],
+  3: [
+    [3, 6],
+    [3, 6],
+  ],
   4: [[4], [2, 5]],
 };
 // What stands before the word at `i`.

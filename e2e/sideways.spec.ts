@@ -144,7 +144,7 @@ for (const size of SIZES) {
     await endShift(page);
     await tap(page, "Coba lagi");
     await complete(page, dialog(page), "help");
-    await tap(page, "Tidak usah");
+    await tap(page, "Coba sendiri");
     await page.locator(".lm-pause").tap();
     await tap(page, "Peta");
 

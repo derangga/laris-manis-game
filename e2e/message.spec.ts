@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { endShift, serveCustomer, tapWhenReady } from "./play";
 
 const CANNOT_SAVE = /^Bintangmu belum bisa disimpan/;
-const DAMAGED = /^Catatan bintangnya rusak/;
+const DAMAGED = /^Aduh, catatan bintangnya rusak/;
 const REST = /^Warungnya istirahat dulu/;
 
 let errors: Array<string>;

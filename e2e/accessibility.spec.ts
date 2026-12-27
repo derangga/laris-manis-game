@@ -121,12 +121,12 @@ test("the maps, stage cards and Nenek at the bus station", async ({ page }) => {
   await tap(page, /^Hypermarket 5-1, /);
   await check(page, "hypermarket stage card");
   await tap(page, "Tutup");
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Terminalnya masih disiapkan/)).toBeVisible();
+  await tap(page, "Segera buka. Ketuk, Nenek mau cerita.");
+  await expect(page.getByText(/^Cabang di terminal masih disiapkan/)).toBeVisible();
   await check(page, "Nenek on the map");
   // The tap that sends Nenek away does nothing else.
   await page.clock.runFor(700);
-  await page.getByText(/^Terminalnya/).tap();
+  await page.getByText(/^Cabang di terminal/).tap();
   await tap(page, "Kembali ke Dunia 4");
   await expect(button(page, "Buka Hypermarket")).toBeVisible();
   await check(page, "minimarket map");
@@ -183,7 +183,7 @@ test("Nenek's hint and blocks, without a timer", async ({ page }) => {
 // 1-1 asks for 2 customers to pass and 4 for the target.
 for (const [name, served, slips, title] of [
   ["1 star", 2, 0, "Lulus!"],
-  ["2 stars", 4, 2, "Target tercapai!"],
+  ["2 stars", 4, 2, "Hebat sekali!"],
   ["3 stars", 4, 1, "Laris manis!"],
 ] as const) {
   test(`the result with ${name}`, async ({ page }) => {

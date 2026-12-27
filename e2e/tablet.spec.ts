@@ -151,7 +151,7 @@ for (const viewport of TABLETS) {
       await fits(page, "Nenek on the map");
       // The tap that sends Nenek away does nothing else.
       await page.clock.runFor(700);
-      await page.getByText(/^Terminalnya/).tap();
+      await page.getByText(/^Cabang di terminal/).tap();
       await tap(page, "Kembali ke Dunia 4");
       await fits(page, "minimarket map with every star");
       await tap(page, "Buka Hypermarket");
@@ -196,7 +196,7 @@ for (const viewport of TABLETS) {
       await serveCustomer(page);
       await endShift(page);
       await tap(page, "Coba lagi");
-      await expect(button(page, "Tidak usah")).toBeVisible();
+      await expect(button(page, "Coba sendiri")).toBeVisible();
       await fits(page, "help");
     });
 

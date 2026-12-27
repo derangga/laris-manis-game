@@ -113,8 +113,8 @@ for (const [state, more, name] of [
 
 test("the open gate to the branches is not built yet, and Nenek says so", async ({ page }) => {
   await start(page, stagesOf([4, 5], 3));
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Terminalnya masih disiapkan/)).toBeVisible();
+  await tap(page, "Segera buka. Ketuk, Nenek mau cerita.");
+  await expect(page.getByText(/^Cabang di terminal masih disiapkan/)).toBeVisible();
 });
 
 test("the address of 2D still has the hypermarket in 3D, and its badge", async ({ page }) => {
