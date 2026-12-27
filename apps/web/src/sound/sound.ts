@@ -1,4 +1,4 @@
-import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
+import { EFFECT_IDS, playbackRate, renderEffect, twinRate } from "./effects";
 import type { EffectId, Variant } from "./effects";
 import type * as Sequencer from "./music";
 import type { TrackName } from "./tracks";
@@ -35,11 +35,20 @@ export function play(id: EffectId, variant?: Variant): void {
     if (!open) {
       return;
     }
-    const source = open.context.createBufferSource();
-    source.buffer = bufferFor(open.context, id);
-    source.playbackRate.value = playbackRate(id, variant);
-    source.connect(open.effects);
-    source.start();
+    const start = (rate: number, delay = 0) => {
+      const source = open.context.createBufferSource();
+      source.buffer = bufferFor(open.context, id);
+      source.playbackRate.value = rate;
+      source.connect(open.effects);
+      source.start(open.context.currentTime + delay);
+      return source;
+    };
+    const source = start(playbackRate(id, variant));
+    const twin = twinRate(id, variant);
+    // Not on a stopped clock: only one sound waits for it.
+    if (twin && open.context.state === "running") {
+      start(twin, 0.1);
+    }
     if (open.context.state !== "running") {
       // A stopped clock holds every start, and on resume they would all sound at once and add up.
       waiting?.stop();

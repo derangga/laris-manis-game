@@ -1,7 +1,14 @@
 import { present } from "../present";
 
 // The tracks as data. One entry is one bar: the chord, then the melody in eighths.
-export type TrackName = "warung" | "map" | "night" | "bakery" | "market" | "minimarket";
+export type TrackName =
+  | "warung"
+  | "map"
+  | "night"
+  | "bakery"
+  | "market"
+  | "minimarket"
+  | "hypermarket";
 export type Instrument = "marimba" | "pluck" | "shaker" | "bell";
 export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
@@ -33,8 +40,8 @@ type Score = {
   strings: string;
   // Eighths of one bar: x a shake, o a lighter one.
   shaker?: string;
-  // The strings play the melody an octave down.
-  lead: "marimba" | "pluck" | "bell";
+  // The strings play the melody an octave down. "both": marimba, and strings under it on every second beat.
+  lead: "marimba" | "pluck" | "bell" | "both";
   bars: ReadonlyArray<string>;
 };
 
@@ -54,7 +61,15 @@ export function track({ bpm, strings, shaker, lead, bars }: Score): Track {
       const sign = present(melody[step], "a melody sign");
       if (sign !== ".") {
         const pitch = present(SCALE[MELODY.indexOf(sign)], `the pitch of "${sign}"`);
-        add(lead, pitch - (lead === "pluck" ? 12 : 0));
+        if (lead === "both") {
+          add("marimba", pitch);
+          // Only on the beat, or it is louder than the other tracks.
+          if (step % 4 === 0) {
+            add("pluck", pitch - 12);
+          }
+        } else {
+          add(lead, pitch - (lead === "pluck" ? 12 : 0));
+        }
       }
       const string = present(strings[step], "a string sign");
       if (string === "0") {
@@ -168,6 +183,22 @@ export const TRACKS: Record<TrackName, Track> = {
       "C a.8.5.3.", "F 4.6.8...", "G 5.42.0..", "C 1.......",
       "F 6.8.6.4.", "C 3.5.8...", "Dm 4.6.9...", "Am a.8.6...",
       "F 8..96.4.", "Em 3.5.7...", "Dm 6.4.2.4.", "G 5...7.9.",
+    ],
+  }),
+  // A B A'
+  hypermarket: track({
+    bpm: 108,
+    strings: "0.2.5.3.",
+    shaker: ".x.o.x.o",
+    lead: "both",
+    // oxfmt-ignore
+    bars: [
+      "C 1.35.8..", "Am 6.53.6..", "F 4.68.a..", "G 9.75.5..",
+      "C 1.35.8..", "Em 7.53.7..", "Dm 2.46.9..", "G 75.2....",
+      "F 88.6.4.6", "C 55.3.1.3", "Dm 99.6.4.6", "Am 886.3...",
+      "F 8a.86.4.", "Em 79.75.3.", "Dm 6.89.6.4", "G 5.7.9...",
+      "C 1.35.8a.", "Am 8.6..53.", "F 4.68.a9.", "G 9.75.2..",
+      "C a.85.3.5", "F 6.8a.86.", "G 975.420.", "C 1...8...",
     ],
   }),
 };

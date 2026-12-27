@@ -3,6 +3,7 @@ import { createMusic, notesBetween } from "./music";
 import { duckMusic, playMusic, setMusic, setTempo } from "./sound";
 import { TRACKS, track } from "./tracks";
 import type { TrackName } from "./tracks";
+import { SAMPLE_RATE } from "./zzfx";
 
 const NAMES = Object.keys(TRACKS) as Array<TrackName>;
 
@@ -75,6 +76,108 @@ test("minimarket is a bell over plucked strings and loops for 45 seconds at 116"
   expect(bpm).toBe(104);
   expect((beats * 60) / 116).toBeGreaterThanOrEqual(45);
   expect(new Set(notes.map((n) => n.instrument))).toEqual(new Set(["bell", "pluck"]));
+});
+
+test("hypermarket is marimba with strings and loops for 45 seconds at 120", () => {
+  const { bpm, beats, notes } = TRACKS.hypermarket;
+  expect(bpm).toBe(108);
+  expect((beats * 60) / 120).toBeGreaterThanOrEqual(45);
+  expect(new Set(notes.map((n) => n.instrument))).toEqual(new Set(["marimba", "pluck", "shaker"]));
+});
+
+test("the rush tempo comes and goes without a gap or a restart", () => {
+  const { context, starts } = fakeContext();
+  const music = createMusic(context as unknown as AudioContext, {} as AudioNode);
+  music.set("hypermarket", 108);
+  for (const bpm of [120, 108]) {
+    for (const until = context.currentTime + 20; context.currentTime < until;) {
+      context.currentTime += 0.1;
+      music.tick();
+    }
+    music.set("hypermarket", bpm);
+  }
+  for (const until = context.currentTime + 20; context.currentTime < until;) {
+    context.currentTime += 0.1;
+    music.tick();
+  }
+  const times = starts.map((s) => s.time).sort((a, b) => a - b);
+  // Something sounds on every eighth, so the longest wait is one eighth at the slower tempo.
+  const waits = times.slice(1).map((time, i) => time - times[i]!);
+  expect(Math.max(...waits)).toBeLessThanOrEqual(30 / 108 + 1e-6);
+  // Every note once and in order: each pitch of the loop as often as it is written.
+  const bases = { marimba: 72, pluck: 48, shaker: 60, bell: 84 };
+  const expected = notesBetween(TRACKS.hypermarket, 0, 200)
+    .sort((a, b) => a.beat - b.beat)
+    .slice(0, starts.length)
+    .map((n) => 2 ** ((n.midi - bases[n.instrument]) / 12));
+  const played = starts.toSorted((a, b) => a.time - b.time).map((s) => s.rate);
+  const byBar = (rates: Array<number>) =>
+    Array.from({ length: Math.floor(rates.length / 16) - 1 }, (_, i) =>
+      rates.slice(i * 16, i * 16 + 16).toSorted((a, b) => a - b),
+    );
+  expect(byBar(played)).toEqual(byBar(expected));
+  music.set(null);
+  context.currentTime += 5;
+  music.tick();
+});
+
+// One loop of a track, mixed as the sound card would.
+function mixdown(name: TrackName) {
+  const { beats, bpm } = TRACKS[name];
+  const { context, starts } = fakeContext();
+  const sounds: Array<{ time: number; rate: number; data: Float32Array }> = [];
+  const real = {
+    ...context,
+    createBuffer: (_: number, length: number) => {
+      const data = new Float32Array(length);
+      return { getChannelData: () => data };
+    },
+    createBufferSource: () => {
+      const source = context.createBufferSource() as ReturnType<
+        typeof context.createBufferSource
+      > & { buffer: { getChannelData: () => Float32Array } };
+      const start = source.start;
+      source.start = (time: number) => {
+        start(time);
+        sounds.push({
+          time,
+          rate: source.playbackRate.value,
+          data: source.buffer.getChannelData(),
+        });
+      };
+      return source;
+    },
+  };
+  const music = createMusic(real as unknown as AudioContext, {} as AudioNode);
+  music.set(name);
+  const seconds = (beats * 60) / bpm;
+  while (real.currentTime < seconds) {
+    real.currentTime += 0.1;
+    music.tick();
+  }
+  music.set(null);
+  real.currentTime += 5;
+  music.tick();
+  const out = new Float32Array(Math.ceil((seconds + 4) * SAMPLE_RATE));
+  for (const { time, rate, data } of sounds.slice(0, starts.length)) {
+    if (time < seconds) {
+      const from = Math.round(time * SAMPLE_RATE);
+      for (let i = 0; i * rate < data.length && from + i < out.length; i++) {
+        out[from + i]! += data[Math.floor(i * rate)]!;
+      }
+    }
+  }
+  const peak = out.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
+  const rms = Math.sqrt(out.reduce((sum, s) => sum + s * s, 0) / (seconds * SAMPLE_RATE));
+  return { peak, rms };
+}
+
+test("hypermarket is as loud as the other tracks", () => {
+  const others = (["warung", "market", "bakery", "minimarket"] as const).map(mixdown);
+  const { peak, rms } = mixdown("hypermarket");
+  expect(peak).toBeLessThanOrEqual(Math.max(...others.map((o) => o.peak)) * 1.1);
+  expect(rms).toBeLessThanOrEqual(Math.max(...others.map((o) => o.rms)) * 1.15);
+  expect(rms).toBeGreaterThanOrEqual(Math.min(...others.map((o) => o.rms)));
 });
 
 test("a bar with a melody or a shaker of the wrong length throws", () => {

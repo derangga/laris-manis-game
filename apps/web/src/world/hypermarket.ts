@@ -3,8 +3,7 @@ import { hypermarketBadge } from "@laris/art/hypermarket-badge";
 import { hypermarketClosedSign } from "@laris/art/hypermarket-sign";
 import "@laris/game/deals";
 import { m } from "../paraglide/messages.js";
-// The minimarket's sounds and music, until the hypermarket has its own track.
-import "../sound/minimarket";
+import "../sound/hypermarket";
 import { setTempo } from "../sound/sound";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
@@ -37,9 +36,9 @@ export const hypermarket: WorldSet = {
     title: m.badge_title_hypermarket,
     people: ["kupon", "kuat"],
   },
-  music: "minimarket",
+  music: "hypermarket",
   // Faster while three or more wait (docs/sound-design.md).
-  pace: (count) => setTempo(count >= 3 ? 116 : 104),
+  pace: (count) => setTempo(count >= 3 ? 120 : 108),
   change: hypermarketChange,
   order: deal,
 };

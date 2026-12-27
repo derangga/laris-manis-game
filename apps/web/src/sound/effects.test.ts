@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { EFFECT_IDS, playbackRate, renderEffect } from "./effects";
+import { EFFECT_IDS, playbackRate, renderEffect, twinRate } from "./effects";
 import type { EffectId } from "./effects";
 import "./bakery";
+import "./hypermarket";
 import "./market";
 import "./minimarket";
 import { play, setEffects, setMusic } from "./sound";
@@ -9,6 +10,7 @@ import { SAMPLE_RATE } from "./zzfx";
 
 const BAKERY = ["tray", "slide", "box", "tier"] as const;
 const MINIMARKET = ["scan", "nofind", "belt", "shelf"] as const;
+const HYPERMARKET = ["free", "speaker", "rush", "heavy"] as const;
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 // From the lowest voice to the highest.
 const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
@@ -30,7 +32,7 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, "drawer" as const])(
+test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, "drawer" as const])(
   "%s is clean, in the family and repeatable",
   (id) => {
     const samples = renderEffect(id);
@@ -56,7 +58,7 @@ test("the badge tune is about 2 seconds", () => {
 });
 
 test("only the sounds marked in the table vary", () => {
-  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET].filter(
+  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET].filter(
     (id) => playbackRate(id, undefined, 0) !== 1,
   );
   expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide");
@@ -80,7 +82,7 @@ test("each customer has a voice, each star and tier is higher and go is higher",
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
-    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET]) {
+    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET]) {
       play(id);
     }
     setEffects(false);
@@ -126,4 +128,55 @@ test("each new voice of the minimarket stays apart from everyone in World 4", ()
       expect(seconds).toBeLessThan(0.5);
     }
   }
+});
+
+// No gap is left between the older voices, so each new one is apart from the other new ones and
+// from those who can queue with them (PEOPLE and `first` in the game's rules).
+test("each new voice of the hypermarket stays apart from its neighbours in the queue", () => {
+  const fresh = ["kupon", "kembar", "gamer", "kuat", "piyama"] as const;
+  const neighbours = {
+    kupon: ["satpam", "koki", "tante", "bapak", "dino", "kakek", "adik"],
+    kembar: ["satpam", "koki", "tante", "kakek", "adik", "guru", "ibu", "lari"],
+    gamer: ["satpam", "koki", "tante", "bapak", "guru", "ibu", "lari", "ojek", "kid", "koper"],
+    kuat: ["satpam", "koki", "tante"],
+    piyama: ["satpam", "koki", "tante", "bapak"],
+  } as const;
+  for (const id of ["hello", "bye"] as const) {
+    for (const who of fresh) {
+      for (const other of [...neighbours[who], ...fresh].filter((name) => name !== who)) {
+        const apart =
+          playbackRate(id, who, 1) < playbackRate(id, other, 0) ||
+          playbackRate(id, who, 0) > playbackRate(id, other, 1);
+        expect(`${who} ${other} ${apart}`).toBe(`${who} ${other} true`);
+      }
+      const seconds = renderEffect(id).length / SAMPLE_RATE / playbackRate(id, who, 0);
+      expect(seconds).toBeLessThan(0.5);
+    }
+    // The twins: two high voices, the second a little later.
+    const second = twinRate(id, "kembar", 0.5)!;
+    expect(Math.min(second, playbackRate(id, "kembar", 0.5))).toBeGreaterThan(1.3);
+    expect(second).not.toBe(playbackRate(id, "kembar", 0.5));
+    const twinSeconds = renderEffect(id).length / SAMPLE_RATE / twinRate(id, "kembar", 0)!;
+    expect(0.1 + twinSeconds).toBeLessThan(0.5);
+  }
+  expect([twinRate("hello", "ibu"), twinRate("leave", "kembar")]).toEqual([undefined, undefined]);
+});
+
+const peak = (samples: Float32Array) => samples.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
+
+test("rush starts softly and never stands above a star", () => {
+  const rush = renderEffect("rush");
+  expect(peak(rush)).toBeLessThanOrEqual(peak(renderEffect("star")));
+  expect(loudness(rush)).toBeLessThanOrEqual(loudness(renderEffect("star")));
+  expect(peak(rush.subarray(0, SAMPLE_RATE * 0.05))).toBeLessThan(peak(rush) / 2);
+});
+
+test("most of heavy is where a phone speaker can play", () => {
+  // A high-pass of the first order at 200 Hz.
+  const samples = renderEffect("heavy");
+  const keep = 1 / (1 + (2 * Math.PI * 200) / SAMPLE_RATE);
+  let out = 0;
+  const high = samples.map((s, i) => (out = keep * (out + s - (samples[i - 1] ?? 0))));
+  const energy = (a: Float32Array) => a.reduce((sum, s) => sum + s * s, 0);
+  expect(energy(high) / energy(samples)).toBeGreaterThan(0.5);
 });

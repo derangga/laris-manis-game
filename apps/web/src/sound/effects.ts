@@ -10,7 +10,8 @@ export const EFFECT_IDS = [
 export type EffectId = (typeof EFFECT_IDS)[number] | Later;
 // Added by the set of their world with addSounds, so they are not in the first download.
 // oxfmt-ignore
-type Later = "drawer" | "tray" | "slide" | "box" | "tier" | "scan" | "nofind" | "belt" | "shelf";
+type Later = "drawer" | "tray" | "slide" | "box" | "tier" | "scan" | "nofind" | "belt" | "shelf"
+  | "free" | "speaker" | "rush" | "heavy";
 
 type LaterVoice = Exclude<Look, Regular>;
 
@@ -27,6 +28,8 @@ const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "
 const VOICES: Record<Exclude<Look, LaterVoice>, number> & Partial<Record<LaterVoice | number, number>> = {
   ibu: 1.08, kid: 1.4, bapak: 0.76,
 };
+// A second voice for a customer who is two children.
+const TWINS: Partial<typeof VOICES> = {};
 // C, E, G.
 const CHIME_STEPS = [1, 1.26, 1.5];
 
@@ -47,8 +50,17 @@ function pitchOf(id: EffectId, variant: Variant = 0) {
   return id === "count" && variant === 3 ? 1.5 : 1;
 }
 
+const varied = (id: EffectId, rate: number, random: number) =>
+  rate * (VARIES.has(id) ? 1 + (random * 2 - 1) * VARIATION : 1);
+
 export function playbackRate(id: EffectId, variant?: Variant, random = Math.random()) {
-  return pitchOf(id, variant) * (VARIES.has(id) ? 1 + (random * 2 - 1) * VARIATION : 1);
+  return varied(id, pitchOf(id, variant), random);
+}
+
+/** The pitch of the second twin's hello or bye. Absent for everyone else. */
+export function twinRate(id: EffectId, variant?: Variant, random = Math.random()) {
+  const twin = (id === "hello" || id === "bye") && variant !== undefined && TWINS[variant];
+  return twin ? varied(id, twin, random) : undefined;
 }
 
 // ZzFX order: volume, randomness, frequency, attack, sustain, release, shape, shapeCurve, slide,
@@ -126,9 +138,14 @@ const RENDER: Record<Exclude<EffectId, Later>, () => Float32Array> &
 // Throws for a sound that was not added, and play() then stays silent.
 export const renderEffect = (id: EffectId) => present(RENDER[id], id)();
 
-export function addSounds(recipes: Partial<typeof RENDER>, voices: Partial<typeof VOICES>) {
+export function addSounds(
+  recipes: Partial<typeof RENDER>,
+  voices: Partial<typeof VOICES>,
+  twins: Partial<typeof VOICES> = {},
+) {
   Object.assign(RENDER, recipes);
   Object.assign(VOICES, voices);
+  Object.assign(TWINS, twins);
 }
 
 // A plain sine note.
