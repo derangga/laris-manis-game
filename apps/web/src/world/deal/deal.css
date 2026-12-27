@@ -1,0 +1,81 @@
+/* The World 5 belt (design/bundle.css: lm-old-price, lm-free, lm-promo). */
+.deal-half {
+  display: block;
+  pointer-events: none;
+}
+.deal-half svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.deal-old {
+  position: relative;
+  padding-top: var(--nudge-6);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.deal-old::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red);
+  transform: rotate(-22deg);
+}
+.deal-free {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  padding-top: 3px;
+  border-radius: 4px;
+  background: var(--red);
+  color: var(--paper);
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 900;
+  text-align: center;
+  rotate: -8deg;
+  animation: deal-appear 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes deal-appear {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deal-free {
+    animation: none;
+  }
+}
+.shift-still .deal-free {
+  animation-play-state: paused;
+}
+/* Beside the patience bar of the 3D look, over the edge of the counter and clear of the scanner. */
+.lm.deal-promo {
+  position: absolute;
+  bottom: 128px;
+  left: 252px;
+  z-index: var(--layer-ui);
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  padding: 6px 9px 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--smile);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lm.deal-promo-wide {
+  bottom: 135px;
+  left: 360px;
+}

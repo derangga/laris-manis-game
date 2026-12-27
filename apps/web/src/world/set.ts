@@ -45,7 +45,7 @@ export type Evening = Pick<
 };
 
 // The awning's color, which the jar's lid has too (design/rules.md).
-export type AwningColor = "red" | "tarp" | "pink" | "purple";
+export type AwningColor = "red" | "tarp" | "pink" | "purple" | "orange";
 
 // The drawing is for the flat look.
 type Good = { readonly drawing?: Drawing; readonly name: () => string };

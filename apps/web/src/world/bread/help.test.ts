@@ -171,3 +171,20 @@ test("change from a 100 goes to the next ten, then straight on, with at most fiv
     expect(give.reduce((sum, piece) => sum + piece, 0)).toBe(100 - total);
   }
 });
+
+test("counts change from 200 up to the next ten first", () => {
+  const items: Array<Item> = [{ kind: "penanak", price: money(184), revealed: true }];
+  const asked = customer(items, { phase: "change", payment: money(200), changeMisses: 3 });
+  expect(breadChangeHelp(asked)).toMatchObject({
+    drawing: { jumps: [184, 190, 200], give: [10, 5, 1] },
+  });
+});
+
+test("says only the answer of a discount line, from the third miss", () => {
+  const half = customer([{ kind: "payung", price: money(24), deal: "half", revealed: true }], {});
+  expect(breadHelp(half, false)).toEqual({ kind: "none" });
+  expect(breadHelp({ ...half, misses: 3 }, false)).toEqual({
+    kind: "own",
+    text: "Jadi 12.\nKetik 12, ya!",
+  });
+});

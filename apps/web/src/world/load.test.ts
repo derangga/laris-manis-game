@@ -20,6 +20,8 @@ await mock.module("./bread/NenekBlocks", () => ({ NenekBlocks: () => null }));
 await mock.module("./bread/flat-art", () => ({ flatBreadArt: {}, FlatTiers: () => null }));
 await mock.module("./bread/solid-art", () => ({ solidBreadArt: {}, PICTURES: {} }));
 await mock.module("./basket/solid-art", () => ({ solidBasketArt: {}, PICTURES: [] }));
+await mock.module("./deal/art", () => ({ dealArt: {}, PICTURES: [] }));
+await mock.module("./deal/DealView", () => ({ DealView: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
@@ -63,4 +65,15 @@ test("every stage with a flat look has its goods and customers in the set of its
       expect(set.people?.[customerAt(stage, 1, index).regular]).toBeDefined();
     }
   }
+});
+
+test("the set of the hypermarket has an order and no flat look", async () => {
+  const set = await loadSet("5-1");
+  expect([set.color, set.shop, set.drawings, set.order?.art]).toEqual([
+    "orange",
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(set.order?.solidArt).toBeDefined();
 });
