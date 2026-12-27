@@ -8,7 +8,7 @@ import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import { SavingsJar } from "../result/SavingsJar";
-import { asked2d } from "../shift/view";
+import { asked2d, onlySolid } from "../shift/view";
 import { play } from "../sound/sound";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
@@ -46,7 +46,9 @@ export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => vo
   const won = set?.badge ?? WARUNG;
   // The screen as a picture, in which everyone who cheers is. Absent: it is drawn.
   const given = set?.badge ? set.badge.village : WARUNG_STILL;
-  const village = asked2d ? undefined : given;
+  // A world that is only 3D has no drawn screen for `?look=2d`.
+  const solidOnly = !!set?.map && onlySolid(set.map.world.stages[0]);
+  const village = asked2d && !solidOnly ? undefined : given;
   const titleId = createUniqueId();
   const lineId = createUniqueId();
   const press = tapGuard();

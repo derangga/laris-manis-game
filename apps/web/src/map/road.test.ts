@@ -1,6 +1,7 @@
 import { expect, mock, test } from "bun:test";
 import { present } from "../present";
 import bakery from "./bakery-road.json";
+import hypermarket from "./hypermarket-road.json";
 import minimarket from "./minimarket-road.json";
 import pasar from "./pasar-road.json";
 import { roadOf } from "./road";
@@ -16,6 +17,7 @@ void mock.module("./SoonGate", () => ({ SoonGate: () => null }));
 const { marketMap } = await import("../world/market-map");
 const { bakeryMap } = await import("../world/bakery-map");
 const { minimarketMap } = await import("../world/minimarket-map");
+const { hypermarketMap } = await import("../world/hypermarket-map");
 
 const WARUNG = roadOf(points, SPOTS);
 const { at: roadAt, dots: DOTS, stands: STANDS } = WARUNG;
@@ -67,11 +69,13 @@ const PASAR = roadOf(pasar, marketMap.spots);
 
 const BAKERY = roadOf(bakery, bakeryMap.spots);
 const MINIMARKET = roadOf(minimarket, minimarketMap.spots);
+const HYPERMARKET = roadOf(hypermarket, hypermarketMap.spots);
 
 test.each([
   ["market", PASAR, marketMap, 685],
   ["bakery", BAKERY, bakeryMap, 690],
   ["minimarket", MINIMARKET, minimarketMap, 690],
+  ["hypermarket", HYPERMARKET, hypermarketMap, 660],
 ])(
   "on the %s's road the child stands left of each stage, on the road, with no jumps",
   (_, road, map, gate) => {
@@ -96,7 +100,7 @@ test.each([
 
 test("one round of the smooth walk covers its stride on the ground, so the feet do not slip", () => {
   const round = (STRIDES.pictures * 1000) / 60;
-  for (const road of [WARUNG, PASAR, BAKERY, MINIMARKET]) {
+  for (const road of [WARUNG, PASAR, BAKERY, MINIMARKET, HYPERMARKET]) {
     const [start, end] = [present(road.stands[0], "stage 1"), present(road.stands[1], "stage 2")];
     for (const rounds of [1, 2, 3]) {
       const { far, picture } = walkAt(road, STRIDES, start, end, rounds * round + 0.001);

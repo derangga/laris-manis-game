@@ -149,6 +149,10 @@ async function passStageOf(
     // The stars of the bakery open the minimarket, and Main leads there.
     await tap(page, /^Kembali ke Dunia 3$/);
   }
+  if (again && stage.startsWith("4-")) {
+    // And those of the minimarket open the hypermarket.
+    await tap(page, /^Kembali ke Dunia 4$/);
+  }
   await expect(page.getByRole("region", { name: world.region })).toBeVisible();
   await expect(page.locator(".map-village")).toBeVisible();
   const before = await feet(page);

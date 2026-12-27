@@ -3,7 +3,6 @@ import { minimarketBadge } from "@laris/art/minimarket-badge";
 import { WORLD_4 } from "@laris/game/progress";
 import way from "../map/minimarket-road.json";
 import picture from "../map/minimarket.webp";
-import { SoonGate } from "../map/SoonGate";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
 import { asked2d } from "../shift/view";
@@ -39,7 +38,6 @@ export const minimarketMap: WorldMap = {
     x: 718,
     y: 38,
     name: m.gate_hypermarket,
-    soon: { Sign: SoonGate, line: m.gate_hypermarket_soon },
     inside: true,
     box: [186, 194],
   },

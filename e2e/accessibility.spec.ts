@@ -91,7 +91,7 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "chosen");
 });
 
-test("the maps, stage cards and Nenek at the hypermarket", async ({ page }) => {
+test("the maps, stage cards and Nenek at the bus station", async ({ page }) => {
   await start(page, {
     progress: {
       "1-1": { stars: 3, gold: true },
@@ -110,19 +110,29 @@ test("the maps, stage cards and Nenek at the hypermarket", async ({ page }) => {
       "4-2": THREE,
       "4-3": THREE,
       "4-4": THREE,
+      "5-1": THREE,
+      "5-2": THREE,
+      "5-3": THREE,
+      "5-4": THREE,
     },
   });
   await tap(page, "Main");
+  await check(page, "hypermarket map");
+  await tap(page, /^Hypermarket 5-1, /);
+  await check(page, "hypermarket stage card");
+  await tap(page, "Tutup");
+  await tap(page, "Segera buka. Dengar kata Nenek.");
+  await expect(page.getByText(/^Terminalnya masih disiapkan/)).toBeVisible();
+  await check(page, "Nenek on the map");
+  // The tap that sends Nenek away does nothing else.
+  await page.clock.runFor(700);
+  await page.getByText(/^Terminalnya/).tap();
+  await tap(page, "Kembali ke Dunia 4");
+  await expect(button(page, "Buka Hypermarket")).toBeVisible();
   await check(page, "minimarket map");
   await tap(page, /^Minimarket 4-1, /);
   await check(page, "minimarket stage card");
   await tap(page, "Tutup");
-  await tap(page, "Segera buka. Dengar kata Nenek.");
-  await expect(page.getByText(/^Hypermarketnya masih dibangun/)).toBeVisible();
-  await check(page, "Nenek on the map");
-  // The tap that sends Nenek away does nothing else.
-  await page.clock.runFor(700);
-  await page.getByText(/^Hypermarketnya/).tap();
   await tap(page, "Kembali ke Dunia 3");
   await check(page, "bakery map");
   await tap(page, /^Toko Roti 3-1, /);
@@ -292,7 +302,11 @@ test("the minimarket's result and badge", async ({ page }) => {
       "4-4": THREE,
     },
   });
-  await playMinimarket(page);
+  // With every stage passed, Main leads on to the hypermarket.
+  await tap(page, "Main");
+  await tap(page, "Kembali ke Dunia 4");
+  await tap(page, /^Minimarket 4-1, /);
+  await tap(page, "Mulai");
   // 4-1 asks for 3 customers to reach the target.
   for (let i = 0; i < 3; i++) {
     await serveBasket(page);

@@ -694,7 +694,7 @@ The map is a road with travel points, and grandma's shops sit along it. The play
 
 ### A world that is not built yet
 
-Worlds 1 to 4 are built. When a player has 6 stars in the minimarket and has passed 4-4, the hypermarket gate says "Segera buka" on a cream sign. A tap makes Nenek say: "Hypermarketnya masih dibangun. Main di minimarket dulu, yuk!" Later worlds use the same sign until the next one is built.
+Worlds 1 to 5 are built. When a player has 6 stars in the hypermarket and has passed 5-4, the gate "Cabang" says "Segera buka" on a cream sign. A tap makes Nenek say: "Terminalnya masih disiapkan. Main di hypermarket dulu, yuk!" Later worlds use the same sign until the next one is built.
 
 ### Savings jar
 

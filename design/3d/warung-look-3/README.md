@@ -7,7 +7,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 - The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it. The plan for 3D is in `docs/3d-roadmap.md`.
 - The owner saw it and asked for something much better, with Story of Seasons: Grand Bazaar as the reference: a raised camera, whole characters, a village around the stall, textures, real light and shadow. We use our own Indonesian characters and places and copy none of their art.
 - Look 3 is the answer. The owner saw the video on 2026-12-25 and loves it.
-- All four worlds open in it for every player, and `?look=2d` in the address shows them in 2D. The plans are `docs/3d-world-1-plan.md` to `docs/3d-world-4-plan.md`, the code is `apps/web/src/village` and `packages/renderer/src/look3`.
+- All five worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. World 5 exists only in 3D, and a slow phone gets it lighter, without outlines and moving shadows. The plans are `docs/3d-world-1-plan.md` to `docs/3d-world-5-plan.md`, the code is `apps/web/src/village` and `packages/renderer/src/look3`.
 - The game reads the models in `apps/web/src/world` as chains. Each file holds only what is new and borrows the rest from those before it: `village.ts` (`WORLDS`) names the chains, `scripts/ownkit.py` has the rules.
 
 | World | Files, in order |
@@ -19,7 +19,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
 - `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB.
-- The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 and 4 are newer than that test, and no cheap phone has run it.
+- The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
 
@@ -52,7 +52,7 @@ The film and the village of World 1:
 | `scripts/light.py` | Writes the light copy of the scene that the game uses. |
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
 | `scripts/export3.py` | Writes a `.glb` of the game. Alone it writes `village.glb` from the light scene; the other export scripts run it for what they built. |
-| `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. Only the stages of Worlds 1 and 2. In Worlds 3 and 4 the tests of the game check the walks (`bakery.test.ts` and `minimarket.test.ts` in `apps/web/src/village`), by how close two people come and not by their shapes. The first lines of `walks.ts` have the commands. |
+| `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. Only the stages of Worlds 1 and 2. In Worlds 3 to 5 the tests of the game check the walks (`bakery.test.ts`, `minimarket.test.ts` and `hypermarket.test.ts` in `apps/web/src/village`), by how close two people come and not by their shapes. The first lines of `walks.ts` have the commands. |
 | `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
 | `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/story.py` | Makes the still pictures of the game: the four of the story, the choice of a child, the badge of World 1 and Nenek on her cards, with the shut eyes of everyone in them. In the first one Bimo and Tala walk in and wave, from a strip of pictures each (`Coming.tsx`). They go to `opening`, `title`, `badge` and `ui` in `apps/web/src`. Its first lines have the command. The places of the words are in `OpeningScreen.tsx`; a person who moves may need new ones, and `e2e/story.spec.ts` tells you if words cover a face. |
@@ -162,13 +162,14 @@ The scripts load each other in this order: `kit3` (shader and shapes), `people3`
 - A place may fill only two picture slots of the chain: `brick`, its own atlas of 512 x 512, and `ground-far`.
 - A work table has its far edge at `y` -1.95, about 1.345 high, and the same numbers in `table` of the place.
 - The ways people walk are in the place file too (`queue`, `enters`, `leaving`, `helping`, `home`, `stroll`). A world starts from `MARKET` and changes what differs.
+- One customer can be two bodies: `pairs` in the place file names the second one. A large hand needs an entry in `hands`, and an item that stands on the counter after the total one in `big`.
 - `toon(name, ...)` returns the material that already has that name. New values need a new name.
 - For bold text, do not use a curve's `offset`: it makes spikes. Put copies of the text on a small ring, as `minimarketgoods.py` and `mapkit.py` do.
 - Stay under the size limits above.
 
 ## Add a world
 
-The world must play in 2D first (`apps/web/src/world`). `SolidWorld` in `apps/web/src/shift/view.ts` ends at `"4"`.
+Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the way for a new world: its set in `apps/web/src/world` has no drawings, and its id is also in `ONLY_SOLID` of `apps/web/src/shift/view.ts`. `SolidWorld` there ends at `"5"`.
 
 1. Write its people script and add its dict to `peopleexport.py` and `newcast.py`. Draw the faces with `faces3.mjs`.
 2. Write its place script and export script, after `bakery3.py` and `bakeryexport.py`. Name the files `<world>-people.glb` and `<world>.glb`: the service worker pairs them by these names.

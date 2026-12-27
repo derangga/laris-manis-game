@@ -11,6 +11,7 @@ import {
   WORLD_2,
   WORLD_3,
   WORLD_4,
+  WORLD_5,
   worldStars,
 } from "./progress";
 import type { Progress, World } from "./progress";
@@ -202,4 +203,22 @@ test("the minimarket opens with 6 bakery stars and a passed 3-4, and keeps the s
   const three = { stars: 3, gold: false } as const;
   const badged = { ...played, "4-1": three, "4-2": three, "4-3": three };
   expect(earnsBadge(badged, "4-4", { served: 3, wrongFirstTries: 1, ...three })).toBe(true);
+});
+
+test("the hypermarket opens with 6 minimarket stars and a passed 4-4, and a save of today loses nothing", () => {
+  const earlier = Object.fromEntries(
+    [...WORLD_1.stages, ...WORLD_2.stages, ...WORLD_3.stages].map((id) => [id, two]),
+  );
+  const five = { ...earlier, "4-1": two, "4-2": one, "4-3": one, "4-4": one };
+  const noBoss = { ...earlier, "4-1": gold, "4-2": gold, "4-3": gold };
+  const six = { ...five, "4-2": two };
+  for (const closed of [five, noBoss]) {
+    expect(openStages(closed)).not.toContain("5-1");
+    expect(newestWorld(closed)).toBe(WORLD_4);
+  }
+  expect(openStages(six)).toContain("5-1");
+  expect(gate(six, WORLD_4)).toBe("open");
+  expect(newestWorld(six)).toBe(WORLD_5);
+  expect(openStages(six)).toEqual([...Object.keys(six), "5-1"] as Array<StageId>);
+  expect(worldStars(six, WORLD_4)).toBe(6);
 });

@@ -132,6 +132,10 @@ for (const viewport of TABLETS) {
             "4-2": earned(3),
             "4-3": earned(3),
             "4-4": earned(3),
+            "5-1": earned(3),
+            "5-2": earned(3),
+            "5-3": earned(3),
+            "5-4": earned(3),
           },
           failsInARow: {},
           settings: { timer: true, sound: true, music: true },
@@ -140,12 +144,18 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/?look=2d");
       await tap(page, "Main");
-      await fits(page, "minimarket map with every star");
+      // The gate of the hypermarket is open, so Main leads there.
+      await fits(page, "new hypermarket map");
       await tap(page, /^Segera buka/);
+      await expect(page.locator(".map-says")).toBeInViewport({ ratio: 0.99 });
       await fits(page, "Nenek on the map");
       // The tap that sends Nenek away does nothing else.
       await page.clock.runFor(700);
-      await page.getByText(/^Hypermarketnya/).tap();
+      await page.getByText(/^Terminalnya/).tap();
+      await tap(page, "Kembali ke Dunia 4");
+      await fits(page, "minimarket map with every star");
+      await tap(page, "Buka Hypermarket");
+      await tap(page, "Kembali ke Dunia 4");
       await tap(page, "Kembali ke Dunia 3");
       await fits(page, "bakery map with every star");
       await tap(page, "Kembali ke Dunia 2");
@@ -267,6 +277,8 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/?look=2d");
       await tap(page, "Main");
+      // With every stage passed, Main leads on to the hypermarket.
+      await tap(page, "Kembali ke Dunia 4");
       await tap(page, /^Minimarket 4-1,/);
       await tap(page, "Mulai");
       for (let i = 0; i < 3; i++) {

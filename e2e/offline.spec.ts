@@ -6,6 +6,7 @@ import {
   serveBasket,
   serveBread,
   serveCustomer,
+  serveDeal,
   serveMarket,
   tapWhenReady,
 } from "./play";
@@ -150,6 +151,7 @@ test("without internet the market is still played in 2D where 3D fails", async (
 
 const WORLD_2 = { "2-1": passed, "2-2": passed, "2-3": passed, "2-4": passed };
 const WORLD_3 = { "3-1": passed, "3-2": passed, "3-3": passed, "3-4": passed };
+const WORLD_4 = { "4-1": passed, "4-2": passed, "4-3": passed, "4-4": passed };
 for (const { name, stage, serve, before, files, picture } of [
   {
     name: "bakery",
@@ -166,6 +168,20 @@ for (const { name, stage, serve, before, files, picture } of [
     before: { ...WORLD_1, ...WORLD_2, ...WORLD_3 },
     files: ["market-people", "bakery-people", "minimarket-people", "minimarket"],
     picture: "apel",
+  },
+  {
+    name: "hypermarket",
+    stage: /^Hypermarket 5-1/,
+    serve: serveDeal,
+    before: { ...WORLD_1, ...WORLD_2, ...WORLD_3, ...WORLD_4 },
+    files: [
+      "market-people",
+      "bakery-people",
+      "minimarket-people",
+      "hypermarket-people",
+      "hypermarket",
+    ],
+    picture: "bola",
   },
 ]) {
   test(`after one visit to the ${name}, it plays in 3D without internet`, async ({

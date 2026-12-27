@@ -621,9 +621,12 @@ test("with reduced motion the right change stays on the tray", async ({ page }) 
   expect(await coinsOnTray(page)).toEqual(tray);
 });
 
-// Every stage before World 5, so that Main leads to the minimarket and no stage has a guide.
+// Every stage before World 5 but 4-4, so that no stage played here has a guide, and Main leads to the
+// minimarket: with 4-4 passed it would lead to the hypermarket, which `?look=2d` draws in 3D.
 const EVERY = Object.fromEntries(
-  ["1", "2", "3", "4"].flatMap((world) => [1, 2, 3, 4].map((at) => [`${world}-${at}`, passed])),
+  ["1", "2", "3", "4"]
+    .flatMap((world) => [1, 2, 3, 4].map((at) => [`${world}-${at}`, passed] as const))
+    .filter(([stage]) => stage !== "4-4"),
 );
 const solidShift = (page: Page) => page.locator(".shift-solid");
 const back = (page: Page, world: number) =>

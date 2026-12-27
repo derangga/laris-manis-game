@@ -45,6 +45,11 @@ test("a stage of the market adds its set, and in 2D its drawings", () => {
   expect(() => chunksOf(manifest, "2d", "market")).toThrow("src/world/market.ts");
 });
 
+test("a stage of the hypermarket adds its set in the village", () => {
+  const hypermarket = { ...manifest, "src/world/hypermarket.ts": { file: "hypermarket.js" } };
+  expect(chunksOf(hypermarket, "village", "hypermarket").at(-1)).toBe("hypermarket.js");
+});
+
 test("fails when a chunk of a shift is missing", () => {
   const index = { "index.html": { file: "index.js", isEntry: true } };
   expect(() => chunksOf(index, "2d")).toThrow("src/shift/Play.tsx");

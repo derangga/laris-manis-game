@@ -172,10 +172,46 @@ export async function serveBasket(page: Page) {
   await giveChange(page, total, before);
 }
 
+// One customer of the hypermarket: a scan of each, the discount first, each other price added to that,
+// the note, and the change.
+export async function serveDeal(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const unscanned = page.getByRole("button", { name: /^Pindai / });
+  await expect(unscanned.first()).toBeVisible();
+  for (let left = await unscanned.count(); left > 0; left--) {
+    await unscanned.first().tap();
+    await expect(unscanned).toHaveCount(left - 1);
+  }
+  const [first, ...others] = await page
+    .getByRole("button", { name: /, harga (satu )?\d+/ })
+    .evaluateAll((all) => all.map((one) => one.ariaLabel ?? ""));
+  const answer = async (sum: number) => {
+    await typeTotal(page, sum);
+    await page.clock.runFor(1000);
+  };
+  const bundle = first!.match(/^(\d+) .*harga satu (\d+)$/);
+  let total: number;
+  if (bundle) {
+    // Each third piece is free: the pieces to pay for come first.
+    const paid = Number(bundle[1]) - Math.floor(Number(bundle[1]) / 3);
+    await answer(paid);
+    total = paid * Number(bundle[2]);
+  } else {
+    total = Number(first!.match(/harga (\d+), setengah harga$/)![1]) / 2;
+  }
+  await answer(total);
+  for (const name of others) {
+    total += Number(name.match(/\d+$/)![0]);
+    await answer(total);
+  }
+  await giveChange(page, total, before);
+}
+
 // Takes the note and gives the change from the drawer. `before` is how many were served.
 async function giveChange(page: Page, total: number, before: number) {
-  const note = page.getByRole("button", { name: /^Ambil uang \d+$/ });
-  let left = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - total;
+  // 150 and 200 are two notes, and say so after the value.
+  const note = page.getByRole("button", { name: /^Ambil uang \d+(, dua lembar)?$/ });
+  let left = Number((await note.getAttribute("aria-label"))!.match(/\d+/)![0]) - total;
   await note.tap();
   await page.clock.runFor(1500);
   const drawer = page.getByRole("button", { name: /^Ambil \d+/ });
