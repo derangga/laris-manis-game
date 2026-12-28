@@ -252,6 +252,8 @@ test("the bakery's result and badge", async ({ page }) => {
       "3-3": THREE,
       "3-4": THREE,
     },
+    // With World 3 passed, Main leads to World 4. Its scene has its own tests, in scene.spec.ts.
+    seen: ["minimarket"],
   });
   await playBakery(page);
   // 3-1 asks for 4 customers to reach the target.
@@ -320,7 +322,7 @@ test("the minimarket's result and badge", async ({ page }) => {
 });
 
 test("the minimarket's closed shop", async ({ page }) => {
-  await start(page, { progress: MINIMARKET });
+  await start(page, { progress: MINIMARKET, seen: ["minimarket"] });
   await playMinimarket(page);
   // The guided customer comes before the clock starts.
   await serveBasket(page);

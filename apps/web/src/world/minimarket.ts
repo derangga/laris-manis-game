@@ -38,6 +38,7 @@ export const minimarket: WorldSet = {
   drawings: async () => (await import("./minimarket-drawings")).drawnMinimarket,
   color: "purple",
   map: minimarketMap,
+  scenes: { map: () => import("../story/minimarket") },
   rope: "tray-shade",
   closedSign: minimarketClosedSign,
   tips: { two: m.nenek_two_minimarket, closed: m.closed_tip_minimarket },

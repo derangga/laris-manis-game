@@ -193,6 +193,8 @@ test("the scene of the bakery plays once, before the map of World 3", async ({ p
 
 // 3-3 is passed, and no star on 3-4.
 const BEFORE_WEDDING = { ...PASSED_TWO, "3-1": TWO, "3-2": TWO, "3-3": TWO };
+// 3-4 is passed, and World 3 has 8 stars. No star on 4-1.
+const BEFORE_MINIMARKET = { ...BEFORE_WEDDING, "3-4": TWO };
 const clock = (page: Page) => page.getByLabel(/^Sisa waktu/);
 
 async function takeWedding(page: Page) {
@@ -233,8 +235,9 @@ test.describe("the wedding order before 3-4", () => {
   test("never plays with a star on 3-4, also not from Main lagi", async ({ page }) => {
     test.slow();
     await start(page, { ...BEFORE_WEDDING, "3-4": TWO });
-    // World 3 is passed, so Main leads to World 4.
+    // World 3 is passed, so Main leads to World 4, and first to its scene.
     await tap(page, "Main");
+    await tap(page, "Lewati");
     await tap(page, "Kembali ke Dunia 3");
     await tap(page, /^Toko Roti 3-4, /);
     await tap(page, "Mulai");
@@ -245,7 +248,8 @@ test.describe("the wedding order before 3-4", () => {
     await tap(page, "Main lagi");
     await expect(clock(page)).toBeVisible();
     await expect(page.locator(".opening")).toHaveCount(0);
-    expect((await saved(page))["seen"]).toBeUndefined();
+    // Only the scene of World 4.
+    expect((await saved(page))["seen"]).toEqual(["minimarket"]);
   });
 
   test.describe("with a download that fails", () => {
@@ -280,6 +284,18 @@ test.describe("the wedding order before 3-4", () => {
       expect((await saved(page))["seen"]).toBeUndefined();
     });
   });
+});
+
+test("the scene of the minimarket plays once, before the map of World 4", async ({ page }) => {
+  await start(page, BEFORE_MINIMARKET);
+  await tap(page, "Main");
+  await expect(page.locator(".opening-bubble")).toContainText("Kue pengantinnya");
+  await read(page);
+  await expect(region(page, "Dunia 4: Minimarket")).toBeFocused();
+  expect((await saved(page))["seen"]).toEqual(["minimarket"]);
+  await page.reload();
+  await tap(page, "Main");
+  await expect(region(page, "Dunia 4: Minimarket")).toBeVisible();
 });
 
 // The same with no real scene: the market's is moved to 2-1 in the build.
@@ -344,6 +360,10 @@ test.describe("Lihat cerita", () => {
   async function open(page: Page, progress: Record<string, typeof TWO>) {
     await start(page, progress);
     await tap(page, "Main");
+    // With World 3 passed, the scene of World 4 comes first. Skipped, it is seen, so it is listed too.
+    if (progress === THREE) {
+      await tap(page, "Lewati");
+    }
     await tap(page, /^Ganti pemain/);
     await expect(choice(page)).toBeVisible();
   }
@@ -378,6 +398,7 @@ test.describe("Lihat cerita", () => {
       "Lapak di pasar",
       "Resep Opa Roti",
       "Pesanan pengantin",
+      "Alat pindai termurah",
     ]);
     // After the card has faded in, or axe reads its colors half way.
     await card(page).evaluate((dialog) =>
@@ -490,6 +511,7 @@ for (const viewport of [
       ["market", PASSED, (page: Page) => tap(page, "Main"), 6],
       ["bakery", PASSED_TWO, (page: Page) => tap(page, "Main"), 6],
       ["wedding", BEFORE_WEDDING, takeWedding, 5],
+      ["minimarket", BEFORE_MINIMARKET, (page: Page) => tap(page, "Main"), 6],
     ] as const) {
       test(`no words of the ${name} scene leave the window or cover a face`, async ({
         page,

@@ -223,6 +223,8 @@ for (const viewport of TABLETS) {
           failsInARow: {},
           settings: { timer: true, sound: false, music: false },
           profileId: null,
+          // With World 3 passed, Main leads to World 4. Its scene has its own tests, in scene.spec.ts.
+          seen: ["minimarket"],
         }),
       );
       await page.goto("/?look=2d");
