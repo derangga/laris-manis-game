@@ -83,7 +83,8 @@ Worlds 2 to 5:
 | `scripts/storybakery.py` | Makes the three pictures of the scene before the World 3 map and their shut eyes, into `apps/web/src/story`. It runs `marketbadge.py` and `bakerybadge.py` up to their people, and takes its helpers from `storymarket.py`. Opa Roti is `opa` in `bakerypeople3.py`: only the story has him, so no export changes. The places of the words are in `story/bakery.tsx`. |
 | `scripts/storywedding.py` | Makes the two pictures of the scene before stage 3-4 and their shut eyes, into `apps/web/src/story`. It runs `bakerybadge.py` up to its people, and takes its helpers from `storymarket.py`. The places of the words are in `story/wedding.tsx`. |
 | `scripts/storyminimarket.py` | Makes the two pictures of the scene before the World 4 map and their shut eyes, into `apps/web/src/story`. It runs `bakerybadge.py` and `minimarketbadge.py` up to their people, and builds the scanner of the shift with the code of `minimarketgoods.py`. The places of the words are in `story/minimarket.tsx`. |
-| `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py`, `storywedding.py`, `storyminimarket.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
+| `scripts/storyhypermarket.py` | Makes the two pictures of the scene before the World 5 map and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, and `minimarketbadge.py` up to its people. The places of the words are in `story/hypermarket.tsx`. |
+| `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py`, `storywedding.py`, `storyminimarket.py`, `storyhypermarket.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 | `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
@@ -161,6 +162,7 @@ $B -b --factory-startup -P scripts/storymarket.py -- /tmp/lapak ../../../apps/we
 $B -b --factory-startup -P scripts/storybakery.py -- /tmp/resep ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storywedding.py -- /tmp/kawin ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storyminimarket.py -- /tmp/pindai ../../../apps/web/src/story
+$B -b --factory-startup -P scripts/storyhypermarket.py -- /tmp/besar ../../../apps/web/src/story
 ```
 
 After a new `village.glb`, run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.

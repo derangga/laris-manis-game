@@ -195,6 +195,14 @@ test("the scene of the bakery plays once, before the map of World 3", async ({ p
 const BEFORE_WEDDING = { ...PASSED_TWO, "3-1": TWO, "3-2": TWO, "3-3": TWO };
 // 3-4 is passed, and World 3 has 8 stars. No star on 4-1.
 const BEFORE_MINIMARKET = { ...BEFORE_WEDDING, "3-4": TWO };
+// 4-4 is passed, and World 4 has 8 stars. No star on 5-1.
+const BEFORE_HYPERMARKET = {
+  ...BEFORE_MINIMARKET,
+  "4-1": TWO,
+  "4-2": TWO,
+  "4-3": TWO,
+  "4-4": TWO,
+};
 const clock = (page: Page) => page.getByLabel(/^Sisa waktu/);
 
 async function takeWedding(page: Page) {
@@ -296,6 +304,18 @@ test("the scene of the minimarket plays once, before the map of World 4", async 
   await page.reload();
   await tap(page, "Main");
   await expect(region(page, "Dunia 4: Minimarket")).toBeVisible();
+});
+
+test("the scene of the hypermarket plays once, before the map of World 5", async ({ page }) => {
+  await start(page, BEFORE_HYPERMARKET);
+  await tap(page, "Main");
+  await expect(page.locator(".opening-bubble")).toContainText("Nek, boleh saya");
+  await read(page, 5);
+  await expect(region(page, "Dunia 5: Hypermarket")).toBeFocused();
+  expect((await saved(page))["seen"]).toEqual(["hypermarket"]);
+  await page.reload();
+  await tap(page, "Main");
+  await expect(region(page, "Dunia 5: Hypermarket")).toBeVisible();
 });
 
 // The same with no real scene: the market's is moved to 2-1 in the build.
@@ -512,6 +532,7 @@ for (const viewport of [
       ["bakery", PASSED_TWO, (page: Page) => tap(page, "Main"), 6],
       ["wedding", BEFORE_WEDDING, takeWedding, 5],
       ["minimarket", BEFORE_MINIMARKET, (page: Page) => tap(page, "Main"), 6],
+      ["hypermarket", BEFORE_HYPERMARKET, (page: Page) => tap(page, "Main"), 5],
     ] as const) {
       test(`no words of the ${name} scene leave the window or cover a face`, async ({
         page,

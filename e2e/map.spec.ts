@@ -140,7 +140,7 @@ async function passStageOf(
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["bakery", "minimarket"],
+    seen: ["bakery", "minimarket", "hypermarket"],
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   await page.goto("/");
@@ -253,7 +253,7 @@ async function openWith(page: Page, passed: ReadonlyArray<string>, address = "/"
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["minimarket"],
+    seen: ["minimarket", "hypermarket"],
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   await page.goto(address);

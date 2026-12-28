@@ -29,6 +29,7 @@ def show(people):
 
 CAMERA=((.28,-8,2.1),5.2,27)     # as the pictures of the wedding, so that nobody is behind the buttons of a wide phone
 
+# storyhypermarket.py runs this file up to the line below, for cast(), shop(), render() and CAMERA.
 # ---- the busy bakery. Tala's skeleton is what storykit.py bends ----
 bakery=cast(shop('bakerybadge.py','# ---- who cheers'),"dict(Tala=(tala,1.0),Nenek=(nenek,.98),Guru=BAKERY['Guru'],Pos=BAKERY['Pos'],Kribo=BAKERY['Kribo'])")
 # the breads of the right half, moved from in front of Nenek

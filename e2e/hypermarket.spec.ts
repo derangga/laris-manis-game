@@ -45,6 +45,8 @@ async function start(page: Page, more: Record<string, ReturnType<typeof earned>>
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
+    // The scene before the map has its own tests, in scene.spec.ts.
+    seen: ["hypermarket"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {

@@ -275,6 +275,8 @@ for (const viewport of TABLETS) {
           failsInARow: {},
           settings: { timer: true, sound: false, music: false },
           profileId: null,
+          // The scene of World 5 has its own tests, in scene.spec.ts.
+          seen: ["hypermarket"],
         }),
       );
       await page.goto("/?look=2d");

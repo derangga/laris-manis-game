@@ -303,6 +303,8 @@ test("the minimarket's result and badge", async ({ page }) => {
       "4-3": THREE,
       "4-4": THREE,
     },
+    // The scene of World 5 has its own tests, in scene.spec.ts.
+    seen: ["hypermarket"],
   });
   // With every stage passed, Main leads on to the hypermarket.
   await tap(page, "Main");
