@@ -187,16 +187,28 @@ test("Bimo waits outside the picture, walks in and does not go back", async ({ p
 test("Bimo walks, stops and waves with a new picture 60 times per second", async ({ page }) => {
   await page.goto("/");
   await tap(page, "Main");
-  const { perSecond, same } = await page.locator(".coming-ready .coming-bimo").evaluate((one) => {
-    const { effect } = one.getAnimations()[0]!;
-    // The last keyframe only holds the one before it.
-    const shown = (effect as KeyframeEffect).getKeyframes().slice(0, -1);
-    return {
-      perSecond: (shown.length * 1000) / Number(effect!.getTiming().duration),
-      same: shown.filter((it, i) => it.backgroundPosition === shown[i - 1]?.backgroundPosition)
-        .length,
-    };
-  });
+  const { perSecond, same } = await page
+    .locator(".coming-ready .coming-bimo")
+    .evaluate(async (one) => {
+      const walks = one.getAnimations();
+      const effect = walks[0]!.effect!;
+      // The last keyframe only holds the one before it.
+      const count = (effect as KeyframeEffect).getKeyframes().length - 1;
+      const perPicture = Number(effect.getTiming().duration) / count;
+      const shown: Array<string | undefined> = [];
+      for (let i = 0; i < count; i += 1) {
+        for (const walk of walks) {
+          walk.pause();
+          walk.currentTime = i * perPicture;
+        }
+        await new Promise(requestAnimationFrame);
+        shown.push(one.querySelector("canvas")!.dataset.picture);
+      }
+      return {
+        perSecond: 1000 / perPicture,
+        same: shown.filter((it, i) => it === shown[i - 1]).length,
+      };
+    });
   expect(perSecond).toBeCloseTo(60);
   // Only as the wave starts and ends, where the hand is slow.
   expect(same).toBeLessThan(8);

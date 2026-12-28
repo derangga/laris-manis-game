@@ -1,6 +1,7 @@
 // Bimo and Tala walk into the first picture of the story, stop and wave, and Nenek waves back. Their
 // movement is a strip of pictures, and a sharper picture takes over when they stand.
 import { createEffect, createSignal, onSettled } from "solid-js";
+import { present } from "../present";
 import { HEIGHT, WIDTH } from "../ui/VillagePicture";
 import bimoShadow from "./bimo-shadow-coming.webp";
 import bimoThere from "./bimo-there.webp";
@@ -60,33 +61,75 @@ const inPicture = ([left = 0, bottom = 0, width = 0, height = 0]: Place) => ({
   height: `${(height / HEIGHT) * 100}%`,
 });
 
-// One animation for the picture and the place, so that a foot stays where it landed.
-function run(
-  strip: HTMLElement,
+// Draws the picture that is due, on a canvas as large as one picture. Safari drops frames when it has a
+// whole strip on the screen, however little of it shows.
+function draw(
+  canvas: HTMLCanvasElement,
+  src: string,
   shown: ReadonlyArray<Shown>,
-  width: number,
   [columns, rows]: readonly [number, number],
+  movement: Animation,
   delay: number,
 ) {
-  const keyframes = shown.map(({ picture, left }, i) => ({
-    // Half a frame early, or a screen could show one picture twice and leave out the next.
-    offset: Math.max(0, i - 0.5) / shown.length,
-    easing: "step-end",
-    visibility: "visible",
-    transform: `translateX(${(-left / width) * 100}%)`,
-    backgroundPosition: `${((picture % columns) / (columns - 1)) * 100}% ${
-      (Math.floor(picture / columns) / (rows - 1)) * 100
-    }%`,
-  }));
-  strip.animate([...keyframes, { ...keyframes.at(-1), offset: 1 }], {
-    duration: shown.length * PICTURE_MS,
-    delay,
-    fill: "backwards",
-  });
+  const image = imageOf(src);
+  const [width, height] = [image.naturalWidth / columns, image.naturalHeight / rows];
+  // A strip that did not load is not drawn.
+  const context = width ? canvas.getContext("2d") : null;
+  Object.assign(canvas, { width, height });
+  const tick = () => {
+    const due = Math.floor((Number(movement.currentTime) - delay) / PICTURE_MS + 0.5);
+    const { picture } = present(shown[Math.min(shown.length - 1, Math.max(0, due))], "a picture");
+    if (canvas.dataset.picture !== `${picture}`) {
+      canvas.dataset.picture = `${picture}`;
+      const [x, y] = [(picture % columns) * width, Math.floor(picture / columns) * height];
+      context?.clearRect(0, 0, width, height);
+      context?.drawImage(image, x, y, width, height, 0, 0, width, height);
+    }
+    if (movement.playState !== "finished") {
+      requestAnimationFrame(tick);
+    }
+  };
+  tick();
 }
 
-export const preloadComing = () =>
-  Promise.allSettled(SOURCES.map((src) => Object.assign(new Image(), { src }).decode()));
+// The same times for the picture and the place, so that a foot stays where it landed.
+function run(
+  strip: HTMLElement,
+  src: string,
+  shown: ReadonlyArray<Shown>,
+  width: number,
+  grid: readonly [number, number],
+  delay: number,
+) {
+  const play = (frame: (shown: Shown) => Keyframe) => {
+    const keyframes = shown.map((one, i) => ({
+      // Half a frame early, or a screen could show one picture twice and leave out the next.
+      offset: Math.max(0, i - 0.5) / shown.length,
+      easing: "step-end",
+      ...frame(one),
+    }));
+    return strip.animate([...keyframes, { ...keyframes.at(-1), offset: 1 }], {
+      duration: shown.length * PICTURE_MS,
+      delay,
+      fill: "backwards",
+    });
+  };
+  // On its own: in one animation with the movement, Safari moves nothing on the graphics processor.
+  const movement = play(({ left }) => ({ transform: `translateX(${(-left / width) * 100}%)` }));
+  play(() => ({ visibility: "visible" }));
+  const canvas = present(strip.querySelector("canvas"), "the canvas of a strip");
+  draw(canvas, src, shown, grid, movement, delay);
+}
+
+// Kept while the children walk, so that no strip is decoded again in the middle of it.
+const images = new Map<string, HTMLImageElement>();
+const imageOf = (src: string) => {
+  const image = images.get(src) ?? Object.assign(new Image(), { src });
+  images.set(src, image);
+  return image;
+};
+
+export const preloadComing = () => Promise.allSettled(SOURCES.map((src) => imageOf(src).decode()));
 
 const CHILDREN = [
   // Not in step with Bimo.
@@ -115,6 +158,7 @@ export function Coming(props: { stood: boolean }) {
     }
     return () => {
       gone = true;
+      images.clear();
     };
   });
 
@@ -133,28 +177,30 @@ export function Coming(props: { stood: boolean }) {
     <span ref={(element) => (coming = element)} class={["coming", { "coming-ready": ready() }]}>
       <span
         class="coming-strip"
-        style={{
-          ...inPicture(places.nenek),
-          "background-image": `url("${nenek}")`,
-          "background-size": "300% 700%",
-        }}
-        ref={(hand) => starts.push(() => run(hand, waves(7, 0), 1, GRID.nenek, 800))}
-      />
+        style={inPicture(places.nenek)}
+        ref={(hand) => starts.push(() => run(hand, nenek, waves(7, 0), 1, GRID.nenek, 800))}
+      >
+        <canvas />
+      </span>
       {CHILDREN.map(({ who, strip, shadow, there, delay }) => {
-        const start = (place: Place) => (element: HTMLElement) =>
-          starts.push(() => run(element, comes(who), place[2] ?? 1, GRID.child, delay));
+        const start = (place: Place, src: string) => (element: HTMLElement) =>
+          starts.push(() => run(element, src, comes(who), place[2] ?? 1, GRID.child, delay));
         return (
           <>
             <span
               class="coming-strip"
-              style={{ ...inPicture(places.shadows[who]), "background-image": `url("${shadow}")` }}
-              ref={start(places.shadows[who])}
-            />
+              style={inPicture(places.shadows[who])}
+              ref={start(places.shadows[who], shadow)}
+            >
+              <canvas />
+            </span>
             <span
               class={["coming-strip", `coming-${who}`]}
-              style={{ ...inPicture(places[who]), "background-image": `url("${strip}")` }}
-              ref={start(places[who])}
-            />
+              style={inPicture(places[who])}
+              ref={start(places[who], strip)}
+            >
+              <canvas />
+            </span>
             <span
               class={["coming-there", `coming-there-${who}`]}
               style={{ ...inPicture(places.stills[who]), "background-image": `url("${there}")` }}
