@@ -30,6 +30,8 @@ const who={
  // the bakery. tache is a thick moustache in that color, grin a wider open mouth when happy
  pos:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",26],by:392,tache:"#2e1c18"}, guru:{glasses:1,e:{lash:1,w:50,h:68,iris:"#3a2417",light:"#7d4a2c"},b:["#3a211a",13],by:376,lip:"#c23a4c"},
  kribo:{e:{w:66,h:94,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:364,grin:1}, mempelai:{e:{lash:1,w:62,h:90,iris:"#4a2c1d"},b:["#3a211a",11],by:374,lip:"#d3283a",brides:1}, pengantin:{e:{w:56,h:78,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",18],by:384},
+ // only in the story of the bakery. old: lines of age, and a moustache with an edge, or white is lost on the skin
+ opa:{old:1,e:{w:50,h:64,iris:"#3d2f2a",light:"#7a5a46"},b:["#f4f1ee",30],by:398,tache:"#fdfbf8"},
  // the minimarket
  satpam:{e:{w:52,h:70,iris:"#33221a",light:"#6b452e"},b:["#241513",30],by:396,tache:"#241513"}, dino:{e:{w:70,h:100,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:378,freckles:1},
  lari:{e:{lash:1,w:62,h:88,iris:"#3a2417",light:"#8a5230"},b:["#2f1c18",15],by:372}, koper:{e:{w:52,h:72,iris:"#3a2417",light:"#7d4a2c"},b:["#77727c",22],by:392,goatee:"#aaa6b2"}, pantai:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#6b3719",13],by:378,lip:"#d9424a"},
@@ -38,7 +40,7 @@ const who={
  gamer:{e:{w:60,h:86,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",19],by:376}, kuat:{e:{w:54,h:74,iris:"#33221a",light:"#6b452e"},b:["#2b1a15",34],by:390,stubble:1},
  piyama:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:366,sleepy:1}};
 const whiskers=(m)=>`<path d="M96 560 C150 640 214 664 300 652 C380 640 430 628 512 630 C594 628 644 640 724 652 C810 664 874 640 928 560 L960 1024 H64Z" fill="#f4efe8"/><path d="M512 634 C450 596 372 626 330 690 C392 704 462 694 512 668 C562 694 632 704 694 690 C652 626 574 596 512 634Z" fill="#fffdf8" stroke="#d9d0cc" stroke-width="6"/>`;
-const tache=(c)=>`<path d="M512 628 C486 604 432 606 396 650 C368 684 330 690 296 668 C308 726 372 748 430 716 C462 698 490 690 512 694 C534 690 562 698 594 716 C652 748 716 726 728 668 C694 690 656 684 628 650 C592 606 538 604 512 628Z" fill="${c}"/><path d="M490 588 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`;
+const tache=(c,edge="")=>`<path d="M512 628 C486 604 432 606 396 650 C368 684 330 690 296 668 C308 726 372 748 430 716 C462 698 490 690 512 694 C534 690 562 698 594 716 C652 748 716 726 728 668 C694 690 656 684 628 650 C592 606 538 604 512 628Z" fill="${c}" ${edge}/><path d="M490 588 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`;
 // a heavy lid over the top of an eye, down to `k` of its height: the eye is cut off there, so no skin is painted
 const lid=(eye,x,y,w,h,k)=>{const Y=y-h+2*h*k, l=x-w-60, r=x+w+60; return `<clipPath id="clid${x}"><path d="M${l} ${Y} Q${x} ${Y+52} ${r} ${Y} V${y+h+60} H${l}Z"/></clipPath><g clip-path="url(#clid${x})">${eye}</g><path d="M${x-w-4} ${Y+2} Q${x} ${Y+52} ${x+w+4} ${Y+2}" stroke="#2a1714" stroke-width="19" fill="none" stroke-linecap="round"/>`};
 const yawn=`<ellipse cx="512" cy="716" rx="40" ry="50" fill="#8c2b26" stroke="#7c2f25" stroke-width="10"/><ellipse cx="512" cy="744" rx="24" ry="17" fill="#ef7f78"/>`;
@@ -52,7 +54,8 @@ const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="", BY=o.by+(o.n?1
  const my=o.m?24:o.beard?44:o.tache?58:o.goatee?-22:0;
  s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: o.boy?open(668,70): smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
- if(o.tache) s=s.replace(nose,tache(o.tache));
+ if(o.tache) s=s.replace(nose,tache(o.tache,o.old?'stroke="#b9aaa6" stroke-width="9" stroke-linejoin="round"':""));
+ if(o.old) s+=`<path d="M236 520 l-40 -16 M236 556 l-42 8 M788 520 l40 -16 M788 556 l42 8 M430 318 Q512 300 594 318" stroke="#b0714c" stroke-width="9" fill="none" stroke-linecap="round" opacity=".6"/>`;
  if(o.brides) s+=`<path d="M512 300 q18 30 0 52 q-18 -22 0 -52Z" fill="#c9861c"/>`;
  if(o.goatee) s+=`<path d="M416 722 Q452 768 512 746 Q572 768 608 722 Q628 836 512 884 Q396 836 416 722Z" fill="${o.goatee}"/><path d="M466 778 q8 40 30 66 M558 778 q-8 40 -30 66" stroke="#c9c6cf" stroke-width="10" fill="none" stroke-linecap="round"/>`;
  if(o.n) s+=`<path d="M414 660 q-22 30 -6 62 M610 660 q22 30 6 62" stroke="#b0714c" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6"/>`;

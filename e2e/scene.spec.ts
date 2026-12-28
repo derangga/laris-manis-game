@@ -174,6 +174,22 @@ test.describe("with a download that fails", () => {
   }
 });
 
+// 2-4 is passed, and World 2 has 8 stars. No star on 3-1.
+const PASSED_TWO = { ...PASSED, "2-1": TWO, "2-2": TWO, "2-3": TWO, "2-4": TWO };
+const bakery = (page: Page) => region(page, "Dunia 3: Toko Roti");
+
+test("the scene of the bakery plays once, before the map of World 3", async ({ page }) => {
+  await start(page, PASSED_TWO);
+  await tap(page, "Main");
+  await expect(page.locator(".opening-bubble")).toContainText("Saya mau berhenti");
+  await read(page);
+  await expect(bakery(page)).toBeFocused();
+  expect((await saved(page))["seen"]).toEqual(["bakery"]);
+  await page.reload();
+  await tap(page, "Main");
+  await expect(bakery(page)).toBeVisible();
+});
+
 // No scene before a shift is built yet, so this test moves the market's to 2-1 in the build.
 test.describe("a scene before a shift", () => {
   // The worker would answer in the place of the test.
@@ -265,7 +281,11 @@ test.describe("Lihat cerita", () => {
     }
 
     await openCard();
-    await expect(card(page).getByRole("listitem")).toHaveText(["Libur sekolah", "Lapak di pasar"]);
+    await expect(card(page).getByRole("listitem")).toHaveText([
+      "Libur sekolah",
+      "Lapak di pasar",
+      "Resep Opa Roti",
+    ]);
     // After the card has faded in, or axe reads its colors half way.
     await card(page).evaluate((dialog) =>
       Promise.all(dialog.getAnimations().map((one) => one.finished)),
@@ -373,27 +393,34 @@ for (const viewport of [
   test.describe(`at ${viewport.width} x ${viewport.height}`, () => {
     test.use({ viewport });
 
-    test("no words of the scene leave the window or cover a face", async ({ page }, info) => {
-      await start(page);
-      await tap(page, "Main");
-      for (let at = 1; at <= 6; at++) {
-        await expect(line(page, at)).toBeVisible();
-        await expect
-          .poll(() =>
-            page
-              .locator(".village-picture:not([hidden]) img")
-              .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-          )
-          .toBe(true);
-        expect(await faults(page)).toEqual([]);
-        const shots = process.env["SHOTS"];
-        if (shots && info.project.name === "chromium") {
-          await page.screenshot({
-            path: `${shots}/${viewport.width}x${viewport.height}-${at}.png`,
-          });
+    for (const [name, progress] of [
+      ["market", PASSED],
+      ["bakery", PASSED_TWO],
+    ] as const) {
+      test(`no words of the ${name} scene leave the window or cover a face`, async ({
+        page,
+      }, info) => {
+        await start(page, progress);
+        await tap(page, "Main");
+        for (let at = 1; at <= 6; at++) {
+          await expect(line(page, at)).toBeVisible();
+          await expect
+            .poll(() =>
+              page
+                .locator(".village-picture:not([hidden]) img")
+                .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+            )
+            .toBe(true);
+          expect(await faults(page)).toEqual([]);
+          const shots = process.env["SHOTS"];
+          if (shots && info.project.name === "chromium") {
+            await page.screenshot({
+              path: `${shots}/${name}-${viewport.width}x${viewport.height}-${at}.png`,
+            });
+          }
+          await tap(page, "Lanjut");
         }
-        await tap(page, "Lanjut");
-      }
-    });
+      });
+    }
   });
 }

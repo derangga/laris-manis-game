@@ -39,6 +39,7 @@ export const bakery: WorldSet = {
   drawings: async () => (await import("./bakery-drawings")).drawnBakery,
   color: "pink",
   map: bakeryMap,
+  scenes: { map: () => import("../story/bakery") },
   rope: "bake-wood-shade",
   closedSign: bakeryClosedSign,
   tips: { two: m.nenek_two_bakery, closed: m.closed_tip_bakery },

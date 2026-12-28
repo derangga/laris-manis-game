@@ -118,7 +118,11 @@ const passed = { stars: 3, gold: false };
 const WORLD_1 = { "1-1": passed, "1-2": passed, "1-3": passed, "1-4": passed };
 
 // Opens the title with these stages passed. Gives back what says whether a file is kept.
-async function open(page: Page, progress: Record<string, typeof passed>, seen = ["market"]) {
+async function open(
+  page: Page,
+  progress: Record<string, typeof passed>,
+  seen = ["market", "bakery"],
+) {
   const save = JSON.stringify({
     version: 1,
     player: "tala",

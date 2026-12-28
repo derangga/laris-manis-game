@@ -140,6 +140,7 @@ async function passStageOf(
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
+    seen: ["bakery"],
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   await page.goto("/");

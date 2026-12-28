@@ -33,6 +33,7 @@ for x in range(-16,17,3): leaves('tree',(x+.6*(x%2),14.5,2.6+.5*(x%3)),1.9,('#3f
 sun=D.new('Sun',bpy.data.lights.new('Sun','SUN')); s.collection.objects.link(sun); sun.data.energy=3.2; sun.data.angle=radians(1.5); sun.rotation_euler=(radians(44),radians(-22),0)
 
 # ---- who cheers. Tala's skeleton is what storykit.py bends ----
+# storybakery.py runs this file up to the line above.
 for n,(f,sc) in dict(Tala=(tala,1.0),Nenek=(nenek,.98),Pos=BAKERY['Pos'],Guru=BAKERY['Guru']).items(): BASKET.clear(); rigged(f,n,sc)
 movements(D['Tala']); D['Tala_Body'].hide_render=True
 W,H,TALL,BELOW=844,390,740,60; ALL=TALL+BELOW

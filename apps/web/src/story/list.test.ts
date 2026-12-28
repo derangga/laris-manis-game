@@ -23,10 +23,9 @@ test("a scene is reached once its stage has a star, or once it is seen", () => {
   expect(names({}, ["market"])).toEqual(["opening", "market"]);
 });
 
-// The places of scenes 2 and 3 of docs/game-story.md, which are not built yet.
+// The place of scene 3 of docs/game-story.md, which is not built yet.
 const LATER: ReadonlyArray<Scene> = [
   ...SCENES,
-  { name: "bakery", title: () => "", at: { stage: "3-1", map: true } },
   { name: "wedding", title: () => "", at: { stage: "3-4" } },
 ];
 

@@ -176,3 +176,25 @@ def pengantin(loc,turn):
     lock('plume',[(0,-.245,.18),(0,-.24,.27),(0,-.20,.345),(0,-.13,.375)],.042,w,C,.5)
     return P
 BAKERY=dict(Pos=(pos,1.06),Guru=(guru,1.02),Kribo=(kribo,1.03),Mempelai=(mempelai,1.02),Pengantin=(pengantin,1.07))
+def opa(loc,turn):
+    "Opa Roti, the baker who retires. Only the story has him, so he is not in BAKERY and in no model. A low cap: Mas Koki's hat is high"
+    P=empty('Opa',loc,turn,1.02); sk=skin('skin-opa','#e9ab80','opa'); s2=skin('skin-opa-b','#e9ab80'); wh=glossy('hair-white','#e4e0e6','#ffffff'); w=WHITE()
+    pk=toon('opa-pink','#e8619c',shade=srgb('#a8609c')); cr=toon('opa-cream','#fff6e2',shade=srgb('#bda9cb')); sh=toon('opa-shirt','#7fa9c9'); shd=toon('opa-shirt-d','#5c87ab')
+    for s in(-1,1): leg(P,s,s2,shoe=toon('shoe-opa','#6b3f2c',gloss=.4),trouser=toon('trousers-opa','#7a5c4a'),x=.08)
+    B=[(.34,.176,.148),(.37,.178,.150),(.46,.166,.140),(.56,.156,.128),(.66,.152,.116),(.70,.147,.108),(.76,.108,.084),(.80,.055,.052)]
+    lathe('jk',B,sh,parent=P,seg=44)
+    # the apron, in stripes: each is its own strip of cloth, the skirt under the belt and the bib over it
+    def stripes(prof,half,n):
+        for i in range(n): lathe('apron',prof,pk if i%2==0 else cr,parent=P,arc=(-half+2*half*i/n,-half+2*half*(i+1)/n),off=.014,seg=3)
+    stripes([(.27,.196,.168),(.37,.182,.154),(.49,.164,.138)],1.15,9); stripes([(.49,.164,.138),(.58,.156,.128),(.67,.153,.116)],.72,5)
+    lathe('band',[(.475,.169,.143),(.51,.166,.140)],pk,parent=P,off=.018,seg=40)
+    for s in(-1,1): tube('strap',[front(B,s*.09,.66,.022),front(B,s*.085,.75,.018),(s*.06,-.02,.815),(s*.05,.06,.775)],.014,pk,P,flatten=.5,seg=8,n=10)
+    for s in(-1,1): lock('coll',[(s*.012,-.085,.80),(s*.05,-.11,.782),(s*.085,-.1,.755)],.03,w,P)
+    for s in(-1,1): arm(P,(s*.135,0,0),None,None,s2,sh,.9,r=(.068,.062,.056),cuff=shd)
+    neck(P,s2); H=headroot(P,(4,0,0)); head(H,sk); scalp(H,wh,out=1.035,front=.66,side=-.05,back=-.5); flatten_top(H,.13)
+    for s in(-1,1):
+        for k in range(3): lock('sideb',[on_head(s*(74+k*24),.45,1.08),on_head(s*(82+k*24),.08,1.14),on_head(s*(78+k*24),-.30-.07*k,1.1)],.046,wh,H)
+    C=empty('bakercap',(0,.012,.105)); C.parent=H; C.rotation_euler=(radians(-9),0,0)
+    lathe('band2',[(0,.247,.238),(.008,.252,.243),(.052,.25,.241),(.06,.24,.232)],pk,parent=C,seg=48)
+    lathe('top',[(.055,.24,.232),(.085,.268,.258),(.118,.258,.248),(.14,.19,.182),(.148,.0,.0)],w,parent=C,seg=48,fold=lambda t,h:1+.02*(abs(sin(t*6))-.5))
+    return P

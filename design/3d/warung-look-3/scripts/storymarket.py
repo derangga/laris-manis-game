@@ -16,6 +16,7 @@ def render(ns,k,camera,people,eyes,show):
     if SCALE==4: SPOTS[k]=ns['blink'](ns['OUT']+k,eyes,SCALE,ns['W'],ns['H'],ns['TALL']-ns['H'],ns['BELOW'])
 SCALE=float(os.environ.get('SCALE',4)); SPOTS={}
 
+# storybakery.py runs this file up to the line below, for shop() and render().
 # ---- the warung, with the camera of the story's third picture, which leaves room for a bubble. It and the
 # market's stand a little to the right, so that nobody is behind the buttons of a wide phone ----
 warung=shop('story.py','PICTURES={'); CAMERA=((.2,-8,2.1),5.2,26)

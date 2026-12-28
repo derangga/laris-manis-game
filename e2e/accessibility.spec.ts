@@ -267,7 +267,7 @@ test("the bakery's result and badge", async ({ page }) => {
 });
 
 test("the bakery's closed shop", async ({ page }) => {
-  await start(page, { progress: BAKERY });
+  await start(page, { progress: BAKERY, seen: ["bakery"] });
   await playBakery(page);
   // The guided customer comes before the clock starts.
   await serveBread(page);
