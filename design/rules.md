@@ -24,7 +24,7 @@ Laris Manis is a cashier game for children aged 7 to 10. It is played in landsca
 - When counting change, `block-1` is the total and `block-2` is the change. In a multiplication the rows take turns.
 - Boxes are `box` pink with a `pink` ribbon. A full box turns `patience-good`.
 - `star-empty` is a grey green, so an empty star stands out on the road and on `cream`.
-- `cream` means Nenek or the game is speaking, so every board and dialog is cream. `paper` means a customer is speaking.
+- `cream` means Nenek or the game is speaking, so every board and dialog is cream. `paper` means someone else is speaking: a customer, Bimo or Tala.
 - `answer-right` and `answer-wrong` fill the answer box. A wrong answer also gets a `red` border and a puzzled customer, so color is never the only sign.
 - Use `block-1` to `block-5` in order, one color for each price.
 - For text on the scene, put it on a sign, pill, tag or bubble. `ink` straight on `wood-front` or `shop-wall` is too weak.

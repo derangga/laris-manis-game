@@ -328,7 +328,7 @@
   "opening_2": "Aduh, ramai sekali! Kalkulator Nenek malah mati.",
   "opening_3": "Tenang, Nenek bisa hitung tanpa kalkulator. Kalian juga bisa!",
   "opening_4": "Ini celemek buat kalian. Ayo, bantu Nenek!",
-  "picture_count": "Gambar {number} dari 4",
+  "picture_count": "Bagian {number} dari {count}",
   "skip": "Lewati",
   "story": "Lihat cerita",
   "settings_title": "Pengaturan",

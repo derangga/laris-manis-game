@@ -231,7 +231,9 @@ Approved on 24 December 2026.
 
 Approved on 24 December 2026. The text of the four pictures is in [the game story](game-story.md).
 
-- The opening has the same dots, "Lewati" and "Lanjut" as the ending. The buttons stay at the bottom right in every picture. Picture 4 has only "Lanjut".
+- The opening has the same dots, "Lewati" and "Lanjut" as the ending. The buttons stay at the bottom right for every line. The last line has only "Lanjut".
+- The opening is the first scene of one story screen, `StoryScreen`, which also plays the later scenes. A scene is a list of lines. Each line has its words, its picture, who speaks (or nobody, for a sign) and the place of its sign or bubble. There is one dot for each line, not for each picture, and a screen reader hears "Bagian 2 dari 4" for any count.
+- In a scene, Nenek's bubble is cream and every other speaker's is white. The tail points right for Nenek and left for the others, and a line can turn it the other way.
 - Bimo and Tala have no aprons in the opening, because Nenek gives them the aprons in picture 4.
 - A thought bubble shows Nenek's sum. She never taps her head, for the same reason as in the ending.
 - The dead calculator is the one from the ending, with a sad face on its screen.

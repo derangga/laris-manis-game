@@ -61,7 +61,7 @@ for (const viewport of [
       await page.goto("/");
       await tap(page, "Main");
       for (let picture = 1; picture <= 4; picture++) {
-        await expect(page.getByRole("img", { name: `Gambar ${picture} dari 4` })).toBeVisible();
+        await expect(page.getByRole("img", { name: `Bagian ${picture} dari 4` })).toBeVisible();
         await expect(pictures(page)).toHaveCount(1);
         await drawn(page);
         expect(await faults(page)).toEqual([]);
@@ -76,6 +76,46 @@ for (const viewport of [
     });
   });
 }
+
+test("a double tap goes on by one line, which a screen reader hears once", async ({ page }) => {
+  await page.goto("/");
+  await tap(page, "Main");
+  const heard = page.locator(".opening .lm-heard");
+  await heard.evaluate((words) => {
+    new MutationObserver((records) => {
+      const changes = records.reduce(
+        (sum, record) => sum + (record.type === "characterData" ? 1 : record.addedNodes.length),
+        0,
+      );
+      words.dataset["changes"] = `${Number(words.dataset["changes"] ?? 0) + changes}`;
+    }).observe(words, { childList: true, characterData: true, subtree: true });
+  });
+  for (let line = 2; line <= 4; line++) {
+    await page.clock.runFor(700);
+    // Only a new element is read also when its words are the ones before.
+    await heard.locator("span").evaluate((words) => (words.dataset["before"] = ""));
+    await page
+      .getByRole("button", { name: "Lanjut", exact: true })
+      .evaluate((button: HTMLButtonElement) => {
+        button.click();
+        button.click();
+      });
+    await expect(page.getByRole("img", { name: `Bagian ${line} dari 4` })).toBeVisible();
+    await expect(heard.locator("span:not([data-before])")).toHaveCount(1);
+    await expect(heard.locator("span")).toHaveCount(1);
+    await expect(heard).toHaveAttribute("data-changes", `${line - 1}`);
+  }
+  await expect(page.getByRole("button", { name: "Lewati" })).toBeHidden();
+  // The second tap must not take back the way to the choice.
+  await page.clock.runFor(700);
+  await page
+    .getByRole("button", { name: "Lanjut", exact: true })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(page.getByRole("button", { name: "Tala", exact: true })).toBeVisible();
+});
 
 test("Bimo and Tala walk to the warung and stay there", async ({ page }) => {
   await page.goto("/");

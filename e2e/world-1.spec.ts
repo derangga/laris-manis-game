@@ -28,7 +28,7 @@ const tap = (page: Page, name: string | RegExp) => tapWhenReady(page, button(pag
 test("a new child passes 1-1, and the save is kept", async ({ page }) => {
   await newPlayer(page, async () => {
     for (let picture = 1; picture <= 4; picture++) {
-      await expect(page.getByRole("img", { name: `Gambar ${picture} dari 4` })).toBeVisible();
+      await expect(page.getByRole("img", { name: `Bagian ${picture} dari 4` })).toBeVisible();
       await tap(page, "Lanjut");
     }
   });

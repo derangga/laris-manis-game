@@ -297,10 +297,12 @@ button.lm-item {
   left: -16px;
   bottom: 5px;
 }
-.lm .lm-hint .lm-tail,
-.lm.lm-hint .lm-tail {
+.lm .lm-tail-right {
   left: auto;
   right: -16px;
+}
+.lm .lm-hint .lm-tail,
+.lm.lm-hint .lm-tail {
   bottom: 8px;
 }
 .lm-blocks {

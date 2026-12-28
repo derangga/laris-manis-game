@@ -81,7 +81,7 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await tap(page, "Tutup");
   await tap(page, "Main");
   for (let picture = 1; picture <= 4; picture++) {
-    await expect(page.getByRole("img", { name: `Gambar ${picture} dari 4` })).toBeVisible();
+    await expect(page.getByRole("img", { name: `Bagian ${picture} dari 4` })).toBeVisible();
     await check(page, `opening ${picture}`);
     await tap(page, "Lanjut");
   }

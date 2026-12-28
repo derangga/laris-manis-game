@@ -1,17 +1,14 @@
-// The story before the choice, as OpeningScreen of the mockup.
-import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
+// The story before the choice, as OpeningScreen of the mockup: the first scene of StoryScreen.
+import { createSignal, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { asked2d } from "../shift/view";
-import { tapGuard } from "../ui/guard";
-import { QuietButton } from "../ui/QuietButton";
-import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
-import { SpeechBubble } from "../ui/SpeechBubble";
 import { placeIn } from "../ui/VillagePicture";
 import type { Picture } from "./art";
 import type * as Flat from "./FlatStory";
+import { StoryScreen } from "./StoryScreen";
+import type { Scene } from "./StoryScreen";
 import { preloadStory, VillageStory } from "./VillageStory";
-import "./opening.css";
 
 // Asked for before the story is, by a child who will see it.
 export const preload = () => {
@@ -19,34 +16,6 @@ export const preload = () => {
     preloadStory();
   }
 };
-
-const PICTURES = [1, 2, 3, 4] as const;
-const NEXT: Record<Picture, Picture | null> = { 1: 2, 2: 3, 3: 4, 4: null };
-const WORDS = { 1: m.opening_1, 2: m.opening_2, 3: m.opening_3, 4: m.opening_4 };
-
-// Which words start a new line in the mockup, on a wide and on a small phone.
-// The numbers are word positions, so a changed opening_* text needs new ones.
-const BREAKS: Record<Picture, readonly [ReadonlyArray<number>, ReadonlyArray<number>]> = {
-  1: [[3], [3, 7]],
-  2: [[3], [3]],
-  3: [
-    [3, 6],
-    [3, 6],
-  ],
-  4: [[4], [2, 5]],
-};
-// What stands before the word at `i`.
-function gap(i: number, starts: ReadonlyArray<number>) {
-  if (i === 0) {
-    return "";
-  }
-  return starts.includes(i) ? "\n" : " ";
-}
-const broken = (text: string, starts: ReadonlyArray<number>) =>
-  text
-    .split(" ")
-    .map((word, i) => gap(i, starts) + word)
-    .join("");
 
 // Where Nenek's bubble ends and hangs in 2D, on a wide and on a small phone.
 const FLAT_BUBBLE = {
@@ -87,91 +56,56 @@ function wordsPlace(picture: Picture, screen: Screen) {
   return { right: `${view.width - left}px`, bottom: `${bottom}px` };
 }
 
-export function OpeningScreen(props: { onDone: () => void }) {
-  const textId = createUniqueId();
-  const [picture, setPicture] = createSignal<Picture>(1);
-  let story!: HTMLElement;
-
+function Pictures(props: { picture: Picture; screen: Screen }) {
   const [flat, setFlat] = createSignal<typeof Flat>();
   if (asked2d) {
     void import("./FlatStory").then(setFlat, () => {});
   }
-
-  // One guard for each picture, so a double tap does not skip one that nobody saw.
-  let guard = tapGuard();
-  const next = () => {
-    const after = NEXT[picture()];
-    if (!after) {
-      return props.onDone();
-    }
-    guard = tapGuard();
-    setPicture(after);
-  };
-
-  onSettled(() => story.focus({ preventScroll: true }));
-
-  return (
-    <ScaledScreen>
-      {(screen) => {
-        const size = () => (screen().wide ? 0 : 1);
-        const words = () => broken(WORDS[picture()](), BREAKS[picture()][size()]);
-        return (
-          <section
-            class="opening"
-            tabindex="-1"
-            aria-labelledby={textId}
-            ref={(element) => (story = element)}
-          >
-            {/* The words for a screen reader, who hears each new picture from here. */}
-            <p id={textId} class="lm-heard" aria-live="polite">
-              {WORDS[picture()]()}
-            </p>
-            <div class="opening-pictures" aria-hidden="true">
-              {asked2d ? (
-                <Show when={flat()} keyed>
-                  {({ FlatStory }: typeof Flat) => (
-                    <FlatStory picture={picture()} screen={screen()} />
-                  )}
-                </Show>
-              ) : (
-                <VillageStory picture={picture()} screen={screen()} />
-              )}
-              <Show
-                when={picture() > 1}
-                fallback={
-                  <div class="opening-sign" style={wordsPlace(picture(), screen())}>
-                    {words()}
-                  </div>
-                }
-              >
-                <div class="lm-narrow opening-bubble" style={wordsPlace(picture(), screen())}>
-                  <SpeechBubble speaker="nenek">
-                    <span class="opening-said">{words()}</span>
-                  </SpeechBubble>
-                </div>
-              </Show>
-            </div>
-            {/* Not live: it names the dots, and the words above are all that is announced. */}
-            <div
-              class="opening-dots"
-              role="img"
-              aria-label={m.picture_count({ number: picture() })}
-            >
-              {PICTURES.map((number) => (
-                <span class={{ "opening-dot-on": number <= picture() }} />
-              ))}
-            </div>
-            <div class="opening-buttons">
-              <Show when={picture() < 4}>
-                <QuietButton onClick={() => guard(props.onDone)()}>{m.skip()}</QuietButton>
-              </Show>
-              <button type="button" class="lm lm-button" onClick={() => guard(next)()}>
-                {m.next()}
-              </button>
-            </div>
-          </section>
-        );
-      }}
-    </ScaledScreen>
+  return asked2d ? (
+    <Show when={flat()} keyed>
+      {({ FlatStory }: typeof Flat) => <FlatStory picture={props.picture} screen={props.screen} />}
+    </Show>
+  ) : (
+    <VillageStory picture={props.picture} screen={props.screen} />
   );
+}
+
+const OPENING: Scene<Picture> = {
+  pictures: Pictures,
+  lines: [
+    {
+      text: m.opening_1,
+      breaks: [[3], [3, 7]],
+      picture: 1,
+      place: (screen) => wordsPlace(1, screen),
+    },
+    {
+      text: m.opening_2,
+      breaks: [[3], [3]],
+      picture: 2,
+      who: "nenek",
+      place: (screen) => wordsPlace(2, screen),
+    },
+    {
+      text: m.opening_3,
+      breaks: [
+        [3, 6],
+        [3, 6],
+      ],
+      picture: 3,
+      who: "nenek",
+      place: (screen) => wordsPlace(3, screen),
+    },
+    {
+      text: m.opening_4,
+      breaks: [[4], [2, 5]],
+      picture: 4,
+      who: "nenek",
+      place: (screen) => wordsPlace(4, screen),
+    },
+  ],
+};
+
+export function OpeningScreen(props: { onDone: () => void }) {
+  return <StoryScreen scene={OPENING} onDone={props.onDone} />;
 }
