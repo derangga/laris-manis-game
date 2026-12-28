@@ -1,4 +1,4 @@
-<!-- @dsCard group="Screens" height=1640 width=876 -->
+<!-- @dsCard group="Screens" height=2452 width=876 -->
 <!doctype html>
 <html lang="id">
 <head><meta charset="utf-8"><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><script src="../../lib/react.production.min.js"></script><script src="../../lib/react-dom.production.min.js"></script><script src="../../bundle.js"></script><title>EndingScreen</title>
@@ -6,8 +6,11 @@
 <body>
 <div id="root"></div>
 <script>
-var L=window.LarisManis,h=React.createElement;
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'844px',gap:16}},h(L.EndingScreen,{width:844,height:390,picture:1}),h(L.EndingScreen,{width:844,height:390,picture:2}),h(L.EndingScreen,{width:844,height:390,picture:3}),h(L.EndingScreen,{width:844,height:390,picture:4})));
+// ?line=3&width=640&height=360 shows one screen alone, for a screenshot
+var L=window.LarisManis,h=React.createElement,q=new URLSearchParams(location.search);
+var root=document.getElementById('root'),one=+q.get('line');
+if(one) root.style.cssText='padding:0;border-radius:0';
+ReactDOM.createRoot(root).render(one?h(L.EndingScreen,{width:+q.get('width')||844,height:+q.get('height')||390,line:one}):h('div',{style:{display:'grid',gridTemplateColumns:'844px',gap:16}},[1,3,6,8,12,13].map(function(n){return h(L.EndingScreen,{key:n,width:844,height:390,line:n})})));
 </script>
 </body>
 </html>

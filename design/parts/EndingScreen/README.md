@@ -1,11 +1,21 @@
 # EndingScreen
 
-The end of the story, in four pictures.
+The end of the story: twelve lines on five pictures, then the logo. The words are scene 9 of [the game story](../../../docs/game-story.md).
 
 - It plays the first time the player passes 6-4, even with one star. If the player also earns the badge, BadgeScreen comes first. The gate "Pulang" on the map plays it again.
-- The bus goes home, the warung turns out to have stayed open, every customer comes, and the calculator is repaired. Nenek cheers and says: "Tapi kita punya yang lebih hebat!"
-- `picture` is the first one to show, from 1 to 4. The part goes to the next one by itself on "Lanjut".
-- "Lewati" and "Selesai" both call `onDone`.
-- Bimo and Tala ride in the bus in picture 1, cheer beside Nenek and Oyen in picture 3, and stand behind the counter on both sides of her in picture 4.
-- In picture 3 every customer's face is visible. The rows are far apart, and tall hats and props are in the back row. A strip under each person in the two back rows makes the body longer, so nobody floats.
-- In picture 4 the bubble stays clear of Nenek's raised hand.
+- The pictures are in the look of the village. `ending-1.webp` to `ending-5.webp` are drafts from [`storyending.py`](../../3d/warung-look-3/scripts/storyending.py); #108 makes the final art. Nobody blinks or moves in them.
+
+| Picture | What it shows | Lines |
+|---|---|---|
+| 1. The bus home | Oyen, Bimo, Tala and Nenek in the windows | Bimo, Tala |
+| 2. The first warung | Nenek, and a framed photo of every shop they built: the market stall, the bakery, the minimarket, the hypermarket and the four branches | Nenek, two lines |
+| 3. Everyone comes | Every customer, with Mbak Ayu and Mas Bagus in front in everyday clothes, holding their wedding photo | A sign, Mbak Ayu |
+| 4. The gift | Bimo and Tala in their new aprons, "Jagoan Laris Manis!", beside Nenek | Nenek, two lines |
+| 5. The calculator | The calculator that broke in the opening, with a number on its screen | Bimo, Nenek, Tala, Nenek |
+
+- There is one dot for each line. "Lanjut" goes to the next one. The last line has no "Lewati".
+- The logo comes only after the last line. It appears slowly over picture 5, and the button is "Selesai". "Lewati" and "Selesai" both call `onDone`.
+- The words of the new apron are three short rows, so a small phone can read them.
+- In picture 3 every face is visible on both phone sizes. The rows stand on steps, tall hats are in the back row, and nobody's face is behind the buttons or a bubble.
+- `picture` is the first one to show, from 1 to 5. `line` picks a line instead, from 1 to 12, and 13 is the logo.
+- `preview.html?line=3&width=640&height=360` shows one screen alone.

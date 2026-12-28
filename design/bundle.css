@@ -184,6 +184,8 @@ button.lm-item { padding: 0; cursor: pointer; position: relative; width: 96px; b
 .lm .wave { transform-origin: 143px 192px; animation: lm-wave .7s ease-in-out infinite; }
 .lm-hang { transform-origin: 50% 0; animation: lm-hang 4s ease-in-out infinite; }
 .lm-pop { animation: lm-pop .28s ease-out; }
+.lm-fade { animation: lm-fade 1.6s ease-out; }
+@keyframes lm-fade { from { opacity: 0; } }
 .lm-point { animation: lm-point 1s ease-in-out infinite; }
 .lm-give { animation: lm-give .3s cubic-bezier(.23, 1, .32, 1); }
 .lm-take { animation: lm-take .35s cubic-bezier(.23, 1, .32, 1); }
@@ -211,7 +213,7 @@ button.lm-item { padding: 0; cursor: pointer; position: relative; width: 96px; b
 @media (prefers-reduced-motion: reduce) {
   .lm, .lm *, .lm *::before, .lm *::after { animation: none !important; transition: none !important; }
   .lm-button:active, .lm-key:active:not(:disabled), .lm-item:active .lm-art, .lm-quiet:active, .lm-spot:active, .lm-gate:active, .lm-slot:active .lm-slot-money, .lm-group:active .lm-group-things, .lm-bread-tray:active .lm-bread-tray-metal { transform: none; }
-  .lm-breathe, .lm-hang, .lm-pop, .lm-point, .lm-give, .lm-take, .lm-swing, .lm-turn, .lm-star-in, .lm-drawer-in, .lm-coin-in, .lm-tier { animation: none !important; }
+  .lm-breathe, .lm-hang, .lm-pop, .lm-point, .lm-give, .lm-take, .lm-swing, .lm-turn, .lm-star-in, .lm-drawer-in, .lm-coin-in, .lm-tier, .lm-fade { animation: none !important; }
   .lm-knob { transition: none !important; }
 }
 

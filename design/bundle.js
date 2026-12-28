@@ -95,10 +95,10 @@
   }
 
   function SpeechBubble(p) {
-    var nenek = p.speaker === 'nenek';
+    var nenek = p.speaker === 'nenek', turned = p.tail && p.tail !== (nenek ? 'right' : 'left'), right = turned ? !nenek : nenek;
     return h('div', { className: cx('lm lm-speech', nenek && 'lm-hint'), style: p.style, 'aria-live': 'polite' },
-      h(Svg, { box: '0 0 20 20', width: 20, height: 20, className: 'lm-tail', art:
-        '<path d="' + (nenek ? 'M1 2L18 16L1 15' : 'M19 2L2 16L19 15') + '" fill="var(--' + (nenek ? 'cream' : 'paper') + ')" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>' }),
+      h(Svg, { box: '0 0 20 20', width: 20, height: 20, className: 'lm-tail', style: turned ? { left: right ? 'auto' : -16, right: right ? -16 : 'auto' } : null, art:
+        '<path d="' + (right ? 'M1 2L18 16L1 15' : 'M19 2L2 16L19 15') + '" fill="var(--' + (nenek ? 'cream' : 'paper') + ')" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>' }),
       p.children);
   }
   function AnswerBlocks(p) {
@@ -2425,57 +2425,47 @@
         h(NumberPad, { canCheck: v.bisaCek, onKey: v.onTekan, style: { flex: "1" } })));
   }
 
-  /* The way home, in four pictures. The player can skip it. */
+  /* The way home, in five pictures and twelve lines, then the logo. The player can skip it. The pictures are
+     drafts in the look of the village, made by 3d/warung-look-3/scripts/storyending.py. Each line: its picture,
+     who speaks ('sign' for nobody), its words, and the tip of its tail on the 844 x 390 picture with the side
+     the tail is on. */
+  var ENDING = [
+    [1, 'bimo', 'Nek, toko kita sekarang\nada di banyak kota!', 335, 124, 'left'],
+    [1, 'tala', 'Wah, perjalanan kita\nsudah jauh sekali!', 420, 124, 'right'],
+    [2, 'nenek', 'Kita pulang!\nSemuanya mulai\ndari warung ini.', 696, 116, 'right'],
+    [2, 'nenek', 'Warung ini\ntidak pernah\nNenek tutup.', 696, 116, 'right'],
+    [3, 'sign', 'Semua pelanggan datang ke warung!'],
+    [3, 'ayu', 'Ini foto pernikahan\nkami, Nek. Terima\nkasih kuenya!', 24, 150, 'left'],
+    [4, 'nenek', 'Dulu kalian datang\nuntuk bantu Nenek\njaga warung.', 480, 165, 'left'],
+    [4, 'nenek', 'Sekarang, lihat! Kita\npunya banyak toko\ndan banyak teman.', 480, 165, 'left'],
+    [5, 'bimo', 'Nek,\nkalkulatornya\nmenyala lagi!', 170, 130, 'left'],
+    [5, 'nenek', 'Haha, iya. Tapi ada\nyang lebih hebat\ndari kalkulator.', 376, 123, 'right'],
+    [5, 'tala', 'Apa itu, Nek?', 668, 128, 'right'],
+    [5, 'nenek', 'Kita semua! Kita\nbelajar dan bekerja\nbersama.', 376, 123, 'right']
+  ];
+  /* `picture` is the first one to show, from 1 to 5. `line` picks a line instead, and 13 is the logo. */
   function EndingScreen(p) {
-    var [ke, setKe] = R.useState(p.picture || 1);
-    const v = (() => {
-    const w = p.width ?? 844, h = p.height ?? 390, wide = w > 740, baris = [['kakek', 'koki', 'konten', 'kribo', 'selancar', 'dino', 'pantai', 'kuat', 'guru', 'dalang'], ['pos', 'satpam', 'syal', 'ojek', 'piyama', 'kupon', 'lari', 'gamer', 'koper'], ['ibu', 'bapak', 'adik', 'bagus', 'kembar', 'ayu', 'tante', 'kid', 'cilik']];
-    const ow = wide ? 80 : 64, selisih = wide ? 57 : 46, tepi = wide ? [24, 62, 34] : [10, 40, 20];
-    const polos = { pantai: 'pantai', lari: 'lari', koper: 'om', kribo: 'tee', gamer: 'hoodie', kuat: 'bajaj' };
-    const ramai = baris.flatMap((r, i) => r.map((rupa, k) => ({ rupa, w: ow, t: ow * 1.25 - 3, bawah: i < 2 ? (2 - i) * selisih + 3 : 0, warna: polos[rupa] ? 'linear-gradient(90deg, var(--' + polos[rupa] + ') 76%, color-mix(in srgb, var(--ink) 14%, var(--' + polos[rupa] + ')) 76%)' : 'none', skala: 'scaleY(' + Math.max(1, (2 - i) * selisih / 5 + 1) + ')', x: Math.round(tepi[i] + k * (w - 2 * tepi[i] - ow) / (r.length - 1)), y: 82 + (2 - i) * selisih, z: i + 1 })).reverse());
-    const lanjut = () => ke < 4 ? setKe(ke + 1) : p.onDone && p.onDone();
-    return { w, h, ke, g1: ke === 1, g2: ke === 2, g3: ke === 3, g4: ke === 4, warung: ke > 1, ramai, belumAkhir: ke < 4, tombol: ke < 4 ? 'Lanjut' : 'Selesai', onLanjut: lanjut, onLewati: p.onDone, titik: [1, 2, 3, 4].map(i => i <= ke ? 'var(--smile)' : 'var(--paper)'),
-      narasi: { 1: 'Empat cabang sudah buka. Waktunya pulang!', 3: 'Semua pelanggan datang ke warung!' }[ke], narasiY: 36, bicara: ke === 2 || ke === 4, ucap: ke === 2 ? 'Warung ini selalu buka.\nNenek tidak pernah menutupnya.' : 'Kalkulatornya sudah dibetulkan.\nTapi kita punya yang lebih hebat!',
-      bR: ke === 4 ? (wide ? 436 : 326) : wide ? 410 : 300, bY: ke === 4 ? (wide ? 62 : 40) : wide ? 92 : 82, bW: ke === 4 ? (wide ? 380 : 300) : wide ? 330 : 275, n2x: wide ? 470 : 352, n2w: wide ? 172 : 150, n4x: wide ? 460 : 350, n4w: wide ? 180 : 156, k4x: wide ? 300 : 210, k4w: wide ? 84 : 74, n3x: wide ? 130 : 60, n3w: wide ? 86 : 78, o3x: wide ? 224 : 144, b3x: wide ? 322 : 222, t3x: wide ? 436 : 288, a3w: wide ? 86 : 60, b4x: wide ? 180 : 96, ta4x: wide ? 664 : 524, a4w: wide ? 118 : 90, oyenR: wide ? 40 : 14, tombolR: ke === 2 || ke === 4 ? (wide ? 480 : 300) - (ke === 4 ? (wide ? -90 : -150) : 0) : 16 };
-    })();
-    return h('div', { className: "lm", style: { position: "relative", width: `${v.w}px`, height: `${v.h}px`, overflow: "hidden", userSelect: "none" } },
-      v.g1 && h('svg', { "aria-hidden": "true", viewBox: "0 0 844 390", preserveAspectRatio: "xMidYMax slice", style: { position: "absolute", inset: "0", width: "100%", height: "100%" }, dangerouslySetInnerHTML: { __html: ART.ending1 } }),
-      v.warung && h(ShopScene, { width: v.w, height: v.h, counter: 96 }),
-      v.g2 && h(R.Fragment, null, h('div', { style: { position: "absolute", left: `${v.n2x}px`, bottom: "90px" } },
-        h('div', { className: "lm-breathe" },
-          h(Nenek, { width: v.n2w, mood: "cheer" }))), h('div', { style: { position: "absolute", right: `${v.oyenR}px`, bottom: "18px" } },
-        h(Oyen, { width: 104 }))),
-      v.g3 && h(R.Fragment, null, v.ramai.map((o, key4) => h('div', { key: key4, style: { position: "absolute", left: `${o.x}px`, bottom: `${o.y}px`, zIndex: o.z } },
-        h('div', { style: { position: 'absolute', left: 0, top: o.t, width: o.w, height: o.bawah, overflow: 'hidden' } },
-          h('div', { style: { position: 'absolute', left: 0, bottom: '100%', marginBottom: -5, transformOrigin: '50% calc(100% - 5px)', transform: o.skala } }, h(Customer, { look: o.rupa, layer: 'body', width: o.w, mood: 'happy' })),
-          h('div', { style: { position: 'absolute', left: '8.75%', right: '8.75%', top: 0, bottom: 0, background: o.warna } })),
-        h(Customer, { look: o.rupa, layer: "body", width: o.w, mood: "happy" }))), h('div', { style: { position: "absolute", zIndex: "6", left: "0", right: "0", bottom: "0", height: "96px", overflow: "hidden" } },
-        h('div', { style: { position: "absolute", left: "0", bottom: "0" } },
-          h(ShopScene, { width: v.w, height: v.h, counter: 96 }))), h('div', { style: { position: "absolute", zIndex: "7", left: `${v.n3x}px`, bottom: "-6px" } },
-        h(Nenek, { width: v.n3w, mood: "cheer" })), h('div', { style: { position: "absolute", zIndex: "8", left: `${v.o3x}px`, bottom: "6px" } },
-        h(Oyen, { width: 66 })),
-        h('div', { style: { position: 'absolute', zIndex: 8, left: v.b3x, bottom: -6 } }, h(Cousin, { who: 'bimo', mood: 'happy', pose: 'cheer', width: v.a3w })),
-        h('div', { style: { position: 'absolute', zIndex: 8, left: v.t3x, bottom: -6 } }, h(Cousin, { who: 'tala', mood: 'happy', pose: 'cheer', width: v.a3w }))),
-      v.g4 && h(R.Fragment, null,
-        h('div', { style: { position: 'absolute', left: v.n4x, bottom: 90 } }, h('div', { className: 'lm-breathe' }, h(Nenek, { width: v.n4w, mood: 'cheer' }))),
-        h('div', { style: { position: 'absolute', zIndex: 1, left: v.b4x, bottom: 90 } }, h(Cousin, { who: 'bimo', mood: 'happy', pose: 'wave', width: v.a4w })),
-        h('div', { style: { position: 'absolute', zIndex: 1, left: v.ta4x, bottom: 90 } }, h(Cousin, { who: 'tala', mood: 'happy', pose: 'own', width: v.a4w })),
-        h('div', { style: { position: 'absolute', zIndex: 2, left: v.k4x, bottom: 26, width: v.k4w } }, h('svg', { 'aria-hidden': 'true', viewBox: '-4 -6 100 130', width: '100%', style: { display: 'block', overflow: 'visible' }, dangerouslySetInnerHTML: { __html: ART.ending3 } })),
-        h('div', { style: { position: 'absolute', zIndex: 2, right: v.oyenR, bottom: 4 } }, h(Oyen, { width: 104 }))),
-      v.bicara && h('div', { className: "lm-narrow", style: { position: "absolute", zIndex: "9", right: `${v.bR}px`, top: `${v.bY}px`, maxWidth: `${v.bW}px` } },
-        h(SpeechBubble, { speaker: "nenek" }, h('span', { style: { fontSize: "20px", lineHeight: "25px", whiteSpace: "pre-line" } },
-            v.ucap))),
-      v.narasi && h('div', { style: { position: "absolute", zIndex: "9", left: "0", right: "0", top: `${v.narasiY}px`, display: "flex", justifyContent: "center" } },
-        h('div', { style: { boxSizing: "border-box", padding: "11px 20px 6px", border: "3px solid var(--ink)", borderRadius: "16px", background: "var(--cream)", fontSize: "20px", lineHeight: "25px", fontWeight: "800", textAlign: "center" } },
-          v.narasi)),
-      h('div', { role: "img", "aria-label": `Gambar ${v.ke} dari 4`, style: { position: "absolute", zIndex: "10", left: "0", right: "0", top: "12px", display: "flex", justifyContent: "center", gap: "7px" } },
-        v.titik.map((t, key5) => h('span', { key: key5, style: { boxSizing: "border-box", width: "14px", height: "14px", border: "3px solid var(--ink)", borderRadius: "50%", background: t } }))),
-      h('div', { style: { position: "absolute", zIndex: "10", right: `${v.tombolR}px`, bottom: "16px", display: "flex", gap: "10px", alignItems: "center" } },
-        v.belumAkhir && h('button', { type: "button", className: "lm lm-quiet", onClick: v.onLewati },
-          h('span', null,
-            "Lewati")),
-        h('button', { type: "button", className: "lm-button", onClick: v.onLanjut, style: { cursor: "pointer", minWidth: "150px" } },
-          v.tombol)));
+    var first = p.line || ENDING.findIndex(function (l) { return l[0] === (p.picture || 1); }) + 1;
+    var state = R.useState(first), n = state[0], set = state[1];
+    var W = p.width || 844, H = p.height || 390, wide = W > 740, u = W / 844, last = ENDING.length, logo = n > last;
+    var line = ENDING[Math.min(n, last) - 1], picture = line[0], who = line[1];
+    /* A wide phone shows the 390 rows of the picture above its lowest 60. A small one shows those 60 too. */
+    var X = function (x) { return x * u; }, Y = function (y) { return H - (450 - (wide ? 60 : 0) - y) * u; };
+    var place = line[5] === 'left' ? { left: X(line[3]) + 16 } : { right: W - X(line[3]) + 16 };
+    if (who !== 'sign') place.bottom = H - Y(line[4]) - 14;
+    var logoWidth = 200;
+    return h('div', { className: 'lm', style: { position: 'relative', width: W, height: H, overflow: 'hidden', userSelect: 'none' } },
+      h('img', { src: 'ending-' + picture + '.webp', alt: '', style: { position: 'absolute', left: 0, bottom: wide ? -60 * u : 0, width: W, height: 500 * u, maxWidth: 'none' } }),
+      !logo && who === 'sign' && h('div', { style: { position: 'absolute', zIndex: 9, left: 0, right: 0, top: 30, display: 'flex', justifyContent: 'center' } },
+        h('div', { style: { padding: '11px 20px 6px', border: 'var(--outline) solid var(--ink)', borderRadius: 'var(--radius-hint)', background: 'var(--cream)', fontSize: 20, lineHeight: '25px', fontWeight: 800 } }, line[2])),
+      !logo && who !== 'sign' && h('div', { className: 'lm-narrow', style: Object.assign({ position: 'absolute', zIndex: 9 }, place) },
+        h(SpeechBubble, { speaker: who, tail: line[5] }, h('span', { style: { display: 'block', fontSize: 20, lineHeight: '25px', whiteSpace: 'pre' } }, line[2]))),
+      logo && h('div', { className: 'lm-fade', style: { position: 'absolute', zIndex: 9, left: (W - logoWidth) / 2, top: 6 } }, h(Logo, { width: logoWidth })),
+      !logo && h('div', { role: 'img', 'aria-label': 'Bagian ' + n + ' dari ' + last, style: { position: 'absolute', zIndex: 10, left: 0, right: 0, top: 8, display: 'flex', justifyContent: 'center', gap: 6 } },
+        ENDING.map(function (l, i) { return h('span', { key: i, style: { width: 14, height: 14, border: 'var(--outline) solid var(--ink)', borderRadius: '50%', background: i < n ? 'var(--smile)' : 'var(--paper)' } }); })),
+      h('div', { style: { position: 'absolute', zIndex: 10, right: 16, bottom: 16, display: 'flex', gap: 10, alignItems: 'center' } },
+        n < last && h(QuietButton, { onClick: p.onDone }, 'Lewati'),
+        h('button', { type: 'button', className: 'lm lm-button', style: { minWidth: 150 }, onClick: function () { if (!logo) set(n + 1); else if (p.onDone) p.onDone(); } }, logo ? 'Selesai' : 'Lanjut')));
   }
 
   /* The opening, choosing Bimo or Tala, and the face button on the maps. */

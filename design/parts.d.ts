@@ -27,7 +27,7 @@ export interface ReceiptProps { prices?: Array<number | null>; sum?: { a: number
 export declare function Receipt(props: ReceiptProps): El;
 export interface PaidAmountProps { amount: number; pop?: boolean }
 export declare function PaidAmount(props: PaidAmountProps): El;
-export interface SpeechBubbleProps extends Style { speaker?: 'customer' | 'nenek'; children: React.ReactNode }
+export interface SpeechBubbleProps extends Style { speaker?: 'customer' | 'nenek' | 'bimo' | 'tala' | 'ayu'; tail?: 'left' | 'right'; children: React.ReactNode }
 export declare function SpeechBubble(props: SpeechBubbleProps): El;
 export interface AnswerBlocksProps { prices: number[]; compact?: boolean; children?: React.ReactNode }
 export declare function AnswerBlocks(props: AnswerBlocksProps): El;
@@ -206,7 +206,7 @@ export interface BranchMapScreenProps extends Omit<MapScreenProps, 'onMarket'> {
 export declare function BranchMapScreen(props: BranchMapScreenProps): El;
 export interface ProfitReportScreenProps extends Screen { stage?: Stage; sold?: number; cost?: number; typed?: string; miss?: 0 | 1 | 2 | 3; correct?: boolean; onKey?: (key: PadKey) => void; onContinue?: Tap }
 export declare function ProfitReportScreen(props: ProfitReportScreenProps): El;
-export interface EndingScreenProps extends Screen { picture?: 1 | 2 | 3 | 4; onDone?: Tap }
+export interface EndingScreenProps extends Screen { picture?: 1 | 2 | 3 | 4 | 5; line?: number; onDone?: Tap }
 export declare function EndingScreen(props: EndingScreenProps): El;
 export interface SouvenirItemProps { kind: BranchItem['kind']; count?: number; price?: number | null; percent?: Percent; boxed?: boolean; shells?: boolean; solved?: boolean; slide?: number; wide?: boolean; two?: boolean; loose?: boolean; onClick?: Tap }
 export declare function SouvenirItem(props: SouvenirItemProps): El;
