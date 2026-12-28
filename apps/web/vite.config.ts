@@ -4,9 +4,9 @@ import { execSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { linkPreview } from "./link-preview";
-import { loadingScreen } from "./loading-screen";
-import { serviceWorker } from "./service-worker";
+import { linkPreview } from "./link-preview.ts";
+import { loadingScreen } from "./loading-screen.ts";
+import { serviceWorker } from "./service-worker.ts";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
 const allowedHosts = [".trycloudflare.com"];
