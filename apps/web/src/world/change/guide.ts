@@ -1,5 +1,5 @@
-// Nenek's line and the tap hand for the guided first customer of a world with change (game
-// proposal: Guides in Worlds 2 to 6). The hand is never on a coin or a slot.
+// Nenek's line and the tap hand for the guided first customer of a world with change (system
+// design: Guides in Worlds 2 to 6). The hand is never on a coin or a slot.
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isGuiding } from "../../shift/guide";

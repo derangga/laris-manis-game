@@ -1,4 +1,4 @@
-// Nenek's lines and the tap hand for the guided first customer of 3-1 and 3-3 (game proposal:
+// Nenek's lines and the tap hand for the guided first customer of 3-1 and 3-3 (system design:
 // Guides in Worlds 2 to 6). Only the new step: the hand is never on one tray.
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";

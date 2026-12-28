@@ -10,9 +10,9 @@ This repo holds the finished design and step 0, a renderer test. The game page i
 
 | Read | For |
 |---|---|
-| [Game proposal](docs/game-proposal.md) | The rules of the game, the story, the worlds and what comes first |
+| [Game story](docs/game-story.md) | The story, the characters and the script |
 | [Tech stack](docs/tech-stack.md) | Tools, project structure and build order |
-| [System design](docs/system-design.md) | Game rules as code, solo play, accounts, co-op and the API |
+| [System design](docs/system-design.md) | The rules of the game as code, solo play, accounts, co-op and the API |
 | [Database design](docs/database-design.md) | Everything the game stores |
 | [Design system](docs/design-system.md) | Screens, parts and art rules |
 | [Design source](design/README.md) | Rules, sizes, drawings and pictures of every solo screen in all six worlds |

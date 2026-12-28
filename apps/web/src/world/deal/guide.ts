@@ -1,4 +1,4 @@
-// Nenek's lines and the tap hand for the first customer of 5-1 and 5-2 (game proposal: Guides in
+// Nenek's lines and the tap hand for the first customer of 5-1 and 5-2 (system design: Guides in
 // Worlds 2 to 6). Only the discount is new.
 import { currentLine, paidPieces } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";

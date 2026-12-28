@@ -1,4 +1,4 @@
-// Nenek's help with change, after wrong change (game proposal: When an answer is wrong).
+// Nenek's help with change, after wrong change (system design: Wrong answers).
 import { DRAWER, MOST_PIECES } from "@laris/game/apply";
 import { totalOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";

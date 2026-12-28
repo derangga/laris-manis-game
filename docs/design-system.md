@@ -122,7 +122,7 @@ The opening and the choosing screen added these smaller parts:
 
 ## Decisions from the World 1 screens
 
-Approved on 23 December 2026. The first three are also in the game proposal.
+Approved on 23 December 2026. The first three are also in the [system design](system-design.md).
 
 - The savings jar holds one coin for each star in World 1, up to 12. It stays as full after a failed shift.
 - The countdown plays after every pause, not only after turning the phone back.
@@ -133,7 +133,7 @@ Approved on 23 December 2026. The first three are also in the game proposal.
 
 ## Decisions from the World 2 screens
 
-Approved on 23 December 2026. The rules for giving change are in the game proposal.
+Approved on 23 December 2026. The rules for giving change are in the [system design](system-design.md).
 
 - Money shows its number from World 2, because the player has to choose the right coins. World 1 notes only say "Rp".
 - The drawer slides out of the counter, and the number pad stays visible.
@@ -147,7 +147,7 @@ Approved on 23 December 2026. The rules for giving change are in the game propos
 
 ## Decisions from the World 3 screens
 
-Approved on 23 December 2026. The rules for multiplying and packing are in the game proposal.
+Approved on 23 December 2026. The rules for multiplying and packing are in the [system design](system-design.md).
 
 - The awning and the jar lid are strawberry pink.
 - The receipt shows the number of pieces first: "6 × 3 =". Before the player taps the tray it shows "6 × ? =".
@@ -162,7 +162,7 @@ Approved on 23 December 2026. The rules for multiplying and packing are in the g
 
 ## Decisions from the World 4 screens
 
-Approved on 23 December 2026. The rules for scanning, two queues and missing prices are in the game proposal.
+Approved on 23 December 2026. The rules for scanning, two queues and missing prices are in the [system design](system-design.md).
 
 - The awning and the jar lid are purple.
 - A scanned item slides over the scanner and back, so its price tag stays under it.
@@ -178,7 +178,7 @@ Approved on 23 December 2026. The rules for scanning, two queues and missing pri
 
 ## Decisions from the World 5 screens
 
-Approved on 24 December 2026. The rules for discounts, rushes and big payments are in the game proposal.
+Approved on 24 December 2026. The rules for discounts, rushes and big payments are in the [system design](system-design.md).
 
 - The awning and the jar lid are orange.
 - The scanner shows the old price. Once the half price is right, the tag keeps the old price, crossed out, beside the new one.
@@ -196,7 +196,7 @@ Approved on 24 December 2026. The rules for discounts, rushes and big payments a
 
 ## Decisions from the World 6 screens
 
-Approved on 24 December 2026. The rules for percentages, boxes, shells, payments and the profit report are in the game proposal.
+Approved on 24 December 2026. The rules for percentages, boxes, shells, payments and the profit report are in the [system design](system-design.md).
 
 - The awning and the jar lid are batik brown, with a gold edge on the awning.
 - All four branches are the same shop. The window, the shelves, the floor and what hangs in the shop belong to the city.
@@ -229,7 +229,7 @@ Approved on 24 December 2026.
 
 ## Decisions from the opening and choosing
 
-Approved on 24 December 2026. The text of the four pictures is in the game proposal.
+Approved on 24 December 2026. The text of the four pictures is in [the game story](game-story.md).
 
 - The opening has the same dots, "Lewati" and "Lanjut" as the ending. The buttons stay at the bottom right in every picture. Picture 4 has only "Lanjut".
 - Bimo and Tala have no aprons in the opening, because Nenek gives them the aprons in picture 4.
@@ -260,7 +260,7 @@ Approved on 24 December 2026. Each one is at 844 x 390 and 640 x 360, unless the
 
 The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`, `PriceSlip`, `CodeTile` and `SoonGate`. The screens have fixed content, so use them as pictures to build from.
 
-- Every message uses the same card: Nenek at the left, one or two short sentences, and at most two buttons. The other messages in the proposal use it too.
+- Every message uses the same card: Nenek at the left, one or two short sentences, and at most two buttons. The other messages in the [system design](system-design.md) use it too.
 - An avatar is a round picture on `sky-low` with an `ink` outline. The friend's avatar and name are always at the top left of a station.
 - The items station has no number pad in World 1. The panel shows what was sent and the six quick messages. From World 3 the number pad comes back when a price must be worked out, and the messages move behind the speech button.
 - The money station shows an arriving price on a large slip on the counter, with a blue bar for its 3 seconds. The receipt says how many prices have come, but never repeats them.
@@ -298,7 +298,7 @@ None of these blocks World 1.
 - The question before deleting a whole account. Build it like the one for deleting a child in `AccountScreen`: "Hapus akun ini?" and "Semua anak dan bintangnya hilang dan tidak bisa kembali. Anda perlu masuk dengan Google sekali lagi."
 - English text on the screens
 - The co-op stations of Worlds 2 to 6: giving change, scanning, two queues, discounts and the profit report
-- The guide for new steps in Worlds 2 to 6. The proposal says what each one teaches.
-- The short story scenes between the worlds
+- The guide for new steps in Worlds 2 to 6 is not drawn yet. Its lines are in the [system design](system-design.md#guides-in-worlds-2-to-6).
+- The short story scenes between the worlds are not drawn yet. Their script is in [the game story](game-story.md).
 - What the gold star gives: funny hats and shop decorations
 - Laptop sizes

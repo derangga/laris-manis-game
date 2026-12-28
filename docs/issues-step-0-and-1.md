@@ -261,7 +261,7 @@ The first playable piece: `/dev/shift?stage=1-1&seed=42`.
 
 ### 22. Guide the first customer in 1-1
 
-- [ ] Five steps with one tap hand at a time, as in the proposal
+- [ ] Five steps with one tap hand at a time, as in the [system design](system-design.md#learning-a-new-step)
 - [ ] The clock and the meter stand still until the customer waves
 - [ ] Only until the stage has a star
 - [ ] The hand never points at the right number

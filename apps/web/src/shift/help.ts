@@ -1,4 +1,4 @@
-// Nenek's three steps of help after wrong totals (game proposal: When an answer is wrong). Those for
+// Nenek's three steps of help after wrong totals (system design: Wrong answers). Those for
 // change come with the set of the world.
 import { isAnswerShown, isHelping, totalOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";

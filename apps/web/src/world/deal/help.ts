@@ -1,4 +1,4 @@
-// Nenek's help in the hypermarket (game proposal: When an answer is wrong). The multiplication is
+// Nenek's help in the hypermarket (system design: Wrong answers). The multiplication is
 // the bakery's, and an addition too, but from the bigger number.
 import { currentLine, isAnswerShown } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";

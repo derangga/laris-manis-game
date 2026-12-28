@@ -1,6 +1,6 @@
 # Laris Manis: system design
 
-Draft 17, 24 December 2026. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
+Draft 18, 28 December 2026. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
 
 ## 1. The system in short
 
@@ -28,6 +28,19 @@ Each step starts with `->`. Steps inside it are indented. `R:` is what a step ne
 
 The graphs shorten error names. `StageLocked` in a graph is `StageLockedError` in the code.
 
+### Name and copy
+
+"Laris manis" is what people say when everything sells out fast.
+
+| Where | Text |
+|---|---|
+| Title | Laris Manis |
+| Subtitle, on the title screen and posters | Bantu Nenek, jadi Jagoan Warung! |
+| Tagline, for social media | Seru-Seruan Jaga Warung! |
+| Link preview and search description | Bantu Nenek jaga warung sambil belajar berhitung. |
+
+The first version is only in Indonesian, and the settings show no language choice. English is written after the World 1 test, and then players can switch in the settings. All text lives in language files, so adding English does not change the game code. "Laris manis!", the badge names and the character names stay the same in both languages.
+
 ## 2. Shapes
 
 IDs are branded types, so one kind of ID cannot be used as another.
@@ -51,6 +64,8 @@ IDs are branded types, so one kind of ID cannot be used as another.
 Solo has one player who holds both seats. This keeps the rules the same in both modes.
 
 ## 3. Game rules
+
+There are 6 worlds with 4 stages each, and Worlds 1 to 5 are built. A stage adds one new thing. The fourth is a boss shift that combines everything from its world and may add one surprise. Prices are new on every replay, except in the bakery, where each price is fixed and the number of pieces is random.
 
 ### Functions
 
@@ -80,7 +95,7 @@ type ShiftOptions = {
 These functions are plain TypeScript. They never read the clock, use `Math.random()`, save data or draw anything. The rules that only one later world needs load with that world, such as the drawing of the bakery's orders in `bread.ts`.
 
 - `stopTimer()` removes every patience and shift deadline from a running shift. The shift then ends after the target plus two customers. If that many have already come, the current customer is the last. There is no function that starts the timer again: the setting works from the next shift.
-- The client sets `guided` when the stage teaches something new and the player has no star on it. The proposal lists these stages. While the guided customer is there, only their own actions move the shift. Deadlines start when they leave.
+- The client sets `guided` when the stage teaches something new and the player has no star on it. [Learning a new step](#learning-a-new-step) lists these stages. While the guided customer is there, only their own actions move the shift. Deadlines start when they leave.
 - The tap hand and Nenek's lines are drawn from the state of the shift. Nothing extra is stored.
 
 ### Money
@@ -141,6 +156,75 @@ The sale itself has these steps, in this order. World 1 skips step 4. In 3-3 and
 - In 4-3 and 4-4 the other front customer leaves at 0:00 and does not count.
 - Reaching the target never ends a shift.
 
+### Learning a new step
+
+The first customer of a stage that teaches something new is a guided customer. The clock and the patience meter stand still until that customer waves goodbye. A tap hand shows where to tap, one place at a time, and Nenek says the step in one short line. The guide is there until the player has a star on that stage. The guided customer counts as served.
+
+The guide in 1-1:
+
+| Step | The hand points at | Nenek says |
+|---|---|---|
+| 1 | The first item | "Ketuk barangnya, yuk. Berapa harganya?" |
+| 2 | The second item | "Nah, sekarang yang ini." |
+| 3 | The answer box, not a key | "3 tambah 4 jadi berapa? Ketik di sini." |
+| 4 | **Oke**, after the player types | "Sudah? Ketuk Oke." |
+| 5 | The money | "Pintar! Sekarang ambil uangnya." |
+
+The hand never points at the right number. A wrong answer gets the same three steps of help as always.
+
+| Stage | The guide teaches |
+|---|---|
+| 1-1 | Prices, typing the total, taking the money |
+| 2-1 | The money drawer |
+| 3-1 | The number of pieces first, then the price |
+| 3-3 | Filling a box to 10 |
+| 4-1 | Scanning, and one sum at a time |
+| 4-3 | Choosing who is next |
+| 4-4 | The price shelf |
+| 5-1, 5-2 | Half price, and "buy 2, get 1 free" |
+| 6-1, 6-2, 6-3 | Percentages, full boxes, and shells |
+
+Co-op has no guided customer. In a player's first co-op shift, the tap hand shows the first tap of their job.
+
+### Guides in Worlds 2 to 6
+
+These guides teach only the new step. The steps the child already knows get no hand and no line. The rules of the guide in 1-1 still hold: one hand at a time, one short line, the clock stands still, and the hand never points at the right number, coin or tray. Numbers and items in the table are examples, and the game puts in the real ones.
+
+| Stage | The hand points at | Nenek says |
+|---|---|---|
+| 2-1 | The drawer, not one coin | "Uangnya lebih. Ambil kembaliannya di laci, ya." |
+| 2-1 | The tray, after the first coin | "Hitung uangnya di sini. Mau ganti? Ketuk Hapus." |
+| 2-1 | **Oke** | "Sudah pas? Ketuk Oke." |
+| 3-1 | The group of items | "Ada 6. Harga satunya berapa? Ketuk." |
+| 3-1 | The answer box | "6 kali 2 jadi berapa? Ketik di sini." |
+| 3-3 | The row of trays, not one tray | "Isi kotaknya sampai 10. Ketuk loyangnya." |
+| 3-3 | The box, after the first tray | "Hitung isinya. Kurang berapa lagi?" |
+| 3-3 | The answer box, after the box closes | "Kotaknya penuh! Sekarang hitung harganya." |
+| 4-1 | The bundle | "Ketuk barangnya. Tit! Harganya muncul." |
+| 4-1 | The answer box | "Yang ini dulu. 2 kali 6 jadi berapa?" |
+| 4-1 | The next item | "Sekarang ketuk yang ini." |
+| 4-1 | The answer box | "12 tambah 18 jadi berapa?" |
+| 4-3 | Between the two front customers | "Ada dua antrean. Siapa dulu? Kamu yang pilih." |
+| 4-4 | The tag with the magnifier | "Lho, harganya hilang! Ketuk ini, cari di rak." |
+| 4-4 | Nothing, while the shelf is open | "Cari barang yang sama, ya." |
+| 5-1 | The half price item | "Yang ini setengah harga. Ketuk dulu." |
+| 5-1 | The answer box | "Setengah dari 24 berapa? Ketik di sini." |
+| 5-2 | The bundle | "Beli 2, gratis 1. Ketuk dulu." |
+| 5-2 | The answer box | "2 gratis. Bayar berapa buah?" |
+| 5-2 | The answer box | "Sekarang 4 kali 7 jadi berapa?" |
+| 6-1 | The item with the discount | "Yang ini diskon 25%. Ketuk dulu." |
+| 6-1 | The answer box | "Potongannya berapa? Ketik di sini." With 50%: "Setengahnya berapa? Ketik di sini." |
+| 6-1 | The answer box, not with 50% | "80 dikurangi 20. Itu harga barunya." |
+| 6-2 | The group with boxes | "Satu kotak isi 10. Ketuk dulu." |
+| 6-2 | The answer box | "Kotaknya dulu. 20 kali 6 jadi berapa?" |
+| 6-2 | The answer box | "Sekarang yang lepas. 4 kali 6?" |
+| 6-3 | The bracelets | "Harganya pakai kerang. Ketuk dulu." |
+| 6-3 | The answer box | "5 kerang jadi 1 koin. 40 kerang jadi berapa?" |
+
+In 2-1 the hand moves to **Oke** after the second coin, whatever the coins are worth. If it moved at the right sum, a child could add coins until it does. When the change is one coin, the hand stays at the tray.
+
+In 4-3 and 4-4 a shift starts with the question "Siapa dulu?". In 4-3 the guide covers that first choice and the customer who is chosen. Both patience meters stand still until that customer leaves.
+
 ### Payment and change in World 2
 
 | Stage | Customer pays | Total | Patience |
@@ -150,6 +234,17 @@ The sale itself has these steps, in this order. World 1 skips step 4. In 3-3 and
 | 2-3 | 10 or 20 | 3 to 9 with a 10, 5 to 19 with a 20 | 25 seconds |
 | 2-4 | 10 or 20 | 3 to 9 with a 10, 5 to 19 with a 20 | 25 seconds |
 
+| Item | Price |
+|---|---|
+| Bananas | 6 to 9 |
+| Fish | 7 to 9 |
+| Coconut | 5 to 8 |
+| Corn | 3 to 6 |
+| Carrots | 2 to 5 |
+| Tomatoes | 2 to 5 |
+| Chilies | 1 to 3 |
+
+- Every shift lasts 2:00, and every customer buys two different items.
 - `start()` picks the items and the payment from the seed. Change is always at least 1 and at most 15.
 - The drawer holds 1, 2, 5, 10 and 20, and never runs out. Any mix with the right sum is right.
 - The tray holds up to 10 pieces.
@@ -332,6 +427,21 @@ A customer leaves in one of three ways:
 | Grandma had to show an answer | No, but the customer leaves happy |
 | Patience ran out | No |
 
+### What the screens show
+
+The register and the scanner never add anything up.
+
+- While giving change, the receipt shows the sum without its answer, such as "20 - 12 =".
+- In World 3 the receipt shows "6 × ? =" until the player taps the tray, and then "6 × 3 =".
+- From World 4, a scan shows the price on the scanner and on the item's tag. An item that is not scanned waits on the belt, the receipt shows "?", and **Oke** stays off.
+- A half price sum is "20 : 2 =" with the word "Setengah". ":" is the division sign that Indonesian schools use.
+- "Buy 2, get 1 free" shows "6 buah" and "Bayar ... buah". The free pieces get a "Gratis" ribbon after that sum is right. They have it from the scan while Nenek guides the first customer, and from the second miss.
+- World 5 never says "50%". Percentages start in 6-1.
+
+### Single player
+
+The player does every step, one customer at a time, as Bimo or Tala behind the counter. Prices stay on the receipt, so the game does not become a memory test. Oyen packs the bags, and in World 3 the player picks the trays for the boxes. The target is lower than in co-op. Later stages get harder through longer lists and bigger numbers, not through doing two things at once.
+
 ### Actions
 
 | Action | Seat | Notes |
@@ -368,6 +478,33 @@ A wrong combined or discounted price goes back to the items player, with the sam
 2. Grandma gives a hint.
 3. Grandma shows the answer. The customer no longer counts as served.
 
+Nenek's hint starts from the largest price: "Mulai dari 4. Lalu hitung 3 lagi." Her third step shows the sum with blocks, and the player enters the answer. Under the third step of every sum she asks for it, such as "Ketik 18, ya!"
+
+For change she counts up from the total: "Mulai dari 7. Hitung sampai 10." From a 50 she jumps by tens: from 36 to 40, then to 50, so the change is 4 and 10. From a 100 she goes to the next ten, then straight on: "Mulai dari 64. Hitung ke 70, lalu ke 100." Her third step for a payment of 10 or 20 shows the total and the change as blocks, and the coins to tap. From a 50 or a 100 it shows the jumps on a number line, and the coins.
+
+For a multiplication she counts in jumps, "Lompat 3: 3, 6, 9, ... 6 kali, ya.", and then shows rows of blocks with a running total. For a large addition she adds the tens first, "Mulai dari 42. Tambah 10 jadi 52. Lalu tambah 8.", and then shows the same jumps on a number line. From World 5 she starts from the bigger number, whichever comes first.
+
+A wrong discount:
+
+| Miss | Half price | Buy 2, get 1 free |
+|---|---|---|
+| First | The customer looks puzzled | The customer asks again: "Hmm, bayar berapa buah?" |
+| Second | Grandma halves the tens, then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." | "Yang gratis tidak dibayar. Hitung sisanya." |
+| Third | Two equal rows of blocks, with tens and ones | Groups of three, with the free piece crossed out |
+
+In World 6, every new sum gets the same three steps.
+
+| Sum | Second miss | Third miss |
+|---|---|---|
+| 10% of a price | "10% itu dibagi 10." | A bar in 10 equal parts |
+| 25% of a price | "Setengah 80 itu 40. Lalu setengah lagi." | A bar in 4 equal parts |
+| 50% of a price | "50% itu setengah. Bagi 80 jadi dua." | A bar in 2 equal parts |
+| The new price | She counts back, tens first | The same steps, from top to bottom |
+| Full boxes | "2 × 6 itu 12. Lalu kali 10." | One row for each box, with a running total |
+| Shells to coins | "Tiap 5 kerang jadi 1. Ada berapa kali 5?" | The shells in groups of five |
+| A large addition | She starts from the bigger number and adds hundreds, tens, then ones | The same jumps |
+| Profit | She counts up from the cost | The same jumps |
+
 The total and the change each count their own misses, so the change starts with three fresh tries. If grandma showed either answer, the customer does not count as served. After wrong change, the tray empties.
 
 In Worlds 3 to 6 each line counts its own misses, so every line starts with three fresh tries. Packing misses are counted apart. They never affect the stars or whether the customer counts as served. After three, Nenek points to a tray that still leads to a full box. Lookup misses in 4-4 work the same way: after three, Nenek points to the right item on the shelf.
@@ -378,6 +515,7 @@ In Worlds 3 to 6 each line counts its own misses, so every line starts with thre
 - `pause()` stops time. `resume()` moves every deadline later by the length of the pause.
 - A customer leaves 1 second after the patience meter looks empty. A slightly late tap on a slow connection then still counts.
 - No-timer mode has no patience and no shift clock. The shift ends after the target plus two customers.
+- A no-timer shift can still earn all three stars, and can still fail if Nenek has to show too many answers.
 
 ### Stars
 
@@ -389,6 +527,19 @@ In Worlds 3 to 6 each line counts its own misses, so every line starts with thre
 | 3 stars | Reached the target, with at most one answer wrong on the first try. Totals and change count together. In Worlds 3 to 6 all lines of one order count as one answer. The profit report never counts. |
 | Gold star | 3 stars and no mistakes |
 
+The minimum and the target of Worlds 1 to 3, in customers. These are first numbers, to adjust after testing. The other worlds have theirs with their orders.
+
+| Stage | Solo minimum | Solo target | Co-op minimum | Co-op target |
+|---|---|---|---|---|
+| 1-1, 1-2 | 2 | 4 | 3 | 6 |
+| 1-3 | 3 | 5 | 4 | 8 |
+| 1-4 | 2 | 3 | 3 | 5 |
+| 2-1, 2-2 | 2 | 4 | 3 | 6 |
+| 2-3 | 3 | 5 | 4 | 8 |
+| 2-4 | 3 | 6 | 5 | 9 |
+| 3-1, 3-2 | 2 | 4 | 3 | 6 |
+| 3-3, 3-4 | 2 | 3 | 3 | 5 |
+
 ### Open stages
 
 We calculate open stages from progress and never store them.
@@ -398,7 +549,11 @@ We calculate open stages from progress and never store them.
 - The first stage of a new world also needs 6 stars from the world before it. A player with 6 stars who has not passed the boss stage sees "Lulus 1-4 dulu" on the map, or "Lulus 2-4 dulu", "Lulus 3-4 dulu", "Lulus 4-4 dulu" and "Lulus 5-4 dulu" in the next worlds.
 - World 6 is the last world. Its gate says "Lulus 6-4 dulu", and needs no 6 stars. After 6-4 it is the button "Pulang", which plays the ending again.
 - The client plays the ending the first time 6-4 gets a star. It knows this from the progress before and after the shift, so nothing extra is stored.
-- The savings jar shows the stars of one world. It is calculated from progress too.
+- The savings jar shows the stars of one world as coins, up to 12. It stands on the counter when a shift ends, and a failed shift never takes coins out. It is calculated from progress too.
+- While World 6 is not built, a player who has 6 stars in the hypermarket and has passed 5-4 sees the gate "Cabang" with "Segera buka". A tap makes Nenek say "Cabang di terminal masih disiapkan. Main di hypermarket dulu, yuk!"
+- 3 stars on all four stages of a world earn its badge: Jagoan Warung, Pasar, Toko Roti, Minimarket, Hypermarket or Cabang. When 6-4 earns both, the badge comes before the ending.
+- A gold star unlocks funny hats and shop decorations.
+- Solo and co-op share one star result for each stage. Co-op stars go to both accounts, and each account keeps its best. Stars saved further on start to count for a new world once the player reaches that stage.
 
 This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 with Bimo, those stars are saved. But 2-3 stays closed on her map until she passes the stages before it.
 
@@ -427,7 +582,7 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
 
 Solo code uses plain functions and Solid signals. It does not load Effect.
 
-The shift pauses when the page is hidden, the phone turns to portrait, or the player taps pause. A "3, 2, 1" countdown plays before it continues.
+The shift pauses when the page is hidden, the phone turns to portrait, or the player taps pause. A "3, 2, 1" countdown plays before it continues, after every pause.
 
 A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, the shift is gone. It is not a fail and changes nothing in the save.
 
@@ -438,6 +593,30 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 - A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card activates a waiting version and reloads at once, unless the game is open in a second tab. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
 - A co-op room that needs a newer version shows "Muat ulang". That reload activates the waiting version first.
 - `manifest.webmanifest` sets the name, the icons, `display: fullscreen` and `orientation: landscape`.
+
+### Portrait
+
+The game is not playable in portrait. A phone or a tablet shows Oyen turning a phone, "Putar HP-mu untuk main" and a big Play button. Only this button asks for fullscreen. A computer has no button, and a window that is higher than wide says "Lebarkan jendela untuk main". The game checks what the browser supports, not which phone it is.
+
+Players can add the game to their Home Screen, which hides the browser bar. This is optional, and there is no app store release for now.
+
+### Messages for problems
+
+Nenek says when something goes wrong and what to do. A message never appears during a shift, except when the connection drops in co-op. After 30 minutes of play she suggests a rest on the map: "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan." The game never uses daily rewards, streaks, notifications or limited-time events to bring children back.
+
+| Problem | Text | Buttons |
+|---|---|---|
+| Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di sini. Kamu masih bisa main, tapi jangan tutup dulu, ya." | Oke |
+| The save is damaged | "Aduh, catatan bintangnya rusak. Yuk, mulai dari awal lagi." | Oke |
+| No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |
+| The connection drops in co-op | "Sambungan putus. Sebentar, ya." | None. It tries again by itself. |
+| The code is wrong or closed | "Kodenya tidak ketemu. Coba lihat lagi, ya." | Oke |
+| Another friend is already in | "Sudah ada yang main di sana." | Oke |
+| The host said no | "Belum boleh masuk. Tanya temanmu dulu, ya." | Oke |
+| The stage is not open | "Stage ini belum buka." | Oke |
+| Too many tries | "Tunggu satu menit, lalu coba lagi." | Oke |
+| The server has a problem | "Ada yang macet. Coba lagi nanti, ya." | Coba lagi, Main sendiri |
+| The game is too old for co-op | "Ada yang baru di warung! Muat ulang dulu, ya." | Muat ulang |
 
 ### Drawing sideways on an iPhone
 
@@ -462,9 +641,11 @@ The game has a design height of 390 and a design width of 640 to 844. It is draw
 - The face button on a map opens the choice again. Going back keeps the old child. "Lihat cerita" plays the opening and returns to the choice.
 - The choice changes only the pictures. It never changes a shift, stars or open stages.
 
-### Two fails in a row
+### When a shift fails
 
-The browser counts fails in a row for each stage. After two, grandma offers a normal shift without a timer, or a longer shift with more patient customers. Both can earn stars, and the help lasts for one shift. The count stays on the device, because it does not matter anywhere else.
+Grandma closes the shop for the day, and the screen shows how many customers were served and how many more were needed. One tap starts a new shift with new prices. There are no lives and no waiting time. A failed replay never removes stars or locks a stage.
+
+The browser counts fails in a row for each stage. After two, grandma offers a normal shift without a timer, or a longer shift with more patient customers, where patience and shift length are half as long again. Both can earn stars. The help lasts for one shift, and the player can say no. Ulangi, Peta, closing the game or an empty battery do not count as a fail and do not reset the count. Only passing the stage resets it. The count stays on the device, because it does not matter anywhere else.
 
 ## 5. Accounts
 
@@ -487,6 +668,13 @@ The browser counts fails in a row for each stage. After two, grandma offers a no
 ```
 
 A parent can create up to 5 profiles. The device remembers which profile is playing.
+
+The child has only a nickname, a picture and the choice of Bimo or Tala. A nickname is two words that the child picks from our lists, and a parent's children each have a different one. The picture is one of the eight in [the database design](database-design.md).
+
+- First word: Kucing, Kelinci, Panda, Gajah, Jerapah, Koala, Penguin, Lebah, Kupu, Bebek, Rusa, Lumba, Donat, Bakpao, Klepon, Onde, Mangga, Pisang, Semangka, Nanas, Roket, Pelangi, Bintang, Awan.
+- Second word: Ceria, Cepat, Hebat, Lucu, Pintar, Berani, Ramah, Riang, Gesit, Kuat, Manis, Tenang, Jenaka, Rajin, Lincah, Sabar, Baik, Santai, Kreatif, Tangguh, Mungil, Ajaib, Kompak, Semangat.
+
+The settings button **Untuk orang tua** opens the account: the children, signing out, deleting a child or the account, and the privacy page. Before accounts exist, the button is **Privasi** and opens only the privacy page. Players join only by code or invite link, or later a friend invite. There is no matching with strangers and no open chat.
 
 ### Coming back to an invite
 
@@ -564,6 +752,33 @@ If the friend taps Leave outside a shift, or is away for 2 minutes, the room goe
 The pause button means the same as turning the phone. The player who tapped it is away until they tap Continue, and Oyen takes their seat after 30 seconds. The other player cannot end that pause earlier.
 
 A player who taps Leave during a shift gives their seat to Oyen at once and cannot come back in that shift. If the other child is away at that moment, the shift stays paused. Both players still get the result.
+
+### Jobs
+
+Each player sees only their own station, so neither can finish a customer alone.
+
+| | Player A: items | Player B: money |
+|---|---|---|
+| Sees | Items, prices and bags | Prices A sends, the number pad and the cash drawer |
+| Job | Check items, send prices, pack bags | Keep track of prices, enter the total, take the money, give change |
+| Math | Multiples of one item, packing up to 10, and discounts | Adding and subtracting |
+
+- A taps each item three times: show the price, send it, put the item in the bag.
+- The jobs swap after every shift, so both children practice both kinds of math.
+- The host taps a stage and **Main bareng**, then shows a code and **Kirim link**. The friend opens the link, or taps **Gabung** on the title. The host answers with **Boleh masuk** or **Bukan temanku**. The screens say "kode" and never "kamar", because "kamar" is a bedroom.
+- **Keluar** asks once more, because the other child would play on with Oyen.
+- A co-op shift has no Ulangi. After the result both can tap **Main lagi**, and the jobs swap.
+
+Quick messages replace chat. A message stays for 2 seconds beside the sender's face.
+
+| Message | Meaning | Mostly used by |
+|---|---|---|
+| "Kirim lagi, dong!" | Send the last price again | B |
+| "Pelan dulu, ya!" | Slow down | Both |
+| "Tunggu sebentar!" | Wait a moment | Both |
+| "Antre panjang!" | There is a long queue | A |
+| "Siap!" | Ready | Both |
+| "Mantap!" | Nice | Both |
 
 ### Open a room
 
@@ -930,3 +1145,4 @@ These are starting values. Adjust them after testing.
 2. Should Oyen's answers count toward stars after a player leaves? This design assumes yes, so the remaining player is not punished.
 3. Is a new Google sign-in enough to stop a child from deleting the account? On a phone that is already signed in to Google, Google may only ask which account to use. Test this in step 2, and add a second check for adults if a child can get through.
 4. How do the two queues work in co-op? The World 4 screens are for solo only. This design assumes that the items player chooses who is next and looks up missing prices.
+5. Do existing games or trademarks use the name Laris Manis? Check before launch.

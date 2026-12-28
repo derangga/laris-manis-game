@@ -7,7 +7,7 @@ import type { StageId } from "@laris/game/stages";
 import messages from "../../../messages/id.json";
 import { dealLabel, isMarked, isSolved } from "./labels";
 
-// Percentages start in World 6 (game proposal: Discounts).
+// Percentages start in World 6 (system design: What the screens show).
 test("no text says 50%", () => {
   expect(Object.values(messages).filter((text) => JSON.stringify(text).includes("50%"))).toEqual(
     [],

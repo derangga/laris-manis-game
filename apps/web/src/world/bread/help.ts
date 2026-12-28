@@ -1,4 +1,4 @@
-// Nenek's help in the bakery and the minimarket (game proposal: When an answer is wrong).
+// Nenek's help in the bakery and the minimarket (system design: Wrong answers).
 import { nextTray } from "@laris/game/bread";
 import { currentLine, isAnswerShown, totalOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";

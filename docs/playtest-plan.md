@@ -1,6 +1,6 @@
 # Laris Manis: playtest plan
 
-Draft 1, 24 December 2026. This says how we answer the test questions in section 9 of [the game proposal](game-proposal.md).
+Draft 1, 24 December 2026. This says how we test whether children enjoy the game, and whether co-op works.
 
 ## The World 1 test
 

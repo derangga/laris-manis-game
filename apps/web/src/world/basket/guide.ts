@@ -1,4 +1,4 @@
-// Nenek's lines and the tap hand for the guided first customer of 4-1, 4-3 and 4-4 (game proposal:
+// Nenek's lines and the tap hand for the guided first customer of 4-1, 4-3 and 4-4 (system design:
 // Guides in Worlds 2 to 6). Only the new step: the hand is never on one of the two queues. The line
 // with the shelf open is the shelf's own.
 import { currentLine } from "@laris/game/customer";

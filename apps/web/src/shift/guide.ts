@@ -1,5 +1,5 @@
 // What Nenek says and where the tap hand points for the guided first customer of 1-1
-// (game proposal: Learning a new step). All of it comes from the state of the shift. The guide
+// (system design: Learning a new step). All of it comes from the state of the shift. The guide
 // for change comes with the set of its world.
 import type { Shift } from "@laris/game/shift";
 import { m } from "../paraglide/messages.js";

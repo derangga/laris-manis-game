@@ -114,7 +114,7 @@ Nothing is committed until you say so.
 - A unit test for the patches: under each foot, lighter when the foot is up, none for things without feet.
 - `story.spec.ts` checks that no words cover a face.
 - Screenshots of all five worlds before and after, then lint, types, all tests and `bun run size`. `size.ts` gets limits for the new pictures.
-- `docs/game-proposal.md` section 7, `docs/tech-stack.md` section 8 and the README of the 3D look are updated.
+- The portrait rules in `docs/system-design.md`, `docs/tech-stack.md` section 8 and the README of the 3D look are updated.
 
 ## 7. Not covered
 
