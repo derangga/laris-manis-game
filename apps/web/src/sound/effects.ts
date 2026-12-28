@@ -8,10 +8,11 @@ export const EFFECT_IDS = [
   "hello", "bye", "leave", "meow", "count", "close", "star", "gold", "fail", "badge",
 ] as const;
 export type EffectId = (typeof EFFECT_IDS)[number] | Later;
-// Added by the set of their world with addSounds, so they are not in the first download.
+// Added later with addSounds, by the set of their world or by the moving maps, so they are not in the
+// first download.
 // oxfmt-ignore
 type Later = "drawer" | "tray" | "slide" | "box" | "tier" | "scan" | "nofind" | "belt" | "shelf"
-  | "free" | "speaker" | "rush" | "heavy";
+  | "free" | "speaker" | "rush" | "heavy" | "cluck" | "cheep";
 
 type LaterVoice = Exclude<Look, Regular>;
 
@@ -21,7 +22,7 @@ export type Variant = Look | number;
 const VARIATION = 0.04;
 
 // oxfmt-ignore
-const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "bag", "coin", "hello", "bye", "meow", "tray", "slide"] as const);
+const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "bag", "coin", "hello", "bye", "meow", "tray", "slide", "cluck", "cheep"] as const);
 
 // Far enough apart that the variation never makes one customer sound like another.
 // oxfmt-ignore

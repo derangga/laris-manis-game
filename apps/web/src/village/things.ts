@@ -64,14 +64,14 @@ const COINS_MS = 300;
 // In a world with change, how long the arm takes out or back.
 const REACH_MS = 350;
 // How long one takes to the queue from off the picture, where that is far.
-const ENTER_MS = 1500;
+const ENTER_MS = 2600;
 // The crowd of a rush: how long each takes, and how long after the one before.
 const CROWD_MS = 1400;
 const STAGGER_MS = 120;
 // Then the next one lets them go first, and steps up this fast.
 const ROOM_MS = 300;
 const TABLE_ROOM_MS = 550;
-const STEP_MS = 500;
+const STEP_MS = 600;
 const HELP_MS = 700;
 const WAVE_MS = 1900;
 // The people who stroll by: how fast, in meters for each second, and how often they come.
@@ -235,7 +235,7 @@ export function createThings(
   ): Array<Drawn3> => {
     const { customer, index: here } = shift;
     const { phase, items, misses } = customer;
-    const { departure, closedAt, payingAt, takenAt, helpAt, arrivedAt } = moments;
+    const { departure, closedAt, payingAt, takenAt, helpAt, arrivedAt, cameAt } = moments;
     const step = moments.stepOf?.(shift, moments, time);
     const things: Array<Drawn3> = [];
     // The frames since `at`, and how far something is that takes `ms`. With reduced motion it is
@@ -319,7 +319,7 @@ export function createThings(
       still ? 0 : setOff(progress(time, since + wait, LEAVE_MS));
 
     // In a stage with a rush the queue grows and shrinks, and the shift says how long it is.
-    const { rush } = STAGES[stage] as Stage;
+    const { rush, waiting = 2 } = STAGES[stage] as Stage;
     const behind = rush ? waitingNow(shift) : layout.queue.length;
     const page = rush
       ? { ...layout, queue: Array.from({ length: behind }, (_, i) => layout.queue[i] ?? 0) }
@@ -337,6 +337,22 @@ export function createThings(
     };
     const stepping = (meters: number, walked: number) =>
       walking(meters, Math.min(ramp(walked, 0, 0.12), 1 - ramp(walked, 0.8, 1)));
+    // Who came in as the queue moved on before stands here now, and the rush has a longer queue. Its
+    // crowd walks in its own time, and nobody comes in as the queue grows short after it.
+    const newest = (here === rush?.from ? waiting : stood) - 1;
+    const cameIn = !rush || (here - 1 !== rush.from && here - 1 !== rush.to + 1);
+    // One for this place of the queue who is still on the way in from past the edge, if they are.
+    // shortcut: only the last to come in is followed. Keep more arrival times if a child can ever serve
+    // two orders within ENTER_MS.
+    const onWayIn = (post: Post) => {
+      if (!place.change || still || !cameIn || post !== newest || cameAt === undefined) {
+        return undefined;
+      }
+      const done = inOut(progress(time, cameAt, ENTER_MS));
+      const { at, turn } = standOf(post);
+      const way = walkOn([place.enters.at, at], done, place.enters.turn, turn);
+      return done < 1 ? { ...way, done } : undefined;
+    };
     const comes = ({ from, to, walked, trail }: Person) => {
       if (trail && place.queues) {
         const { meters, ...stand } = onTrail(place.queues, trail);
@@ -347,7 +363,20 @@ export function createThings(
       const a = standOf(from);
       const b = standOf(to);
       const { meters, ...stand } = walkOn([a.at, b.at], walked, a.turn, b.turn);
-      return { stand, walk: stepping(meters, walked) };
+      const walk = stepping(meters, walked);
+      // The queue may move on while one is still on the way in: they take the step as they finish it.
+      const rest = onWayIn(from);
+      if (!rest) {
+        return { stand, walk };
+      }
+      const there = stepping(rest.meters, rest.done);
+      return {
+        stand: {
+          at: [rest.at[0] + stand.at[0] - a.at[0], rest.at[1] + stand.at[1] - a.at[1]] as const,
+          turn: rest.turn + stand.turn - a.turn,
+        },
+        walk: walking(rest.meters + meters, Math.max(there.how, walk.how)),
+      };
     };
 
     // One of two queues who is not served.
@@ -526,7 +555,10 @@ export function createThings(
     // With reduced motion they are gone as soon as the next one is here.
     const seen = ({ hold, changed }: NonNullable<Moments["departure"]>) =>
       still ? hold : Math.max(hold + WALK_MS, lag(hold, changed) + LEAVE_MS);
-    if (departure && time - departure.at < seen(departure)) {
+    const people = peopleOf(page, shift, moments, time, still, true);
+    // One who gave up on the way to the station is still walking to it.
+    const coming = people.some(({ index, to }) => index === departure?.index && to === "station");
+    if (departure && !coming && time - departure.at < seen(departure)) {
       leaves(nameOf(departure.index), departure.index);
     }
     // The next one comes at once, also while the last one takes their change.
@@ -535,8 +567,8 @@ export function createThings(
       departure !== undefined &&
       departure.index !== here &&
       (departure.hold === 0 || (departure.changed && departure.hold < WALK_MS));
-    for (const one of peopleOf(page, shift, moments, time, still, true)) {
-      if (one.index === departure?.index) {
+    for (const one of people) {
+      if (one.index === departure?.index && !coming) {
         continue;
       }
       let who = one;
@@ -577,7 +609,7 @@ export function createThings(
       for (let at = behind + 1; at < stood; at++) {
         const going = progress(time, arrivedAt + (stood - 1 - at) * STAGGER_MS, CROWD_MS);
         if (going < 1) {
-          const from = present(place.queue[at], "a place in the queue");
+          const from = onWayIn(at) ?? present(place.queue[at], "a place in the queue");
           const { meters, ...stand } = walkOn([from.at, place.enters.at], going, from.turn);
           const walk = walking(meters, ramp(going, 0, 0.1));
           person(nameOf(here + at), here + at, stand, "calm", [walk]);

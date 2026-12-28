@@ -5,6 +5,7 @@ import type { ItemKind, StageId } from "@laris/game/stages";
 import { mix } from "@laris/renderer/3d/math";
 import type { Site } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
+import { WALK_MS } from "../shift/moments";
 import { isPart } from "../shift/people";
 import type { Goal, Slot, Trail } from "../world/basket/queues";
 import { heading, ramp } from "./figures";
@@ -198,6 +199,17 @@ export function onTrail(
   }
   return { ...stands[trail], meters: 0 };
 }
+
+// At most this fast on average, in meters for each second.
+const WALK_SPEED = 1.6;
+
+/** How long one of two queues takes from where they are to a place, at least one step's time. */
+export const walkMsOf =
+  (queues: NonNullable<Place["queues"]>) =>
+  (from: Trail, to: Goal): number => {
+    const meters = lengthOf(queues.way(onTrail(queues, from, to).at, to));
+    return Math.max(WALK_MS, (meters / WALK_SPEED) * 1000);
+  };
 
 /** The spot `meters` along a way, and the turn of one who walks there. */
 export function along(way: ReadonlyArray<Spot>, meters: number): Stand {

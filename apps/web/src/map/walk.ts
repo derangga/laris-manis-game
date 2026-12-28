@@ -6,46 +6,47 @@ import { createSignal, onSettled, untrack } from "solid-js";
 import { present } from "../present";
 import type { Gait, Strips, VillageRoadWay } from "./road";
 
-// From a tap to the card is 2 s at most. This leaves room for a slow frame.
-const BUDGET_MS = 1900;
+// A walk wants to take this long. A far one takes longer, because the run has a top speed.
+const WANTED_MS = 1900;
+// Pictures that are not there so long after a walk is asked for: the child is at its end at once.
+const LATE_MS = 1000;
 const REST_MS = 400;
 // A second tap sooner than this is the other half of a double tap.
 const DOUBLE_MS = 600;
-// Meters a second: the step at its easy pace and at its fastest, and the fastest run that pictures
-// which come late may ask for.
-const [EASY, STEPPING, FASTEST] = [1.4, 2.3, 11];
+// Meters a second: the step at its easy pace and at its fastest, and the run likewise.
+const [EASY, STEPPING, RUNNING, FASTEST] = [1.4, 1.6, 2.4, 3.6];
 
 // Per world: the stage the child was last at, -1 for the start of the road, and the newest open stage
 // then. None for a map that was not open in this visit.
 const last = new Map<World<StageId>, { at: number; newest?: number }>();
 
-/** The slowest natural way to go `meters` in `ms`. */
-export function gaitFor(meters: number, ms: number) {
-  const speed = Math.max(EASY, (meters * 1000) / ms);
-  const gait: Gait = speed <= STEPPING ? "step" : "run";
+/** How the child goes `meters`: a step or a run, and at which speed. */
+export function gaitFor(meters: number) {
+  const wanted = (meters * 1000) / WANTED_MS;
+  const gait: Gait = wanted <= STEPPING ? "step" : "run";
+  const speed =
+    gait === "step" ? Math.max(EASY, wanted) : Math.min(FASTEST, Math.max(RUNNING, wanted));
   return { gait, speed };
 }
 
-/** How a walk on this road goes, from `start` to `end`, `ms` after it began and `time` in all. */
+/** How a walk on this road goes, from `start` to `end`, `ms` after it began. */
 export function walkAt(
   road: VillageRoadWay,
   strips: Strips,
   start: number,
   end: number,
   ms: number,
-  time: number,
 ) {
   const from = road.meters(start);
   const way = road.meters(end) - from;
-  const { gait, speed } = gaitFor(Math.abs(way), time);
+  const { gait, speed } = gaitFor(Math.abs(way));
   const { stride, pictures } = strips[gait];
   const gone = (ms * speed) / 1000;
-  // The child moves only when the picture changes, so the feet do not slip.
-  const shown = Math.floor(gone / (stride / pictures));
   return {
-    far: road.units(from + Math.sign(way) * shown * (stride / pictures)),
+    far: road.units(from + Math.sign(way) * gone),
     gait,
-    picture: shown % pictures,
+    // The one nearest to the distance gone, so a planted foot is off by half a picture at most.
+    picture: Math.round(gone / (stride / pictures)) % pictures,
     done: gone >= Math.abs(way) - 1e-9,
   };
 }
@@ -123,24 +124,19 @@ export function createWalk(
     const mine: Trip = { to: end, wish, tapped: wish && performance.now() };
     trip = mine;
     const finish = () => arrive(end, mine.wish);
-    late = setTimeout(finish, BUDGET_MS);
+    late = setTimeout(finish, LATE_MS);
     show({ ...now, busy: true, floor });
     loaded.then(
       () => {
         if (trip !== mine) {
           return;
         }
-        const ready = performance.now();
-        const begin = Math.max(since, ready);
-        const time = since - rest + BUDGET_MS - begin;
-        const meters = Math.abs(road.meters(end) - road.meters(start));
-        // Late pictures must not make a child shoot along the road.
-        if (time <= 0 || (ready > since + 100 && meters * 1000 > FASTEST * time)) {
-          return finish();
-        }
-        const step = () => {
-          const ms = performance.now() - begin;
-          const { far, gait, picture, done } = walkAt(road, strips, start, end, ms, time);
+        clearTimeout(late);
+        const begin = Math.max(since, performance.now());
+        // By the time of the screen's picture, which is steadier than the clock.
+        const step = (at: number) => {
+          const ms = at - begin;
+          const { far, gait, picture, done } = walkAt(road, strips, start, end, ms);
           if (done) {
             return finish();
           }

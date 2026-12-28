@@ -54,6 +54,12 @@ const MODEL_LIMITS = [
   [/(^|\/)hypermarket[-.]/, 360 * 1024],
 ] as const;
 
+// The sharp floor of a world, for a phone and for a tablet or a computer.
+const GROUND_LIMIT = 250 * 1024;
+const LARGE_GROUND_LIMIT = 400 * 1024;
+export const groundLimit = (file: string): number =>
+  /-ground-large[-.]/.test(file) ? LARGE_GROUND_LIMIT : GROUND_LIMIT;
+
 // A build puts a hash behind the name.
 export const modelLimit = (file: string): number =>
   MODEL_LIMITS.find(([name]) => name.test(file))?.[1] ?? MODEL_LIMIT;
@@ -122,8 +128,8 @@ if (import.meta.main) {
   const gzipped = async (file: string) =>
     gzipSync(await Bun.file(new URL(file, dist)).bytes()).length;
   let tooLarge = false;
-  const check = (what: string, bytes: number, limit: number) => {
-    console.log(`${what}: ${bytes} bytes gzipped, limit ${limit} (${limit / 1024} * 1024)`);
+  const check = (what: string, bytes: number, limit: number, sent = "gzipped") => {
+    console.log(`${what}: ${bytes} bytes ${sent}, limit ${limit} (${limit / 1024} * 1024)`);
     tooLarge ||= bytes > limit;
   };
   for (const [stage, look, limit, world] of [
@@ -148,6 +154,11 @@ if (import.meta.main) {
     marketBytes += MARKET_MODEL.test(model) ? bytes : 0;
   }
   check("The two models of the market", marketBytes, MARKET_LIMIT);
+  // A picture is sent as it is.
+  for await (const picture of new Bun.Glob("**/*-ground*.webp").scan(fileURLToPath(dist))) {
+    const { size } = Bun.file(new URL(picture, dist));
+    check(`Picture ${picture}`, size, groundLimit(picture), "as sent");
+  }
   if (tooLarge) {
     process.exit(1);
   }

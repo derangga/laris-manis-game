@@ -274,7 +274,7 @@ async function closeCard(page: Page) {
 
 const THREE_STAGES = ["1-1", "1-2", "1-3"];
 
-test("a near and a far stage are reached within 2 seconds, forward and back", async ({ page }) => {
+test("a near and a far stage are reached, forward and back", async ({ page }) => {
   await openWith(page, THREE_STAGES);
   const newest = await feet(page);
   const dots = await page.locator(".map-dot-walked").count();
@@ -296,7 +296,8 @@ test("a near and a far stage are reached within 2 seconds, forward and back", as
   await closeCard(page);
 
   await go(page, "1-1");
-  await page.clock.runFor(2000);
+  // 2.1 s: the top speed of a run.
+  await page.clock.runFor(2300);
   await expect(card(page, "1-1")).toBeVisible();
   const first = await feet(page);
   expect(first).toBeLessThan(near - 60);
@@ -305,9 +306,27 @@ test("a near and a far stage are reached within 2 seconds, forward and back", as
   await go(page, "1-4");
   await page.clock.runFor(100);
   expect(await facesLeft(page)).toBe(false);
-  await page.clock.runFor(1900);
+  // 2.9 s in all.
+  await page.clock.runFor(2900);
   await expect(card(page, "1-4")).toBeVisible();
   expect(Math.abs((await feet(page)) - newest)).toBeLessThan(2);
+});
+
+test("the child moves in every frame of a walk, not only when the picture changes", async ({
+  page,
+}) => {
+  await openWith(page, ["1-1"]);
+  await page.clock.runFor(700);
+  // A run at its slowest, which changes its picture in about 2 of 3 frames.
+  await go(page, "1-1");
+  await page.clock.runFor(100);
+  const places = new Set<string>();
+  for (let frame = 0; frame < 60; frame++) {
+    await page.clock.runFor(16);
+    places.add(await child(page).evaluate((kid: HTMLElement) => kid.style.transform));
+  }
+  await expect(walking(page)).toHaveCount(1);
+  expect(places.size).toBeGreaterThan(57);
 });
 
 test("a second tap opens the card at once, but not the second half of a double tap", async ({
@@ -335,7 +354,7 @@ test("a double tap does not press Mulai", async ({ page }) => {
   await page.clock.runFor(700);
   await go(page, "1-1");
   await go(page, "1-1");
-  await page.clock.runFor(2000);
+  await page.clock.runFor(3100);
   await expect(card(page, "1-1")).toBeVisible();
   await expect(page.getByLabel(/pelanggan terlayani$/)).toHaveCount(0);
 });
@@ -366,11 +385,12 @@ test("the sign takes the child to the end of the road, and in at the start of th
   await page.clock.runFor(1000);
   await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
   expect(await feet(page)).toBeGreaterThan(newest + 30);
-  await page.clock.runFor(1000);
+  // 2.3 s from 1-4 to the sign.
+  await page.clock.runFor(1600);
 
   await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
   const entrance = await feet(page);
-  await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
   await expect(walking(page)).toHaveCount(0);
   const there = await feet(page);
   expect(there).toBeGreaterThan(entrance + 60);
@@ -400,27 +420,55 @@ test.describe("without a service worker", () => {
     expect(refused).toBeGreaterThan(0);
   });
 
-  test("pictures that come late still open the card in time, once", async ({ page }) => {
+  // Holds back the pictures of the walk, until what it gives back is called.
+  async function holdPictures(page: Page) {
     const { promise: late, resolve: send } = Promise.withResolvers<void>();
     await page.route("**/*-walk-*.webp", async (route) => {
       await late;
       await route.continue();
     });
+    return send;
+  }
+
+  test("pictures that are not there a second after the tap open the card then, once", async ({
+    page,
+  }) => {
+    const send = await holdPictures(page);
     await openWith(page, THREE_STAGES, "/", false);
     await page.clock.runFor(700);
     await go(page, "1-1");
-    await page.clock.runFor(1500);
+    await page.clock.runFor(900);
     await expect(card(page)).toHaveCount(0);
-    // Too late to run all the way: the child is there at once.
+    await page.clock.runFor(200);
+    await expect(card(page, "1-1")).toBeVisible();
+    await expect(walking(page)).toHaveCount(0);
     const loaded = page.waitForResponse(/-walk-.*\.webp$/);
     send();
     await loaded;
     await page.clock.runFor(500);
-    await expect(card(page, "1-1")).toBeVisible();
     await closeCard(page);
     await page.clock.runFor(3000);
     await expect(card(page)).toHaveCount(0);
     await expect(walking(page)).toHaveCount(0);
+  });
+
+  test("pictures within that second start the walk then, at its own speed", async ({ page }) => {
+    const send = await holdPictures(page);
+    await openWith(page, THREE_STAGES, "/", false);
+    await page.clock.runFor(700);
+    await go(page, "1-1");
+    await page.clock.runFor(500);
+    await expect(walking(page)).toHaveCount(0);
+    send();
+    await expect(async () => {
+      await page.clock.runFor(16);
+      await expect(walking(page)).toHaveCount(1, { timeout: 100 });
+    }).toPass({ intervals: [100] });
+    // All of its 2.9 s, not sped up to make up for the wait.
+    await page.clock.runFor(2500);
+    await expect(card(page)).toHaveCount(0);
+    await page.clock.runFor(500);
+    await expect(card(page, "1-1")).toBeVisible();
   });
 
   // Holds back the script of World 2, so its map is on the way while the one before stays up.
@@ -475,7 +523,7 @@ test("Enter on a stage opens its card, and the focus goes back to the stage", as
   await page.clock.runFor(700);
   await stageButton(page, "1-1").focus();
   await page.keyboard.press("Enter");
-  await page.clock.runFor(2000);
+  await page.clock.runFor(3100);
   await expect(card(page, "1-1")).toBeVisible();
   await expect(button(page, /^Mulai$/)).toBeFocused();
   await page.clock.runFor(700);

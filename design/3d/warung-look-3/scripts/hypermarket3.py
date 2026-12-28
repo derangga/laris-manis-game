@@ -86,7 +86,8 @@ def shelves(c,length,levels,h,depth,R,posts,skip=None,back=True,low=.12):
         goods(R,lambda u,zz,d=0.: c(u,zz,d-.07),.06,length-.06,z,step-.1,skip)
     quads(ORANGEM(),[[c(-.02,h,.02),c(length+.02,h,.02),c(length+.02,h+.09,.02),c(-.02,h+.09,.02)]])
 # ---- floor ----
-def tile_floor(area=(-12,12,-5.5,18)):
+def tile_floor(area=(-12,12,-5.5,18),more=None):
+    "more: the finer paint of grounds.py"
     into('Ground'); x0,x1,y0,y1=area
     def f(n):
         p=n.add('ShaderNodeNewGeometry').outputs['Position']
@@ -94,9 +95,10 @@ def tile_floor(area=(-12,12,-5.5,18)):
         t=n.add('ShaderNodeRGBToBW',ins={'Color':b.outputs[0]}).outputs[0]; c=n.mix(n.smooth(t,.1,.9),srgb('#f2e7d4'),srgb('#e9dcc6'))
         m=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':1.8,'Detail':3.}).outputs[0]; c=n.mix(n.math('MULTIPLY',n.smooth(m,.45,.75),.35),c,srgb('#f7f0e2'))
         # the lines fade out before the far picture of the ground, which is too coarse for them
-        y=n.add('ShaderNodeSeparateXYZ',ins={0:p}).outputs[1]; k=n.math('MULTIPLY',b.outputs[1],n.math('SUBTRACT',1.,n.math('MULTIPLY',n.smooth(y,2.4,3.8),.85)))
+        y=n.add('ShaderNodeSeparateXYZ',ins={0:p}).outputs[1]; fade=n.math('SUBTRACT',1.,n.math('MULTIPLY',n.smooth(y,2.4,3.8),.85)); k=n.math('MULTIPLY',b.outputs[1],fade)
+        if more: c=more(n,p,b,c,fade)
         return n.mix(k,c,srgb('#d3bfa2'))
-    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground',f,shade=srgb('#d0b2b4'),rim=0,ao=.6,soft=(.05,.35)))
+    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground-fine' if more else 'ground',f,shade=srgb('#d0b2b4'),rim=0,ao=.6,soft=(.05,.35)))
 # ---- the counter and the work table: the places and heights of the minimarket ----
 def counter():
     into('Stall'); w=hm('counter','#f7bd42',ao=.35); lt=hm('counter-top','#ffd569',ao=.35); o=ORANGEM(); W=2.9

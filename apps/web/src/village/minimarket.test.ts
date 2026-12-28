@@ -11,7 +11,7 @@ import type { Vec3 } from "@laris/renderer/3d/math";
 import { pointOn } from "@laris/renderer/look3/moves";
 import { layoutFor, SMALLEST } from "../shift/layout";
 import type { Layout, Rect } from "../shift/layout";
-import { hudOf } from "../shift/moments";
+import { hudOf, WALK_MS } from "../shift/moments";
 import { holds } from "../world/bread/packing";
 import { backdropThings, duskAt, duskOf } from "./backdrop";
 import { BAKERY } from "./bakery-place";
@@ -23,6 +23,7 @@ import { apartBoxes, bodyAt, boxOf, bubbleSize, cornersOf, standing, wholeFace }
 import type { Box } from "./measure";
 import { MINIMARKET } from "./minimarket-place";
 import { readChain } from "./models";
+import { lengthOf, onTrail, walkMsOf } from "./places";
 import type { Place, Stand } from "./places";
 import { played } from "./played";
 import { createThings } from "./things";
@@ -284,6 +285,13 @@ function watch(
         }
       }
     }
+    // Nobody comes in from the right.
+    for (const one of before || now === 0 ? all : []) {
+      const came = !before?.some(
+        (other) => other.name === one.name && Math.hypot(one.x - other.x, one.y - other.y) < 0.75,
+      );
+      expect(came && seen([one.x, 0.9, -one.y]).x > layout.scene, `${one.name}, ${at}`).toBe(false);
+    }
     if (before) {
       // Nobody jumps, and nobody comes or goes in the picture.
       for (const [list, others] of [
@@ -333,7 +341,7 @@ function watch(
     }
     sorrySince = hud.sorry ? Math.min(sorrySince, now) : Infinity;
     // One who gave up on the way is there a walk later.
-    if (now - sorrySince >= 700) {
+    if (now - sorrySince >= walkMsOf(queues)("right", "other")) {
       const [x, y] = queues.stands.other.at;
       const sad = standing(model, things(layout, shift, moments, now, false)).filter(
         (one) => one.x <= x + 0.1 && Math.abs(one.y - y) < 1,
@@ -364,6 +372,57 @@ describe.each(["4-3", "4-4"] as const)("the two queues of %s", (stage) => {
     },
     120_000,
   );
+});
+
+test("a walk to a place is no faster than 1.6 m/s, however far", () => {
+  const took = walkMsOf(queues);
+  const slots = ["left", "right", "other", "behind"] as const;
+  for (const from of ["off", ...slots] as const) {
+    for (const to of slots) {
+      const meters = lengthOf(queues.way(onTrail(queues, from, to).at, to));
+      expect(meters / (took(from, to) / 1000), `${from} to ${to}`).toBeLessThan(1.601);
+      expect(took(from, to), `${from} to ${to}`).toBeGreaterThanOrEqual(WALK_MS);
+    }
+  }
+  const walks = [took("off", "left"), took("off", "right"), took("other", "right")];
+  expect(walks.map((ms) => Math.round(ms / 100) / 10)).toEqual([2.3, 2.7, 2.1]);
+});
+
+test("one can be picked once their walk is over, the right one after the aisle is free", () => {
+  const took = walkMsOf(queues);
+  // When the choice opened, and when the left one could first be picked then.
+  let opened: number | undefined;
+  let left = Infinity;
+  let choices = 0;
+  // The right one is picked in the first frame in which they can be.
+  for (const { shift, moments, now } of played(FRAME, "4-3", 0, Infinity, { pick: 1 })) {
+    if (shift.customer.phase === "choosing") {
+      opened ??= now;
+      if (moments.line!.ready(shift, 0, now)) {
+        left = Math.min(left, now);
+      }
+      continue;
+    }
+    if (opened === undefined) {
+      continue;
+    }
+    // The first two come at once. Then the left one steps back, and the right one is new.
+    const first = choices === 0;
+    const walks = [
+      [left, first ? took("off", "left") : WALK_MS],
+      [now, first ? took("off", "right") : WALK_MS + took("off", "right")],
+    ] as const;
+    for (const [at, ms] of walks) {
+      expect(at - opened).toBeGreaterThanOrEqual(ms);
+      expect(at - opened).toBeLessThan(ms + FRAME);
+    }
+    opened = undefined;
+    left = Infinity;
+    if (++choices === 2) {
+      return;
+    }
+  }
+  expect(choices).toBe(2);
 });
 
 test("everyone who waited is out of the picture when the result comes", () => {

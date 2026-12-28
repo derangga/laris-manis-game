@@ -21,16 +21,21 @@ test.use({ serviceWorkers: "block" });
 declare global {
   // Every WebGL drawing that the page made, in order.
   var drawings: Array<WebGL2RenderingContext>;
+  // How wide each picture of the ground was that a drawing was given.
+  var floors: Array<number>;
 }
 
 let errors: Array<string>;
 let models: Array<string>;
+// The sharp floors that the page asked for.
+let sharp: Array<string>;
 
 test.beforeEach(async ({ page }) => {
   // Without a graphics card the processor draws every frame of the fake clock.
   test.slow();
   errors = [];
   models = [];
+  sharp = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
     // The browser's own line for a request that a test fails on purpose.
@@ -43,9 +48,24 @@ test.beforeEach(async ({ page }) => {
     if (model) {
       models.push(model);
     }
+    const [, floor] = request.url().match(/([a-z]+-ground(?:-large)?)-[\w-]{8}\.webp$/) ?? [];
+    if (floor) {
+      sharp.push(floor);
+    }
   });
   await page.addInitScript(() => {
     globalThis.drawings = [];
+    globalThis.floors = [];
+    const give = globalThis.WebGL2RenderingContext?.prototype.texStorage3D;
+    if (give) {
+      WebGL2RenderingContext.prototype.texStorage3D = function (...asked) {
+        // All the other pictures are 512 wide.
+        if (asked[3] !== 512) {
+          globalThis.floors.push(asked[3]);
+        }
+        give.apply(this, asked);
+      };
+    }
     const { getContext } = HTMLCanvasElement.prototype;
     Object.assign(HTMLCanvasElement.prototype, {
       getContext(this: HTMLCanvasElement, ...asked: Parameters<typeof getContext>) {
@@ -104,6 +124,7 @@ const drawings = (page: Page) =>
   );
 const served = (page: Page, count: number) =>
   page.getByLabel(`${count} dari 4 pelanggan terlayani`);
+const floors = (page: Page) => page.evaluate(() => globalThis.floors);
 
 test("stage 1-2 is played in the village, from the first customer to the result", async ({
   page,
@@ -111,6 +132,9 @@ test("stage 1-2 is played in the village, from the first customer to the result"
   await open(page, /^Warung 1-2/);
   await expect(served(page, 0)).toBeVisible();
   expect(models).toEqual(["village"]);
+  // The model's own ground, and in its place the sharp one of a phone.
+  await expect.poll(() => floors(page)).toEqual([1536, 3072]);
+  expect(sharp).toEqual(["village-ground"]);
   // The second one gets a wrong total first.
   for (const slip of [false, true, false, false]) {
     await serveCustomer(page, { slip });
@@ -319,6 +343,20 @@ test("Nenek guides a new player through the first customer in the village", asyn
   expect(models).toEqual(["village"]);
 });
 
+test("without the sharp floor a shift of 1-1 opens and draws on the model's own", async ({
+  page,
+}) => {
+  await page.route("**/village-ground*.webp", (route) => route.abort());
+  await open(page, /^Warung 1-1/);
+  await serveCustomer(page);
+  await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
+  expect(sharp).toEqual(["village-ground"]);
+  expect(await floors(page)).toEqual([1536]);
+  const [drawn] = await drawings(page);
+  expect(drawn!.lost).toBe(false);
+  expect(drawn!.size[0]).toBeGreaterThan(1);
+});
+
 test("the rush of 1-3 is served in the village", async ({ page }) => {
   await open(page, /^Warung 1-3/);
   for (let count = 1; count <= 2; count++) {
@@ -346,6 +384,7 @@ test("the address of 2D asks for no model", async ({ page }) => {
   await expect(page.locator(".result-nenek")).toBeVisible();
   await expect(village(page)).toHaveCount(0);
   expect(models).toEqual([]);
+  expect(sharp).toEqual([]);
 });
 
 test("a village that does not download gives a shift in 2D", async ({ page }) => {
@@ -747,6 +786,8 @@ test("both queues of 4-3 are served in the village, and one who gives up says so
   await expect(solidShift(page)).toBeVisible();
   const pick = async (side: string) => {
     const button = page.getByRole("button", { name: new RegExp(`^Layani antrean ${side}`) });
+    // Until they have walked to the front.
+    await page.clock.runFor(3000);
     await tapWhenReady(page, button);
     await page.clock.runFor(1500);
   };
@@ -793,4 +834,8 @@ test("a way through all four worlds and back keeps one drawing", async ({ page }
     await onwards("Buka Minimarket");
     await visit(/^Minimarket 4-2/);
   }
+  // Each world with its own sharp floor, over the one inside its model.
+  const names = ["bakery-ground", "market-ground", "minimarket-ground", "village-ground"];
+  await expect.poll(() => [...new Set(sharp)].toSorted()).toEqual(names);
+  expect((await floors(page)).slice(-2)).toEqual([1536, 3072]);
 });

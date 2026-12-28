@@ -167,3 +167,16 @@ test("the moving things of a map are left for when the map asks for them", () =>
     ["assets/warung-life-large.webp"],
   ]);
 });
+
+test("the sharp floor of a world is left for the screen that asks for it", () => {
+  const floors = [
+    "assets/village-ground-Ab1_-xY9.webp",
+    "assets/village-ground-large-Ab1_-xY9.webp",
+  ];
+  const [first, later] = precache(floors.map((name) => [name, "x"]));
+  expect(first).toEqual([]);
+  expect(later.map(([, , of]) => of)).toEqual([
+    ["assets/village-ground.webp"],
+    ["assets/village-ground-large.webp"],
+  ]);
+});

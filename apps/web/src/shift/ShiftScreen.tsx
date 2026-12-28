@@ -140,7 +140,11 @@ export function ShiftScreen(props: {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // What only a stage with two queues has.
   const two = queues ? set.order?.queues : undefined;
-  const line = two?.lineUp(record, reducedMotion, shiftView.solid && EXIT_MS);
+  const line = two?.lineUp(
+    record,
+    reducedMotion,
+    shiftView.solid && { exitMs: EXIT_MS, walkMs: shiftView.walkMs },
+  );
   const QueueView = two?.View;
   // The sum to solve now, for the playtest log.
   const lineSum = (shift: Shift) => set.order?.sum(shift) ?? sumOf(shift);

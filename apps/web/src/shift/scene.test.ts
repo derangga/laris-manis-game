@@ -220,7 +220,7 @@ describe("hudOf", () => {
     const g = game("1-1");
     expect(hudOf(g.shift(), g.moments, WALK_MS, false)).toMatchObject({
       clock: "2:00",
-      patience: 99,
+      patience: 98,
     });
     g.to({ ...g.shift(), customer: { ...g.shift().customer, phase: "paying" } }, 1000);
     expect(hudOf(g.shift(), g.moments, 61_000, false)).toMatchObject({

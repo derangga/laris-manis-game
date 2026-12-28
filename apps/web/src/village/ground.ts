@@ -1,0 +1,48 @@
+// The sharp floor of a world: a picture of its own, in place of the ground inside the model. Made by
+// design/3d/warung-look-3/scripts/grounds.py. Without it the model's ground stays.
+import type { SolidWorld } from "../shift/view";
+import bakeryLarge from "../world/ground/bakery-ground-large.webp";
+import bakery from "../world/ground/bakery-ground.webp";
+import hypermarketLarge from "../world/ground/hypermarket-ground-large.webp";
+import hypermarket from "../world/ground/hypermarket-ground.webp";
+import marketLarge from "../world/ground/market-ground-large.webp";
+import market from "../world/ground/market-ground.webp";
+import minimarketLarge from "../world/ground/minimarket-ground-large.webp";
+import minimarket from "../world/ground/minimarket-ground.webp";
+import villageLarge from "../world/ground/village-ground-large.webp";
+import village from "../world/ground/village-ground.webp";
+
+// For a phone, and for a tablet or a computer.
+const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
+  "1": [village, villageLarge],
+  "2": [market, marketLarge],
+  "3": [bakery, bakeryLarge],
+  "4": [minimarket, minimarketLarge],
+  "5": [hypermarket, hypermarketLarge],
+};
+
+// The shorter side of the window is the height of the game, also while a phone is held upright.
+export const groundFile = (
+  world: SolidWorld,
+  width: number,
+  height: number,
+  ratio: number,
+): string => GROUNDS[world][Math.min(width, height) * Math.min(ratio, 2) > 1000 ? 1 : 0];
+
+// Never rejects: undefined for a file that is missing or broken.
+export async function loadGround(
+  world: SolidWorld,
+  fetchFile: (file: string) => Promise<ArrayBuffer>,
+): Promise<ImageBitmap | undefined> {
+  const file = groundFile(world, innerWidth, innerHeight, devicePixelRatio);
+  try {
+    const picture = new Blob([await fetchFile(file)], { type: "image/webp" });
+    // As decodePictures of the model does.
+    return await createImageBitmap(picture, {
+      premultiplyAlpha: "premultiply",
+      colorSpaceConversion: "none",
+    });
+  } catch {
+    return undefined;
+  }
+}

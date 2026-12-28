@@ -221,7 +221,7 @@ describe("giving change", () => {
       expect(hud(3000 + hold).step).toBeUndefined();
       // The handover is over before the items, which come when they always did.
       expect(hold).toBeLessThan(WALK_MS);
-      expect(hud(3000 + WALK_MS)).toMatchObject({ stocked: true, patience: 98 });
+      expect(hud(3000 + WALK_MS)).toMatchObject({ stocked: true, patience: 97 });
     },
   );
 });

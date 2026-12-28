@@ -165,15 +165,17 @@ def outside():
     for x,y,z,r in((-1.3,5.2,.25,.4),(.6,5.4,.3,.45),(-6.9,5.8,.4,.65),(4.7,3.2,.35,.55),(4.6,1.2,.3,.45)): leaves('bush',(x,y,z),r,n=int(300*r/.6),size=.13)
     for x,y,z,r in((-7.5,10,3.0,1.6),(6.8,8.5,2.2,1.4)): leaves('tree',(x,y,z),r,('#3f8a45','#7ab94e'),n=300,size=.34)
 
-def paving():
-    "pale square tiles in the room, sand outside"
+def paving(more=None):
+    "pale square tiles in the room, sand outside. more: the finer paint of grounds.py"
     into('Ground'); x0,x1,y0,y1=(-12,12,-5.5,18)
     def f(n):
         p=n.add('ShaderNodeNewGeometry').outputs['Position']; m=n.add('ShaderNodeMapping',ins={'Vector':p,'Location':(.11,.17,.3),'Scale':(1.9,1.9,0)}).outputs[0]
         c=n.add('ShaderNodeTexChecker',ins={'Vector':m,'Scale':1.,'Color1':srgb('#f0dcc4'),'Color2':srgb('#e6ccae')}).outputs[0]
         s=n.add('ShaderNodeSeparateXYZ',ins={0:p}); out=n.math('MAXIMUM',n.math('GREATER_THAN',s.outputs[1],WALL_Y),n.math('GREATER_THAN',s.outputs[0],RIGHT+.1))
-        a=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':1.3,'Detail':3.}).outputs[0]; return n.mix(out,c,n.mix(n.smooth(a,.4,.65),srgb('#e3bd84'),srgb('#efd6a4')))
-    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground',f,rim=0,ao=.7,soft=(.05,.35)))
+        a=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':1.3,'Detail':3.}).outputs[0]; d=n.mix(n.smooth(a,.4,.65),srgb('#e3bd84'),srgb('#efd6a4'))
+        if more: c,d=more(n,p,m,c,d)
+        return n.mix(out,c,d)
+    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground-fine' if more else 'ground',f,rim=0,ao=.7,soft=(.05,.35)))
 
 def bakery():
     paving(); counter(); table(); room(); lamps(); outside()

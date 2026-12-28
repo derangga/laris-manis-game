@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chunksOf, modelLimit } from "./size";
+import { chunksOf, groundLimit, modelLimit } from "./size";
 
 const entry = {
   file: "index.js",
@@ -69,4 +69,9 @@ test("each model in the village look has its own limit", () => {
   expect(modelLimit("assets/hypermarket-people-Ab_1.glb")).toBe(300 * 1024);
   expect(modelLimit("assets/hypermarket-Ab_1.glb")).toBe(360 * 1024);
   expect(modelLimit("assets/other-Ab_1.glb")).toBe(200 * 1024);
+});
+
+test("the floor for a phone has a lower limit than the one for a computer", () => {
+  expect(groundLimit("assets/village-ground-Ab_1.webp")).toBe(250 * 1024);
+  expect(groundLimit("assets/village-ground-large-Ab_1.webp")).toBe(400 * 1024);
 });

@@ -20,7 +20,8 @@ def quads(mat,faces,par=None,name='p'):
     return obj(name,(vs,[],fs),mat,smooth=False,parent=par)
 def panel(x0,x1,z0,z1,y): return [(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)]
 # ---- floor ----
-def tile_floor(area=(-12,12,-5.5,18)):
+def tile_floor(area=(-12,12,-5.5,18),more=None):
+    "more: the finer paint of grounds.py"
     into('Ground'); x0,x1,y0,y1=area
     def f(n):
         p=n.add('ShaderNodeNewGeometry').outputs['Position']
@@ -28,9 +29,10 @@ def tile_floor(area=(-12,12,-5.5,18)):
         t=n.add('ShaderNodeRGBToBW',ins={'Color':b.outputs[0]}).outputs[0]; c=n.mix(n.smooth(t,.1,.9),srgb('#e6e3e4'),srgb('#dcdce6'))
         m=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':1.8,'Detail':3.}).outputs[0]; c=n.mix(n.math('MULTIPLY',n.smooth(m,.45,.75),.35),c,srgb('#f0ede8'))
         # the lines fade out before the far picture of the ground, which is too coarse for them
-        y=n.add('ShaderNodeSeparateXYZ',ins={0:p}).outputs[1]; k=n.math('MULTIPLY',b.outputs[1],n.math('SUBTRACT',1.,n.math('MULTIPLY',n.smooth(y,2.2,3.6),.85)))
+        y=n.add('ShaderNodeSeparateXYZ',ins={0:p}).outputs[1]; fade=n.math('SUBTRACT',1.,n.math('MULTIPLY',n.smooth(y,2.2,3.6),.85)); k=n.math('MULTIPLY',b.outputs[1],fade)
+        if more: c=more(n,p,b,c,fade)
         return n.mix(k,c,srgb('#bdb8c8'))
-    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground',f,rim=0,ao=.7,soft=(.05,.35)))
+    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground-fine' if more else 'ground',f,rim=0,ao=.7,soft=(.05,.35)))
 # ---- the counter: the place and size of the market's ----
 def counter():
     into('Stall'); w=WHITEM(); p=PURPLEM(); W=2.9

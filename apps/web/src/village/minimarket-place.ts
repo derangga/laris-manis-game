@@ -25,7 +25,9 @@ const BACK: Spot = [-2.6, 1];
 const ABOVE: Spot = [-3.1, 1];
 // Where the counter begins.
 const COUNTER_END = -1.53;
-// Whoever goes out to the right walks in front of the one who comes in from there.
+// Above the aisle: out from the station, clear of the one who comes in along it.
+const HIGH: Spot = [-3.1, 0.2];
+// Whoever goes out to the right walks along the front.
 const FRONT: Spot = [-0.6, -1.6];
 
 const EXITS = { exitLeft: [-4.8, -1], exitRight: [2.2, -1.7] } as const;
@@ -58,9 +60,13 @@ function way(from: Spot, to: keyof typeof STANDS | keyof typeof EXITS): Readonly
     case "behind":
       return [from, BEHIND.at];
     case "exitLeft": {
-      // Those who wait go straight. All others go out in front of whoever comes in.
+      // Those who wait go straight, and one at the station goes above the aisle. All others go out
+      // in front of whoever comes in.
       if (y > -0.2) {
         return [from, [-5.2, y - (y > 1 ? 0.15 : 0)]];
+      }
+      if (y > -0.5 && x <= COUNTER_END) {
+        return [from, ...[HIGH].filter(([at]) => at < x), [-5.2, HIGH[1]]];
       }
       const through: ReadonlyArray<Spot> = x > COUNTER_END ? back : [[-3.6, -0.7]];
       return [from, ...through.filter(([at]) => at < x), EXITS.exitLeft];
@@ -92,8 +98,9 @@ export const MINIMARKET: Place = {
   holiday: { stage: "4-4", dusk: 0.5, flags: "Flags", sign: "Libur", lower: 0.36 },
   queues: {
     stands: STANDS,
-    // Just past the edge of the picture, so that they are there as soon as the page is.
-    enters: { left: [-4.8, 1], right: [1.9, -0.7], other: [-4.8, 1], behind: [-5.8, 2.9] },
+    // All past the left edge of the picture. The left one comes behind and the right one in front,
+    // along the aisle, so that their ways do not cross.
+    enters: { left: [-4.8, 1], right: [-4.8, -1], other: [-4.8, 1], behind: [-5.8, 2.9] },
     exits: EXITS,
     way,
   },

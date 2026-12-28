@@ -8,7 +8,7 @@ import { roadOf } from "./road";
 import points from "./road.json";
 import { SPOTS } from "./spots";
 import { STRIDES } from "./strides";
-import { walkAt } from "./walk";
+import { gaitFor, walkAt } from "./walk";
 
 // The market's map asks the address for `?look=2d`, and a test has none.
 Object.assign(globalThis, { location: { search: "" } });
@@ -105,21 +105,20 @@ test.each(["step", "run"] as const)(
   (gait) => {
     const { pictures, stride } = STRIDES[gait];
     for (const road of ROADS) {
-      const [start, end] = [present(road.stands[0], "stage 1"), road.end];
-      // A time that asks for this gait.
-      const meters = road.meters(end) - road.meters(start);
-      const time = (meters / (gait === "step" ? 1.4 : 5)) * 1000;
-      const speed = gait === "step" ? 1.4 : 5;
+      // A way that asks for this gait, with more than two rounds in it.
+      const start = present(road.stands[0], "stage 1");
+      const end = gait === "step" ? road.units(road.meters(start) + 2.9) : road.end;
+      const { speed } = gaitFor(road.meters(end) - road.meters(start));
       for (const rounds of [1, 2]) {
         for (const shown of [rounds * pictures, rounds * pictures + 3]) {
-          const ms = ((shown + 0.5) * (stride / pictures) * 1000) / speed;
-          const now = walkAt(road, STRIDES, start, end, ms, time);
-          expect(now.gait).toBe(gait);
-          expect(road.meters(now.far) - road.meters(start)).toBeCloseTo(
-            (shown * stride) / pictures,
-            3,
-          );
-          expect(now.picture).toBe(shown % pictures);
+          // The picture is the nearest one, a little before and a little after it.
+          for (const off of [-0.4, 0.4]) {
+            const gone = (shown + off) * (stride / pictures);
+            const now = walkAt(road, STRIDES, start, end, (gone * 1000) / speed);
+            expect(now.gait).toBe(gait);
+            expect(road.meters(now.far) - road.meters(start)).toBeCloseTo(gone, 3);
+            expect(now.picture).toBe(shown % pictures);
+          }
         }
       }
     }
@@ -128,18 +127,33 @@ test.each(["step", "run"] as const)(
 
 test("back along the road the child moves toward its start", () => {
   const [from, to] = [present(WARUNG.stands[3], "1-4"), present(WARUNG.stands[0], "1-1")];
-  const { far, done } = walkAt(WARUNG, STRIDES, from, to, 900, 1900);
+  const { far, done } = walkAt(WARUNG, STRIDES, from, to, 900);
   expect(done).toBe(false);
   expect(far).toBeLessThan(from);
   expect(far).toBeGreaterThan(to);
 });
 
-test("from anywhere to anywhere on a road takes 2 seconds at most", () => {
+test("from anywhere to anywhere: never faster than 3.6 m/s, and the picture is where the child is", () => {
   for (const road of ROADS) {
     const places = [0, ...road.stands, road.end];
     for (const from of places) {
       for (const to of places) {
-        expect(walkAt(road, STRIDES, from, to, 1900, 1900).done).toBe(true);
+        const way = Math.abs(road.meters(to) - road.meters(from));
+        let [ms, gone, fastest, off] = [0, 0, 0, 0];
+        for (; !walkAt(road, STRIDES, from, to, ms).done; ms += 16) {
+          const { far, gait, picture } = walkAt(road, STRIDES, from, to, ms);
+          const next = Math.abs(road.meters(far) - road.meters(from));
+          fastest = Math.max(fastest, (next - gone) / 0.016);
+          gone = next;
+          const { stride, pictures } = STRIDES[gait];
+          // How far the picture is from the distance gone, in pictures of one round.
+          const apart = Math.abs((gone / (stride / pictures) - picture) % pictures);
+          off = Math.max(off, Math.min(apart, pictures - apart));
+        }
+        expect(fastest).toBeLessThanOrEqual(3.6 + 1e-6);
+        expect(off).toBeLessThanOrEqual(0.5 + 1e-6);
+        // In 1.9 s, unless the top speed asks for more.
+        expect(ms).toBeLessThanOrEqual(Math.max(1900, (way / 3.6) * 1000) + 16);
       }
     }
   }

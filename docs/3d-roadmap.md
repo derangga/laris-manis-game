@@ -72,7 +72,7 @@ This keeps the work to what the camera can improve.
 
 The work view starts from the picture halfway between the two views of today, which already shows both. The camera moves only between these moments, never during a sum.
 
-A move must also be short. The game gives a customer 600 ms to walk in (`WALK_MS` in `moments.ts`), and 1-3 has no pause between customers. On the test page Ibu takes 2.3 seconds, so this becomes much faster.
+A move must also be short. The game gives a customer 900 ms to walk in (`WALK_MS` in `moments.ts`), and 1-3 has no pause between customers. On the test page Ibu takes 2.3 seconds, so this becomes much faster.
 
 ### The game rules do not change
 

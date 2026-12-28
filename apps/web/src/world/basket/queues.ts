@@ -107,19 +107,28 @@ type Walk = {
 
 const unseen = ({ off, at: start }: Walk, now: number) => off && now <= start;
 
+// A floor has the walks further than the flat screen, so a view with one says how long they take.
+export type Times = {
+  // A walk off the screen.
+  readonly exitMs: number;
+  // One to a place, by its distance. Without it: WALK_MS, as on the flat screen.
+  readonly walkMs?: ((from: Trail, to: Goal) => number) | undefined;
+};
+
 // One for each shift. All times are of the game clock. The screen gives the log, which needs a page,
 // and the setting for reduced motion.
 export function lineUp(
   record: (event: PlaytestEvent) => void,
   motion: { readonly matches: boolean },
-  // How long a walk off the screen takes. A floor has it further than the flat screen.
-  exitMs: number = WALK_MS,
+  { exitMs, walkMs }: Times = { exitMs: WALK_MS },
 ) {
   // The last walk of everyone who is not served, by their number.
   const walks = new Map<number, Walk>();
   // The numbers of those who gave up last, and when one did that beside an order.
   let gone: ReadonlyArray<number> = [];
   let beside = -Infinity;
+  // Until then the one who was served is still in the aisle of a floor.
+  let aisle = -Infinity;
 
   const duration = (ms = WALK_MS) => (motion.matches ? 0 : ms);
   // How far a walk is, from 0 to 1, as the scene has it.
@@ -153,9 +162,12 @@ export function lineUp(
   };
   // Off the screen by the side they are on.
   const exitOf = ({ aim }: Walk): Goal => (aim === "right" ? "exitRight" : "exitLeft");
+  // For one who did not give up. On a floor both queues come from the left, so one for the right queue
+  // who is still near there goes back, and does not cross the shop.
+  const homeOf = (walk: Walk, near: boolean): Goal => (walkMs && near ? "exitLeft" : exitOf(walk));
   const there = (index: number, now: number) => {
     const walk = walks.get(index);
-    return !!walk && now - walk.at >= duration();
+    return !!walk && now - walk.at >= duration(walk.ms);
   };
 
   // They stand sad where they are, and then walk off by the nearer side, so that the left one does
@@ -197,16 +209,18 @@ export function lineUp(
         continue;
       }
       const from = where(walk, now);
+      // On a floor, one who is hardly behind yet comes no further: the one before them stays.
+      const stays = !!walkMs && walk.aim === "behind" && now - walk.at < walk.ms / 2;
       walks.set(index, {
         from,
         to: (layout) => {
           const spot = from(layout);
           return { ...spot, x: spot.x + layout.offstage - spotOf(layout, "left").x };
         },
-        post: walk.post,
+        post: stays ? trailOf(walk, now) : walk.post,
         // A step that has not begun is not taken any more.
-        cut: now > walk.at ? walk : walk.cut,
-        goal: walk.aim === "off" ? walk.goal : exitOf(walk),
+        cut: now > walk.at && !stays ? walk : walk.cut,
+        goal: walk.aim === "off" ? walk.goal : homeOf(walk, now <= walk.at),
         at: now + GOODBYE_MS - early,
         ms: exitMs,
         aim: "wave",
@@ -223,17 +237,27 @@ export function lineUp(
       if (walk?.aim !== slot) {
         // The next one steps up once the one who gave up is on the way.
         const late = stepped.has(index % 2);
+        // On a floor, one who is still on the way as the one before them gives up gets there first,
+        // and does not stand in the middle of the way of another.
+        const under = walkMs && late && walk && walk.aim !== "off" && now > walk.at;
+        const cut = under ? walk : undefined;
+        const start = late ? Math.max(now + LEAVE_MS, cut ? cut.at + cut.ms : 0) : now;
+        // One who has not set out, or walked off, comes from where their new place is reached.
+        let post: Trail = "off";
+        if (cut) {
+          post = cut.goal;
+        } else if (walk && !(walk.aim === "off" && now >= walk.at + walk.ms)) {
+          post = setOut(trailOf(walk, now));
+        }
         walks.set(index, {
           from: walk ? where(walk, now) : at("off"),
           to: at(slot),
-          // One who has not set out, or walked off, comes from where their new place is reached.
-          post:
-            !walk || (walk.aim === "off" && now >= walk.at + walk.ms)
-              ? "off"
-              : setOut(trailOf(walk, now)),
+          post,
           goal: slot,
-          at: now + (late ? LEAVE_MS : 0),
-          ms: WALK_MS,
+          // One for the right queue comes along the aisle, so they wait outside until it is free.
+          at: slot === "right" && post === "off" ? Math.max(start, aisle) : start,
+          ms: walkMs?.(post, slot) ?? WALK_MS,
+          ...(cut && { cut }),
           aim: slot,
           off: !walk || unseen(walk, now),
           late,
@@ -253,7 +277,7 @@ export function lineUp(
           from: where(walk, now),
           to: at("off"),
           post: trailOf(walk, now),
-          goal: exitOf(walk),
+          goal: homeOf(walk, now - walk.at < walk.ms / 2),
           at: now,
           ms: exitMs,
           aim: "off",
@@ -289,6 +313,13 @@ export function lineUp(
       }
       if (left.length > 0) {
         gone = left;
+      }
+      // The one who was served goes out as the choice opens, and is gone one walk later
+      // (../../village/things.ts).
+      const opens =
+        !!before && before.customer.phase !== "choosing" && after.customer.phase === "choosing";
+      if (walkMs && opens) {
+        aisle = now + duration();
       }
       if (before && before.clock.kind !== "closing" && after.clock.kind === "closing") {
         goHome(now);
@@ -335,7 +366,7 @@ export function lineUp(
     ready(shift: Shift, queue: 0 | 1, now: number): boolean {
       const front = shift.queues?.fronts[queue];
       const walk = front && walks.get(front.index);
-      return !!walk && now - walk.at >= WALK_MS;
+      return !!walk && now - walk.at >= (motion.matches ? WALK_MS : walk.ms);
     },
 
     // What the DOM shows that changes with time alone. `hidden` while Nenek is there.
@@ -363,7 +394,9 @@ export function lineUp(
         waits: fronts.map(({ waits }) => waits),
         // "Maaf" of one who left from beside an order.
         sorry:
-          !hidden && shift.customer.phase !== "choosing" && now < beside + LEAVE_MS + duration(),
+          !hidden &&
+          shift.customer.phase !== "choosing" &&
+          now < beside + LEAVE_MS + duration(exitMs),
         gone,
       };
     },

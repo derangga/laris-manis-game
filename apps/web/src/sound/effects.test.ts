@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { EFFECT_IDS, playbackRate, renderEffect, twinRate } from "./effects";
 import type { EffectId } from "./effects";
 import "./bakery";
+import "./chicken";
 import "./hypermarket";
 import "./market";
 import "./minimarket";
@@ -11,6 +12,7 @@ import { SAMPLE_RATE } from "./zzfx";
 const BAKERY = ["tray", "slide", "box", "tier"] as const;
 const MINIMARKET = ["scan", "nofind", "belt", "shelf"] as const;
 const HYPERMARKET = ["free", "speaker", "rush", "heavy"] as const;
+const MAP = ["cluck", "cheep"] as const;
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 // From the lowest voice to the highest.
 const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
@@ -32,7 +34,7 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, "drawer" as const])(
+test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP, "drawer" as const])(
   "%s is clean, in the family and repeatable",
   (id) => {
     const samples = renderEffect(id);
@@ -58,10 +60,10 @@ test("the badge tune is about 2 seconds", () => {
 });
 
 test("only the sounds marked in the table vary", () => {
-  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET].filter(
+  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP].filter(
     (id) => playbackRate(id, undefined, 0) !== 1,
   );
-  expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide");
+  expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide,cluck,cheep");
 });
 
 test("each customer has a voice, each star and tier is higher and go is higher", () => {
@@ -82,7 +84,7 @@ test("each customer has a voice, each star and tier is higher and go is higher",
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
-    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET]) {
+    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP]) {
       play(id);
     }
     setEffects(false);

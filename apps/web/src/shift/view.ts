@@ -6,6 +6,7 @@ import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
 import type { Screen as Size } from "../ui/screen";
+import type { Goal, Trail } from "../world/basket/queues";
 import type { WorldSet } from "../world/set";
 import type { Layout, layoutFor } from "./layout";
 import type { Moments } from "./moments";
@@ -28,6 +29,8 @@ export type ShiftView = {
     layout: Layout,
   ): Screen | undefined;
   readonly solid?: Solid;
+  // How long one of two queues takes to walk to a place, where a floor has that by its distance.
+  readonly walkMs?: ((from: Trail, to: Goal) => number) | undefined;
 };
 
 // What the village shows behind a screen that is not a shift.

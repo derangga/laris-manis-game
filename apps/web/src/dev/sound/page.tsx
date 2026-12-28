@@ -1,5 +1,6 @@
 import { For } from "solid-js";
 import "../../sound/bakery";
+import "../../sound/chicken";
 import "../../sound/hypermarket";
 import "../../sound/market";
 import "../../sound/minimarket";
@@ -92,6 +93,16 @@ export default function SoundPage() {
                 </button>
               )}
             </For>
+          )}
+        </For>
+      </div>
+      <h2>Map</h2>
+      <div class="row">
+        <For each={["cluck", "cheep"] as const}>
+          {(id) => (
+            <button type="button" onClick={() => play(id)}>
+              {id}
+            </button>
           )}
         </For>
       </div>

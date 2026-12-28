@@ -29,6 +29,8 @@ Draft 2, 25 December 2026. This lists every sound of the six worlds and co-op. H
 | `bye` | A customer leaves happy | Two babble sounds going up | Yes |
 | `leave` | Patience ran out | One low babble sound | No |
 | `meow` | Oyen packs, or takes over a job | Small meow | Yes |
+| `cluck` | A hen on a map hops after a tap | A small "ptook" | Yes |
+| `cheep` | A chick on a map hops after a tap | A higher, shorter "pip" | Yes |
 | `count` | 3, 2, 1 | Three equal wooden knocks, then a higher one | No |
 | `close` | 0:00 | A small shop bell, once | No |
 | `star` | Each star | A chime, higher for each star | No |

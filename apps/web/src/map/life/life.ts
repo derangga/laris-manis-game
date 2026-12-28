@@ -2,6 +2,8 @@
 // cells over the still picture, which has each of them standing still.
 
 import { present } from "../../present";
+import "../../sound/chicken";
+import { play } from "../../sound/sound";
 
 // All pixels are of the large sheet and of the large map.
 export type Life = {
@@ -159,16 +161,24 @@ export function createMovers(all: Life["movers"], now: number, random = Math.ran
 
   return {
     look: (index: number) => present(movers[index], "a mover").look,
-    /** Does what is due by `at`: which movers look different now, and when to come again. */
+    /**
+     * Does what is due by `at`: which movers look different now, which began to react to a tap, and
+     * when to come again.
+     */
     next(at: number) {
       const changed: Array<number> = [];
+      const started: Array<number> = [];
       for (const [index, mover] of movers.entries()) {
         // After a long halt, such as a computer asleep, it does not catch up.
         if (at - mover.until > 1000) {
           mover.until = at;
         }
         while (mover.until <= at) {
+          const reacting = mover.tapping;
           step(mover, mover.until);
+          if (mover.tapping && !reacting) {
+            started.push(index);
+          }
         }
         const [was, look] = [mover.look, lookOf(mover, at)];
         mover.look = look;
@@ -184,7 +194,7 @@ export function createMovers(all: Life["movers"], now: number, random = Math.ran
       }
       // What fades changes all the time.
       const wake = Math.min(...movers.map(({ clip, until }) => (clip?.blend ? at : until)));
-      return { changed, wake };
+      return { changed, started, wake };
     },
     tap(index: number, at: number) {
       const mover = present(movers[index], "a mover");
@@ -304,9 +314,16 @@ function showLife(picture: HTMLImageElement, sheet: HTMLImageElement, data: Life
   };
   // By the time of the screen's picture, which is steadier than the clock.
   const tick = (now: number) => {
-    const { changed, wake } = movers.next(now);
+    const { changed, started, wake } = movers.next(now);
     for (const index of changed) {
       paint(index);
+    }
+    // Heard as the hop starts, which may be a moment after the tap. Oyen and people say nothing.
+    for (const index of started) {
+      const kind = data.movers[index]?.kind;
+      if (kind === "hen" || kind === "chick") {
+        play(kind === "hen" ? "cluck" : "cheep");
+      }
     }
     if (wake - now < SOON_MS) {
       frame = requestAnimationFrame(tick);

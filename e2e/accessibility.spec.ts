@@ -409,6 +409,39 @@ async function enter(page: Page, name: string | RegExp) {
   await focusIsSeen(page);
 }
 
+// A digit and Escape are the keys that used to bring the ring on after a tap.
+const outline = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+
+test("a tap leaves no ring for a digit or Escape, and Tab brings one", async ({ page }) => {
+  await start(page, { progress: { "1-1": THREE } });
+  await tap(page, "Main");
+  await tap(page, /^Warung 1-2, /);
+  await expect(button(page, "Mulai")).toBeFocused();
+  await page.keyboard.press("5");
+  await expect(button(page, "Mulai")).toHaveCSS("outline-style", "none");
+
+  await page.keyboard.press(needsOption(page) ? "Alt+Tab" : "Tab");
+  await focusIsSeen(page);
+  expect(await outline(page)).toBe("solid");
+
+  await tap(page, "Tutup");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  expect(await outline(page)).toBe("none");
+});
+
+test("pause, Lanjut and a digit show no ring", async ({ page }) => {
+  await start(page);
+  await play(page, "1-1");
+  await page.clock.runFor(1000);
+  await tap(page, "Jeda");
+  await tap(page, "Lanjut");
+  await expect(page.locator(".shift-count")).toBeVisible();
+  await page.keyboard.press("5");
+  expect(await outline(page)).toBe("none");
+});
+
 test("stage 1-1 from the title to the map with only the keyboard", async ({ page }) => {
   await page.goto("/?look=2d");
   await enter(page, "Main");

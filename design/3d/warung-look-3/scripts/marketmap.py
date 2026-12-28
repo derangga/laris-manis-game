@@ -39,7 +39,7 @@ def gait(name,pictures,stride,stand,sink,bob,kick,lean,swing,bend,out):
             T['thigh.'+S]=RX(-math.degrees(th)); T['shin.'+S]=RX(math.degrees(kn)); T['foot.'+S]=RX(math.degrees(th-kn)+down)
             arms(T,q,*hang(q,-swing*sway*q-6,out,bend))
         moves(name+str(i),T,(0,0,-low))
-GAITS={'step':(20,1.04),'run':(16,2.1)}     # pictures in a round, and how far it goes: STRIDES of apps/web/src/map/strides.ts, at the size of a child on a map
+GAITS={'step':(40,1.04),'run':(32,2.1)}    # pictures in a round, and how far it goes: STRIDES of apps/web/src/map/strides.ts, at the size of a child on a map
 gait('step',*GAITS['step'],stand=.40,sink=.072,bob=.020,kick=.09,lean=6,swing=36,bend=.95,out=.30)
 gait('run',*GAITS['run'],stand=.23,sink=.075,bob=.040,kick=.19,lean=13,swing=50,bend=1.55,out=.34)
 

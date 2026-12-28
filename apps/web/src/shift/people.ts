@@ -156,7 +156,9 @@ export function peopleOf(
     people.push(...line.people(layout, time));
   }
 
-  if (departure) {
+  // One of two queues whose little patience ends on the way to the station gets there first.
+  const coming = departure?.index === index && arrival < 1;
+  if (departure && !coming) {
     const walked = walk(departure.at + departure.hold);
     if (walked < 1) {
       people.push({
@@ -180,13 +182,13 @@ export function peopleOf(
   }
 
   // Nobody is at the station during the choice between two queues.
-  if (departure?.index !== index && customer.phase !== "choosing") {
+  if ((departure?.index !== index || coming) && customer.phase !== "choosing") {
     const from = line?.from(layout, index) ?? { x: first, size: QUEUE_SIZE };
     people.push({
       index,
       x: between(from.x, feet.x, arrival),
       size: between(from.size, 1, arrival),
-      mood: moodOf(customer),
+      mood: coming ? "sad" : moodOf(customer),
       // Off the counter while the trays lie there.
       // With two queues they come along the counter, their hands on it.
       hands: isPacking(shift, moments, time)

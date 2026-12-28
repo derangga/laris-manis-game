@@ -27,6 +27,9 @@ export interface Look3Renderer {
   light(on: boolean): void;
   // `dusk` goes from 0, the day, to 1, the evening.
   draw(camera: Shot, things: ReadonlyArray<Drawn3>, dusk?: number): void;
+  // A sharper ground than the model's, which may come at any time. One too large for the graphics of
+  // the phone is not used.
+  ground(picture: ImageBitmap): void;
   dispose(): void;
 }
 
@@ -372,6 +375,11 @@ export function createLook3(
     gl.disable(gl.POLYGON_OFFSET_FILL);
   };
 
+  // The latest sharp ground, kept for when the phone gives the graphics back.
+  let sharp: ImageBitmap | undefined;
+  const fits = ({ width, height }: ImageBitmap) =>
+    Math.max(width, height) <= gl.getParameter(gl.MAX_TEXTURE_SIZE);
+
   const build = () => {
     const main = programOf(vertexOf(looks.length), fragmentOf(site));
     const line = programOf(LINE_VERTEX, LINE_FRAGMENT);
@@ -401,7 +409,7 @@ export function createLook3(
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.indices, gl.STATIC_DRAW);
 
-    const ground = picturesOf(pictures.slice(0, 1), false);
+    const ground = picturesOf(sharp && fits(sharp) ? [sharp] : pictures.slice(0, 1), false);
     const layers = picturesOf(pictures.slice(1), true);
     const still = shadowOf(STILL_SIZE);
     const moving = shadowOf(MOVING_SIZE);
@@ -454,6 +462,16 @@ export function createLook3(
   return {
     light(on) {
       lighter = on;
+    },
+
+    ground(picture) {
+      sharp = picture;
+      // Without graphics for now, build() takes it when they are back.
+      if (gpu && fits(picture)) {
+        const before = gpu.ground;
+        gpu.ground = picturesOf([picture], false);
+        gl.deleteTexture(before);
+      }
     },
 
     resize(scale = 1) {
@@ -535,6 +553,7 @@ export function createLook3(
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       gpu = undefined;
+      sharp = undefined;
       // This frees everything at once. A browser allows few live contexts.
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },

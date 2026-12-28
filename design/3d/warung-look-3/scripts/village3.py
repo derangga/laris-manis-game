@@ -12,7 +12,8 @@ def dirt_at(x,y):
 def painted(n,vec,base,c1,c2,scale=1.2,streak=None):
     a=n.add('ShaderNodeTexNoise',ins={'Vector':vec,'Scale':scale,'Detail':3.}).outputs[0]
     c=n.mix(n.smooth(a,.35,.65),srgb(c1),srgb(c2)); return c
-def ground(area=(-12,12,-5.5,18),fine=(280,250)):
+def ground(area=(-12,12,-5.5,18),fine=(280,250),more=None):
+    "more: the finer paint of grounds.py, as a material of its own"
     into('Ground'); nx,ny=fine; x0,x1,y0,y1=area
     vs=[];st=[];di=[]
     for j in range(ny+1):
@@ -32,15 +33,16 @@ def ground(area=(-12,12,-5.5,18),fine=(280,250)):
         # stones
         w=n.add('ShaderNodeVectorMath',operation='ADD',ins={0:p}); nn=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':2.2}); sc=n.add('ShaderNodeVectorMath',operation='SCALE',ins={0:nn.outputs[1]}); sc.inputs[3].default_value=.28; n.l.new(sc.outputs[0],w.inputs[1])
         sq=n.add('ShaderNodeMapping',ins={'Vector':w.outputs[0],'Scale':(1.,1.25,0)}).outputs[0]
-        e=n.add('ShaderNodeTexVoronoi',feature='DISTANCE_TO_EDGE',voronoi_dimensions='2D',ins={'Vector':sq,'Scale':1.75}).outputs[0]
+        edge=lambda v:n.add('ShaderNodeTexVoronoi',feature='DISTANCE_TO_EDGE',voronoi_dimensions='2D',ins={'Vector':v,'Scale':1.75}).outputs[0]; e=edge(sq)
         cell=n.add('ShaderNodeTexVoronoi',voronoi_dimensions='2D',ins={'Vector':sq,'Scale':1.75}); rnd=n.add('ShaderNodeSeparateColor',ins={0:cell.outputs['Color']})
         s=n.mix(rnd.outputs[0],srgb('#d6c3b4'),srgb('#c2b2bd')); s=n.mix(n.math('MULTIPLY',n.smooth(rnd.outputs[1],.6,.9),.7),s,srgb('#ead8bd'))
         mot=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':6.,'Detail':5.}).outputs[0]; s=n.mix(n.math('MULTIPLY',n.smooth(mot,.5,.75),.35),s,srgb('#f3e7d2')); s=n.mix(n.math('MULTIPLY',n.smooth(mot,.48,.25),.3),s,srgb('#a08fa6'))
+        if more: g,d,s,e=more(n,p,sq,edge,e,g,d,s)
         gap=n.smooth(n.math('ADD',e,n.math('MULTIPLY',j,.05)),.018,.05); hi=n.math('MULTIPLY',n.smooth(e,.05,.075),n.math('SUBTRACT',1.,n.smooth(e,.085,.13)))
         s=n.mix(n.math('MULTIPLY',hi,.35),s,srgb('#fff3dc')); s=n.mix(gap,srgb('#94806f'),s)
         c=n.mix(n.smooth(n.math('ADD',A('dirt'),j),-.04,.16),g,d)
         return n.mix(n.smooth(n.math('ADD',A('stone'),n.math('MULTIPLY',j,.4)),-.03,.05),c,s)
-    o=obj('ground',(vs,[],fs),toon('ground',f,rim=0,ao=.7,soft=(.05,.35)))
+    o=obj('ground',(vs,[],fs),toon('ground-fine' if more else 'ground',f,rim=0,ao=.7,soft=(.05,.35)))
     for k,v in (('stone',st),('dirt',di)): a=o.data.attributes.new(k,'FLOAT','POINT'); a.data.foreach_set('value',v)
 def up_normals(o,fn=lambda c:(0,0,1)):
     o.data.normals_split_custom_set_from_vertices([Vector(fn(v.co)).normalized() for v in o.data.vertices])

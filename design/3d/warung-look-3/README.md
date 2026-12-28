@@ -18,12 +18,12 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB.
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
 
-- The game uses its own ways and times, in `apps/web/src/village/places.ts` and `things.ts`, because a customer walks in within 0.6 s.
+- The game uses its own ways and times, in `apps/web/src/village/places.ts` and `things.ts`, because the step to the counter takes 0.9 s, and in Worlds 2 to 5 the way in from the edge 2.6 s. In 4-3 and 4-4 a walk takes as long as its distance needs, at 1.6 m/s.
 - Customers leave to the left, and the camera is back in the wide view when they wave, so no hand goes off the screen.
 - Nenek stands behind Tala and comes forward after a wrong total. In the market and the bakery Nenek stands on the customer's side of Tala, so that the tails of her bubbles end at her.
 - The boy's face is lighter under his cap.
@@ -51,6 +51,7 @@ The film and the village of World 1:
 | `scripts/mock.mjs` | An old mock-up: the page over a render of a 3D shift. It wants a server on port 5196 and `count.png` in the folder you name. |
 | `scripts/light.py` | Writes the light copy of the scene that the game uses. |
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
+| `scripts/grounds.py` | Paints the sharp floor of a world in two sizes, with more detail than the picture inside its model. The game puts it over that one (`apps/web/src/village/ground.ts`). Needs `ffmpeg`. Run it again after a change to the light scene or to `ground()` in `village3.py`, and for a later world after a change to its place script: the floor also holds the soft dark under what stands on it. |
 | `scripts/export3.py` | Writes a `.glb` of the game. Alone it writes `village.glb` from the light scene; the other export scripts run it for what they built. |
 | `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. Only the stages of Worlds 1 and 2. In Worlds 3 to 5 the tests of the game check the walks (`bakery.test.ts`, `minimarket.test.ts` and `hypermarket.test.ts` in `apps/web/src/village`), by how close two people come and not by their shapes. The first lines of `walks.ts` have the commands. |
 | `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
@@ -74,7 +75,7 @@ Worlds 2 to 5:
 | `scripts/newcast.py` | Renders any new people of Worlds 2 to 5 side by side, as light and outlined as in the game: `-- OUT Pos,Guru,Satpam`. |
 | `scripts/marketcast.py` | The five of the market in a row, with one face: `-- OUT mood`, 0 to 3. |
 | `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
-| `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and for all maps the walk and the run of both children: four strips, `{bimo,tala}-{step,run}-walk.webp`, 20 and 16 pictures a round, to the right and to the left (not mirrored: Tala's braid is on one side). Stage circles: `apps/web/src/world/market-map.ts`. `ONLY=map` or `ONLY=walk` makes one of the two. |
+| `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and for all maps the walk and the run of both children: four strips, `{bimo,tala}-{step,run}-walk.webp`, 40 and 32 pictures a round, to the right and to the left (not mirrored: Tala's braid is on one side). Stage circles: `apps/web/src/world/market-map.ts`. `ONLY=map` or `ONLY=walk` makes one of the two. |
 | `scripts/bakerymap.py`, `minimarketmap.py`, `hypermarketmap.py` | Make the maps of Worlds 3 to 5 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts`, `minimarket-map.ts` or `hypermarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
 | `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the fronts of the minimarket and the hypermarket. |
 | `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
@@ -102,6 +103,7 @@ The game's model comes from a lighter copy of the scene. Run from this folder:
 $B -b --factory-startup ../warung-look-3.blend -P scripts/light.py             # writes the lighter copy
 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/stage.py       # adds what the game needs
 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/export3.py -- ../../../apps/web/src/world/village.glb
+PYTHONHASHSEED=0 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/grounds.py -- ../../../apps/web/src/world/ground   # the sharp floor of World 1
 ```
 
 Worlds 2 to 5 come from their scripts alone, without a scene file. They borrow from `village.glb`, and each file borrows from those before it, so keep this order. `PYTHONHASHSEED=0` keeps the grain of the wood the same from run to run. Even so, an export is never byte for byte the same, so do not commit a new one of a file you did not mean to change.
@@ -122,6 +124,7 @@ $B -b --factory-startup -P scripts/peopleexport.py -- hypermarket $W/hypermarket
 $B -b --factory-startup -P scripts/hypermarket3.py                                         # 4 textures of the hypermarket
 $B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
 $B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
+for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P scripts/grounds.py -- $W/ground $place; done   # the sharp floors
 ```
 
 | After a new | Export again, in this order |
@@ -198,7 +201,8 @@ Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the w
 2. Write its place script and export script, after `bakery3.py` and `bakeryexport.py`. Name the files `<world>-people.glb` and `<world>.glb`: the service worker pairs them by these names.
 3. Write `apps/web/src/village/<world>-place.ts`, add the chain to `WORLDS` in `village.ts`, and the id to `SolidWorld` and `SOLID` in `shift/view.ts`.
 4. Add its limits to `scripts/size.ts` of the project.
-5. Write its map and badge scripts, after `bakerymap.py` and `bakerybadge.py`.
+5. Give its floor painter the `more` of the others, add a paint for it to `scripts/grounds.py`, and its two files to `apps/web/src/village/ground.ts`.
+6. Write its map and badge scripts, after `bakerymap.py` and `bakerybadge.py`.
 
 ## The owner's rules for this work
 

@@ -8,6 +8,6 @@ import talaStep from "./tala-step-walk.webp";
 
 // The strides are those of the script, at the size the children have on a map.
 export const STRIDES: Strips = {
-  step: { src: { bimo: bimoStep, tala: talaStep }, columns: 10, pictures: 20, stride: 1.04 * 0.95 },
-  run: { src: { bimo: bimoRun, tala: talaRun }, columns: 8, pictures: 16, stride: 2.1 * 0.95 },
+  step: { src: { bimo: bimoStep, tala: talaStep }, columns: 20, pictures: 40, stride: 1.04 * 0.95 },
+  run: { src: { bimo: bimoRun, tala: talaRun }, columns: 16, pictures: 32, stride: 2.1 * 0.95 },
 };

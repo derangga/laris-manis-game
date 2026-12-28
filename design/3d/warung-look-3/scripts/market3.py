@@ -133,16 +133,18 @@ def market_stall():
     box('bench',(2.3,.5,.05),(.55,1.62,.16),dk,.01)
     for x in(-.4,1.5): box('leg2',(.06,.44,.14),(x,1.62,.07),up,.01)
     crate(-.20,1.62,0,'tomato',z=.185,n=14); crate(.62,1.62,2,'cabbage',z=.185,n=9,r=.12); crate(1.42,1.62,-2,'orange',z=.185,n=14)
-def paving(area=(-12,12,-5.5,18)):
-    "sand and large warm tiles, laid by hand. No grass: this is a market"
+def paving(area=(-12,12,-5.5,18),more=None):
+    "sand and large warm tiles, laid by hand. No grass: this is a market. more: the finer paint of grounds.py"
     into('Ground'); x0,x1,y0,y1=area
     def f(n):
         p=n.add('ShaderNodeNewGeometry').outputs['Position']; nn=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':1.6}); sc=n.add('ShaderNodeVectorMath',operation='SCALE',ins={0:nn.outputs[1]}); sc.inputs[3].default_value=.16; v=n.add('ShaderNodeVectorMath',operation='ADD',ins={0:p,1:sc.outputs[0]}).outputs[0]
         b=n.add('ShaderNodeTexBrick',offset=.5,ins={'Vector':v,'Color1':(0,0,0,1),'Color2':(1,1,1,1),'Mortar':(.5,.5,.5,1),'Scale':1.,'Mortar Size':.015,'Mortar Smooth':.25,'Brick Width':.94,'Row Height':.62}); t=n.add('ShaderNodeRGBToBW',ins={'Color':b.outputs[0]}).outputs[0]
         c=n.mix(n.smooth(t,.1,.9),srgb('#e9c998'),srgb('#dcb184')); c=n.mix(n.math('MULTIPLY',n.smooth(t,.62,.7),.55),c,srgb('#e6bfa0'))
-        m=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':5.,'Detail':5.}).outputs[0]; c=n.mix(n.math('MULTIPLY',n.smooth(m,.5,.75),.4),c,srgb('#f6e3bd')); c=n.mix(n.math('MULTIPLY',n.smooth(m,.48,.25),.25),c,srgb('#b98f78')); c=n.mix(b.outputs[1],c,srgb('#c39c72'))
-        a=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':.55,'Detail':3.}).outputs[0]; return n.mix(n.smooth(a,.56,.62),c,n.mix(n.smooth(m,.4,.7),srgb('#e3bd84'),srgb('#efd6a4')))
-    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground',f,rim=0,ao=.7,soft=(.05,.35)))
+        m=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':5.,'Detail':5.}).outputs[0]; c=n.mix(n.math('MULTIPLY',n.smooth(m,.5,.75),.4),c,srgb('#f6e3bd')); c=n.mix(n.math('MULTIPLY',n.smooth(m,.48,.25),.25),c,srgb('#b98f78')); joint=b.outputs[1]; d=n.mix(n.smooth(m,.4,.7),srgb('#e3bd84'),srgb('#efd6a4'))
+        if more: c,d,joint=more(n,p,v,b,c,d,joint)
+        c=n.mix(joint,c,srgb('#c39c72'))
+        a=n.add('ShaderNodeTexNoise',ins={'Vector':p,'Scale':.55,'Detail':3.}).outputs[0]; return n.mix(n.smooth(a,.56,.62),c,d)
+    obj('ground',([(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],[],[(0,1,2,3)]),toon('ground-fine' if more else 'ground',f,rim=0,ao=.7,soft=(.05,.35)))
 def speaker(x,y,h=3.0):
     into('Street'); tube('pole2',[(x,y,0),(x,y,h)],.045,wood('wood-up','#b9713a','#d28b4c',2),n=1,seg=10); m=plain('horn','#dfe6ea',shade=srgb('#8f9ac0'),gloss=.4)
     for s in(-1,1): tube('horn',[(x+s*.06,y-.03,h-.18),(x+s*.2,y-.10,h-.17),(x+s*.36,y-.18,h-.14)],[.04,.07,.16],m,seg=16,n=8); ball('hornin',(.03,.02,.03),(x+s*.33,y-.17,h-.145),plain('iron','#3b4a63'),seg=10)

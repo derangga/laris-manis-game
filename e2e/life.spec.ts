@@ -26,13 +26,13 @@ test.afterEach(() => expect(errors).toEqual([]));
 const life = (page: Page) => page.locator(".map-life");
 const tap = (page: Page, name: RegExp) => tapWhenReady(page, page.getByRole("button", { name }));
 
-async function openMap(page: Page, address = "/") {
+async function openMap(page: Page, address = "/", sound = false) {
   const save = JSON.stringify({
     version: 1,
     player: "bimo",
     progress: { "1-1": { stars: 3, gold: true } },
     failsInARow: {},
-    settings: { timer: true, sound: false, music: false },
+    settings: { timer: true, sound, music: false },
     profileId: null,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
@@ -111,9 +111,46 @@ test("a tap on a hen makes it react at once", async ({ page }) => {
   expect(await drawn(page, spot.part)).not.toBe(before);
 });
 
+// Counts every sound that starts.
+const listen = (page: Page) =>
+  page.addInitScript(() => {
+    const { start } = AudioBufferSourceNode.prototype;
+    const counted = window as unknown as { heard: number };
+    counted.heard = 0;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      counted.heard++;
+      start.apply(this, args);
+    };
+  });
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: number }).heard);
+
+for (const [sound, times] of [
+  [true, 1],
+  [false, 0],
+] as const) {
+  test(`with the sound ${sound ? "on" : "off"}, a hop of a hen is heard ${times} times`, async ({
+    page,
+  }) => {
+    await still(page);
+    await listen(page);
+    await openMap(page, "/", sound);
+    await moving(page);
+    const spot = await hen(page);
+    await page.clock.runFor(100);
+    const before = await heard(page);
+    await page.touchscreen.tap(spot.x, spot.y);
+    await page.clock.runFor(100);
+    // A tap during the hop does not count.
+    await page.touchscreen.tap(spot.x, spot.y);
+    await page.clock.runFor(2000);
+    expect((await heard(page)) - before).toBe(times);
+  });
+}
+
 test("a tap on the face of Oyen makes him look up", async ({ page }) => {
   await still(page);
-  await openMap(page);
+  await listen(page);
+  await openMap(page, "/", true);
   await moving(page);
   await page.clock.runFor(100);
   const look = warung.movers.find(({ kind }) => kind === "oyen")!.clips.look!;
@@ -123,6 +160,7 @@ test("a tap on the face of Oyen makes him look up", async ({ page }) => {
   const unit = box.width / 3376;
   const part = [x, y, width, height];
   const before = await drawn(page, part);
+  const quiet = await heard(page);
   // His face is in the left half: the tail is right of it.
   await page.touchscreen.tap(
     box.x + (x + width / 4) * unit,
@@ -130,6 +168,8 @@ test("a tap on the face of Oyen makes him look up", async ({ page }) => {
   );
   await page.clock.runFor(200);
   expect(await drawn(page, part)).not.toBe(before);
+  // He says nothing.
+  expect(await heard(page)).toBe(quiet);
 });
 
 test("where a stage lies over an animal, the tap is the stage's", async ({ page }) => {

@@ -44,13 +44,13 @@ const cellOf = (movers: ReturnType<typeof createMovers>) => movers.look(0).cell;
 test("a mover rests, plays a clip by its times, and rests again", () => {
   const movers = createMovers([hen], 0, half);
   // A part of its own rest at first: half of 2000.
-  expect(movers.next(999)).toEqual({ changed: [], wake: 1000 });
-  expect(movers.next(1000)).toEqual({ changed: [0], wake: 1100 });
+  expect(movers.next(999)).toEqual({ changed: [], started: [], wake: 1000 });
+  expect(movers.next(1000)).toEqual({ changed: [0], started: [], wake: 1100 });
   expect(cellOf(movers)).toBe(1);
-  expect(movers.next(1100)).toEqual({ changed: [0], wake: 1150 });
+  expect(movers.next(1100)).toEqual({ changed: [0], started: [], wake: 1150 });
   expect(cellOf(movers)).toBe(-1);
   // The end of the clip changes nothing that shows.
-  expect(movers.next(1150)).toEqual({ changed: [], wake: 3150 });
+  expect(movers.next(1150)).toEqual({ changed: [], started: [], wake: 3150 });
 });
 
 test("the next clip is taken by weight, and the state is the one it ends in", () => {
@@ -90,7 +90,7 @@ test("a late screen does not make the pictures last longer", () => {
   // Due at 1000, drawn at 1016: the next picture still comes at 1100.
   expect(movers.next(1016).wake).toBe(1100);
   // So late that one picture is left out: at rest since 1150.
-  expect(movers.next(1160)).toEqual({ changed: [0], wake: 3150 });
+  expect(movers.next(1160)).toEqual({ changed: [0], started: [], wake: 3150 });
   // Asleep for an hour: it goes on, and does not catch up.
   expect(movers.next(3_600_000).wake).toBe(3_600_100);
 });
@@ -113,7 +113,7 @@ test("a clip that blends fades each picture into the next, and the last into the
   movers.next(500);
   expect(movers.look(0)).toMatchObject({ cell: -1, into: 9, mix: 0 });
   // It changes all the time, so it wants the next picture of the screen.
-  expect(movers.next(525)).toEqual({ changed: [0], wake: 525 });
+  expect(movers.next(525)).toEqual({ changed: [0], started: [], wake: 525 });
   expect(movers.look(0)).toMatchObject({ cell: -1, into: 9, mix: 0.25 });
   movers.next(650);
   expect(movers.look(0)).toMatchObject({ cell: 9, into: -1, mix: 0.5 });
@@ -155,7 +155,7 @@ test("a mover that walks is drawn where it is, and stays where it arrives", () =
 test("a tap at rest plays the tap clip at once, and no other tap counts until it ends", () => {
   const movers = createMovers([hen], 0, half);
   movers.tap(0, 100);
-  expect(movers.next(100)).toEqual({ changed: [0], wake: 300 });
+  expect(movers.next(100)).toEqual({ changed: [0], started: [0], wake: 300 });
   expect(cellOf(movers)).toBe(4);
   movers.tap(0, 150);
   movers.next(300);
@@ -164,26 +164,28 @@ test("a tap at rest plays the tap clip at once, and no other tap counts until it
   expect(movers.next(300).wake).toBe(2300);
 });
 
-test("a tap in a clip plays right after it", () => {
+test("a tap in a clip plays right after it, and is told once, when it starts", () => {
   const movers = createMovers([hen], 0, half);
-  movers.next(1000);
+  expect(movers.next(1000).started).toEqual([]);
   movers.tap(0, 1010);
-  movers.next(1100);
-  movers.next(1150);
+  expect(movers.next(1100).started).toEqual([]);
+  expect(movers.next(1150).started).toEqual([0]);
   expect(cellOf(movers)).toBe(4);
+  movers.tap(0, 1200);
+  expect(movers.next(1350).started).toEqual([]);
 });
 
 test("a tap on a state without a tap clip does nothing", () => {
   const movers = createMovers([flag], 0, half);
   movers.tap(0, 100);
-  expect(movers.next(100)).toEqual({ changed: [], wake: 500 });
+  expect(movers.next(100)).toEqual({ changed: [], started: [], wake: 500 });
 });
 
 test("after a pause everything goes on where it was", () => {
   const movers = createMovers([hen], 0, half);
   movers.next(1000);
   movers.shift(60_000);
-  expect(movers.next(61_050)).toEqual({ changed: [], wake: 61_100 });
+  expect(movers.next(61_050)).toEqual({ changed: [], started: [], wake: 61_100 });
   expect(cellOf(movers)).toBe(1);
 });
 

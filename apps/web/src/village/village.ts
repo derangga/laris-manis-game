@@ -19,12 +19,13 @@ import village from "../world/village.glb?url";
 import { BAKERY } from "./bakery-place";
 import { cameraAt, viewsOf } from "./camera";
 import { duskAt, duskOf, backdropCamera, resultLayout, backdropThings } from "./backdrop";
+import { loadGround } from "./ground";
 import { HYPERMARKET } from "./hypermarket-place";
 import { villageLayout } from "./layout";
 import { MARKET } from "./market-place";
 import { MINIMARKET } from "./minimarket-place";
 import { createPace } from "./pace";
-import { WARUNG } from "./places";
+import { WARUNG, walkMsOf } from "./places";
 import type { Place } from "./places";
 import { createThings } from "./things";
 
@@ -51,16 +52,33 @@ function villageView(
   model: Look3Model,
   pictures: ReadonlyArray<ImageBitmap>,
   place: Place,
+  floor: Promise<ImageBitmap | undefined>,
 ): ShiftView {
   const cameras = viewsOf(model, place);
   const canvas = document.createElement("canvas");
   let renderer: Look3Renderer | undefined;
+  // The sharp ground, once it is in. After free() it is not kept.
+  let sharp: ImageBitmap | undefined;
+  let freed = false;
+  void floor.then((picture) => {
+    if (freed) {
+      picture?.close();
+    } else if (picture) {
+      sharp = picture;
+      renderer?.ground(picture);
+    }
+  });
   // The screen that draws now.
   let user: symbol | undefined;
 
   const build = () => {
     try {
-      renderer ??= createLook3(canvas, model, pictures, place.site);
+      if (!renderer) {
+        renderer = createLook3(canvas, model, pictures, place.site);
+        if (sharp) {
+          renderer?.ground(sharp);
+        }
+      }
     } catch {
       // A shader that does not build here. The screen is drawn in 2D, or the world stays closed.
     }
@@ -137,6 +155,9 @@ function villageView(
     resultLayout: (screen) => resultLayout(model, screen),
     prepare: () => build() !== undefined,
     free() {
+      freed = true;
+      sharp?.close();
+      sharp = undefined;
       renderer?.dispose();
       renderer = undefined;
     },
@@ -144,6 +165,7 @@ function villageView(
 
   return {
     solid,
+    walkMs: place.queues && walkMsOf(place.queues),
     layoutFor: (...screen) => villageLayout(layoutFor(...screen), model, place),
     open(_canvas, set, stage, first) {
       const taken = take();
@@ -188,6 +210,7 @@ function villageView(
   };
 }
 
+// A model, or the sharp floor of a world.
 async function fetchModel(file: string): Promise<ArrayBuffer> {
   const { serviceWorker } = navigator;
   // On the first visit the title asks before there is a service worker. Once it is there, it keeps
@@ -229,5 +252,7 @@ export async function loadSolid(world: SolidWorld): Promise<ShiftView> {
     joined = readLook3(file, joined);
   }
   const model = present(joined, "a model");
-  return villageView(model, await decodePictures(model), worldOf(world).place);
+  // Never awaited, and asked for once the model is in, so that it takes none of its time.
+  const floor = loadGround(world, fetchOnce);
+  return villageView(model, await decodePictures(model), worldOf(world).place, floor);
 }

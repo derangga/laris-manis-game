@@ -18,9 +18,11 @@ import { heard, solve } from "../world/bread/packing";
 import { present } from "../present";
 import { piecesFor } from "../world/change/help";
 import { stepOf } from "../world/change/step";
+import { MINIMARKET } from "./minimarket-place";
+import { walkMsOf } from "./places";
 
-// As ../shift/ShiftScreen.tsx has it for a view that is not flat.
-const EXIT_MS = 1200;
+// As ../shift/ShiftScreen.tsx has it for a view that is not flat. Only the minimarket has two queues.
+const TIMES = { exitMs: 1200, walkMs: walkMsOf(present(MINIMARKET.queues, "its two queues")) };
 
 export type Played = { readonly shift: Shift; readonly moments: Moments; readonly now: number };
 
@@ -46,7 +48,7 @@ export function* played(
   const options = { players: "solo", timer: true, patient: false, guided: !!guided } as const;
   let shift = start(stage, options, 42, 0);
   const line = (STAGES[stage] as Stage).queues
-    ? lineUp(() => {}, { matches: false }, EXIT_MS)
+    ? lineUp(() => {}, { matches: false }, TIMES)
     : undefined;
   const moments: Moments = {
     pressed: new Map(),

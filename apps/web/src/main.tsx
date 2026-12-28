@@ -8,6 +8,12 @@ import "./ui/game.css";
 // iOS Safari applies :active only when the page listens for touches.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+// The focus ring (ui/parts.css) is for those who move with Tab. A tap leaves the focus on its button,
+// and a digit or Escape must not turn the ring on there.
+const ring = (on: boolean) => document.documentElement.toggleAttribute("data-keys", on);
+document.addEventListener("keydown", (event) => event.key === "Tab" && ring(true), true);
+document.addEventListener("pointerdown", () => ring(false), true);
+
 // After load, so that the download of the files does not slow the first screen.
 function registerServiceWorker() {
   if (import.meta.env.MODE !== "production") {

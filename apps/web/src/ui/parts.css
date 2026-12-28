@@ -35,6 +35,10 @@ a.lm:focus-visible {
   outline: 3px solid var(--lm-focus, var(--ink));
   outline-offset: 3px;
 }
+/* No ring unless the last of a tap and Tab was Tab (main.tsx), not even the browser's own. */
+:root:not([data-keys]) :focus-visible {
+  outline: none;
+}
 .lm-abs {
   position: absolute;
 }

@@ -11,7 +11,10 @@ import { layoutFor } from "../../shift/layout";
 import { beforeTap, cuesAfter, observe, WALK_MS } from "../../shift/moments";
 import type { Moments } from "../../shift/moments";
 import { peopleOf } from "../../shift/people";
+import { MINIMARKET } from "../../village/minimarket-place";
+import { walkMsOf } from "../../village/places";
 import { LEAVE_MS, lineUp } from "./queues";
+import type { Times } from "./queues";
 
 const options = { players: "solo", timer: true, patient: false, guided: false } as const;
 const layout = layoutFor(640, 360, 2);
@@ -144,10 +147,10 @@ function hurry(shift: Shift, queue: 0 | 1, endsAt: number): Shift {
 }
 
 // One shift with random picks, waits, 0:00 and the timer switched off, looked at each 50 ms.
-function wander(seed: number) {
+function wander(seed: number, times?: Times) {
   const random = dice(seed);
   let shift = start("4-3", options, seed, 0);
-  const line = lineUp(() => {}, { matches: false });
+  const line = lineUp(() => {}, { matches: false }, times);
   const moments: Moments = { pressed: new Map(), arrivedAt: 0, line };
   line.observe(undefined, shift, 0);
   // The longest walk, at the steepest part of its easing.
@@ -232,7 +235,11 @@ function wander(seed: number) {
   return problems;
 }
 
-test("nobody jumps, appears or vanishes on the screen, over random shifts", () => {
-  const problems = Array.from({ length: 150 }, (_, i) => wander(i + 1)).flat();
+test.each([
+  ["the flat screen", undefined],
+  // Its own times, of a floor: longer to a place, and the right one waits for the aisle.
+  ["3D", { exitMs: 1200, walkMs: walkMsOf(MINIMARKET.queues!) }],
+])("nobody jumps, appears or vanishes over random shifts, with the walks of %s", (_, times) => {
+  const problems = Array.from({ length: 150 }, (_, i) => wander(i + 1, times)).flat();
   expect(problems.slice(0, 5)).toEqual([]);
 });

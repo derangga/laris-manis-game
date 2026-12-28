@@ -20,16 +20,18 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   test.slow();
   await page.goto("/");
   await expect(page.locator(".village canvas")).toBeVisible();
-  // The first visit has no service worker yet when the title asks for the model.
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const names = await caches.keys();
-        const kept = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
-        return kept.flat().some(({ url }) => url.endsWith(".glb"));
-      }),
-    )
-    .toBe(true);
+  // The first visit has no service worker yet when the title asks for the model and the sharp floor.
+  const kept = () =>
+    page.evaluate(async () => {
+      const names = await caches.keys();
+      const all = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+      // By their hashes, which leaves out what says that the player has them.
+      const file = /village-[\w-]{8}\.glb$|village-ground(-large)?-[\w-]{8}\.webp$/;
+      return all.flat().flatMap(({ url }) => url.match(file)?.[0] ?? []);
+    });
+  await expect.poll(async () => (await kept()).length).toBe(2);
+  // This screen is a phone's, so it has no use for the large floor.
+  expect(await kept()).toContainEqual(expect.stringMatching(/^village-ground-[\w-]{8}\.webp$/));
 
   await context.setOffline(true);
   // A child who never walked has no pictures of it, and then stands at the next stage. One who never
@@ -52,6 +54,20 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   await serveCustomer(page);
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
   expect(missing).toEqual([]);
+});
+
+test("the first download has no sharp floor, which only a screen that draws 3D asks for", async ({
+  page,
+}) => {
+  await page.goto("/?look=2d");
+  const kept = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const names = await caches.keys();
+    const all = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return all.flat().map(({ url }) => url);
+  });
+  expect(kept.length).toBeGreaterThan(0);
+  expect(kept.filter((url) => url.includes("-ground"))).toEqual([]);
 });
 
 test("after one visit to map 1, it moves without internet", async ({

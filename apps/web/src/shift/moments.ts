@@ -12,7 +12,7 @@ import { isHelping } from "./help";
 
 // How long a goodbye wave takes when nobody is waiting to step up, and how long a walk takes.
 export const GOODBYE_MS = 2000;
-export const WALK_MS = 600;
+export const WALK_MS = 900;
 // How long change is taken when the next one comes at once. It must end before their items come.
 const HANDOVER_MS = 350;
 // The note lies on the counter this long before the drawer opens.
@@ -42,6 +42,8 @@ export type Moments = {
   helpAt?: number;
   // The customer at the station stepped up, the first one as the shift starts.
   arrivedAt: number;
+  // The same of the one before: who came to the queue then may still be on the way there.
+  cameAt?: number;
   // The last customer who left: they stand for `hold`, then walk off.
   departure?: {
     readonly index: number;
@@ -146,6 +148,7 @@ export function observe(moments: Moments, before: Shift, after: Shift, now: numb
     moments.helpAt = now;
   }
   if (arrived) {
+    moments.cameAt = moments.arrivedAt;
     moments.arrivedAt = now;
     moments.payingAt = undefined;
     moments.packedAt = undefined;
