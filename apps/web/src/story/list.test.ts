@@ -26,7 +26,9 @@ test("who passed World 3 before the scenes existed has scenes 1 to 3", () => {
   const worlds = [1, 2, 3].flatMap((w) => [1, 2, 3, 4].map((s) => `${w}-${s}` as const));
   expect(names(passed(...worlds))).toEqual(["opening", "market", "bakery", "wedding"]);
   expect(names(passed(...worlds, "4-1"))).toContain("minimarket");
-  expect(names(passed(...worlds, "5-1"))).toContain("hypermarket");
+  expect(names(passed(...worlds, "5-1"))).toEqual(
+    expect.arrayContaining(["hypermarket", "grandopening"]),
+  );
   // Without a star on 3-4, its scene is not reached.
   expect(names(passed(...worlds.slice(0, -1)))).toEqual(["opening", "market", "bakery"]);
 });

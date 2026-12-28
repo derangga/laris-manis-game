@@ -121,7 +121,7 @@ const WORLD_1 = { "1-1": passed, "1-2": passed, "1-3": passed, "1-4": passed };
 async function open(
   page: Page,
   progress: Record<string, typeof passed>,
-  seen = ["market", "bakery", "minimarket", "hypermarket"],
+  seen = ["market", "bakery", "minimarket", "hypermarket", "grandopening"],
 ) {
   const save = JSON.stringify({
     version: 1,

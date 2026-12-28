@@ -39,7 +39,10 @@ export const hypermarket: WorldSet = {
   goods: dealGoods,
   color: "orange",
   map: hypermarketMap,
-  scenes: { map: () => import("../story/hypermarket") },
+  scenes: {
+    map: () => import("../story/hypermarket"),
+    "5-1": () => import("../story/grandopening"),
+  },
   rope: "tray-shade",
   closedSign: hypermarketClosedSign,
   tips: { two: m.nenek_two_hypermarket, closed: m.closed_tip_hypermarket },
