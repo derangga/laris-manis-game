@@ -60,8 +60,8 @@ for (const viewport of [
     }) => {
       await page.goto("/");
       await tap(page, "Main");
-      for (let picture = 1; picture <= 4; picture++) {
-        await expect(page.getByRole("img", { name: `Bagian ${picture} dari 4` })).toBeVisible();
+      for (let line = 1; line <= 6; line++) {
+        await expect(page.getByRole("img", { name: `Bagian ${line} dari 6` })).toBeVisible();
         await expect(pictures(page)).toHaveCount(1);
         await drawn(page);
         expect(await faults(page)).toEqual([]);
@@ -90,7 +90,7 @@ test("a double tap goes on by one line, which a screen reader hears once", async
       words.dataset["changes"] = `${Number(words.dataset["changes"] ?? 0) + changes}`;
     }).observe(words, { childList: true, characterData: true, subtree: true });
   });
-  for (let line = 2; line <= 4; line++) {
+  for (let line = 2; line <= 6; line++) {
     await page.clock.runFor(700);
     // Only a new element is read also when its words are the ones before.
     await heard.locator("span").evaluate((words) => (words.dataset["before"] = ""));
@@ -100,7 +100,7 @@ test("a double tap goes on by one line, which a screen reader hears once", async
         button.click();
         button.click();
       });
-    await expect(page.getByRole("img", { name: `Bagian ${line} dari 4` })).toBeVisible();
+    await expect(page.getByRole("img", { name: `Bagian ${line} dari 6` })).toBeVisible();
     await expect(heard.locator("span:not([data-before])")).toHaveCount(1);
     await expect(heard.locator("span")).toHaveCount(1);
     await expect(heard).toHaveAttribute("data-changes", `${line - 1}`);
@@ -115,6 +115,43 @@ test("a double tap goes on by one line, which a screen reader hears once", async
       button.click();
     });
   await expect(page.getByRole("button", { name: "Tala", exact: true })).toBeVisible();
+});
+
+test("Bimo offers to help before the aprons, and only Nenek thinks of her sum", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await tap(page, "Main");
+  const heard = page.locator(".opening .lm-heard");
+  const sum = page.locator(".opening-sum");
+  const said = [
+    "Hore, libur sekolah!",
+    "Sudah 40 tahun,",
+    "Aduh, ramai sekali!",
+    "Kami bantu, ya, Nek!",
+    "Tenang, Nenek bisa",
+    "Ini celemek buat kalian.",
+  ];
+  for (const [at, words] of said.entries()) {
+    await expect(heard).toContainText(words);
+    // The five parts of "3+2=5", at the counter with Nenek's own line.
+    await expect(sum).toHaveCount(at === 4 ? 5 : 0);
+    await tap(page, "Lanjut");
+  }
+});
+
+test("Bimo and Tala stand at the warung at the second line, also after a quick tap", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await tap(page, "Main");
+  await expect(page.locator(".coming-ready .coming-bimo")).toBeAttached();
+  await tap(page, "Lanjut");
+  // Sooner than the walk of 3 seconds could end by itself.
+  for (const who of ["bimo", "tala"]) {
+    await expect(page.locator(`.coming-there-${who}`)).toBeVisible({ timeout: 1000 });
+    await expect(page.locator(`.coming-${who}`)).toBeHidden();
+  }
 });
 
 test("Bimo and Tala walk to the warung and stay there", async ({ page }) => {

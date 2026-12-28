@@ -1,6 +1,6 @@
 // Bimo and Tala walk into the first picture of the story, stop and wave, and Nenek waves back. Their
 // movement is a strip of pictures, and a sharper picture takes over when they stand.
-import { createSignal, onSettled } from "solid-js";
+import { createEffect, createSignal, onSettled } from "solid-js";
 import { HEIGHT, WIDTH } from "../ui/VillagePicture";
 import bimoShadow from "./bimo-shadow-coming.webp";
 import bimoThere from "./bimo-there.webp";
@@ -94,7 +94,8 @@ const CHILDREN = [
   { who: "bimo", strip: bimo, shadow: bimoShadow, there: bimoThere, delay: 0 },
 ] as const;
 
-export function Coming() {
+// `stood`: the walk is over, also when it was still on its way.
+export function Coming(props: { stood: boolean }) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Nobody is there until all of them can be drawn.
   const [ready, setReady] = createSignal(still);
@@ -106,7 +107,9 @@ export function Coming() {
       void preloadComing().then(() => {
         if (!gone) {
           setReady(true);
-          starts.forEach((start) => start());
+          if (!props.stood) {
+            starts.forEach((start) => start());
+          }
         }
       });
     }
@@ -115,8 +118,19 @@ export function Coming() {
     };
   });
 
+  let coming!: HTMLSpanElement;
+  createEffect(
+    () => props.stood,
+    (stood) => {
+      if (stood) {
+        // Without its animation, each child stands at the end of the walk.
+        coming.getAnimations({ subtree: true }).forEach((one) => one.finish());
+      }
+    },
+  );
+
   return (
-    <span class={["coming", { "coming-ready": ready() }]}>
+    <span ref={(element) => (coming = element)} class={["coming", { "coming-ready": ready() }]}>
       <span
         class="coming-strip"
         style={{

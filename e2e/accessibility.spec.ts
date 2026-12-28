@@ -80,8 +80,8 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "settings");
   await tap(page, "Tutup");
   await tap(page, "Main");
-  for (let picture = 1; picture <= 4; picture++) {
-    await expect(page.getByRole("img", { name: `Bagian ${picture} dari 4` })).toBeVisible();
+  for (let picture = 1; picture <= 6; picture++) {
+    await expect(page.getByRole("img", { name: `Bagian ${picture} dari 6` })).toBeVisible();
     await check(page, `opening ${picture}`);
     await tap(page, "Lanjut");
   }
@@ -445,7 +445,7 @@ test("pause, Lanjut and a digit show no ring", async ({ page }) => {
 test("stage 1-1 from the title to the map with only the keyboard", async ({ page }) => {
   await page.goto("/?look=2d");
   await enter(page, "Main");
-  for (let picture = 1; picture <= 4; picture++) {
+  for (let picture = 1; picture <= 6; picture++) {
     await enter(page, "Lanjut");
   }
   await enter(page, "Tala");

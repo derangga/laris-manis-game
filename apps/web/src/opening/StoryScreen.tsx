@@ -29,7 +29,8 @@ export type Line<Picture> = {
 export type Scene<Picture> = {
   readonly lines: ReadonlyArray<Line<Picture>>;
   // Stays for the whole scene, so a picture that two lines share does not start again.
-  readonly pictures: Component<{ picture: Picture; screen: Screen }>;
+  // `at` is the line, counted from 0, and `who` says it.
+  readonly pictures: Component<{ picture: Picture; screen: Screen; at: number; who?: Speaker }>;
 };
 
 // What stands before the word at `i`.
@@ -74,7 +75,12 @@ export function StoryScreen<Picture>(props: { scene: Scene<Picture>; onDone: () 
               </Show>
             </p>
             <div class="opening-pictures" aria-hidden="true">
-              <props.scene.pictures picture={line().picture} screen={screen()} />
+              <props.scene.pictures
+                picture={line().picture}
+                screen={screen()}
+                at={at()}
+                who={line().who}
+              />
               <Show
                 when={line().who}
                 fallback={

@@ -83,7 +83,7 @@ test("a damaged save is told on the title, and the opening plays", async ({ page
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tap(page, "Main");
-  await expect(page.getByRole("img", { name: "Bagian 1 dari 4" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Bagian 1 dari 6" })).toBeVisible();
 });
 
 test("30 minutes that end in a shift are told on the map, after it", async ({ page }) => {

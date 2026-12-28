@@ -24,7 +24,7 @@ const FLAT_BUBBLE = {
     [440, 40],
   ],
   3: [
-    [404, 62],
+    [404, 44],
     [318, 44],
   ],
   4: [
@@ -56,17 +56,38 @@ function wordsPlace(picture: Picture, screen: Screen) {
   return { right: `${view.width - left}px`, bottom: `${bottom}px` };
 }
 
-function Pictures(props: { picture: Picture; screen: Screen }) {
+// Bimo's bubble starts beside his head, so its tail points left at him.
+function bimoPlace(screen: Screen) {
+  const { wide, view, base, stageLeft, lift } = screen;
+  if (asked2d) {
+    const [start, top] = wide ? [150, 102] : [98, 74];
+    return { left: `${stageLeft + start}px`, top: `${view.height - lift - base.height + top}px` };
+  }
+  const { left, bottom } = placeIn(screen, 200, 262);
+  return { left: `${left}px`, bottom: `${bottom}px` };
+}
+
+function Pictures(props: Parameters<Scene<Picture>["pictures"]>[0]) {
+  // Nenek thinks of her sum only while she says her own line at the counter.
+  const thinks = () => props.picture === 3 && props.who === "nenek";
   const [flat, setFlat] = createSignal<typeof Flat>();
   if (asked2d) {
     void import("./FlatStory").then(setFlat, () => {});
   }
   return asked2d ? (
     <Show when={flat()} keyed>
-      {({ FlatStory }: typeof Flat) => <FlatStory picture={props.picture} screen={props.screen} />}
+      {({ FlatStory }: typeof Flat) => (
+        <FlatStory picture={props.picture} screen={props.screen} thinks={thinks()} />
+      )}
     </Show>
   ) : (
-    <VillageStory picture={props.picture} screen={props.screen} />
+    <VillageStory
+      picture={props.picture}
+      screen={props.screen}
+      thinks={thinks()}
+      // Bimo and Tala walk in only during the first line.
+      stood={props.at > 0}
+    />
   );
 }
 
@@ -81,13 +102,26 @@ const OPENING: Scene<Picture> = {
     },
     {
       text: m.opening_2,
+      breaks: [[3], [3, 5]],
+      picture: 1,
+      place: (screen) => wordsPlace(1, screen),
+    },
+    {
+      text: m.opening_3,
       breaks: [[3], [3]],
       picture: 2,
       who: "nenek",
       place: (screen) => wordsPlace(2, screen),
     },
     {
-      text: m.opening_3,
+      text: m.opening_4,
+      breaks: [[], [2]],
+      picture: 3,
+      who: "bimo",
+      place: bimoPlace,
+    },
+    {
+      text: m.opening_5,
       breaks: [
         [3, 6],
         [3, 6],
@@ -97,7 +131,7 @@ const OPENING: Scene<Picture> = {
       place: (screen) => wordsPlace(3, screen),
     },
     {
-      text: m.opening_4,
+      text: m.opening_6,
       breaks: [[4], [2, 5]],
       picture: 4,
       who: "nenek",

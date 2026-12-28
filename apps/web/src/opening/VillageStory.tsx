@@ -32,7 +32,12 @@ export const preloadStory = () => {
   void preloadComing();
 };
 
-export function VillageStory(props: { picture: Picture; screen: Screen }) {
+export function VillageStory(props: {
+  picture: Picture;
+  screen: Screen;
+  thinks: boolean;
+  stood: boolean;
+}) {
   const thought = () => {
     const { view, wide } = props.screen;
     const { left, bottom } = placeIn(props.screen, 584, 292);
@@ -49,10 +54,10 @@ export function VillageStory(props: { picture: Picture; screen: Screen }) {
           screen={props.screen}
           hidden={props.picture !== number}
         >
-          {number === 1 && <Coming />}
+          {number === 1 && <Coming stood={props.stood} />}
         </VillagePicture>
       ))}
-      <Show when={props.picture === 3}>
+      <Show when={props.thinks}>
         <Layers layers={thought().layers} />
         <Texts texts={thought().texts} />
       </Show>

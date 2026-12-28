@@ -6,9 +6,9 @@ import { backdrop, figures } from "./art";
 import type { Picture } from "./art";
 import { Texts } from "./sum";
 
-export function FlatStory(props: { picture: Picture; screen: Screen }) {
+export function FlatStory(props: { picture: Picture; screen: Screen; thinks: boolean }) {
   const screen = () => props.screen;
-  const shown = () => figures(props.picture, screen().wide);
+  const shown = () => figures(props.picture, screen().wide, props.thinks);
   return (
     <>
       <Layers

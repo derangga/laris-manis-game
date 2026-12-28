@@ -104,7 +104,7 @@ function blinking(map: Drawing, x: number, y: number, scale: number): Array<Laye
 }
 
 // Who and what is in the picture, on the approved phone of its width.
-export function figures(picture: Picture, wide: boolean): Scene {
+export function figures(picture: Picture, wide: boolean, thinks = true): Scene {
   const { height } = wide ? WIDE : NARROW;
   // `bottom` is the distance from the screen's bottom, as the mockup places its parts.
   const child = (who: Who, left: number, size: number, beat: number, cheering = false) => {
@@ -177,9 +177,9 @@ export function figures(picture: Picture, wide: boolean): Scene {
         ...child("tala", wide ? 214 : 138, wide ? 138 : 108, 2),
         grandma(nenek, wide ? 416 : 288, wide ? 172 : 142),
         calculatorAt(wide ? 356 : 244),
-        ...thought.layers,
+        ...(thinks ? thought.layers : []),
       ],
-      texts: thought.texts,
+      texts: thinks ? thought.texts : [],
     };
   }
 
