@@ -18,7 +18,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen.
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
@@ -54,7 +54,7 @@ The film and the village of World 1:
 | `scripts/grounds.py` | Paints the sharp floor of a world in two sizes, with more detail than the picture inside its model. The game puts it over that one (`apps/web/src/village/ground.ts`). Needs `ffmpeg`. Run it again after a change to the light scene or to `ground()` in `village3.py`, and for a later world after a change to its place script: the floor also holds the soft dark under what stands on it. |
 | `scripts/export3.py` | Writes a `.glb` of the game. Alone it writes `village.glb` from the light scene; the other export scripts run it for what they built. |
 | `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. Only the stages of Worlds 1 and 2. In Worlds 3 to 5 the tests of the game check the walks (`bakery.test.ts`, `minimarket.test.ts` and `hypermarket.test.ts` in `apps/web/src/village`), by how close two people come and not by their shapes. The first lines of `walks.ts` have the commands. |
-| `scripts/title.mjs` | Makes `apps/web/src/title/village.webp`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
+| `scripts/title.mjs` | Makes `village.webp` and `village-large.webp` in `apps/web/src/title`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
 | `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/story.py` | Makes the still pictures of the game: the four of the story, the choice of a child, the badge of World 1 and Nenek on her cards, with the shut eyes of everyone in them. In the first one Bimo and Tala walk in and wave, from a strip of pictures each (`Coming.tsx`). They go to `opening`, `title`, `badge` and `ui` in `apps/web/src`. Its first lines have the command. The places of the words are in `OpeningScreen.tsx`; a person who moves may need new ones, and `e2e/story.spec.ts` tells you if words cover a face. |
 
@@ -138,6 +138,8 @@ for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P
 Nothing borrows from a place.
 
 The maps and badges write large pictures to the first folder and the files of the game to the second. They need ffmpeg.
+
+The story, the choice, the title and the badges have the same two sizes as the maps below: `story-1.webp` and `story-1-large.webp`. The shut eyes are cut from the same render, at 3 pixels per unit (`CELL` in `storykit.py` and in `apps/web/src/ui/VillagePicture.tsx`), so make them again together with the pictures.
 
 Each map has two sizes in the game: `pasar.webp`, 2532 pixels wide, for a phone, and `pasar-large.webp`, 3376 wide, for a tablet or a computer. The browser takes the one that fits, and the service worker keeps the large one only on a device that asked for it. `map_files()` in `mapkit.py` writes both.
 

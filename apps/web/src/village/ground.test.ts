@@ -39,6 +39,7 @@ test("a phone takes the small one, however it is held, and a tablet or computer 
     [1024, 768, 2],
     [1512, 945, 2],
     [1920, 1080, 1],
+    [1280, 720, 1],
   ] as const) {
     expect(groundFile("1", width, height, ratio)).toContain("village-ground-large.webp");
   }

@@ -5,8 +5,9 @@ body=lambda n:next(c for c in D[n].children if c.type=='MESH')
 def moves(name,T,loc=(0,0,0)): action(D['Tala'],name,[(1,T,loc)])
 # A foot that stands never slips: the legs are bent to where the feet are. Lengths are in meters, and the
 # way goes where the body looks
-STEPS=40; PACE=60; STOPS=22; SLOW=30; STRIDE=.72; STAND=.56; REACH=STAND*STRIDE/2; SPEED=STRIDE*PACE/STEPS; HANDS={'Bimo_Plain':-1,'Tala_Plain':1}
-WAVE=[sin(2*pi*i/18) for i in(0,1,2,3,4)]; WAVE=[*WAVE,*[-w for w in WAVE[1:]]]
+STEPS=40; PACE=60; STOPS=44; STRIDE=.72; STAND=.56; REACH=STAND*STRIDE/2; SPEED=STRIDE*PACE/STEPS; HANDS={'Bimo_Plain':-1,'Tala_Plain':1}
+# how far a hand is to one side and then to the other: each picture of a wave of 36, and one more near the middle for its start and end
+WAVE=[sin(2*pi*i/36) for i in(0,.5,1,2,3,4,5,6,7,8,9)]; WAVE=[*WAVE,*[-w for w in WAVE[1:]]]
 ease=lambda x:(lambda x:x*x*(3-2*x))(min(1,max(0,x)))
 def foot_at(u):
     "where a foot is that landed u of a round ago: how far before the body, how high, and how far its toes point down"
@@ -30,7 +31,7 @@ for i in range(STEPS): u=i/STEPS; moves('StoryWalk%d'%i,*child((foot_at(u),foot_
 # the left foot has just landed and stays. The body comes to rest over it, and the right foot beside it
 REST_=2*REACH/SPEED; STOP=[]     # how far the body is, and how much of the turn is done
 for i in range(STOPS):
-    now=(i+.5)/SLOW; x=REACH if now>REST_ else SPEED*now-SPEED*now*now/2/REST_; u=.5+now*PACE/STEPS; turned=ease((now-.10)/.48); STOP.append((x,turned)); start=REACH-STRIDE/2
+    now=i/PACE; x=REACH if now>REST_ else SPEED*now-SPEED*now*now/2/REST_; u=.5+now*PACE/STEPS; turned=ease((now-.10)/.48); STOP.append((x,turned)); start=REACH-STRIDE/2
     if u<STAND: far,high,down=foot_at(u); right=(start-x,high,down)
     else: w=min(1,(u-STAND)/(1-STAND)); right=swing(w,start,STRIDE/2,x); right=(right[0],right[1],right[2]+14*ease((w-.8)/.2))
     left=(REACH-x,0,-14*(1-ease(now/.06))); done=ease(now/.45)
@@ -62,8 +63,15 @@ def shot(path,w,h,scale,clear=False,samples=48):
     s.render.film_transparent=clear; s.render.resolution_x=int(w*scale); s.render.resolution_y=int(h*scale); s.render.resolution_percentage=100; s.eevee.taa_render_samples=samples
     s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'; s.render.filepath=path; bpy.ops.render.render(write_still=True)
 
+# ---- the files of the game. A still picture has two sizes, as the maps: for a phone and a normal monitor, and
+# for a tablet or a computer with more pixels ----
+def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,*(['-vf',','.join(filters)] if filters else []),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
+SMALLER='scale=iw*3/4:ih*3/4:flags=lanczos'
+def two_sizes(source,to,quality): webp(source,to+'.webp',quality,SMALLER); webp(source,to+'-large.webp',quality)
+def shut(to): [write(OUT+'shut-%02d.png'%i,c) for i,c in enumerate(SHEET)]; webp(OUT+'shut-%02d.png',to,70,SMALLER,'tile=1x%d:color=0x00000000'%len(SHEET))
+
 # ---- shut eyes: a small piece of the same picture, laid over each face for a moment ----
-CELL=(204,108); SHEET=[]     # in pixels
+CELL=(480,256); SHEET=[]     # in pixels of the render, which has 4 for each of the 844. The game's sheet has 3, as ui/VillagePicture.tsx says
 def write(path,a): q=bpy.data.images.new('cell',a.shape[1],a.shape[0],alpha=True); q.colorspace_settings.name='Non-Color'; q.pixels=a[::-1].ravel(); q.filepath_raw=path; q.file_format='PNG'; q.save(); bpy.data.images.remove(q)
 def pixels(path):
     i=bpy.data.images.load(path); i.colorspace_settings.name='Non-Color'; a=np.array(i.pixels[:],dtype=np.float32).reshape(i.size[1],i.size[0],4)[::-1]; bpy.data.images.remove(i); return a
@@ -80,7 +88,7 @@ def blink(path,names,scale,w,h,above=0,below=0,clear=False):
         x,y=m[0],m[1]+above; cx,cy=CELL; X0,Y0=int(x*scale-cx/2),int(y*scale-cy/2); cell=np.zeros((cy,cx,4),np.float32)
         lo=[int((min(p[i] for p in P)+(above if i else 0))*scale) for i in(0,1)]; hi=[int((max(p[i] for p in P)+(above if i else 0))*scale) for i in(0,1)]
         a,c=A[Y0:Y0+cy,X0:X0+cx],B[Y0:Y0+cy,X0:X0+cx]; k=(np.abs(a-c).max(2)>.02); k[:max(0,lo[1]-Y0)]=0; k[max(0,hi[1]-Y0):]=0; k[:,:max(0,lo[0]-X0)]=0; k[:,max(0,hi[0]-X0):]=0
-        for _ in range(3): k[1:]|=k[:-1]; k[:-1]|=k[1:]; k[:,1:]|=k[:,:-1]; k[:,:-1]|=k[:,1:]
+        for _ in range(6): k[1:]|=k[:-1]; k[:-1]|=k[1:]; k[:,1:]|=k[:,:-1]; k[:,:-1]|=k[:,1:]
         cell[k]=c[k]; SHEET.append(cell); spots.append([round((X0+cx/2)/scale,1),round(above+h+below-(Y0+cy/2)/scale,1),len(SHEET)-1])
     return spots
 

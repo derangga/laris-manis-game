@@ -17,40 +17,41 @@ import "./coming.css";
 
 const SOURCES = [bimo, bimoShadow, bimoThere, nenek, tala, talaShadow, talaThere];
 
-// The strip of a child, as in story.py: a round of the walk, stopping, and a hand that waves.
+// The strip of a child, as in story.py: a round of the walk, stopping, and a hand that waves. All of it has
+// 60 pictures per second.
 const ROUND = 40;
 const STOPS = places.stops.bimo.length;
-const CHILD_GRID = [8, 9] as const;
-const NENEK_GRID = [3, 3] as const;
-const WALK_MS = 1000 / 60;
-const SLOW_MS = 1000 / 30;
+const GRID = { child: [15, 7], nenek: [3, 7] } as const;
+const PICTURE_MS = 1000 / 60;
 // 3 rounds and a half, which end as the left foot lands.
 const WALKED = ROUND * 3.5;
 // Half of the time that a foot stands, in pictures: the body is this far behind the foot that lands.
 const BEHIND = 11.2;
-// The hand goes to one side and back, and then to the other side.
-const WAVE = [0, 1, 2, 3, 4, 4, 3, 2, 1, 0, 5, 6, 7, 8, 8, 7, 6, 5];
-const waves = (times: number, first: number) =>
-  Array.from({ length: WAVE.length * times }, (_, i) => ({
-    picture: first + (WAVE[i % WAVE.length] ?? 0),
-    ms: SLOW_MS,
-    left: 0,
-  }));
 
 type Place = ReadonlyArray<number>;
 // `left`: how far it still has to go.
-type Shown = { readonly picture: number; readonly ms: number; readonly left: number };
+type Shown = { readonly picture: number; readonly left: number };
+
+// The hand goes to one side and to the other, in 0.6 s. The first and the last fifth of a second are
+// smaller, so that it starts and ends softly.
+const WAVE = 36;
+const SOFT = 12;
+const waves = (times: number, first: number): Array<Shown> =>
+  Array.from({ length: WAVE * times + 1 }, (_, i) => {
+    const part = Math.min(1, i / SOFT, (WAVE * times - i) / SOFT);
+    const to = part * part * (3 - 2 * part) * Math.sin((2 * Math.PI * i) / WAVE);
+    const off = places.wave.map((at) => Math.abs(at - to));
+    return { picture: first + off.indexOf(Math.min(...off)), left: 0 };
+  });
 
 const comes = (who: "bimo" | "tala"): Array<Shown> => [
   ...Array.from({ length: WALKED }, (_, i) => ({
     picture: (i + ROUND / 2) % ROUND,
-    ms: WALK_MS,
     left: (WALKED - i + BEHIND) * places.step[who],
   })),
-  ...places.stops[who].map((left, i) => ({ picture: ROUND + i, ms: SLOW_MS, left: -left })),
+  ...places.stops[who].map((left, i) => ({ picture: ROUND + i, left: -left })),
   ...waves(4, ROUND + STOPS),
 ];
-const lengthOf = (shown: ReadonlyArray<Shown>) => shown.reduce((sum, { ms }) => sum + ms, 0);
 
 const inPicture = ([left = 0, bottom = 0, width = 0, height = 0]: Place) => ({
   left: `${(left / WIDTH) * 100}%`,
@@ -67,24 +68,18 @@ function run(
   [columns, rows]: readonly [number, number],
   delay: number,
 ) {
-  const all = lengthOf(shown);
-  let at = 0;
-  const keyframes = shown.map(({ picture, ms, left }) => {
+  const keyframes = shown.map(({ picture, left }, i) => ({
     // Half a frame early, or a screen could show one picture twice and leave out the next.
-    const offset = Math.max(0, at - WALK_MS / 2) / all;
-    at += ms;
-    return {
-      offset,
-      easing: "step-end",
-      visibility: "visible",
-      transform: `translateX(${(-left / width) * 100}%)`,
-      backgroundPosition: `${((picture % columns) / (columns - 1)) * 100}% ${
-        (Math.floor(picture / columns) / (rows - 1)) * 100
-      }%`,
-    };
-  });
+    offset: Math.max(0, i - 0.5) / shown.length,
+    easing: "step-end",
+    visibility: "visible",
+    transform: `translateX(${(-left / width) * 100}%)`,
+    backgroundPosition: `${((picture % columns) / (columns - 1)) * 100}% ${
+      (Math.floor(picture / columns) / (rows - 1)) * 100
+    }%`,
+  }));
   strip.animate([...keyframes, { ...keyframes.at(-1), offset: 1 }], {
-    duration: all,
+    duration: shown.length * PICTURE_MS,
     delay,
     fill: "backwards",
   });
@@ -127,13 +122,13 @@ export function Coming() {
         style={{
           ...inPicture(places.nenek),
           "background-image": `url("${nenek}")`,
-          "background-size": "300% 300%",
+          "background-size": "300% 700%",
         }}
-        ref={(hand) => starts.push(() => run(hand, waves(7, 0), 1, NENEK_GRID, 800))}
+        ref={(hand) => starts.push(() => run(hand, waves(7, 0), 1, GRID.nenek, 800))}
       />
       {CHILDREN.map(({ who, strip, shadow, there, delay }) => {
         const start = (place: Place) => (element: HTMLElement) =>
-          starts.push(() => run(element, comes(who), place[2] ?? 1, CHILD_GRID, delay));
+          starts.push(() => run(element, comes(who), place[2] ?? 1, GRID.child, delay));
         return (
           <>
             <span
@@ -153,7 +148,7 @@ export function Coming() {
                 starts.push(() => {
                   element.animate(
                     { visibility: ["hidden", "hidden"] },
-                    { duration: lengthOf(comes(who)), delay, fill: "backwards" },
+                    { duration: comes(who).length * PICTURE_MS, delay, fill: "backwards" },
                   );
                 })
               }

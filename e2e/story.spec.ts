@@ -107,6 +107,24 @@ test("Bimo waits outside the picture, walks in and does not go back", async ({ p
   expect(lefts.at(-1)).toBeGreaterThan(200);
 });
 
+test("Bimo walks, stops and waves with a new picture 60 times per second", async ({ page }) => {
+  await page.goto("/");
+  await tap(page, "Main");
+  const { perSecond, same } = await page.locator(".coming-ready .coming-bimo").evaluate((one) => {
+    const { effect } = one.getAnimations()[0]!;
+    // The last keyframe only holds the one before it.
+    const shown = (effect as KeyframeEffect).getKeyframes().slice(0, -1);
+    return {
+      perSecond: (shown.length * 1000) / Number(effect!.getTiming().duration),
+      same: shown.filter((it, i) => it.backgroundPosition === shown[i - 1]?.backgroundPosition)
+        .length,
+    };
+  });
+  expect(perSecond).toBeCloseTo(60);
+  // Only as the wave starts and ends, where the hand is slow.
+  expect(same).toBeLessThan(8);
+});
+
 test("with reduced motion Bimo and Tala stand at the warung at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

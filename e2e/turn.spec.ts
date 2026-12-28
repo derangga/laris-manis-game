@@ -65,14 +65,14 @@ test("portrait covers the title and an open dialog, and keeps what is under it",
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(turnScreen(page)).toBeVisible();
-  // Both Main buttons ask for fullscreen.
+  // Only this Main asks for fullscreen, not the one of the title.
   await turnScreen(page).getByRole("button", { name: "Main" }).waitFor();
   await page.clock.runFor(700);
   await turnScreen(page).getByRole("button", { name: "Main" }).tap();
   expect(await fullscreenAsks(page)).toBe(1);
   await sideways(page);
   await tap(page, "Main");
-  expect(await fullscreenAsks(page)).toBe(2);
+  expect(await fullscreenAsks(page)).toBe(1);
   await page.reload();
 
   await tap(page, "Pengaturan");
@@ -82,6 +82,30 @@ test("portrait covers the title and an open dialog, and keeps what is under it",
   expect(await covers(page)).toBe(true);
   await sideways(page);
   await expect(settings).toBeVisible();
+});
+
+test.describe("on a computer", () => {
+  test.use({ hasTouch: false });
+
+  test("nothing asks for fullscreen, and a narrow window is asked to be wider", async ({
+    page,
+  }) => {
+    const widen = page.getByRole("dialog", { name: "Lebarkan jendela untuk main" });
+    await page.setViewportSize(PORTRAIT);
+    await page.goto("/?look=2d");
+    await expect(widen).toBeVisible();
+    expect(await covers(page)).toBe(true);
+    await expect(widen.getByRole("button")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(widen).toBeVisible();
+
+    await page.setViewportSize(LANDSCAPE);
+    await expect(widen).toHaveCount(0);
+    await page.clock.runFor(700);
+    await button(page, "Main").click();
+    await expect(button(page, "Lewati")).toBeVisible();
+    expect(await fullscreenAsks(page)).toBe(0);
+  });
 });
 
 // From an empty save to the first customer of 1-1, with its clock running.

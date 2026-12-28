@@ -148,7 +148,7 @@ for f in(apel,susu,biskuit,tisu,sampo,deterjen,minyak,beras):
     pivot=bpy.data.objects.new('pivot',None); coll('g').objects.link(pivot)
     for o in list(coll('g').objects):
         if o!=pivot and not o.parent: o.parent=pivot
-    pivot.rotation_euler=(0,0,radians(-turn)); lines(); picture(f.__name__,200,205,.85,(0,0,.36),12)
+    pivot.rotation_euler=(0,0,radians(-turn)); lines(); picture(f.__name__,320,328,.85,(0,0,.36),12)
 # ---- the scanner: the numbers are units of scannerBody, 54 x 92, from the top left ----
 def slab(x0,y0,x1,y1,r,depth,m,front,name='s'):
     "a rounded plate, seen from the front, its face at y=front"
@@ -162,7 +162,7 @@ def scanner(state):
     on=state=='right'; slab(12,63,33,78,2,.02,face('lamp'+state,'#2f9e5b' if on else '#d3322b'),-.125)
     slab(14,69.6,31,71.6,.9,.01,face('lamp-line','#e9fff2'),-.132)
     slab(0,0,54,36,9,.10,ink,-.06); slab(5,5,49,31,4,.02,face('screen'+state,dict(idle='#bfede6',right='#cdefd8',none='#ffe9a6')[state]),-.075)
-for state in('idle','right','none'): into('g'); scanner(state); picture('scanner-'+state,108,184,.92,(0,0,.46))
+for state in('idle','right','none'): into('g'); scanner(state); picture('scanner-'+state,270,460,.92,(0,0,.46))
 # ---- the belt, 470 x 52 of conveyorBelt: cut it off at the left ----
 def plate(x0,y0,x1,y1,r,hexc,front,m=None):
     pts=rrect(x0,y0,x1,y1,r); vs=[(x/100,front,(52-y)/100) for x,y in pts]; return obj('s',(vs,[],[tuple(range(len(pts)))]),m or flat('f'+hexc,hexc),smooth=False)
@@ -173,7 +173,7 @@ def belt():
     plate(-20,2.5,W-10,5,1.2,'#647888',-.01)
     box('rail',((W+20)/100,.08,.10),((W-20)/200,-.02,.07),mat('scan-grey','#cfd8dc',gloss=.45),.035)
     for x in range(30,W,62): ball('bolt',(.018,.012,.018),(x/100,-.065,.07),mat('scan-grey-d','#9fb0b8'),seg=10)
-into('g'); belt(); picture('belt',940,104,4.7,(2.35,0,.26))
+into('g'); belt(); picture('belt',2350,260,4.7,(2.35,0,.26))
 # ---- the wrap of a bundle: a plain rounded film, for border-image with a slice of 32 ----
 def wrap(W=192,H=128,r=28):
     yy,xx=np.mgrid[0:H,0:W]+.5; qx=np.abs(xx-W/2)-(W/2-1-r); qy=np.abs(yy-H/2)-(H/2-1-r); d=np.hypot(np.maximum(qx,0),np.maximum(qy,0))+np.minimum(np.maximum(qx,qy),0)-r
@@ -184,4 +184,4 @@ wrap()
 sizes={f:os.path.getsize(OUT+f) for f in sorted(os.listdir(OUT)) if f.endswith('.webp')}
 for f,n in sizes.items(): print('PICTURE',f,n)
 print('TOTAL',sum(sizes.values()))
-assert max(sizes.values())<=14*1024 and sum(sizes.values())<=120*1024,'too large'
+assert max(sizes.values())<=24*1024 and sum(sizes.values())<=200*1024,'too large'

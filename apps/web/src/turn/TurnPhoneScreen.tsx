@@ -1,20 +1,31 @@
-// The only portrait screen, as TurnPhoneScreen of the mockup.
+// The only portrait screen, as TurnPhoneScreen of the mockup. A computer has nothing to turn, so there
+// it asks for a wider window.
 import { createSignal, createUniqueId, onSettled } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { Layers } from "../ui/layers";
 import { turnLayers } from "./art";
-import { blocked } from "./portrait";
+import { enterLandscape } from "./enter-landscape";
+import { blocked, drawSideways } from "./portrait";
 import "./turn.css";
 
 // The page's active element is an HTML or SVG one, and both take the focus.
 const takesFocus = (element: Element | null): element is HTMLElement =>
   element !== null && "focus" in element;
 
+const play = () =>
+  void enterLandscape().then((locked) => {
+    if (!locked) {
+      drawSideways();
+    }
+  });
+
 // A modal dialog, so that it lies over an open dialog too, and nothing under it can be reached.
-export function TurnPhoneScreen(props: { onPlay: () => void }) {
+export function TurnPhoneScreen() {
   const press = tapGuard();
+  // A phone or a tablet: the size alone looks the same as a narrow window.
+  const finger = matchMedia("(pointer: coarse)").matches;
   const signId = createUniqueId();
   // The box inside the safe areas, in CSS pixels.
   const [box, setBox] = createSignal({ width: innerWidth, height: innerHeight });
@@ -82,17 +93,19 @@ export function TurnPhoneScreen(props: { onPlay: () => void }) {
             transform: `scale(${view().scale})`,
           }}
         >
-          <Layers layers={turnLayers(view().width, view().height, view().tall)} />
+          <Layers layers={turnLayers(view().width, view().height, view().tall, finger)} />
           <div class="turn-sign lm-swing">
             <span class="turn-rope" />
             <span class="turn-rope" />
-            <h1 id={signId}>{m.turn_phone()}</h1>
+            <h1 id={signId}>{finger ? m.turn_phone() : m.widen_window()}</h1>
           </div>
-          <div class="turn-play">
-            <Button big onClick={press(() => props.onPlay())}>
-              {m.play()}
-            </Button>
-          </div>
+          {finger && (
+            <div class="turn-play">
+              <Button big onClick={press(play)}>
+                {m.play()}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </dialog>

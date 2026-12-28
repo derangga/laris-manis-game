@@ -58,7 +58,7 @@ def kid_camera():
     look.data.sensor_fit='HORIZONTAL'; look.data.angle=2*math.atan(CELL[0]/2/F); look.location=Vector((0,-20*cos(DOWN),20*sin(DOWN)+.70)); s.camera=look
 def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,'-vf',','.join(filters),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
 def map_files(source,name):
-    "the two sizes of a map, SIZES of apps/web/src/map/VillageMap.tsx: a phone takes the first, a tablet or a computer the second"
+    "the two sizes of a map, SIZES of apps/web/src/ui/sharp.ts: a phone takes the first, a tablet or a computer the second"
     for end,wide in(('',2532),('-large',3376)): webp(source,GAME+name+end+'.webp',45,'scale=%d:-2:flags=lanczos'%wide)
 
 # ---- what the maps of Worlds 3 and 4 share. Only definitions, so Worlds 1 and 2 come out as before. They need market3.py ----

@@ -64,9 +64,9 @@ if '-P' in sys.argv and os.path.basename(sys.argv[sys.argv.index('-P')+1])=='hyp
     sun=bpy.data.objects.new('Sun',bpy.data.lights.new('Sun','SUN')); s.collection.objects.link(sun); sun.data.energy=3.2; sun.data.angle=radians(1.5); sun.rotation_euler=(radians(44),radians(-22),0)
     FONT=bpy.data.fonts.load(HERE+'../../../fonts/grandstander-latin-wght-normal.woff2')
     cam=bpy.data.objects.new('Flat',bpy.data.cameras.new('Flat')); s.collection.objects.link(cam); cam.data.type='ORTHO'; s.camera=cam
-    # the same picture as minimarketgoods.py: 200 x 205, 0.85 units high, seen 12 degrees from above
+    # the same picture as minimarketgoods.py: 320 x 328, 0.85 units high, seen 12 degrees from above
     a=radians(12); cam.location=Vector((0,0,.36))+Vector((0,-cos(a),sin(a)))*5; cam.rotation_euler=(radians(90)-a,0,0); cam.data.ortho_scale=.85
-    r=s.render; r.resolution_x,r.resolution_y=200,205; r.image_settings.file_format='WEBP'; r.image_settings.color_mode='RGBA'; r.image_settings.quality=82; s.eevee.taa_render_samples=16
+    r=s.render; r.resolution_x,r.resolution_y=320,328; r.image_settings.file_format='WEBP'; r.image_settings.color_mode='RGBA'; r.image_settings.quality=82; s.eevee.taa_render_samples=16
     def mat(name,c,**k): return _hy(name,c,**k)
     def path(d,n=8):
         "the points of a path of design/bundle.js (M L H V C Z), in units: the 78 x 80 box stands on z=0"
@@ -220,4 +220,4 @@ if '-P' in sys.argv and os.path.basename(sys.argv[sys.argv.index('-P')+1])=='hyp
     sizes={n:os.path.getsize(OUT+n+'.webp') for n in TURN}
     for n,b in sizes.items(): print('PICTURE',n,b)
     print('TOTAL',sum(sizes.values()))
-    assert max(sizes.values())<=14*1024 and sum(sizes.values())<=80*1024,'too large'
+    assert max(sizes.values())<=24*1024 and sum(sizes.values())<=140*1024,'too large'

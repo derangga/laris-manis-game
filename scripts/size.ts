@@ -60,6 +60,18 @@ const LARGE_GROUND_LIMIT = 400 * 1024;
 export const groundLimit = (file: string): number =>
   /-ground-large[-.]/.test(file) ? LARGE_GROUND_LIMIT : GROUND_LIMIT;
 
+// A still picture as wide as the screen, in the same two sizes.
+const PICTURE = /(^|\/)(story-\d|choose|village)(-large)?-[\w-]{8}\.webp$/;
+const PICTURE_LIMIT = 220 * 1024;
+const LARGE_PICTURE_LIMIT = 300 * 1024;
+export const pictureLimit = (file: string): number | undefined => {
+  const found = PICTURE.exec(file);
+  if (!found) {
+    return undefined;
+  }
+  return found[3] ? LARGE_PICTURE_LIMIT : PICTURE_LIMIT;
+};
+
 // A build puts a hash behind the name.
 export const modelLimit = (file: string): number =>
   MODEL_LIMITS.find(([name]) => name.test(file))?.[1] ?? MODEL_LIMIT;
@@ -158,6 +170,18 @@ if (import.meta.main) {
   for await (const picture of new Bun.Glob("**/*-ground*.webp").scan(fileURLToPath(dist))) {
     const { size } = Bun.file(new URL(picture, dist));
     check(`Picture ${picture}`, size, groundLimit(picture), "as sent");
+  }
+  for await (const picture of new Bun.Glob("**/*.webp").scan(fileURLToPath(dist))) {
+    const limit = pictureLimit(picture);
+    if (limit) {
+      check(`Picture ${picture}`, Bun.file(new URL(picture, dist)).size, limit, "as sent");
+    }
+  }
+  // A badge has the name of a map in the build, and a map is larger. A build does not change either.
+  const badges = new URL("../apps/web/src/badge/", import.meta.url);
+  for (const badge of new Bun.Glob("*.webp").scanSync(fileURLToPath(badges))) {
+    const limit = badge.includes("-large") ? LARGE_PICTURE_LIMIT : PICTURE_LIMIT;
+    check(`Badge ${badge}`, Bun.file(new URL(badge, badges)).size, limit, "as sent");
   }
   if (tooLarge) {
     process.exit(1);

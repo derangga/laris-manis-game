@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { apply } from "../3d/math";
 import type { Look3Model } from "./model";
-import { createLook3, sunView } from "./renderer";
+import { ROWS } from "./moves";
+import { createLook3, pixelsPerPoint, sunView } from "./renderer";
+import type { Shot } from "../3d/camera";
 
 const SUN = [-0.48, 0.72, 0.5] as const;
 const length = Math.hypot(...SUN);
@@ -35,6 +37,7 @@ function graphics() {
   const uploaded: Array<number> = [];
   const deleted: Array<WebGLTexture> = [];
   let most = 4096;
+  let patches = 0;
   const gl = new Proxy(
     {
       createTexture: () => ({}),
@@ -46,6 +49,9 @@ function graphics() {
           uploaded.push(width);
         }
       },
+      drawArraysInstanced: () => {
+        patches++;
+      },
       getParameter: () => most,
       getProgramParameter: () => true,
       getExtension: () => null,
@@ -56,6 +62,7 @@ function graphics() {
   const canvas = Object.assign(events, { getContext: () => gl });
   const part = { first: 0, count: 0, min: [0, 0, 0], max: [0, 0, 0], line: 0 } as const;
   const model = {
+    bones: ["foot.L", "foot.R"].map((name) => ({ name, parent: -1, head: [0, 0, 0] })),
     vertices: new ArrayBuffer(0),
     indices: new Uint32Array(),
     parts: new Map(["World", "Casters", "Ground", "Oyen"].map((name) => [name, part])),
@@ -77,7 +84,17 @@ function graphics() {
   const hold = (size: number) => {
     most = size;
   };
-  return { renderer, uploaded, deleted, picture, events, restore, hold };
+  return {
+    renderer,
+    model,
+    uploaded,
+    deleted,
+    picture,
+    events,
+    restore,
+    hold,
+    dark: () => patches,
+  };
 }
 
 test("a sharp ground takes the place of the model's, also after the graphics were lost", () => {
@@ -113,4 +130,31 @@ test("nothing is given to graphics that are gone", () => {
   renderer.dispose();
   renderer.ground(picture(4096));
   expect(uploaded).toEqual([1536]);
+});
+
+test("a monitor draws as sharp as a phone, and gives the extra pixels up once", () => {
+  expect([1, 1.25, 1.5, 2, 3].map(pixelsPerPoint)).toEqual([2, 2, 1.5, 2, 2]);
+  const real = Object.getOwnPropertyDescriptor(globalThis, "devicePixelRatio");
+  const plainOn = (ratio: number) => {
+    Object.defineProperty(globalThis, "devicePixelRatio", { configurable: true, value: ratio });
+    const { renderer } = graphics();
+    return [renderer.dropPixels(), renderer.dropPixels()];
+  };
+  expect(plainOn(1)).toEqual([true, false]);
+  expect(plainOn(3)).toEqual([false, false]);
+  if (real) {
+    Object.defineProperty(globalThis, "devicePixelRatio", real);
+  } else {
+    delete (globalThis as { devicePixelRatio?: number }).devicePixelRatio;
+  }
+});
+
+test("a person gets the dark on the floor, and a thing without feet gets none", () => {
+  const { renderer, model, dark } = graphics();
+  const camera = { position: [0, 1, 5], rotation: [0, 0, 0, 1], fov: 0.5 } as unknown as Shot;
+  const part = model.parts.get("Oyen")!;
+  renderer.draw(camera, [{ part, rows: new Float32Array(ROWS) }]);
+  expect(dark()).toBe(0);
+  renderer.draw(camera, [{ part, rows: new Float32Array(ROWS * 2) }]);
+  expect(dark()).toBe(1);
 });

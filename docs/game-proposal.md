@@ -812,12 +812,13 @@ First numbers for World 6, to adjust after testing:
 
 ### Landscape only
 
-The game is not playable in portrait. Instead, the player sees Oyen turning a phone sideways, the text "Turn your phone to play", and a big **Play** button.
+The game is not playable in portrait. Instead, the player of a phone or a tablet sees Oyen turning a phone sideways, the text "Turn your phone to play", and a big **Play** button. Only this button asks for fullscreen. The one on the title never does.
 
 | Device | What the Play button does |
 |---|---|
 | Android | Enters fullscreen and switches to landscape |
 | iPhone | Draws the game sideways, so the player only turns the phone. The browser bar may stay visible unless the game is added to the Home Screen. |
+| Computer | There is no button. A window that is higher than wide shows the text "Widen the window to play". |
 
 - The game checks what the browser supports, not which phone it is. If iPhones support fullscreen for games later, it will work there too.
 - Drawing the game sideways also works when rotation lock is on. If the phone then turns by itself, the game stops drawing sideways, so it is never upside down.

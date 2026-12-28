@@ -43,14 +43,11 @@ FOLK=dict(Pos=(-1.63,-.70,12),Guru=(-1.12,-.92,10),Nenek=(1.46,-.80,-12))
 look((0,-8,2.0),5.8,29)                                   # the camera of World 1's badge
 for n,(x,y,t) in FOLK.items(): put(D[n],x,y,t); pose(D[n],'StoryCheer',1)
 s.frame_set(1); bpy.context.view_layer.update()
-SCALE=float(os.environ.get('SCALE',1440/W))
+SCALE=float(os.environ.get('SCALE',4))
 shot(OUT+'badge.png',W,ALL,SCALE)
 SPOTS=blink(OUT+'badge',('Pos','Guru'),SCALE,W,H,TALL-H,BELOW)
 # blink() gives an empty piece for a face nearer to the edge than half a piece
 assert all(min(x,W-x)>=CELL[0]/2/SCALE for x,*_ in SPOTS),SPOTS
 if GAME:
-    def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,*(['-vf',','.join(filters)] if filters else []),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
-    for i,c in enumerate(SHEET): write(OUT+'shut-%02d.png'%i,c)
-    webp(OUT+'shut-%02d.png',GAME+'bakery-shut.webp',70,'tile=1x%d:color=0x00000000'%len(SHEET))
-    webp(OUT+'badge.png',GAME+'bakery.webp',45)
+    shut(GAME+'bakery-shut.webp'); two_sizes(OUT+'badge.png',GAME+'bakery',60)
     open(GAME+'bakery-eyes.json','w').write(json.dumps(SPOTS)+'\n')

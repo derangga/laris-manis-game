@@ -19,8 +19,13 @@ const front: Drawing = {
   ],
 };
 
-// `tall` is the larger drawing, for a screen above 740px high.
-export function turnLayers(width: number, height: number, tall: boolean): Array<Layer> {
+// `tall` is the larger drawing, for a screen above 740px high. Without `turning`, Oyen has no phone.
+export function turnLayers(
+  width: number,
+  height: number,
+  tall: boolean,
+  turning: boolean,
+): Array<Layer> {
   const oyenWidth = tall ? 306 : 212;
   const scale = (tall ? 372 : 270) / 320;
   const x = width / 2;
@@ -30,8 +35,12 @@ export function turnLayers(width: number, height: number, tall: boolean): Array<
     ...shop(width, height, counter - 6, false),
     fill([front], [0, height - (counter - 150), width, counter - 150], "none"),
     ...oyenLayers(x - oyenWidth * 0.63, height - (tall ? 240 : 212) - oyenWidth, oyenWidth),
-    at([phoneGuide], x, y, scale),
-    { ...at([phone], x, y, scale), class: "lm-turn" },
-    at([phonePaws, phoneArrow], x, y, scale),
+    ...(turning
+      ? [
+          at([phoneGuide], x, y, scale),
+          { ...at([phone], x, y, scale), class: "lm-turn" },
+          at([phonePaws, phoneArrow], x, y, scale),
+        ]
+      : []),
   ];
 }

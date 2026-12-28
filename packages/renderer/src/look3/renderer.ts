@@ -7,7 +7,7 @@ import type { Mat4, Vec3 } from "../3d/math";
 import { present } from "../present";
 import { OFFSETS, STRIDE, UV_STEPS } from "./model";
 import type { Look3Model, Part } from "./model";
-import { rowsOf } from "./moves";
+import { darkUnder, ROWS, rowsOf } from "./moves";
 
 export type Mood = "calm" | "happy" | "sad" | "blink";
 export type Drawn3 = {
@@ -25,6 +25,9 @@ export interface Look3Renderer {
   // For a slow phone: one pixel for each point, no outlines and no moving shadows. Call resize and
   // draw after it, as a new size clears the canvas.
   light(on: boolean): void;
+  // Gives up the extra pixels of `pixelsPerPoint`, for good. False if there were none. Then resize and
+  // draw, as with light.
+  dropPixels(): boolean;
   // `dusk` goes from 0, the day, to 1, the evening.
   draw(camera: Shot, things: ReadonlyArray<Drawn3>, dusk?: number): void;
   // A sharper ground than the model's, which may come at any time. One too large for the graphics of
@@ -36,6 +39,10 @@ export interface Look3Renderer {
 // shortcut: a phone with 3 pixels per point draws 2. Raise it if the edges look soft and the phone
 // test allows it.
 const MOST_PIXELS = 2;
+// A monitor with 1 pixel per point gets 2 as well, and the browser makes the picture smaller. No phone
+// has so few.
+export const pixelsPerPoint = (ratio: number): number =>
+  ratio < 1.5 ? MOST_PIXELS : Math.min(ratio, MOST_PIXELS);
 // The still world: the shadows that never change, and what the camera never sees but that casts one.
 const STILL = ["World", "Counter"];
 // What is different from place to place, in meters and with y up.
@@ -58,6 +65,8 @@ const MOODS = { calm: [0, -0.5], happy: [0.5, -0.5], sad: [0, 0], blink: [0.5, 0
 const SHINE: Vec3 = [-0.451, 0.5512, 0.7015];
 // How far a line stands behind its shape, in times its own width.
 const LINE_BEHIND = "5.0";
+// The soft dark of a corner, which the still things have in their colors and people have under them.
+const CORNER = "vec3(0.293, 0.197, 0.36)";
 const LINE_COLOR = [0.357, 0.188, 0.251];
 const SKY = [0.663, 0.875, 0.941] as const;
 const EVENING_SKY = [0.93, 0.55, 0.42] as const;
@@ -73,6 +82,9 @@ vec4 rowOf(uint row) {
     + rows[bones.z * 3u + row] * weights.z + rows[bones.w * 3u + row] * weights.w;
 }`;
 
+// Comments stand outside the shaders, as everything inside is sent to the player.
+// `above` is a little off the surface, or it would cast a shadow on itself. More where the sun only
+// grazes it.
 const vertexOf = (looks: number) => `#version 300 es
 ${SKIN}
 uniform mat4 view;
@@ -103,7 +115,6 @@ void main() {
   gl_Position = view * vec4(vWorld, 1);
   vColor = color;
   vUv = vec3(uv / ${UV_STEPS}.0 + (kind.y >= faces ? mood : vec2(0)), float(kind.y));
-  // A little off the surface, or it would cast a shadow on itself. More where the sun only grazes it.
   float graze = 1.0 - max(dot(vNormal, toSun), 0.0);
   vec4 above = vec4(vWorld + vNormal * (0.014 + 0.05 * graze * graze), 1);
   vStill = (stillSun * above).xyz;
@@ -112,7 +123,10 @@ void main() {
   vEdge = looks[kind.x * 2u + 1u].xyz;
 }`;
 
-// Colors are squared, which is close to linear light and costs no pow().
+// Colors are squared, which is close to linear light and costs no pow(). `sunAt` looks four times around
+// the place, so that the edge of a shadow is soft and not a stair. After the light, in this order: the
+// soft dark of a corner, the light edge, the highlight, and what is far away gets paler. In the evening
+// everything is purple, but for the warm light in the shop and at the street lamp.
 const fragmentOf = ({ lamp, shop }: Site) => `#version 300 es
 precision mediump float;
 precision mediump sampler2DArray;
@@ -133,7 +147,6 @@ in highp vec3 vMoving;
 in vec4 vShade;
 in vec3 vEdge;
 out vec4 color;
-// Four looks around the place, so that the edge of a shadow is soft and not a stair.
 float sunAt(sampler2DShadow map, highp vec3 place, highp float size) {
   highp vec2 off = abs(place.xy - 0.5);
   if (max(off.x, off.y) > 0.497) {
@@ -154,17 +167,14 @@ void main() {
     sunAt(movingShadow, vMoving, ${MOVING_SIZE}.0));
   float lit = smoothstep(vShade.w, vEdge.x, light);
   c *= mix(vShade.rgb, vec3(1), lit);
-  // The soft dark of a corner.
-  c *= mix(vec3(1), vec3(0.293, 0.197, 0.36), vColor.a);
+  c *= mix(vec3(1), ${CORNER}, vColor.a);
   highp vec3 back = eye - vWorld;
   highp float far = length(back);
   float facing = 1.0 - sqrt(abs(dot(normal, back / far)));
   c = mix(c, vec3(1, 0.886, 0.659), smoothstep(0.35, 0.95, facing) * lit * vEdge.y);
   c = mix(c, vec3(1, 0.984, 0.916),
     smoothstep(0.955, 0.975, dot(normal, shine)) * vEdge.z * (lit * 0.7 + 0.3));
-  // What is far away gets paler.
   c = mix(c, vec3(0.744, 0.857, 0.621), smoothstep(13.0, 30.0, far) * 0.55);
-  // In the evening everything is purple, but for the warm light in the shop and at the street lamp.
   highp vec3 lamp = vWorld - vec3(${lamp.join()});
   highp vec3 shop = (vWorld - vec3(${shop.join()})) * vec3(0.75, 1, 1);
   float glow = exp(-dot(lamp, lamp) * 0.5) + exp(-dot(shop, shop) * 0.9);
@@ -172,7 +182,8 @@ void main() {
   color = vec4(sqrt(c), 1);
 }`;
 
-// The same part a little larger, of which only the far side is drawn.
+// The same part a little larger, of which only the far side is drawn. It lies a little behind the shape,
+// or every fold would get a line of its own.
 const LINE_VERTEX = `#version 300 es
 ${SKIN}
 uniform mat4 view;
@@ -185,7 +196,6 @@ void main() {
   vec4 place = vec4(position, 1);
   vec3 out3 = normalize(vec3(dot(x.xyz, normal), dot(y.xyz, normal), dot(z.xyz, normal)));
   vec3 at = vec3(dot(x, place), dot(y, place), dot(z, place)) + out3 * line;
-  // A little behind the shape, or every fold would get a line of its own.
   gl_Position = view * vec4(at + normalize(at - eye) * line * ${LINE_BEHIND}, 1);
 }`;
 const LINE_FRAGMENT = `#version 300 es
@@ -195,6 +205,31 @@ void main() { color = vec4(${LINE_COLOR.join(", ")}, 1); }`;
 const SHADOW_FRAGMENT = `#version 300 es
 precision mediump float;
 void main() {}`;
+
+// The soft dark on the floor under a person: three flat patches a little above it, for what darkUnder
+// gives.
+const DARK_VERTEX = `#version 300 es
+uniform mat4 view;
+uniform vec4 dark[3];
+out vec2 vAt;
+out float vDark;
+void main() {
+  vec4 one = dark[gl_InstanceID];
+  vAt = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
+  vDark = one.w;
+  vec2 at = one.xy + vAt * one.z;
+  gl_Position = view * vec4(at.x, 0.006, at.y, 1);
+}`;
+// It is multiplied with the floor. The colors there are square roots already, so this is one too.
+const DARK_FRAGMENT = `#version 300 es
+precision mediump float;
+in vec2 vAt;
+in float vDark;
+out vec4 color;
+void main() {
+  float near = smoothstep(0.0, 0.75, 1.0 - dot(vAt, vAt));
+  color = vec4(sqrt(mix(vec3(1), ${CORNER}, near * vDark)), 1);
+}`;
 
 // From the world to a shadow picture that holds the box, with the sun straight above it.
 export function sunView(sun: Vec3, box: Box): Mat4 {
@@ -352,6 +387,25 @@ export function createLook3(
   const drawPart = ({ first, count }: Part) =>
     gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
 
+  // How far a body reaches from its middle at the floor: its shoes, or its skirt.
+  const points = new DataView(model.vertices);
+  const hems = new Map<Part, number>();
+  const hemOf = (part: Part) => {
+    let hem = hems.get(part);
+    if (hem === undefined) {
+      hem = 0;
+      for (const index of model.indices.subarray(part.first, part.first + part.count)) {
+        const at = index * STRIDE + OFFSETS.position;
+        if (points.getFloat32(at + 4, true) < 0.1) {
+          const [x, z] = [points.getFloat32(at, true), points.getFloat32(at + 8, true)];
+          hem = Math.max(hem, Math.hypot(x, z));
+        }
+      }
+      hems.set(part, hem);
+    }
+    return hem;
+  };
+
   type Shadow = ReturnType<typeof shadowOf>;
   const drawShadow = (
     { program, at }: ReturnType<typeof programOf>,
@@ -384,6 +438,7 @@ export function createLook3(
     const main = programOf(vertexOf(looks.length), fragmentOf(site));
     const line = programOf(LINE_VERTEX, LINE_FRAGMENT);
     const shadow = programOf(LINE_VERTEX, SHADOW_FRAGMENT);
+    const dark = programOf(DARK_VERTEX, DARK_FRAGMENT);
 
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -439,7 +494,7 @@ export function createLook3(
         rows: name === "Oyen" && seat ? rowsOf(seat) : nowhere,
       })),
     );
-    return { main, line, shadow, vao, vertices, indices, ground, layers, still, moving };
+    return { main, line, shadow, dark, vao, vertices, indices, ground, layers, still, moving };
   };
   let gpu: ReturnType<typeof build> | undefined = build();
   const onLost = (event: Event) => {
@@ -458,10 +513,23 @@ export function createLook3(
   };
 
   let lighter = false;
+  let extra = true;
+  const pixels = () => {
+    if (lighter) {
+      return 1;
+    }
+    return extra ? pixelsPerPoint(devicePixelRatio) : Math.min(devicePixelRatio, MOST_PIXELS);
+  };
 
   return {
     light(on) {
       lighter = on;
+    },
+
+    dropPixels() {
+      const before = pixels();
+      extra = false;
+      return pixels() < before;
     },
 
     ground(picture) {
@@ -475,7 +543,7 @@ export function createLook3(
     },
 
     resize(scale = 1) {
-      const ratio = (lighter ? 1 : Math.min(devicePixelRatio, MOST_PIXELS)) * scale;
+      const ratio = pixels() * scale;
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       // Setting a canvas size clears it, even to the same value.
@@ -491,7 +559,7 @@ export function createLook3(
       if (!gpu) {
         return;
       }
-      const { main, line, shadow, layers, ground, still, moving } = gpu;
+      const { main, line, shadow, dark, layers, ground, still, moving } = gpu;
       drawShadow(
         ...([shadow, moving, views.moving] as const),
         // Still cleared when light, or the last shadows would stay.
@@ -526,6 +594,21 @@ export function createLook3(
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, ground);
       drawPart(partOf("Ground"));
+
+      gl.useProgram(dark.program);
+      gl.uniformMatrix4fv(dark.at("view"), false, inOne(view));
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      gl.depthMask(false);
+      for (const { part, rows } of things) {
+        // Only a body has more than one bone.
+        if (rows.length > ROWS) {
+          gl.uniform4fv(dark.at("dark"), darkUnder(model, rows, hemOf(part)));
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 3);
+        }
+      }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
       if (lighter) {
         return;
       }

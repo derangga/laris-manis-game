@@ -3,11 +3,12 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/story.py -- /tmp/story ../../../apps/web/src
 # Writes story.blend and the large pictures to the first folder. With the second one, it also writes the
-# files of the game there: the pictures, and the shut eyes of everyone in them with their places. It needs ffmpeg. ONLY=2,4 makes only those pictures, and none for the game.
+# files of the game there: the pictures, and the shut eyes of everyone in them with their places. It needs ffmpeg. ONLY=2,4 makes only those pictures, and none for the game. ONLY=1 with
+# the second folder makes the files of the game that move.
 import os,sys,json,subprocess
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 ARGS=[os.path.abspath(a)+'/' for a in sys.argv[sys.argv.index('--')+1:]]; OUT=ARGS[0]; GAME=ARGS[1] if len(ARGS)>1 else None; os.makedirs(OUT,exist_ok=True)
-ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None; assert not(ONLY and GAME),'ONLY makes no files for the game'
+ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None; assert not(ONLY and GAME) or ONLY==['1'],'ONLY makes no files for the game, but for 1'
 import bpy, numpy as np; bpy.ops.wm.read_homefile(use_empty=True)
 exec(open(HERE+"scene3.py").read())
 s=bpy.context.scene; D=bpy.data.objects
@@ -97,7 +98,7 @@ PICTURES={
  'badge':(((0,-8,2.0),5.8,29),dict(sign=False,people=dict(Ibu=(-1.50,-.72,12,'StoryCheer',1),Kid=(-.97,-.90,10,'StoryCheer',1),Nenek=(1.46,-.80,-12,'StoryCheer',1))),('Ibu','Kid')),
 }
 bpy.ops.wm.save_as_mainfile(filepath=OUT+'story.blend')
-SIZE=1440/W; DRAFT=float(os.environ.get('SCALE',SIZE)); SPOTS={}
+DRAFT=float(os.environ.get('SCALE',4)); SPOTS={}
 for k,(c,st,eyes) in PICTURES.items():
     if ONLY and k not in ONLY: continue
     look(*c); stage(**st); shot(OUT+k+'.png',W,ALL,DRAFT)
@@ -105,7 +106,7 @@ for k,(c,st,eyes) in PICTURES.items():
 
 # ---- the first picture moves: a strip of pictures of each child with their shadow, and of Nenek's hand.
 # A child is drawn halfway on their way in, and slides along it in the game ----
-KID=(-66,-20,264,272); FINE=1.25; WIDE=132; SHADE_=(32,232,112); COLUMNS=8     # left, under, width and height around the feet. Of that, the width of the child, and the left, the width and the height of the shadow
+KID=(-66,-20,264,272); FINE=2; BODY=(4,14,134,248); SHADE_=(2,262,112); COLUMNS=15     # left, under, width and height around the feet. In that, the left, the bottom, the width and the height of the child, and the left, the width and the height of the shadow. A strip is at most 4096 pixels wide and high, which every phone can hold
 if not ONLY or '1' in ONLY:
     c,st,_=PICTURES['1']; look(*c); F=W/2/math.tan(cam.data.angle/2); FOLKS=st['people']; COMING={}
     full=pixels(OUT+'1.png'); stage(**{**st,'people':{'Nenek':FOLKS['Nenek']}}); shot(OUT+'1-empty.png',W,ALL,DRAFT); empty_=pixels(OUT+'1-empty.png')
@@ -127,13 +128,19 @@ if not ONLY or '1' in ONLY:
         "the same camera, that sees only the cell of a child who stands there"
         look(*c); fx,fy=pixel((x,y,0)); l,b_,w_,h_=KID; cam.data.angle=2*math.atan(w_/2/F); cam.data.shift_x=(fx+l+w_/2-W/2)/w_; cam.data.shift_y=(H/2-fy+b_+h_/2)/w_; return fx+l,H-fy+b_+BELOW
     LIT={}
+    SOFT=0.
+    def soft_under(x,y):
+        "the soft dark around the feet, as darkUnder() in the game has it: how much of it is in each pixel of a cell"
+        look(*c); o,across,away=[pixel(p) for p in((x,y,0),(x+.40,y,0),(x,y+.40,0))]; l,b_,w_,h_=KID; iy,ix=np.mgrid[0:int(h_*FINE),0:int(w_*FINE)]
+        far=((ix/FINE+l)/(across[0]-o[0]))**2+((iy/FINE-h_-b_)/(o[1]-away[1]))**2; t=np.clip((1-far)/.75,0,1); return t*t*(3-2*t)
     def cell(name,x,y,turn,move):
+        soft=soft_under(x,y)*SOFT
         for n in FOLK: body(n).hide_render=n!=name
         put(D[name],x,y,turn); pose(D[name],move,1); s.frame_set(1); bpy.context.view_layer.update(); window(x,y)
         shot(OUT+'kid.png',*KID[2:],FINE,True,16); K=pixels(OUT+'kid.png'); G=dark(OUT+'ground.png',*KID[2:]); at=round(x,4),y,FINE; body(name).hide_render=True
         if at not in LIT: LIT[at]=dark(OUT+'lit.png',*KID[2:])
         L=LIT[at]; a=K[:,:,3]
-        g=np.where(a<.05,G,L); return K,np.clip((L-g)/(L.max()-DEEP),0,1)*(a<.05)
+        g=np.where(a<.05,G,L); S=np.clip((L-g)/(L.max()-DEEP),0,1); return K,(1-(1-S)*(1-soft))*(a<.05)
     DEEP=0.
     # the darkest shadow on white, and then its color: what turns the ground into the ground in the shadow
     K,S=cell('Bimo_Plain',*FOLKS['Bimo_Plain'][:3],'Bimo_Plain_Wave0'); DEEP=1-float(np.percentile(S[S>.05],80)) ; K,S=cell('Bimo_Plain',*FOLKS['Bimo_Plain'][:3],'Bimo_Plain_Wave0')
@@ -142,23 +149,23 @@ if not ONLY or '1' in ONLY:
     def still(K,S): k=K[:,:,3]; a=k+S*ALPHA*(1-k); o=np.zeros_like(K); o[:,:,:3]=(K[:,:,:3]*k[...,None]+INK*(S*ALPHA*(1-k))[...,None])/np.maximum(a,1e-4)[...,None]; o[:,:,3]=a; return o
     def parts(K,S):
         "the child, and the shadow in half the size. Few steps of clear, which keeps the file small"
-        kid=K[:,:round(WIDE*FINE)].copy(); kid[:,:,3]=np.round(kid[:,:,3]*4)/4; kid[kid[:,:,3]==0]=0
+        kl,kb,kw,kh=[round(v*FINE) for v in BODY]; kid=K[-kb-kh:-kb,kl:kl+kw].copy(); assert max(K[-kb-kh:-kb,kl+kw:,3].max(),K[:-kb-kh,:,3].max(),K[-kb:,:,3].max(),K[:,:kl,3].max())<.13,'a child does not fit in BODY'; kid[:,:,3]=np.round(kid[:,:,3]*4)/4; kid[kid[:,:,3]==0]=0
         l,w_,h_=[round(v*FINE) for v in SHADE_]; k=K[-h_:,l:l+w_,3]; q=S[-h_:,l:l+w_]
         # under the child too, or a line of light goes around the feet
         for _ in range(3): m=k>.05; near=np.max([np.roll(q,d,a_) for d in(-1,1) for a_ in(0,1)],0); q=np.where(m,np.maximum(q,near),q)
         q=(q[::2,::2]+q[1::2,::2]+q[::2,1::2]+q[1::2,1::2])/4; out=np.zeros((*q.shape,4),np.float32); out[:,:,:3]=INK; out[:,:,3]=np.round(q*ALPHA*24)/24; out[out[:,:,3]==0]=0; return kid,out
-    COMING['shadows']={}
+    COMING['wave']=[round(w,3) for w in WAVE]; COMING['shadows']={}; SOFT=.8
     for n in HANDS:
         x,y,turn=FOLKS[n][:3]; k=n[:4].lower(); frames=[(x-REACH,y,90,'StoryWalk%d'%i) for i in range(STEPS)]+[(x-REACH+far,y,90+(turn-90)*q,'%s_Stop%d'%(n,i)) for i,(far,q) in enumerate(STOP)]+[(x,y,turn,'%s_Wave%d'%(n,i)) for i in range(len(WAVE))]
         both=[parts(*cell(n,*f)) for f in frames]; write(OUT+n+'.png',grid([q[0] for q in both],COLUMNS)); write(OUT+n+'-shadow.png',grid([q[1] for q in both],COLUMNS))
-        l,b_=window(x,y); COMING[k]=place(l,b_,WIDE,KID[3]); COMING['shadows'][k]=place(l+SHADE_[0],b_,*SHADE_[1:])
+        l,b_=window(x,y); COMING[k]=place(l+BODY[0],b_+BODY[1],*BODY[2:]); COMING['shadows'][k]=place(l+SHADE_[0],b_,*SHADE_[1:])
         look(*c); unit=pixel((x+1,y,0))[0]-pixel((x,y,0))[0]; COMING.setdefault('stops',{})[k]=[round((far-REACH)*unit,2) for far,_ in STOP]; COMING.setdefault('step',{})[k]=round(SPEED/PACE*unit,4); COMING.setdefault('stills',{})[k]=place(l,b_,*KID[2:])
         FINE,fine=DRAFT,FINE; write(OUT+n+'-still.png',still(*cell(n,x,y,turn,n+'_Wave0'))); FINE=fine
     print('SHADOW',ALPHA,INK,'DEEP',DEEP,'REST',REST_)
     cam.data.shift_x=0; plane.hide_render=True; [setattr(q,'hide_render',False) for q in s.collection.children]
 
 # ---- the two cards: a child from the waist up, waiting and chosen, and the village behind them ----
-CARD=(210,200); BIG=2.5
+CARD=(210,200); BIG=6
 if not ONLY or 'cards' in ONLY:
     stage({},full=True); look((-4.35,-4.6,1.5),0,34); cam.data.shift_y=0; shot(OUT+'card.png',*CARD,BIG)
     for c in s.collection.children: c.hide_render=c.name!='People'
@@ -167,17 +174,15 @@ if not ONLY or 'cards' in ONLY:
         stage({n:(0,0,turn,move,mood)}); look((0,-6,z),0,fov); cam.data.shift_y=0; shot(OUT+k+'.png',*size,scale,True); SPOTS[k]=blink(OUT+k,(n,),scale,*size,clear=True)
     for n,turn in(('Bimo',10),('Tala',-10)):
         for name,move,mood in(('waiting','Idle',0),('chosen','StoryCheer',1)): portrait(n.lower()+'-'+name,n,turn,move,mood,1.10,10.2,CARD,BIG)
-    portrait('nenek','Nenek',12,'Idle',0,1.0,6.3,(100,130),3.6)
+    portrait('nenek','Nenek',12,'Idle',0,1.0,6.3,(100,130),8)
 
 if GAME:
-    def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,*(['-vf',','.join(filters)] if filters else []),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
-    for i,c in enumerate(SHEET):
-        write(OUT+'shut-%02d.png'%i,c)
-    webp(OUT+'shut-%02d.png',GAME+'ui/shut.webp',70,'tile=1x%d:color=0x00000000'%len(SHEET))
-    for k in('1-empty','2','3','4'): webp(OUT+k+'.png',GAME+'opening/story-%s.webp'%k[0],45)
     for a,b in(('Bimo_Plain','bimo'),('Tala_Plain','tala'),('Bimo_Plain-shadow','bimo-shadow'),('Tala_Plain-shadow','tala-shadow'),('nenek-wave','nenek')): webp(OUT+a+'.png',GAME+'opening/%s-coming.webp'%b,45)
-    for a,b in(('Bimo_Plain','bimo'),('Tala_Plain','tala')): webp(OUT+a+'-still.png',GAME+'opening/%s-there.webp'%b,70)
+    for a,b in(('Bimo_Plain','bimo'),('Tala_Plain','tala')): webp(OUT+a+'-still.png',GAME+'opening/%s-there.webp'%b,70,SMALLER)
     open(GAME+'opening/coming.json','w').write(json.dumps(COMING)+'\n')
-    webp(OUT+'5.png',GAME+'title/choose.webp',40); webp(OUT+'card.png',GAME+'title/card.webp',40,'gblur=sigma=3'); webp(OUT+'badge.png',GAME+'badge/warung.webp',45); webp(OUT+'nenek.png',GAME+'ui/nenek.webp',70)
-    for k in('bimo-waiting','bimo-chosen','tala-waiting','tala-chosen'): webp(OUT+k+'.png',GAME+'title/'+k+'.webp',70)
+if GAME and not ONLY:
+    shut(GAME+'ui/shut.webp')
+    for k in('1-empty','2','3','4'): two_sizes(OUT+k+'.png',GAME+'opening/story-%s'%k[0],60)
+    two_sizes(OUT+'5.png',GAME+'title/choose',60); webp(OUT+'card.png',GAME+'title/card.webp',50,'gblur=sigma=7',SMALLER); two_sizes(OUT+'badge.png',GAME+'badge/warung',60); webp(OUT+'nenek.png',GAME+'ui/nenek.webp',70,SMALLER)
+    for k in('bimo-waiting','bimo-chosen','tala-waiting','tala-chosen'): webp(OUT+k+'.png',GAME+'title/'+k+'.webp',70,SMALLER)
     open(GAME+'ui/eyes.json','w').write(json.dumps(SPOTS)+'\n')

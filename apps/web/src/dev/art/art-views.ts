@@ -154,7 +154,7 @@ function turnPhone(width: number, height: number): ArtView {
     label: `turn the phone ${width} x ${height}`,
     width,
     height,
-    layers: turnLayers(width, height, height > 740),
+    layers: turnLayers(width, height, height > 740, true),
   };
 }
 

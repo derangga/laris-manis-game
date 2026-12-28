@@ -12,7 +12,7 @@ export function Nenek(props: { class: string }) {
   ) : (
     <span class={["village-nenek", props.class]}>
       <img src={picture} alt="" />
-      <ShutEyes picture="nenek" width={100} height={130} scale={3.6} />
+      <ShutEyes name="nenek" width={100} height={130} scale={6} />
     </span>
   );
 }

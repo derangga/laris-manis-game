@@ -16,8 +16,7 @@ import { save } from "./save/app";
 import { asked2d, onlySolid } from "./shift/view";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
-import { enterLandscape } from "./turn/enter-landscape";
-import { blocked, drawSideways, watchTurn } from "./turn/portrait";
+import { blocked, watchTurn } from "./turn/portrait";
 import type * as Turn from "./turn/TurnPhoneScreen";
 import type { WorldMap } from "./world/set";
 
@@ -299,8 +298,6 @@ export function App() {
         <Match when={screen() === "title"}>
           <TitleScreen
             onPlay={() => {
-              // A phone already in landscape never sees the other Main.
-              void enterLandscape();
               if (data().player) {
                 openNewest();
               } else {
@@ -393,17 +390,7 @@ export function App() {
       {(playtest || import.meta.env.VITE_PREVIEW === "true") && <TestLabel />}
       {/* After the screen, so that the screen takes the focus first and gets it back. */}
       <Show when={upright() && turn()} keyed>
-        {({ TurnPhoneScreen }: typeof Turn) => (
-          <TurnPhoneScreen
-            onPlay={() =>
-              void enterLandscape().then((locked) => {
-                if (!locked) {
-                  drawSideways();
-                }
-              })
-            }
-          />
-        )}
+        {({ TurnPhoneScreen }: typeof Turn) => <TurnPhoneScreen />}
       </Show>
     </>
   );

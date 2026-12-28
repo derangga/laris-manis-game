@@ -53,14 +53,11 @@ for n,(x,y,t) in FOLK.items(): put(D[n],x,y,t); pose(D[n],'StoryCoupons' if n=='
 # she stands behind the counter and higher, so that her coupons are over the card of the page and clear of Nenek
 D['Kupon'].location.z=.42
 s.frame_set(1); bpy.context.view_layer.update()
-SCALE=float(os.environ.get('SCALE',1440/W))
+SCALE=float(os.environ.get('SCALE',4))
 shot(OUT+'badge.png',W,ALL,SCALE)
 SPOTS=blink(OUT+'badge',('Kuat','Kupon','Nenek'),SCALE,W,H,TALL-H,BELOW)
 # blink() gives an empty piece for a face nearer to the edge than half a piece
 assert all(min(x,W-x)>=CELL[0]/2/SCALE for x,*_ in SPOTS),SPOTS
 if GAME:
-    def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,*(['-vf',','.join(filters)] if filters else []),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
-    for i,c in enumerate(SHEET): write(OUT+'shut-%02d.png'%i,c)
-    webp(OUT+'shut-%02d.png',GAME+'hypermarket-shut.webp',70,'tile=1x%d:color=0x00000000'%len(SHEET))
-    webp(OUT+'badge.png',GAME+'hypermarket.webp',45)
+    shut(GAME+'hypermarket-shut.webp'); two_sizes(OUT+'badge.png',GAME+'hypermarket',60)
     open(GAME+'hypermarket-eyes.json','w').write(json.dumps(SPOTS)+'\n')

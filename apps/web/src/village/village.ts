@@ -176,7 +176,7 @@ function villageView(
       }
       const { scene, leave } = taken;
       const things = createThings(model, stage, place, set.order?.holds);
-      const pace = createPace();
+      let pace = createPace();
       let layout = first;
       let last: number | undefined;
       // A light shift that is slow goes on as it is.
@@ -193,6 +193,14 @@ function villageView(
           scene.draw(camera, drawn, duskOf(place, stage));
           // The game clock stands in a pause, so frames of the same time count for nothing.
           if (!slow && pace(performance.now(), time !== last)) {
+            // A monitor may have more pixels than it needs, which go first.
+            if (scene.dropPixels()) {
+              pace = createPace();
+              scene.resize();
+              scene.draw(camera, drawn, duskOf(place, stage));
+              last = time;
+              return;
+            }
             slow = true;
             // This shift goes on in 3D, and the next one is 2D. Without a network it stays 3D.
             dropSolid().catch(() => {});

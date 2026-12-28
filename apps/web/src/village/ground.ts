@@ -1,5 +1,6 @@
 // The sharp floor of a world: a picture of its own, in place of the ground inside the model. Made by
 // design/3d/warung-look-3/scripts/grounds.py. Without it the model's ground stays.
+import { pixelsPerPoint } from "@laris/renderer/look3/renderer";
 import type { SolidWorld } from "../shift/view";
 import bakeryLarge from "../world/ground/bakery-ground-large.webp";
 import bakery from "../world/ground/bakery-ground.webp";
@@ -27,7 +28,7 @@ export const groundFile = (
   width: number,
   height: number,
   ratio: number,
-): string => GROUNDS[world][Math.min(width, height) * Math.min(ratio, 2) > 1000 ? 1 : 0];
+): string => GROUNDS[world][Math.min(width, height) * pixelsPerPoint(ratio) > 1000 ? 1 : 0];
 
 // Never rejects: undefined for a file that is missing or broken.
 export async function loadGround(

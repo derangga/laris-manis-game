@@ -18,7 +18,7 @@ def clear_goods():
     for o in list(coll('Goods').objects): bpy.data.objects.remove(o,do_unlink=True)
 
 # ---- the breads: 78:80, seen from a little above, standing near the bottom of the picture as in the 2D drawings ----
-W,H=200,205; UP=radians(40)
+W,H=320,328; UP=radians(40)
 for name,make in BREADS.items():
     into('Goods'); e=empty(name,(0,0,0)); make(e)
     for o in list(coll('Goods').objects):
@@ -45,16 +45,16 @@ def flat_picture(name,bx,by,wd,hg,k):
     cam.location=((bx+wd/2)/100,-(by+hg/2)/100,10); cam.rotation_euler=(0,0,0); cam.data.ortho_scale=max(wd,hg)/100; save(name,round(wd*k),round(hg*k)); clear_goods()
 def plate_(wd=200,hg=44):
     into('Goods'); card(0,4,wd,hg,8,0,'#9fb0b8'); card(0,0,wd,hg,8,4,'#cfd8dc'); card(3,3,wd-8,hg-8,6,6,'#e6ecee',1.5)
-    flat_picture('plate',0,0,wd,hg+4,2)
+    flat_picture('plate',0,0,wd,hg+4,3.5)
 def tray_(wd=84):
     into('Goods'); card(0,4,wd,37,7,0,'#9fb0b8'); card(0,0,wd,37,7,4,'#cfd8dc'); card(3,3,wd-6,31,4,6,'#e6ecee',1.5)
-    flat_picture('tray',-7,-3,wd+22,59,3)
+    flat_picture('tray',-7,-3,wd+22,59,4)
 def box_(name,closed,wd=360):
     into('Goods'); cell=(wd-40)/10
     card(0,4,wd,56,10,0,'#c73c7e'); card(0,0,wd,56,10,4,'#12363a'); card(3,3,wd-6,50,7,6,'#2f9e5b' if closed else '#d98fb0',1)
     for i in range(10): x=8+i*(cell+2)+(6 if i>4 else 0); card(x,8,cell,40,6,9,'#fbd3e3',2.5)
-    flat_picture(name,0,0,wd,60,2.5)
+    flat_picture(name,0,0,wd,60,3.5)
 def open_(wd=204,hg=96):
     into('Goods'); card(0,0,wd,hg,5,8,'#fbd3e3'); card(wd-5,3,5,hg-8,2,9,'#eeb0cb',1.5); card(0,hg-9,wd,9,4,10,'#e9559a',2.5); card(5,5,wd-10,hg-14,3,8.6,'#d98fb0',1)
-    flat_picture('box-open',0,0,wd,hg,2.5)
+    flat_picture('box-open',0,0,wd,hg,3.5)
 plate_(); tray_(); box_('box',False); box_('box-closed',True); open_()

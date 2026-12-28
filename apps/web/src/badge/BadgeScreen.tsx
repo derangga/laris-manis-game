@@ -23,6 +23,7 @@ import type { WorldSet } from "../world/set";
 import "../result/result.css";
 import "./badge.css";
 // Made by design/3d/warung-look-3/scripts/story.py.
+import large from "./warung-large.webp";
 import picture from "./warung.webp";
 
 const TOP = "xMidYMin slice";
@@ -32,7 +33,7 @@ const PLACES = [
   [80, 134],
 ] as const;
 const WARUNG = { art: badge, title: m.badge_title, people: ["ibu", "kid"] } as const;
-const WARUNG_STILL: Still = { src: picture, picture: "badge" };
+const WARUNG_STILL: Still = { picture, large, name: "badge" };
 
 // A customer without arms, `width` wide in their 160 x 200 frame.
 const customer = (people: NonNullable<WorldSet["people"]>, who: Look, width: number) => {

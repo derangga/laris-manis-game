@@ -191,7 +191,7 @@ All sound goes through one Web Audio graph, with a separate switch for effects a
 | Limit | What we do |
 |---|---|
 | iPhone cannot make a canvas fullscreen. caniuse lists only [partial support through iOS 27.2](https://caniuse.com/mdn-api_element_requestfullscreen), and developers have [asked WebKit for it since 2020](https://bugs.webkit.org/show_bug.cgi?id=206854). | Draw the game sideways, so the player only turns the phone. This also works with rotation lock on. The settings explain Add to Home Screen, which hides the browser bar. |
-| Android can go fullscreen and lock landscape. | Do both when the player taps Play. |
+| Android can go fullscreen and lock landscape. | Do both when the player taps Play in portrait. A computer, and a phone that is in landscape already, never go fullscreen. |
 | Safari deletes data saved by scripts after 7 days of browser use without a visit. [Home Screen apps are exempt](https://bugs.webkit.org/show_bug.cgi?id=209501). | Save solo progress in `localStorage` with a version number. Tell parents that signing in keeps the stars safe. |
 | Phones sleep, and calls interrupt. | Hold a wake lock during a shift. Pause solo play when the page is hidden. |
 

@@ -10,6 +10,7 @@ import "../sound/bakery";
 // The drawer, the coins and the voices of the market's people.
 import "../sound/market";
 import { setTempo } from "../sound/sound";
+import { preloadSharp } from "../ui/sharp";
 import { bakeryMap } from "./bakery-map";
 import { bread, wedding } from "./bread/bread";
 import { breadGoods } from "./bread/goods";
@@ -24,7 +25,7 @@ if ("Image" in globalThis && !asked2d) {
   for (const src of Object.values(PICTURES)) {
     new Image().src = src;
   }
-  new Image().src = BAKERY_BADGE.src;
+  preloadSharp(BAKERY_BADGE);
 }
 
 export const bakeryChange = {

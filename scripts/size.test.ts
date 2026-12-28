@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chunksOf, groundLimit, modelLimit } from "./size";
+import { chunksOf, groundLimit, modelLimit, pictureLimit } from "./size";
 
 const entry = {
   file: "index.js",
@@ -74,4 +74,10 @@ test("each model in the village look has its own limit", () => {
 test("the floor for a phone has a lower limit than the one for a computer", () => {
   expect(groundLimit("assets/village-ground-Ab_1.webp")).toBe(250 * 1024);
   expect(groundLimit("assets/village-ground-large-Ab_1.webp")).toBe(400 * 1024);
+});
+
+test("a picture as wide as the screen has a limit for each of its two sizes", () => {
+  expect(pictureLimit("assets/story-1-Ab_1-xY9.webp")).toBe(220 * 1024);
+  expect(pictureLimit("assets/story-1-large-Ab_1-xY9.webp")).toBe(300 * 1024);
+  expect(pictureLimit("assets/village-ground-Ab_1-xY9.webp")).toBeUndefined();
 });

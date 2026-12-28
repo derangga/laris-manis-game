@@ -7,13 +7,14 @@ import { m } from "../paraglide/messages.js";
 import { change } from "./change/change";
 import "../sound/market";
 import { setTempo } from "../sound/sound";
+import { preloadSharp } from "../ui/sharp";
 import { marketMap } from "./market-map";
 import type { WorldSet } from "./set";
 
 // Asked for with the market, so that the worker has the badge of a child who earns it without
 // internet. A test has no pictures.
 if ("Image" in globalThis) {
-  new Image().src = PASAR_BADGE.src;
+  preloadSharp(PASAR_BADGE);
 }
 
 export const goods = {

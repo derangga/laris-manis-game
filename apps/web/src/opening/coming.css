@@ -9,7 +9,7 @@
 /* Seen only while its animation runs. */
 .coming-strip {
   visibility: hidden;
-  background-size: 800% 900%;
+  background-size: 1500% 700%;
 }
 /* Nobody blinks before they stand still. */
 .coming ~ .shut-eyes {

@@ -3,10 +3,12 @@
 // World 1's stays as it is.
 import type { Still } from "../ui/VillagePicture";
 import eyes from "./pasar-eyes.json";
+import large from "./pasar-large.webp";
 import sheet from "./pasar-shut.webp";
-import src from "./pasar.webp";
+import picture from "./pasar.webp";
 
 export const PASAR_BADGE: Still = {
-  src,
+  picture,
+  large,
   eyes: { eyes, sheet, cells: eyes.length },
 };

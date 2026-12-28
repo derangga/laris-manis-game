@@ -54,8 +54,6 @@ async function guided(page: Page, line: string) {
     [1024, 768],
     [844, 390],
   ] as const;
-  // Main went to fullscreen, where Chrome takes no other size.
-  await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await page.clock.runFor(100);

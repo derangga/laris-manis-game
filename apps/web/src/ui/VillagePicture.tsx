@@ -8,9 +8,11 @@ import { present } from "../present";
 import places from "./eyes.json";
 import sheet from "./shut.webp";
 import type { Screen } from "./screen";
+import { sharpOn, smallOnly } from "./sharp";
+import type { Sharp } from "./sharp";
 import "./village-picture.css";
 
-const CELL = { width: 204, height: 108 };
+const CELL = { width: 360, height: 192 };
 const COUNT = Object.values(places).flat().length;
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
@@ -24,10 +26,10 @@ export type Blinking = {
 };
 
 // Which eyes are in a picture: by name, those of the sheet of World 1, or `eyes` of another sheet.
-type Faces = { readonly picture?: keyof typeof places; readonly eyes?: Blinking };
+type Faces = { readonly name?: keyof typeof places; readonly eyes?: Blinking };
 
 // A still picture and the eyes in it.
-export type Still = Faces & { readonly src: string };
+export type Still = Faces & Sharp;
 
 export function ShutEyes(
   props: Faces & {
@@ -38,7 +40,7 @@ export function ShutEyes(
   },
 ) {
   const art = (): Blinking =>
-    props.eyes ?? { eyes: places[present(props.picture, "a picture")], sheet, cells: COUNT };
+    props.eyes ?? { eyes: places[present(props.name, "a picture")], sheet, cells: COUNT };
   return (
     <For each={art().eyes}>
       {([x = 0, y = 0, index = 0]) => {
@@ -82,6 +84,7 @@ export function VillagePicture(
     children?: JSX.Element;
   },
 ) {
+  const sharp = () => sharpOn(props, props.screen.view.width * props.screen.scale);
   return (
     <div class="village-picture" hidden={props.hidden}>
       <div
@@ -91,15 +94,16 @@ export function VillagePicture(
         }}
       >
         {/* Decoded with the tap, so that no empty sky comes between two pictures. */}
-        <img src={props.src} alt="" decoding="sync" />
-        {props.children}
-        <ShutEyes
-          picture={props.picture}
-          eyes={props.eyes}
-          width={WIDTH}
-          height={HEIGHT}
-          scale={1440 / WIDTH}
+        <img
+          sizes={sharp().sizes}
+          srcset={sharp().srcset}
+          src={props.picture}
+          alt=""
+          decoding="sync"
+          onError={smallOnly}
         />
+        {props.children}
+        <ShutEyes name={props.name} eyes={props.eyes} width={WIDTH} height={HEIGHT} scale={3} />
       </div>
     </div>
   );

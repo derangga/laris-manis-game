@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { compose, turnAround } from "../3d/math";
-import { bend, mixStances, pointOn, rowsOf, stanceAt } from "./moves";
+import { bend, darkUnder, mixStances, pointOn, rowsOf, stanceAt } from "./moves";
 
 // A leg of two bones, with a hip at 1 m and a knee at 0.5 m.
 const HIP = [0, 1, 0] as const;
@@ -57,4 +57,33 @@ test("mixes turns the short way around, and keeps them turns", () => {
   const half = stanceAt(model, "Kick", 1).subarray(4, 8);
   expect(Math.hypot(...half)).toBeCloseTo(1, 5);
   near([...half], [...turnAround([1, 0, 0], Math.PI / 4)]);
+});
+
+// Two feet, 0.15 m apart, whose left one turns up to the back.
+const feet = {
+  bones: [
+    { name: "hips", parent: -1, head: [0, 0.48, 0] },
+    { name: "foot.L", parent: 0, head: [0.075, 0.06, 0] },
+    { name: "foot.R", parent: 0, head: [-0.075, 0.06, 0] },
+  ],
+} as const;
+const stands = Float32Array.from([...still, ...still, ...still, 0, 0, 0]);
+
+test("the dark on the floor is under the body and under each foot, as large as the person", () => {
+  const at = compose([3, 0, -1], [0, 0, 0, 1], [2, 2, 2]);
+  const dark = darkUnder(feet, bend(feet, stands, at), 0.28);
+  const [body, left, right] = [dark.slice(0, 4), dark.slice(4, 8), dark.slice(8, 12)];
+  near([...body], [3, -0.93, 1, 0.6]);
+  near([...left], [3.15, -0.93, 0.34, 0.75]);
+  near([...right], [2.85, -0.93, 0.34, 0.75]);
+});
+
+test("a foot that is off the floor has less dark, and a high one none", () => {
+  const darkOf = (high: number) => {
+    const lifted = stands.slice();
+    lifted.set([0, high, 0], 12);
+    return darkUnder(feet, bend(feet, lifted, here), 0.28)[7];
+  };
+  expect(darkOf(0.06)).toBeCloseTo(0.375, 5);
+  expect(darkOf(0.5)).toBe(0);
 });

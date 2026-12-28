@@ -52,14 +52,11 @@ for n,(x,y,t) in FOLK.items(): put(D[n],x,y,t); pose(D[n],'StoryCheer',1)
 # the small boy stands higher, so that the lid of the savings jar is under his chin, and the guard with him, so that the boy's hand is under his moustache
 D['Dino'].location.z=.19; D['Satpam'].location.z=.14
 s.frame_set(1); bpy.context.view_layer.update()
-SCALE=float(os.environ.get('SCALE',1440/W))
+SCALE=float(os.environ.get('SCALE',4))
 shot(OUT+'badge.png',W,ALL,SCALE)
 SPOTS=blink(OUT+'badge',('Satpam','Dino'),SCALE,W,H,TALL-H,BELOW)
 # blink() gives an empty piece for a face nearer to the edge than half a piece
 assert all(min(x,W-x)>=CELL[0]/2/SCALE for x,*_ in SPOTS),SPOTS
 if GAME:
-    def webp(source,to,quality,*filters): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',source,*(['-vf',','.join(filters)] if filters else []),'-frames:v','1','-c:v','libwebp','-preset','drawing','-quality',str(quality),'-compression_level','6',to],check=True)
-    for i,c in enumerate(SHEET): write(OUT+'shut-%02d.png'%i,c)
-    webp(OUT+'shut-%02d.png',GAME+'minimarket-shut.webp',70,'tile=1x%d:color=0x00000000'%len(SHEET))
-    webp(OUT+'badge.png',GAME+'minimarket.webp',45)
+    shut(GAME+'minimarket-shut.webp'); two_sizes(OUT+'badge.png',GAME+'minimarket',60)
     open(GAME+'minimarket-eyes.json','w').write(json.dumps(SPOTS)+'\n')

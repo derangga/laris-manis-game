@@ -162,16 +162,15 @@
   top: 0;
   transform-origin: 0 0;
 }
-/* Their shadow on the road. */
+/* The soft dark around their feet. No longer shadow, as it would lie over the button of a stage. */
 .map-kid::before {
   content: "";
   position: absolute;
-  left: 20%;
-  bottom: 1%;
-  width: 60%;
-  height: 13%;
-  border-radius: 50%;
-  background: rgb(60 74 44 / 34%);
+  left: 14%;
+  bottom: -1%;
+  width: 72%;
+  height: 15%;
+  background: radial-gradient(closest-side, rgb(48 40 58 / 66%) 35%, transparent);
 }
 .map-kid-art {
   position: absolute;

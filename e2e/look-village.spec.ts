@@ -151,7 +151,8 @@ test("stage 1-2 is played in the village, from the first customer to the result"
   const box = await village(page).boundingBox();
   expect(box).toEqual({ x: 0, y: 0, width: 844, height: 390 });
   await expect(page.locator(".result-nenek")).toHaveCount(0);
-  const ratio = await page.evaluate(() => devicePixelRatio);
+  // A screen with 1 pixel per point gets 2 too.
+  const ratio = await page.evaluate(() => Math.max(devicePixelRatio, 2));
   expect(await drawings(page)).toEqual([{ size: [844 * ratio, 390 * ratio], lost: false }]);
   await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
   await expect(page.getByRole("button", { name: /^Warung 1-2/ })).toBeVisible();

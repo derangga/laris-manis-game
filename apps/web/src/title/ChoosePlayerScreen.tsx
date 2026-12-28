@@ -64,7 +64,7 @@ export function ChoosePlayerScreen(props: {
                 {({ FlatShop }: typeof Flat) => <FlatShop screen={screen()} />}
               </Show>
             ) : (
-              <VillageShop />
+              <VillageShop screen={screen()} />
             )}
             <div
               class="title-stage"

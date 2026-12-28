@@ -9,6 +9,7 @@ import { asked2d } from "../shift/view";
 // Also the drawer, the coins and the voices of the people from the earlier worlds.
 import "../sound/minimarket";
 import { setTempo } from "../sound/sound";
+import { preloadSharp } from "../ui/sharp";
 import { basket } from "./basket/basket";
 import { basketGoods } from "./basket/goods";
 import { PICTURES } from "./basket/solid-art";
@@ -20,9 +21,10 @@ import type { WorldSet } from "./set";
 // Asked for with the minimarket, so that the worker has them for a child who plays it again without
 // internet, and the badge for one who earns it there. A test has no pictures.
 if ("Image" in globalThis && !asked2d) {
-  for (const src of [...PICTURES, MINIMARKET_BADGE.src]) {
+  for (const src of PICTURES) {
     new Image().src = src;
   }
+  preloadSharp(MINIMARKET_BADGE);
 }
 
 export const minimarketChange = {

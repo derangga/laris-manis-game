@@ -7,6 +7,7 @@ import { HYPERMARKET_BADGE } from "../badge/hypermarket";
 import { m } from "../paraglide/messages.js";
 import "../sound/hypermarket";
 import { setTempo } from "../sound/sound";
+import { preloadSharp } from "../ui/sharp";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
 import { PICTURES } from "./deal/art";
@@ -17,9 +18,10 @@ import type { WorldSet } from "./set";
 
 // As for the minimarket. A test has no pictures.
 if ("Image" in globalThis) {
-  for (const src of [...PICTURES, HYPERMARKET_BADGE.src]) {
+  for (const src of PICTURES) {
     new Image().src = src;
   }
+  preloadSharp(HYPERMARKET_BADGE);
 }
 
 export const hypermarketChange = {

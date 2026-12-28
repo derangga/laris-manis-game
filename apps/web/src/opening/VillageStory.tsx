@@ -2,22 +2,32 @@
 import { Show } from "solid-js";
 import { Layers } from "../ui/layers";
 import type { Screen } from "../ui/screen";
+import { preloadSharp } from "../ui/sharp";
 import { placeIn, VillagePicture } from "../ui/VillagePicture";
 import type { Picture } from "./art";
 import { Coming, preloadComing } from "./Coming";
 // Made by design/3d/warung-look-3/scripts/story.py.
+import firstLarge from "./story-1-large.webp";
 import first from "./story-1.webp";
+import secondLarge from "./story-2-large.webp";
 import second from "./story-2.webp";
+import thirdLarge from "./story-3-large.webp";
 import third from "./story-3.webp";
+import fourthLarge from "./story-4-large.webp";
 import fourth from "./story-4.webp";
 import { sum, Texts } from "./sum";
 
-const PICTURES = { 1: first, 2: second, 3: third, 4: fourth };
+const PICTURES = {
+  1: { picture: first, large: firstLarge },
+  2: { picture: second, large: secondLarge },
+  3: { picture: third, large: thirdLarge },
+  4: { picture: fourth, large: fourthLarge },
+};
 const NUMBERS = [1, 2, 3, 4] as const;
 
 export const preloadStory = () => {
-  for (const src of Object.values(PICTURES)) {
-    Object.assign(new Image(), { fetchPriority: "low", src });
+  for (const picture of Object.values(PICTURES)) {
+    preloadSharp(picture);
   }
   void preloadComing();
 };
@@ -34,8 +44,8 @@ export function VillageStory(props: { picture: Picture; screen: Screen }) {
     <>
       {NUMBERS.map((number) => (
         <VillagePicture
-          picture={`${number}`}
-          src={PICTURES[number]}
+          name={`${number}`}
+          {...PICTURES[number]}
           screen={props.screen}
           hidden={props.picture !== number}
         >

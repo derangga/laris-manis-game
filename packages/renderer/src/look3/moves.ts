@@ -95,6 +95,38 @@ export function bend({ bones }: Pick<Body, "bones">, stance: Stance, world: Mat4
   return rows;
 }
 
+// Of a person of size 1, in meters: how far the dark under the body goes past their shoes or their
+// skirt, how wide it is under a foot, and how high a foot is when it has none left.
+const BODY_PAST = 0.22;
+const FOOT_WIDE = 0.17;
+const FOOT_HIGH = 0.12;
+// A foot reaches further to the front than to the back.
+const FOOT_FORWARD = 0.035;
+
+/**
+ * The soft dark on the floor under a bent body: under the body and under each foot. Each has four
+ * numbers: x, z, how wide it is, and how dark, from 0 to 1. `hem` is how far the body reaches at the
+ * floor.
+ */
+export function darkUnder(
+  { bones }: Pick<Body, "bones">,
+  rows: Float32Array,
+  hem: number,
+): Float32Array {
+  const feet = ["foot.L", "foot.R"].map((name) => {
+    const bone = bones.findIndex((one) => one.name === name);
+    const [side] = present(bones[bone], name).head;
+    const [x, y, z] = pointOn(rows, bone, [side, 0, FOOT_FORWARD]);
+    return { x, z, near: Math.min(1, Math.max(0, 1 - y / FOOT_HIGH)) };
+  });
+  const [left, right] = [present(feet[0], "a foot"), present(feet[1], "a foot")];
+  const size = Math.hypot(rows[0] ?? 0, rows[4] ?? 0, rows[8] ?? 0);
+  const under = [(left.x + right.x) / 2, (left.z + right.z) / 2, (hem + BODY_PAST) * size, 0.6];
+  return Float32Array.from(
+    under.concat(...feet.map(({ x, z, near }) => [x, z, FOOT_WIDE * size, 0.75 * near])),
+  );
+}
+
 /** Where a point of the standing body is, after `bend`. */
 export function pointOn(
   rows: Float32Array,

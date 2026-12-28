@@ -3,8 +3,10 @@ import { createSignal, onSettled, Show, untrack } from "solid-js";
 import { dropSolid, loadTitleSolid, titleSolid } from "../shift/view";
 import type { Solid } from "../shift/view";
 import type { Screen } from "../ui/screen";
+import { sharpOn, smallOnly } from "../ui/sharp";
 import { Village } from "../ui/Village";
 // Made by design/3d/warung-look-3/scripts/title.mjs.
+import large from "./village-large.webp";
 import picture from "./village.webp";
 
 const pictureIn = () => globalThis.loaded?.("picture");
@@ -33,9 +35,21 @@ export function TitleVillage(props: { screen: Screen }) {
     globalThis.loaded?.("title");
   };
 
+  const sharp = () => sharpOn({ picture, large }, props.screen.view.width * props.screen.scale);
   return (
     <>
-      <img class="title-picture" src={picture} alt="" onLoad={pictureIn} onError={pictureIn} />
+      <img
+        class="title-picture"
+        sizes={sharp().sizes}
+        srcset={sharp().srcset}
+        src={picture}
+        alt=""
+        onLoad={pictureIn}
+        onError={(event) => {
+          smallOnly(event);
+          pictureIn();
+        }}
+      />
       <Show when={solid()} keyed>
         {(solid: Solid) => (
           // No fade under the loading screen, which fades out itself.
