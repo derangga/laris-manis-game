@@ -1,4 +1,5 @@
 // The scenes of the story between two worlds. Each plays by itself once.
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { endShift, passShift, serveMarket, tapWhenReady } from "./play";
@@ -216,6 +217,125 @@ test.describe("a scene before a shift", () => {
     await start(page);
     await mulai(page);
     await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+  });
+});
+
+test.describe("Lihat cerita", () => {
+  // The worker would answer in the place of the test.
+  test.use({ serviceWorkers: "block" });
+
+  // 1-1 to 3-4, passed before the scenes came to the game.
+  const THREE = Object.fromEntries(
+    [1, 2, 3].flatMap((world) => [1, 2, 3, 4].map((stage) => [`${world}-${stage}`, TWO])),
+  );
+  const choice = (page: Page) => region(page, "Kamu mau jadi siapa?");
+  const card = (page: Page) => page.getByRole("dialog", { name: "Lihat cerita" });
+  const scene = (page: Page) => page.locator(".opening");
+  const raw = (page: Page) => page.evaluate(() => localStorage.getItem("larismanis.save"));
+
+  async function open(page: Page, progress: Record<string, typeof TWO>) {
+    await start(page, progress);
+    await tap(page, "Main");
+    await tap(page, /^Ganti pemain/);
+    await expect(choice(page)).toBeVisible();
+  }
+
+  test("with only the opening it plays at once, and returns to the choice", async ({ page }) => {
+    await open(page, {});
+    const before = await raw(page);
+    await tap(page, "Lihat cerita");
+    await expect(scene(page)).toContainText("Hore, libur sekolah!");
+    await expect(card(page)).toHaveCount(0);
+    await tap(page, "Lewati");
+    await expect(choice(page)).toBeVisible();
+    expect(await raw(page)).toBe(before);
+  });
+
+  test("lists the scenes reached, by keyboard too, and saves nothing", async ({ page }) => {
+    await open(page, THREE);
+    const before = await raw(page);
+    const button = page.getByRole("button", { name: "Lihat cerita" });
+    const title = (name: string) => card(page).getByRole("button", { name });
+    // The screen takes the focus first. Then its buttons stop ignoring the taps of that moment.
+    async function openCard() {
+      await expect(choice(page)).toBeFocused();
+      await page.clock.runFor(700);
+      await button.press("Enter");
+      await expect(title("Libur sekolah")).toBeFocused();
+    }
+
+    await openCard();
+    await expect(card(page).getByRole("listitem")).toHaveText(["Libur sekolah", "Lapak di pasar"]);
+    // After the card has faded in, or axe reads its colors half way.
+    await card(page).evaluate((dialog) =>
+      Promise.all(dialog.getAnimations().map((one) => one.finished)),
+    );
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(card(page)).toHaveCount(0);
+    await expect(button).toBeFocused();
+    // Back to the screen's focus, as a new screen has it.
+    await choice(page).focus();
+
+    for (const [name, words] of [
+      ["Lapak di pasar", "Nenek terkenal"],
+      ["Libur sekolah", "Hore, libur sekolah!"],
+    ] as const) {
+      await openCard();
+      await page.clock.runFor(700);
+      await title(name).press("Enter");
+      await expect(scene(page)).toContainText(words);
+      await read(page);
+      await expect(card(page)).toHaveCount(0);
+    }
+    await expect(choice(page)).toBeVisible();
+    expect(await raw(page)).toBe(before);
+  });
+
+  test("a card closed before the scene is in plays nothing", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = 0;
+    await page.route(/scene-market-1.*|\/assets\/market-[^/]+\.js$/, async (route) => {
+      asked++;
+      await held;
+      await route.continue();
+    });
+    await open(page, THREE);
+    await tap(page, "Lihat cerita");
+    await tap(page, "Lapak di pasar");
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await tap(page, "Tutup");
+    const arrived = page.waitForResponse(/\/assets\/market-[^/]+\.js$/);
+    release();
+    await arrived;
+    // Real time, for the scene to open if it wrongly did: the page's own timers are stopped.
+    await page.waitForTimeout(1000);
+    await expect(choice(page)).toBeVisible();
+    await expect(scene(page)).toHaveCount(0);
+  });
+
+  test("a scene that does not download gets Nenek's card, and the game goes on", async ({
+    page,
+  }) => {
+    await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      const code = await response.text();
+      return code.includes("scene-market-1") && code.includes("name:`market`")
+        ? route.abort()
+        : route.fulfill({ response });
+    });
+    await open(page, THREE);
+    const before = await raw(page);
+    await tap(page, "Lihat cerita");
+    await tap(page, "Lapak di pasar");
+    await expect(page.getByRole("dialog", { name: /^Internetnya putus/ })).toBeVisible();
+    await tap(page, "Oke");
+    await tap(page, "Libur sekolah");
+    await expect(scene(page)).toContainText("Hore, libur sekolah!");
+    expect(await raw(page)).toBe(before);
   });
 });
 

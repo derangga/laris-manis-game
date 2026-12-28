@@ -31,3 +31,11 @@ export async function storyBefore(
     />
   );
 }
+
+// The same scene from "Lihat cerita": told whether it is due or not, and not saved.
+export async function storyAgain(
+  load: () => Promise<{ readonly story: Story }>,
+): Promise<Component<{ onDone: () => void }>> {
+  const { story } = await load();
+  return (props) => <StoryScreen scene={story} onDone={props.onDone} />;
+}

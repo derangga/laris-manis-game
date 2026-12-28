@@ -638,7 +638,7 @@ The game has a design height of 390 and a design width of 640 to 844. It is draw
 - From step 2, the choice is saved in the child's profile, under the parent's account. After signing in on a new phone, the child sees the same stars and the same Bimo or Tala.
 - If the phone is offline, the choice stays in the save and goes to the account later. The newest choice wins.
 - "Lewati" skips the pictures, but not the choice.
-- The face button on a map opens the choice again. Going back keeps the old child. "Lihat cerita" plays the opening and returns to the choice.
+- The face button on a map opens the choice again. Going back keeps the old child. "Lihat cerita" lists the scenes the child has reached, and returns to the choice after one. While that is only the opening, it plays at once.
 - The choice changes only the pictures. It never changes a shift, stars or open stages.
 
 A later scene plays before the map of a world, from its gate or from "Main", or before the shift of a stage, after "Mulai":
@@ -655,7 +655,8 @@ App: a world's map or a stage is asked for
 
 - The clock of a shift starts after its scene.
 - No scene plays when a shift is left, or when it starts again from its own screens.
-- A scene is in `apps/web/src/story`. Another one needs its lines, its pictures and its place in `scenes` in the set of its world (`apps/web/src/world`): `map`, or the stage. The service worker then keeps it with that world. Without its pictures it can still be read.
+- A scene is reached once it is seen, or once the stage it comes before has a star (a map: the world's first stage), so one that was passed before it came to the game is listed too. An open stage is not enough. Watching it again saves nothing.
+- A scene is in `apps/web/src/story`. Another one needs its lines, its pictures and its place in `scenes` in the set of its world (`apps/web/src/world`): `map`, or the stage. "Lihat cerita" lists it once it has its entry in `story/list.ts` and its title. The service worker then keeps it with that world. Without its pictures it can still be read.
 
 ### When a shift fails
 

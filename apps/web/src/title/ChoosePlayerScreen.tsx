@@ -1,8 +1,12 @@
 // Choosing Bimo or Tala, as ChoosePlayerScreen of the mockup.
 import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
+import { save } from "../save/app";
 import type { Player } from "../save/check";
 import { asked2d } from "../shift/view";
+import { reached, tale } from "../story/list";
+import type { Scene, Tale } from "../story/list";
+import { StoryCard } from "../story/StoryCard";
 import { BackButton } from "../ui/BackButton";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
@@ -27,13 +31,26 @@ export function ChoosePlayerScreen(props: {
   onChoose: (player: Player) => void;
   // Back to the map, keeping the old child.
   onBack?: () => void;
-  // The opening again, offered with the way back.
-  onStory?: () => void;
+  // A scene again, offered with the way back.
+  onStory?: (load: () => Promise<Tale>) => void;
 }) {
   const press = tapGuard();
   const titleId = createUniqueId();
   const [chosen, setChosen] = createSignal(() => props.player);
   let choice!: HTMLElement;
+  const tell = (scene: Scene) => props.onStory?.(() => tale(scene));
+  // The scenes on the card, while it is up.
+  const [listed, setListed] = createSignal<ReadonlyArray<Scene>>();
+  const story = () => {
+    const scenes = reached(save.latest());
+    const [first] = scenes;
+    // While only the opening is there, it plays at once.
+    if (first && scenes.length === 1) {
+      tell(first);
+    } else {
+      setListed(scenes);
+    }
+  };
 
   const [flat, setFlat] = createSignal<typeof Flat>();
   if (asked2d) {
@@ -122,11 +139,21 @@ export function ChoosePlayerScreen(props: {
             {/* After the choice on the screen, so Tab reaches the children first. */}
             <Show when={props.onStory}>
               <div class="choose-story" style={{ left: `${wide() ? 44 : 16}px` }}>
-                <QuietButton onClick={press(() => props.onStory?.())}>{m.story()}</QuietButton>
+                <QuietButton onClick={press(story)}>{m.story()}</QuietButton>
               </div>
             </Show>
             <Show when={props.onBack}>
               <BackButton label={m.back_to_map()} onClick={press(() => props.onBack?.())} />
+            </Show>
+            <Show when={listed()} keyed>
+              {(scenes: ReadonlyArray<Scene>) => (
+                <StoryCard
+                  scenes={scenes}
+                  scale={screen().scale}
+                  onPick={tell}
+                  onClose={() => setListed(undefined)}
+                />
+              )}
             </Show>
           </section>
         );

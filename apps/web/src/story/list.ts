@@ -1,0 +1,43 @@
+// The scenes that "Lihat cerita" shows. Loaded only with import(), with the choosing screen.
+import type { StageId } from "@laris/game/stages";
+import type { Component } from "solid-js";
+import { m } from "../paraglide/messages.js";
+import { present } from "../present";
+import type { SaveData } from "../save/check";
+
+export type Tale = Component<{ onDone: () => void }>;
+
+export type Scene = {
+  // As `seen` in the save keeps it.
+  readonly name: string;
+  // Its heading in docs/game-story.md.
+  readonly title: () => string;
+  // The stage it comes before, and `map`: before the world's map, not the shift. Absent: the opening.
+  readonly at?: { readonly stage: StageId; readonly map?: true };
+};
+
+// In the order of the story. Another one is its entry here, its title and the files of its scene.
+export const SCENES: ReadonlyArray<Scene> = [
+  { name: "opening", title: m.story_title_opening },
+  { name: "market", title: m.story_title_market, at: { stage: "2-1", map: true } },
+];
+
+// The scenes the child has reached: seen, or with a star on the stage it comes before, so that one
+// passed before the scene came to the game counts. An open stage is not enough: no title gives the
+// story away.
+export function reached({ seen, progress }: SaveData, scenes = SCENES) {
+  return scenes.filter(({ name, at }) => !at || seen?.includes(name) || progress[at.stage]);
+}
+
+// A scene as it is told again, so nothing is saved.
+export async function tale({ at }: Scene): Promise<Tale> {
+  if (!at) {
+    return (await import("../opening/OpeningScreen")).OpeningScreen;
+  }
+  const [{ loadMapSet }, { storyAgain }] = await Promise.all([
+    import("../shift/Play"),
+    import("./before"),
+  ]);
+  const set = await loadMapSet(at.stage);
+  return storyAgain(present(set.scenes?.[at.map ? "map" : at.stage], "a scene"));
+}

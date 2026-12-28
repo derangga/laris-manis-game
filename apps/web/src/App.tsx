@@ -227,6 +227,13 @@ export function App() {
 
   const tell = () => void open(openingScreen, () => setScreen("opening"));
   const choose = () => void open(choosingScreen, () => setScreen("choosing"));
+  // A scene from "Lihat cerita", and then the choice again.
+  const retell = (load: () => Promise<Component<{ onDone: () => void }>>) =>
+    void open(
+      { load },
+      (Tale) => (setTold({ Tale, next: choose }), setScreen("story")),
+      () => tellTrouble("offline"),
+    );
 
   // From the shift that earns the badge until its result is left.
   let badgeDue = false;
@@ -349,7 +356,7 @@ export function App() {
                 openNewest();
               }}
               onBack={data().player ? () => setScreen("map") : undefined}
-              onStory={data().player ? tell : undefined}
+              onStory={data().player ? retell : undefined}
             />
           )}
         </Match>

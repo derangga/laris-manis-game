@@ -91,9 +91,9 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 - For large sums in World 6, Nenek adds the hundreds, then the tens, then the ones.
 - In World 6 a customer says the amount when paying: "Ini 450, ya."
 - In the profit report, "Laku" is what the order sold for, "Modal" is what it cost, and "Untung" is the answer.
-- Choosing a child asks "Kamu mau jadi siapa?". The button says "Pilih", then "Pilih Bimo" or "Pilih Tala". "Lihat cerita" plays the opening again.
+- Choosing a child asks "Kamu mau jadi siapa?". The button says "Pilih", then "Pilih Bimo" or "Pilih Tala". "Lihat cerita" shows a scene of the story again.
 - One idea in each bubble. Aim for five words from a customer, and one line at 640 x 360.
-- Buttons are one or two words: "Oke", "Hapus", "Lanjut", "Main lagi", "Coba lagi".
+- Buttons are one or two words: "Oke", "Hapus", "Lanjut", "Main lagi", "Coba lagi". The story titles on the card of "Lihat cerita" may be longer.
 - "Laris manis!" is only for a shift with 3 stars. 1 star is "Lulus!" and 2 stars is "Hebat sekali!". "Laris manis!" stays the same in English.
 - No emoji.
 - For a problem, Nenek says what happened and what still works: "Internetnya putus. Main sendiri tetap bisa." Never show a code or a technical word.
@@ -167,7 +167,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Card for one child | 186 x 214, 26 apart, 66 from the top | 214 x 236, 36 apart, 74 from the top |
 | Bimo and Tala in the opening | 86 on the road, 108 to 112 at the counter | 96 and 138 |
 | Nenek in the opening | 140 to 142 | 172 |
-| Stage card, pause, settings, help | 520, 612, 424 and 548 wide | the same |
+| Stage card, pause, settings, help, story card | 520, 612, 424, 548 and 560 wide | the same |
 
 - ProfitReportScreen keeps the number panel, so it looks like the shift: the board at the left, Nenek at the right, and no clock.
 - The board hangs at the left, Nenek stands at the right with her bubble between them, and the buttons lie on the counter under the board.
