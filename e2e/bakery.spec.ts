@@ -40,7 +40,7 @@ async function start(page: Page, first: number, bakery: Array<string> = []) {
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["bakery"],
+    seen: ["bakery", "wedding"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {

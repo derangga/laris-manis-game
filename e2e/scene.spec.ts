@@ -2,7 +2,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, passShift, serveMarket, tapWhenReady } from "./play";
+import { endShift, passShift, serveBread, serveMarket, tapWhenReady } from "./play";
 
 // Before the page loads, or tapWhenReady() starts its time again, and the title takes the first tap
 // for one that came too soon.
@@ -14,7 +14,8 @@ const tap = (page: Page, name: string | RegExp) =>
   tapWhenReady(page, page.getByRole("button", { name, exact: true }));
 const region = (page: Page, name: string) => page.getByRole("region", { name });
 const market = (page: Page) => region(page, "Dunia 2: Pasar");
-const line = (page: Page, at: number) => page.getByRole("img", { name: `Bagian ${at} dari 6` });
+const line = (page: Page, at: number, of = 6) =>
+  page.getByRole("img", { name: `Bagian ${at} dari ${of}` });
 
 const TWO = { stars: 2, gold: false };
 // 1-4 is passed, and World 1 has 8 stars.
@@ -45,9 +46,9 @@ const saved = async (page: Page) => {
   return JSON.parse(text) as Record<string, unknown>;
 };
 
-async function read(page: Page) {
-  for (let at = 1; at <= 6; at++) {
-    await expect(line(page, at)).toBeVisible();
+async function read(page: Page, of = 6) {
+  for (let at = 1; at <= of; at++) {
+    await expect(line(page, at, of)).toBeVisible();
     await tap(page, "Lanjut");
   }
 }
@@ -190,7 +191,98 @@ test("the scene of the bakery plays once, before the map of World 3", async ({ p
   await expect(bakery(page)).toBeVisible();
 });
 
-// No scene before a shift is built yet, so this test moves the market's to 2-1 in the build.
+// 3-3 is passed, and no star on 3-4.
+const BEFORE_WEDDING = { ...PASSED_TWO, "3-1": TWO, "3-2": TWO, "3-3": TWO };
+const clock = (page: Page) => page.getByLabel(/^Sisa waktu/);
+
+async function takeWedding(page: Page) {
+  await tap(page, "Main");
+  await tap(page, /^Toko Roti 3-4, /);
+  await tap(page, "Mulai");
+}
+
+test.describe("the wedding order before 3-4", () => {
+  test("plays once after Mulai, and the clock starts after it", async ({ page }) => {
+    test.slow();
+    await start(page, BEFORE_WEDDING);
+    await takeWedding(page);
+    await expect(page.locator(".opening-bubble")).toContainText("besok kami menikah");
+    // Closing the game in the middle plays it again.
+    await tap(page, "Lanjut");
+    await expect(line(page, 2, 5)).toBeVisible();
+    await page.reload();
+    await takeWedding(page);
+    await expect(line(page, 1, 5)).toBeVisible();
+    // Longer than the whole shift.
+    await page.clock.fastForward("05:00");
+    await read(page, 5);
+    await expect(clock(page)).toHaveAccessibleName(/ (3:00|2:5\d)$/);
+    expect((await saved(page))["seen"]).toEqual(["wedding"]);
+
+    // Ulangi, then a second visit: the shift at once.
+    await page.locator(".lm-pause").tap();
+    await tap(page, "Ulangi");
+    await expect(clock(page)).toBeVisible();
+    await expect(page.locator(".opening")).toHaveCount(0);
+    await page.reload();
+    await takeWedding(page);
+    await expect(clock(page)).toBeVisible();
+    await expect(page.locator(".opening")).toHaveCount(0);
+  });
+
+  test("never plays with a star on 3-4, also not from Main lagi", async ({ page }) => {
+    test.slow();
+    await start(page, { ...BEFORE_WEDDING, "3-4": TWO });
+    // World 3 is passed, so Main leads to World 4.
+    await tap(page, "Main");
+    await tap(page, "Kembali ke Dunia 3");
+    await tap(page, /^Toko Roti 3-4, /);
+    await tap(page, "Mulai");
+    for (let served = 0; served < 3; served++) {
+      await serveBread(page);
+    }
+    await endShift(page);
+    await tap(page, "Main lagi");
+    await expect(clock(page)).toBeVisible();
+    await expect(page.locator(".opening")).toHaveCount(0);
+    expect((await saved(page))["seen"]).toBeUndefined();
+  });
+
+  test.describe("with a download that fails", () => {
+    // The worker would answer in the place of the test.
+    test.use({ serviceWorkers: "block" });
+
+    test("without its pictures the order can still be read and passed", async ({ page }) => {
+      await page.route(/scene-wedding-[^/]*\.webp$/, (route) => route.abort());
+      await start(page, BEFORE_WEDDING);
+      await takeWedding(page);
+      await expect(page.locator(".opening-bubble")).toContainText("besok kami menikah");
+      await read(page, 5);
+      await expect(clock(page)).toBeVisible();
+    });
+
+    test("without the scene the child goes on to the shift", async ({ page }) => {
+      let stopped = 0;
+      await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+        const response = await route.fetch();
+        const code = await response.text();
+        if (code.includes("scene-wedding-1") && code.includes("name:`wedding`")) {
+          stopped++;
+          return route.abort();
+        }
+        return route.fulfill({ response });
+      });
+      await start(page, BEFORE_WEDDING);
+      await takeWedding(page);
+      await expect(clock(page)).toBeVisible();
+      expect(stopped).toBeGreaterThan(0);
+      // Not seen, so it comes another time.
+      expect((await saved(page))["seen"]).toBeUndefined();
+    });
+  });
+});
+
+// The same with no real scene: the market's is moved to 2-1 in the build.
 test.describe("a scene before a shift", () => {
   // The worker would answer in the place of the test.
   test.use({ serviceWorkers: "block" });
@@ -285,6 +377,7 @@ test.describe("Lihat cerita", () => {
       "Libur sekolah",
       "Lapak di pasar",
       "Resep Opa Roti",
+      "Pesanan pengantin",
     ]);
     // After the card has faded in, or axe reads its colors half way.
     await card(page).evaluate((dialog) =>
@@ -393,17 +486,18 @@ for (const viewport of [
   test.describe(`at ${viewport.width} x ${viewport.height}`, () => {
     test.use({ viewport });
 
-    for (const [name, progress] of [
-      ["market", PASSED],
-      ["bakery", PASSED_TWO],
+    for (const [name, progress, open, of] of [
+      ["market", PASSED, (page: Page) => tap(page, "Main"), 6],
+      ["bakery", PASSED_TWO, (page: Page) => tap(page, "Main"), 6],
+      ["wedding", BEFORE_WEDDING, takeWedding, 5],
     ] as const) {
       test(`no words of the ${name} scene leave the window or cover a face`, async ({
         page,
       }, info) => {
         await start(page, progress);
-        await tap(page, "Main");
-        for (let at = 1; at <= 6; at++) {
-          await expect(line(page, at)).toBeVisible();
+        await open(page);
+        for (let at = 1; at <= of; at++) {
+          await expect(line(page, at, of)).toBeVisible();
           await expect
             .poll(() =>
               page

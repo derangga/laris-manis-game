@@ -81,7 +81,8 @@ Worlds 2 to 5:
 | `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
 | `scripts/storymarket.py` | Makes the three pictures of the scene before the World 2 map and their shut eyes, into `apps/web/src/story`. It runs `story.py` and `marketbadge.py` up to their people, so no shop is built twice. The places of the words are in `story/market.tsx`, and `e2e/scene.spec.ts` tells you if words cover a face. |
 | `scripts/storybakery.py` | Makes the three pictures of the scene before the World 3 map and their shut eyes, into `apps/web/src/story`. It runs `marketbadge.py` and `bakerybadge.py` up to their people, and takes its helpers from `storymarket.py`. Opa Roti is `opa` in `bakerypeople3.py`: only the story has him, so no export changes. The places of the words are in `story/bakery.tsx`. |
-| `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
+| `scripts/storywedding.py` | Makes the two pictures of the scene before stage 3-4 and their shut eyes, into `apps/web/src/story`. It runs `bakerybadge.py` up to its people, and takes its helpers from `storymarket.py`. The places of the words are in `story/wedding.tsx`. |
+| `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py`, `storywedding.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 | `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
@@ -157,6 +158,7 @@ $B -b --factory-startup -P scripts/hypermarketmap.py -- /tmp/hyper ../../../apps
 $B -b --factory-startup -P scripts/hypermarketbadge.py -- /tmp/hyper ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/storymarket.py -- /tmp/lapak ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storybakery.py -- /tmp/resep ../../../apps/web/src/story
+$B -b --factory-startup -P scripts/storywedding.py -- /tmp/kawin ../../../apps/web/src/story
 ```
 
 After a new `village.glb`, run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.

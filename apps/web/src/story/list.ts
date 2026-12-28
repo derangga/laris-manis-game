@@ -21,13 +21,14 @@ export const SCENES: ReadonlyArray<Scene> = [
   { name: "opening", title: m.story_title_opening },
   { name: "market", title: m.story_title_market, at: { stage: "2-1", map: true } },
   { name: "bakery", title: m.story_title_bakery, at: { stage: "3-1", map: true } },
+  { name: "wedding", title: m.story_title_wedding, at: { stage: "3-4" } },
 ];
 
 // The scenes the child has reached: seen, or with a star on the stage it comes before, so that one
 // passed before the scene came to the game counts. An open stage is not enough: no title gives the
 // story away.
-export function reached({ seen, progress }: SaveData, scenes = SCENES) {
-  return scenes.filter(({ name, at }) => !at || seen?.includes(name) || progress[at.stage]);
+export function reached({ seen, progress }: SaveData) {
+  return SCENES.filter(({ name, at }) => !at || seen?.includes(name) || progress[at.stage]);
 }
 
 // A scene as it is told again, so nothing is saved.
