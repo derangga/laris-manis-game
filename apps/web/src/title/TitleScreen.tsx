@@ -20,7 +20,7 @@ export function TitleScreen(props: { onPlay: () => void }) {
 
   const [flat, setFlat] = createSignal<typeof Flat>();
   if (asked2d) {
-    void import("./FlatTitle").then(setFlat, () => {});
+    void import("./FlatTitle").then(setFlat, () => {}).finally(() => globalThis.loaded?.("title"));
   }
 
   onSettled(() => title.focus({ preventScroll: true }));

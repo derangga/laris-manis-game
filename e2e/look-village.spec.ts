@@ -86,8 +86,8 @@ test.afterEach(() => {
 });
 
 const passed = { stars: 3, gold: false };
-// Stages 1-1 to 1-3 are passed, and `more`. Goes to the map.
-async function start(page: Page, address: string, more = {}) {
+// Stages 1-1 to 1-3 are passed, and `more`. Goes to the map. `late`: the test holds the model back.
+async function start(page: Page, address: string, more = {}, late = false) {
   const save = JSON.stringify({
     version: 1,
     player: "tala",
@@ -98,6 +98,10 @@ async function start(page: Page, address: string, more = {}) {
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   await page.goto(address);
+  if (late) {
+    // The loading screen waits 8 s for the model.
+    await page.clock.fastForward(8000);
+  }
   await tapWhenReady(page, page.getByRole("button", { name: "Main", exact: true }));
 }
 
@@ -239,6 +243,9 @@ test("3D comes to the title without a jump", async ({ page }) => {
     await route.continue();
   });
   await page.goto("/");
+  // Past the loading screen, which waits 8 s for the model.
+  await page.clock.fastForward(8000);
+  await expect(page.locator("#loading")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Main", exact: true })).toBeVisible();
   await expect
     .poll(() =>
@@ -409,7 +416,8 @@ test("a village that is late gives a shift in 2D, and the next one is 3D without
     await late.promise;
     await route.continue();
   });
-  await open(page, /^Warung 1-2/);
+  await start(page, "/", {}, true);
+  await openFromMap(page, /^Warung 1-2/);
   await page.clock.runFor(4100);
   await serveCustomer(page);
   await expect(served(page, 1)).toBeVisible();

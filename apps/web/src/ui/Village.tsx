@@ -22,7 +22,9 @@ export function Village(props: {
       props.onFail();
       return;
     }
+    // This draws at once, also in a hidden tab.
     open.resize(untrack(() => props.screen.scale));
+    globalThis.loaded?.("title");
     return () => open?.dispose();
   });
   createEffect(

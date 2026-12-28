@@ -1,9 +1,11 @@
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import solid from "@solidjs/vite-plugin";
 import { execSync } from "node:child_process";
+import { statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { linkPreview } from "./link-preview";
+import { loadingScreen } from "./loading-screen";
 import { serviceWorker } from "./service-worker";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
@@ -18,8 +20,11 @@ function version() {
   }
 }
 
+// The model arrives compressed, so only the size on disk tells how much of it is in.
+const villageBytes = statSync(new URL("src/world/village.glb", import.meta.url)).size;
+
 export default defineConfig({
-  define: { __VERSION__: JSON.stringify(version()) },
+  define: { __VERSION__: JSON.stringify(version()), __VILLAGE_BYTES__: villageBytes },
   plugins: [
     // Same options as the "messages" script, which typecheck and test run.
     paraglideVitePlugin({
@@ -30,6 +35,7 @@ export default defineConfig({
     }),
     solid(),
     linkPreview(),
+    loadingScreen(),
     serviceWorker(),
   ],
   server: { port: 5173, strictPort: true, allowedHosts },

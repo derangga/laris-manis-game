@@ -45,6 +45,8 @@ const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: 
   },
 };
 
+globalThis.loaded?.("village");
+
 // The title and the results move little, so they save the battery.
 const FRAME_MS = 1000 / 30;
 
@@ -210,6 +212,19 @@ function villageView(
   };
 }
 
+// Tells the loading screen how much of the model is in. Content-Length is of the compressed file.
+function counted(response: Response) {
+  let bytes = 0;
+  const count = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform(chunk, controller) {
+      bytes += chunk.byteLength;
+      globalThis.loaded?.("model", bytes / __VILLAGE_BYTES__);
+      controller.enqueue(chunk);
+    },
+  });
+  return response.body ? new Response(response.body.pipeThrough(count)) : response;
+}
+
 // A model, or the sharp floor of a world.
 async function fetchModel(file: string): Promise<ArrayBuffer> {
   const { serviceWorker } = navigator;
@@ -225,7 +240,8 @@ async function fetchModel(file: string): Promise<ArrayBuffer> {
   if (!response.ok) {
     throw new Error(`A model did not load: ${response.status}`);
   }
-  const model = await response.arrayBuffer();
+  const counts = file === village && globalThis.loaded;
+  const model = await (counts ? counted(response) : response).arrayBuffer();
   void late?.then(() => fetch(file)).catch(() => {});
   return model;
 }

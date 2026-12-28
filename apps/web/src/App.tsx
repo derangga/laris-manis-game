@@ -264,17 +264,20 @@ export function App() {
 
   onSettled(() => {
     loadTurn();
-    // Fetched before they are asked for, so that nobody waits for them.
-    void choosingScreen.load().catch(() => {});
-    void playScreen.load().catch(() => {});
-    if (!asked2d) {
-      preloadMap();
-    }
-    if (!data().player) {
-      void Promise.all([openingScreen.load(), choosingScreen.load()])
-        .then((screens) => screens.forEach((loaded) => loaded.preload()))
-        .catch(() => {});
-    }
+    // Fetched before they are asked for, so that nobody waits for them. After the title is in, so that
+    // its model has the connection first.
+    void globalThis.titleIn.then(() => {
+      void choosingScreen.load().catch(() => {});
+      void playScreen.load().catch(() => {});
+      if (!asked2d) {
+        preloadMap();
+      }
+      if (!data().player) {
+        void Promise.all([openingScreen.load(), choosingScreen.load()])
+          .then((screens) => screens.forEach((loaded) => loaded.preload()))
+          .catch(() => {});
+      }
+    });
     const unwatch = watchTurn(() => {
       loadTurn();
       setUpright(blocked());

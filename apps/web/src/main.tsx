@@ -14,15 +14,18 @@ const ring = (on: boolean) => document.documentElement.toggleAttribute("data-key
 document.addEventListener("keydown", (event) => event.key === "Tab" && ring(true), true);
 document.addEventListener("pointerdown", () => ring(false), true);
 
-// After load, so that the download of the files does not slow the first screen.
+// After load and the title, so that the download of the files does not slow them.
 function registerServiceWorker() {
   if (import.meta.env.MODE !== "production") {
     return;
   }
   // Missing on plain http, and refused when storage is blocked. The game then needs internet.
-  addEventListener("load", () => {
-    void navigator.serviceWorker?.register("/sw.js").catch(() => {});
+  const load = new Promise((resolve) => {
+    addEventListener("load", resolve);
   });
+  void Promise.all([load, globalThis.titleIn])
+    .then(() => navigator.serviceWorker?.register("/sw.js"))
+    .catch(() => {});
 }
 
 async function loadDevPage(path: string, root: HTMLElement) {
