@@ -1,5 +1,7 @@
 
-# Laris Manis: Story Development Proposal
+# Laris Manis: Story
+
+This document is the source of truth for the story. Build each scene from the script in section 3.
 
 ## Story direction
 
@@ -30,6 +32,10 @@ Nenek Sari has run the same warung for 40 years. To her, it is more than a place
 
 Nenek wants to keep the warung while giving more people a chance to sell their products.
 
+### Opa Roti
+
+Opa Roti is the baker who retires. He is a kind old man with a white moustache and a baker's cap.
+
 ### Character development
 
 | Character | At the start | By the end |
@@ -39,6 +45,16 @@ Nenek wants to keep the warung while giving more people a chance to sell their p
 | Nenek Sari | She is used to doing everything herself. | She learns to trust others and share responsibilities. |
 
 This character growth also supports the teamwork theme in the co-op gameplay.
+
+### Where the characters grow
+
+The Scene column gives the scene numbers of the script in section 3.
+
+| Who | Scene | What the child sees |
+|---|---|---|
+| Bimo | 3, then 6 and 7 | He rushes and miscounts. Later he counts with care and checks twice. |
+| Tala | 1 and 2, then 5 and 7 | She writes everything down. Later she decides without her notes. |
+| Nenek | 5 | She stops doing everything herself, and shares the work. |
 
 ---
 
@@ -74,15 +90,15 @@ Nenek opens her stall at the market. It is much busier than her warung. Customer
 
 Bimo and Tala learn how to manage queues, calculate bills, and give the correct change.
 
-Next to Nenek's stall is a bakery run by someone who has been baking for many years. The owner plans to retire, but worries that the recipes and business they built will not continue.
+Next to Nenek's stall is a bakery run by Opa Roti, who has been baking for many years. He plans to retire, but worries that the recipes and business he built will not continue.
 
-Nenek offers to help keep the bakery going. She does not simply take over the shop. She learns how to make bread and donuts from the previous owner.
+Nenek offers to help keep the bakery going. She does not simply take over the shop. She learns how to make bread and donuts from Opa Roti.
 
 Bimo and Tala help prepare the products and serve customers.
 
 **World 2 ending:**
 
-Nenek starts a small bakery. The former owner still visits from time to time to help and teach Nenek the recipes they have kept for many years.
+Nenek starts a small bakery. Opa Roti still visits from time to time to help and teach Nenek the recipes they have kept for many years.
 
 **Transition to World 3:** Nenek wants to keep the bakery going and introduce its products to more people.
 
@@ -150,7 +166,7 @@ Nenek must make sure the store runs well. Bimo and Tala help calculate discounts
 
 But Nenek has one important rule. The hypermarket should not only sell products from large suppliers. She also wants small sellers and craftspeople to have a chance to sell their products.
 
-During the grand opening, some customers from other cities become interested in the products. They ask Nenek whether she plans to open stores in their cities.
+After the grand opening, some travelers from other cities become interested in the products. They ask Nenek whether she plans to open stores in their cities.
 
 **World 5 ending:**
 
@@ -175,7 +191,7 @@ Opening branches is not only about growing the business. Nenek wants to work wit
 | 6-3 | Bali | Nenek works with local craftspeople who make bracelets and souvenirs. |
 | 6-4 | Jakarta | The main branch opens. Products from different regions are now sold together. |
 
-Each city should have its own visual style and local character. You can also bring back customer characters from the proposal to make each visit more memorable.
+Each city should have its own visual style and local character. You can also bring back customer characters from earlier worlds to make each visit more memorable.
 
 **World 6 ending:**
 
@@ -185,83 +201,138 @@ When all the work is done, they decide to return to the place where everything b
 
 ---
 
-## 3. Final ending: From a small shop to a big family
+## 3. Script
 
-The ending should show more than Nenek opening four branches. Players should see what the journey means to Nenek, Bimo, Tala, and the people they have met.
+The script is in Indonesian, the language of the game. Each heading says when the scene plays.
 
-The main idea is to return to the first warung. Nenek never closed it because it is still the place that means the most to her.
+- One line is on the screen at a time, and several lines can share one picture.
+- A line has at most three rows of about 24 letters, so that it fits at 640 x 360.
+- "Sign" is the cream sign without a speaker.
 
-### Scene 1: The trip home
+### 0. Libur sekolah: the opening
 
-After the final branch opens in Jakarta, Bimo, Tala, Nenek, and Oyen head back to their hometown.
+| Picture | Who | Line |
+|---|---|---|
+| 1. Bimo and Tala arrive | Sign | Hore, libur sekolah! Bimo dan Tala main ke warung Nenek. |
+| 1 | Sign | Sudah 40 tahun, tetangga suka berkumpul di sini. |
+| 2. The queue is long | Nenek | Aduh, ramai sekali! Kalkulator Nenek malah mati. |
+| 3. At the counter | Bimo | Kami bantu, ya, Nek! |
+| 3, with the sum in her thoughts | Nenek | Tenang, Nenek bisa hitung tanpa kalkulator. Kalian juga bisa! |
+| 4. Two aprons | Nenek | Ini celemek buat kalian. Ayo, kita mulai! |
 
-Bimo and Tala look back on everything they have done.
+### 1. Lapak di pasar: before the map of World 2
 
-**Dialogue:**
+| Picture | Who | Line |
+|---|---|---|
+| 1. Ibu at the warung | Ibu | Nenek terkenal, lho, di pasar! Tapi dari sana ke sini jauh. |
+| 1 | Ibu | Coba buka lapak kecil di pasar, Nek! |
+| 2. Nenek is unsure, between the children | Nenek | Di pasar? Nenek belum pernah jualan di sana. |
+| 2 | Bimo | Ayo dicoba, Nek! Kami bantu! |
+| 2 | Tala | Aku catat semuanya, biar kita tidak lupa. |
+| 3. At the new stall | Nenek | Ini lapak baru kita. Yuk, buka! |
 
-> Bimo: "Grandma! We have stores in so many cities now!"
->
-> Tala: "Wow! We have come a long way!"
+### 2. Resep Opa Roti: before the map of World 3
 
-### Scene 2: Back at the first warung
+| Picture | Who | Line |
+|---|---|---|
+| 1. Opa Roti at the stall | Opa Roti | Saya mau berhenti jualan roti. Siapa yang jaga toko saya nanti? |
+| 1 | Opa Roti | Resepnya sudah puluhan tahun. Sayang kalau hilang. |
+| 1 | Nenek | Ajari kami resepnya, ya. Biar kami yang jaga tokonya. |
+| 2. He teaches them in the bakery | Opa Roti | Tekan adonannya pelan-pelan. Nah, begitu! |
+| 2 | Tala | Semua resepnya sudah aku catat, Opa! |
+| 3. Everyone cheers | Nenek | Toko rotinya tetap buka. Opa sering-sering mampir, ya! |
 
-They arrive at the small warung where everything began.
+### 3. Pesanan pengantin: before the first shift of 3-4
 
-The warung is still open. Nenek never closed it.
+| Picture | Who | Line |
+|---|---|---|
+| 1. The bride and groom in the bakery | Mbak Ayu | Nek, besok kami menikah! Boleh pesan roti dan kue? |
+| 1 | Nenek | Tentu boleh! Ini pesanan terbesar kita. |
+| 2. Bimo and Tala | Bimo | Aku yang paling cepat! Eh, kok rotinya kurang? |
+| 2 | Tala | Cepat boleh, tapi harus pas. Yuk, hitung lagi. |
+| 2 | Bimo | Oke! Cepat dan pas! |
 
-Inside, photos show every store they have built. The photos remind Nenek of the long journey they have shared.
+### 4. Alat pindai termurah: before the map of World 4
 
-**Dialogue:**
+| Picture | Who | Line |
+|---|---|---|
+| 1. Busy bakery | Bu Guru | Kue pengantinnya enak sekali! Semua orang jadi mau beli. |
+| 1 | Pak Pos | Bisa sekalian beli susu dan sabun di sini? |
+| 1 | Nenek | Banyak yang tanya begitu. Kita buka minimarket, yuk! |
+| 2. The scanner on the counter | Nenek | Nenek beli alat pindai. Yang paling murah! |
+| 2 | Tala | Nek, alatnya bisa baca harga, tapi tidak bisa menjumlah. |
+| 2 | Nenek | Tidak apa-apa. Kan ada kalian! |
 
-> Nenek: "Welcome home! This warung is where it all began."
+### 5. Toko yang lebih besar: before the map of World 5
 
-### Scene 3: Everyone comes together
+| Picture | Who | Line |
+|---|---|---|
+| 1. Kakek Caping and Mas Koki bring goods | Kakek Caping | Nek, boleh saya titip jagung untuk dijual di sini? |
+| 1 | Nenek | Boleh sekali! Aduh, tapi raknya sudah penuh. |
+| 2. Nenek with the children | Nenek | Ada toko besar yang kosong. Tapi Nenek tidak sanggup sendirian. |
+| 2 | Tala | Tanpa lihat catatan pun aku yakin, Nek. Kita bisa! |
+| 2 | Nenek | Kalau begitu, kita bagi tugas. Nenek percaya sama kalian! |
 
-Customers from the different worlds begin to arrive.
+### 6. Hari pembukaan: before the first shift of 5-1
 
-There are customers from the market and bakery, the couple from the World 3 wedding, customers from the hypermarket, and people they met in other cities.
+| Picture | Who | Line |
+|---|---|---|
+| 1. The hypermarket opens | Nenek | Hari ini hypermarket kita buka. Banyak diskon! |
+| 1 | Nenek | Aturan Nenek cuma satu. Tetangga kita juga boleh jualan di sini. |
+| 1 | Kakek Caping | Jagung saya ada di rak depan! Terima kasih, Nek. |
+| 2. The queue | Bimo | Antreannya panjang! Tenang, kita hitung dengan teliti. |
 
-They have come to celebrate Nenek's success.
+### 7. Ayo berangkat: before the map of World 6
 
-This brings back characters who were once just customers and gives them a place in the ending.
+| Picture | Who | Line |
+|---|---|---|
+| 1. Travelers in the hypermarket | Om Koper | Barangnya bagus-bagus! Kapan buka di Bandung, Nek? |
+| 1 | Tante Pantai | Di Bali juga, dong! |
+| 1 | Nenek | Ayo, buka cabang! Barang tetangga kita bisa sampai ke kota lain. |
+| 2. At the bus station | Tala | Aku yang pilih kota pertama: Bandung! |
+| 2 | Bimo | Tasku siap! Sudah aku cek dua kali. |
 
-For example, Ayu and Bagus return with their wedding photo. They thank Nenek because her bakery made the cake for their special day.
+### 8. The four cities: before the first shift of 6-1 to 6-4
 
-This scene shows that Nenek's journey was not only about building stores. It was also about building relationships with people.
+| Stage | Who | Line |
+|---|---|---|
+| 6-1 Bandung | Teh Syal | Syal ini kami buat sendiri, Nek. |
+| 6-1 | Nenek | Hangat dan bagus! Kita jual di sini, ya. |
+| 6-2 Yogyakarta | Pak Dalang | Bakpia dan batik ini buatan tetangga saya. |
+| 6-2 | Nenek | Ayo, kita bantu supaya makin banyak yang beli. |
+| 6-3 Bali | Bli Selancar | Gelang ini kami buat satu per satu, pakai tangan. |
+| 6-3 | Nenek | Pantas cantik! Semua orang harus lihat. |
+| 6-4 Jakarta | Nenek | Barang dari Bandung, Yogyakarta, dan Bali. Semua ada di sini! |
+| 6-4 | Bimo | Ini cabang terbesar kita! |
 
-### Scene 4: A gift from Nenek
+### 9. Pulang: the ending, after the first passed 6-4
 
-Nenek gives Bimo and Tala a gift.
+| Picture | Who | Line |
+|---|---|---|
+| 1. The bus home | Bimo | Nek, toko kita sekarang ada di banyak kota! |
+| 1 | Tala | Wah, perjalanan kita sudah jauh sekali! |
+| 2. The first warung, with photos of every shop | Nenek | Kita pulang! Semuanya mulai dari warung ini. |
+| 2 | Nenek | Warung ini tidak pernah Nenek tutup. |
+| 3. Every customer comes | Sign | Semua pelanggan datang ke warung! |
+| 3 | Mbak Ayu | Ini foto pernikahan kami, Nek. Terima kasih kuenya! |
+| 4. The new aprons | Nenek | Dulu kalian datang untuk bantu Nenek jaga warung. |
+| 4 | Nenek | Sekarang, lihat! Kita punya banyak toko dan banyak teman. |
+| 5. The repaired calculator | Bimo | Nek, kalkulatornya menyala lagi! |
+| 5 | Nenek | Haha, iya. Tapi ada yang lebih hebat dari kalkulator. |
+| 5 | Tala | Apa itu, Nek? |
+| 5 | Nenek | Kita semua! Kita belajar dan bekerja bersama. |
 
-It is not money or a new store. It is a new apron with the words:
+#### What the ending shows
 
-**Laris Manis Heroes!**
+The ending should show more than Nenek opening four branches. Players should see what the journey means to Nenek, Bimo, Tala, and the people they have met. The main idea is to return to the first warung. Nenek never closed it because it is still the place that means the most to her.
 
-**Dialogue:**
+- **Picture 1:** Bimo, Tala, Nenek, and Oyen head back to their hometown after the final branch opens in Jakarta.
+- **Picture 2:** They arrive at the small warung where everything began. It is still open. Inside, photos show every store they have built.
+- **Picture 3:** Customers from the different worlds arrive to celebrate: from the market and bakery, the couple from the World 3 wedding (Ayu and Bagus, with their wedding photo), the hypermarket, and the other cities. They were once just customers, and now they have a place in the ending. This shows that Nenek's journey was not only about building stores. It was also about building relationships with people.
+- **Picture 4:** Nenek gives Bimo and Tala a gift. It is not money or a new store. It is a new apron.
+- **Picture 5:** The old calculator that broke at the start has been fixed, and Nenek puts it back on the cashier's desk. At the end, the screen slowly shows the **Laris Manis** logo.
 
-> Nenek: "You first came here to help me look after the warung."
->
-> Nenek: "Now you have helped me build something much bigger."
-
-Bimo and Tala smile with pride.
-
-### Scene 5: The final moment
-
-The old calculator that broke at the start of the story has been fixed.
-
-Nenek puts it back on the cashier's desk.
-
-**Dialogue:**
-
-> Bimo: "Grandma, the calculator works again!"
->
-> Nenek: "Ha ha, yes. But the best thing is not the calculator."
->
-> Tala: "What is it, Grandma?"
->
-> Nenek: "All of us! We learned and worked together!"
-
-The screen slowly shows the **Laris Manis** logo.
+The new aprons say **Jagoan Laris Manis!** That is "Laris Manis Heroes!" in the words of the badges.
 
 ---
 
@@ -272,7 +343,7 @@ Each step in the business should lead naturally to the next. This will help the 
 | World | What happens | Why it leads to the next world |
 | --- | --- | --- |
 | Warung | A customer suggests that Nenek open a market stall. | Nenek wants to reach more customers. |
-| Market stall | A bakery owner plans to retire, and Nenek helps keep the bakery going. | Nenek wants to preserve the bakery's recipes and business. |
+| Market stall | Opa Roti, a baker, plans to retire, and Nenek helps keep the bakery going. | Nenek wants to preserve the bakery's recipes and business. |
 | Bakery | The bakery becomes popular, and customers also want to buy other items. | Nenek turns the shop into a minimarket. |
 | Minimarket | The shop sells more products and starts to run out of space. | Nenek opens a hypermarket. |
 | Hypermarket | Local suppliers and customers from other cities show interest in the products. | Nenek wants to bring local products to more cities. |
@@ -282,7 +353,7 @@ Each step in the business should lead naturally to the next. This will help the 
 
 ## 5. Elements to keep
 
-These parts of the original proposal are worth keeping:
+These parts of the story matter most:
 
 1. **The first warung never closes.** It reminds players that family and the place where everything began still matter, no matter how much the business grows.
 2. **Customer characters return.** Customers are not only part of the gameplay. They are also part of the story.
@@ -296,7 +367,7 @@ These parts of the original proposal are worth keeping:
 
 This story does not need to add complex gameplay systems.
 
-You can show business growth through short scenes between worlds, changes to each store, photos from the trip, and short dialogue.
+You can show business growth through short scenes between and inside worlds, changes to each store, photos from the trip, and short dialogue.
 
 The savings jar can still represent the player's stars. There is no need to turn it into a business budget or economy system.
 
