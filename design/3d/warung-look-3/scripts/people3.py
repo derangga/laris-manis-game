@@ -47,6 +47,20 @@ def scalp(par,mat,out=1.07,front=.42,side=-.35,back=-.6,seg=32):
         for j in range(seg):
             a=i*seg+j;b=i*seg+(j+1)%seg; fs.append((a,a+seg,b+seg,b))
     o=obj('scalp',(vs,[],fs),mat,parent=par); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.02; s.offset=-1; return o
+def quiff(par,mat,seg=96,rows=16):
+    "smooth hair, short at the sides, which rises in one soft wave over the forehead"
+    vs=[];fs=[]
+    for i in range(rows+1):
+        t=i/rows
+        for j in range(seg):
+            th=(360*j/seg+180)%360-180; a=abs(th)
+            low=.58 if a<50 else .58-.72*min(1,(a-50)/25) if a<100 else -.14-.38*min(1,(a-100)/45)
+            rise=.30*max(0,cos(radians(th*1.1)))**2*max(0,sin(pi*(t*.75+.12))) if a<80 else 0
+            vs.append(tuple(on_head(th,1-(1-low)*t**.9,1.035+rise)))
+    for i in range(rows):
+        for j in range(seg):
+            a=i*seg+j;b=i*seg+(j+1)%seg; fs.append((a,a+seg,b+seg,b))
+    o=obj('scalp',(vs,[],fs),mat,parent=par); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.03; s.offset=-1; return o
 def hand(par,p,d,mat,palm=None,s=1.0,mirror=False):
     "a small hand at p along d: the fingers together in one soft shape, and a thumb"
     e=empty('hand',p); e.parent=par; d=Vector(d).normalized(); up=Vector(palm or (0,0,1)); 
@@ -137,20 +151,14 @@ def tala(loc,turn,wave=False):
     return P
 def bimo(loc,turn):
     P=empty('Bimo',loc,turn); sk=skin('skin-bimo','#cf8f5f','bimo'); s2=skin('skin-bimo-b','#cf8f5f')
-    hair=glossy('hair-bimo','#33232b','#80606c'); tee=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); rib=toon('tee-rib','#dd9a1c'); red=toon('red','#dd3f33',shade=srgb('#a5668f')); navy=toon('navy','#27509b')
+    hair=toon('hair-bimo','#3a2826',shade=srgb('#8f7fb4')); tee=toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')); rib=toon('tee-rib','#dd9a1c'); red=toon('red','#dd3f33',shade=srgb('#a5668f')); navy=toon('navy','#27509b')
     for s in(-1,1): leg(P,s,s2,shoe=red,sock=WHITE()); tube('shorts',[(s*.07,0,.42),(s*.08,0,.26)],[.09,.094],navy,P,n=5)
     lathe('hips',[(.25,.09,.045),(.4,.142,.112),(.45,.14,.11)],navy,parent=P,cap=True)
     torso(P,tee,[(.40,.150,.120),(.44,.150,.120),(.54,.138,.11),(.62,.138,.105),(.70,.135,.1),(.76,.105,.08),(.795,.055,.05),(.83,.045,.045)])
     apron(P,(.29,.205,.196),(.46,.154,.124),(.60,.141,.112))
     lathe('collar',[(.785,.075,.066),(.805,.07,.064),(.82,.054,.05)],rib,parent=P); tube('neck',[(0,0,.76),(0,0,.88)],.043,s2,P,n=2)
     for s in(-1,1): arm(P,(s*.135,0,.735),(s*.225,-.07,.60),(s*.17,-.2,.555),s2,tee,.66,cuff=rib)
-    # short at the sides, and swept up to the right of the picture
-    H=headroot(P); head(H,sk); scalp(H,hair,out=1.06,front=.47,side=-.15,back=-.52)
-    for a,b,w,z in [(-44,-60,.052,.02),(-26,-38,.056,.24),(-8,-16,.056,.34),(12,8,.056,.30),(30,34,.054,.30),(48,60,.05,.06)]:
-        lock('bang',[on_head(a*.5,.92,1.05),on_head(a*.85,.74,1.13),on_head(b,.5,1.15),on_head(b*1.04,z,1.09)],w,hair,H)
-    for s in(-1,1):
-        for k in range(3): lock('sideb',[on_head(s*(80+k*24),.45,1.08),on_head(s*(86+k*24),.05,1.13),on_head(s*(80+k*24),-.36-.07*k,1.09)],.042,hair,H)
-    for pts,w in(([(-.17,-.06,.13),(-.08,-.09,.25),(.03,-.07,.315),(.12,-.05,.41)],.088),([(-.05,.0,.2),(.05,.0,.275),(.17,.01,.30),(.31,.02,.335)],.085),([(.05,.03,.17),(.15,.04,.22),(.25,.05,.215),(.365,.06,.17)],.075),([(-.1,.08,.18),(0,.12,.25),(.1,.13,.28),(.2,.14,.34)],.08),([(0,.15,.1),(.1,.19,.14),(.2,.2,.13),(.28,.2,.09)],.07)): lock('spike',pts,w,hair,H,.6)
+    H=headroot(P); head(H,sk); quiff(H,hair)
     return P
 def ibu(loc,turn):
     P=empty('Ibu',loc,turn); sk=skin('skin-ibu','#f6c49b','ibu'); s2=skin('skin-ibu-b','#f6c49b')

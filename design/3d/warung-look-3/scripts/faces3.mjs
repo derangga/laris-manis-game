@@ -7,9 +7,11 @@ const eye=(x,y,o={})=>{const {iris="#4a281d",light="#c07a3e",lash=0,flip=1}=o, w
  return `<linearGradient id="cg${x}" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${iris}"/><stop offset="1" stop-color="${light}"/></linearGradient><g transform="translate(${x} ${y}) scale(${flip} 1)">
  <path d="M${-w-9} ${-h*.35} Q${-w-6} ${h*.72} 0 ${h} Q${w+9} ${h*.72} ${w+11} ${-h*.35}Z" fill="#fffaf4"/><ellipse rx="${w}" ry="${h}" fill="url(#cg${x})"/><ellipse cy="-6" rx="${w*.46}" ry="${h*.5}" fill="#2a1512"/>
  <ellipse cx="${-w*.3*flip}" cy="${-h*.36}" rx="${w*.28}" ry="${h*.24}" fill="#fff"/>
- <path d="M${-w-10} ${-h*.42} Q${-w*.55} ${-h-13} 2 ${-h-11} Q${w*.8} ${-h-8} ${w+15} ${-h*.36} ${lash?"l20 -8 q-6 26 -26 34":""} Q${w*.7} ${-h*.72} 0 ${-h*.76} Q${-w*.6} ${-h*.74} ${-w-10} ${-h*.42}Z" fill="${L}"/></g>`};
+ ${o.boy?`<path d="M${-w-2} ${-h*.62} Q0 ${-h-14} ${w+4} ${-h*.62}" stroke="${L}" stroke-width="11" fill="none" stroke-linecap="round"/></g>`:`<path d="M${-w-10} ${-h*.42} Q${-w*.55} ${-h-13} 2 ${-h-11} Q${w*.8} ${-h-8} ${w+15} ${-h*.36} ${lash?"l20 -8 q-6 26 -26 34":""} Q${w*.7} ${-h*.72} 0 ${-h*.76} Q${-w*.6} ${-h*.74} ${-w-10} ${-h*.42}Z" fill="${L}"/></g>`}`};
 const smileEye=(x,y,w=56)=>`<path d="M${x-w} ${y+24} Q${x} ${y-44} ${x+w} ${y+24}" stroke="${L}" stroke-width="17" fill="none" stroke-linecap="round"/>`;
 const brow=(x,y,flip,c="#3a211a",t=0,s=16)=>`<path d="M${x-50*flip} ${y+t} Q${x} ${y-20} ${x+52*flip} ${y+7}" stroke="${c}" stroke-width="${s*.8}" fill="none" stroke-linecap="round"/>`;
+// a boy: thick brows that are almost level
+const boyBrow=(x,y,flip,c,t,s)=>`<path d="M${x-52*flip} ${y} Q${x} ${y-12} ${x+52*flip} ${y+3}" stroke="${c}" stroke-width="${s*.8}" fill="none" stroke-linecap="round"/>`;
 const blush=(y=664)=>`<radialGradient id="cb"><stop offset=".2" stop-color="#f2705f" stop-opacity=".5"/><stop offset="1" stop-color="#f2705f" stop-opacity="0"/></radialGradient><ellipse cx="282" cy="${y}" rx="84" ry="54" fill="url(#cb)"/><ellipse cx="742" cy="${y}" rx="84" ry="54" fill="url(#cb)"/>`;
 const nose=`<path d="M504 612 q8 7 16 0" stroke="#b56e4e" stroke-width="8" fill="none" stroke-linecap="round"/>`;
 const smile=(y=684,w=52)=>`<path d="M${512-w*.68} ${y} Q512 ${y+28} ${512+w*.68} ${y}" stroke="#7c2f25" stroke-width="11" fill="none" stroke-linecap="round"/>`;
@@ -21,7 +23,7 @@ const shut=(x,y,w=62)=>`<path d="M${x-w*.84} ${y+8} Q${x} ${y+46} ${x+w*.84} ${y
 const sadBrow=(x,y,flip,c,s)=>`<path d="M${x-50*flip} ${y-22} Q${x} ${y-14} ${x+52*flip} ${y+20}" stroke="${c}" stroke-width="${s*.8}" fill="none" stroke-linecap="round"/>`;
 const who={
  tala:{e:{lash:1,w:64,h:94},b:["#3a211a",16],by:372}, ibu:{e:{lash:1,w:58,h:84,iris:"#4a2c1d"},b:["#4a2a20",13],by:384},
- bimo:{e:{w:62,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",21],by:370}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1},
+ bimo:{boy:1,grin:1,e:{boy:1,w:48,h:60,iris:"#2a1a15",light:"#4a2e22"},b:["#2a1714",38],by:400}, kid:{e:{w:64,h:90,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:368}, bapak:{e:{w:50,h:68,iris:"#33221a",light:"#6b452e"},b:["#5e5752",24],by:400,m:1}, nenek:{e:{w:46,h:60,iris:"#4a3a33",light:"#8a6a55"},b:["#b9b5b2",16],by:396,n:1},
  // the market
  ojek:{e:{w:58,h:82,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",23],by:388}, koki:{e:{w:62,h:88,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",19],by:374}, tante:{e:{lash:1,w:60,h:84,iris:"#3a2417",light:"#8a5230"},b:["#3a211a",12],by:366,lip:"#d3283a",mole:1},
  kakek:{e:{w:46,h:58,iris:"#3d2f2a",light:"#7a5a46"},b:["#fbf7f0",30],by:410,beard:1}, adik:{e:{lash:1,w:66,h:96,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",15],by:362,freckles:1},
@@ -44,11 +46,11 @@ const stubble=`<path d="M236 660 C262 800 388 868 512 868 S762 800 788 660 C742 
 const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="", BY=o.by+(o.n?14:o.glasses?22:46), [e1,e2]=o.n||o.glasses?[[E1[0],514],[E2[0],514]]:[E1,E2];
  const closed=mood==="blink"||(mood==="happy"&&(o.m||o.n||o.beard));
  s+= mood==="blink"?shut(...e1,o.e.w)+shut(...e2,o.e.w): closed?smileEye(...e1)+smileEye(...e2): o.sleepy?[e1,e2].map(([x,y],i)=>lid(eye(x,y,{...o.e,flip:i?1:-1}),x,y,o.e.w,o.e.h,mood==="happy"?.2:.46)).join(""): eye(...e1,{...o.e,flip:-1})+eye(...e2,o.e);
- s+= mood==="sad"?sadBrow(e1[0],BY,-1,c,sw)+sadBrow(e2[0],BY,1,c,sw):brow(e1[0],BY-(mood==="happy"?14:0),-1,c,0,sw)+brow(e2[0],BY-(mood==="happy"?14:0),1,c,0,sw);
- s+=blush(o.beard?640:664); const eyes=s; s="";
+ s+= mood==="sad"?sadBrow(e1[0],BY,-1,c,sw)+sadBrow(e2[0],BY,1,c,sw):(o.boy?boyBrow:brow)(e1[0],BY-(mood==="happy"?14:0),-1,c,0,sw)+(o.boy?boyBrow:brow)(e2[0],BY-(mood==="happy"?14:0),1,c,0,sw);
+ if(!o.boy) s+=blush(o.beard?640:664); const eyes=s; s="";
  if(o.stubble) s+=stubble;
  const my=o.m?24:o.beard?44:o.tache?58:o.goatee?-22:0;
- s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
+ s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: o.boy?open(668,70): smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
  if(o.tache) s=s.replace(nose,tache(o.tache));
  if(o.brides) s+=`<path d="M512 300 q18 30 0 52 q-18 -22 0 -52Z" fill="#c9861c"/>`;

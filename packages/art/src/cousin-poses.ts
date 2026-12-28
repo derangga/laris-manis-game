@@ -11,7 +11,7 @@ export const bimo = {
     paths: [
       {
         d: "M55.56 66.52C60.26 60.88 67.78 60.88 72.48 65.58M87.52 65.58C92.22 60.88 99.74 60.88 104.44 66.52",
-        stroke: { color: "face-brow", width: 4.23, cap: "round" },
+        stroke: { color: "face-brow", width: 5.6, cap: "round" },
       },
       {
         d: "M61.2 103.18H98.8C97.86 121.98 62.14 121.98 61.2 103.18Z",
@@ -26,7 +26,7 @@ export const bimo = {
     paths: [
       {
         d: "M54.62 67.46 72.48 74.04M105.38 67.46 87.52 74.04",
-        stroke: { color: "face-brow", width: 4.23, cap: "round" },
+        stroke: { color: "face-brow", width: 5.6, cap: "round" },
       },
       {
         d: "M66.84 107.88C74.36 113.52 87.52 112.58 95.04 104.12",
