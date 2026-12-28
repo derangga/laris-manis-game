@@ -52,12 +52,10 @@ for (const { name, width, height, ratio, large, largeMap } of SCREENS) {
       const sharp = () => expect.poll(() => stretched(page)).toBeLessThan(1.1);
       await sharp();
       await tap(page, "Main");
-      for (let picture = 1; picture < 4; picture++) {
+      for (let line = 1; line <= 6; line++) {
         await sharp();
         await tap(page, "Lanjut");
       }
-      await sharp();
-      await tap(page, "Lanjut");
       await expect(page.locator(".choose-shop")).toBeVisible();
       await sharp();
       await tap(page, "Tala");

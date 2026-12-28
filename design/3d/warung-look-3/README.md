@@ -79,7 +79,8 @@ Worlds 2 to 5:
 | `scripts/bakerymap.py`, `minimarketmap.py`, `hypermarketmap.py` | Make the maps of Worlds 3 to 5 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts`, `minimarket-map.ts` or `hypermarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
 | `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the fronts of the minimarket and the hypermarket. |
 | `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
-| `scripts/storykit.py` | What `story.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
+| `scripts/storymarket.py` | Makes the three pictures of the scene before the World 2 map and their shut eyes, into `apps/web/src/story`. It runs `story.py` and `marketbadge.py` up to their people, so no shop is built twice. The places of the words are in `story/market.tsx`, and `e2e/scene.spec.ts` tells you if words cover a face. |
+| `scripts/storykit.py` | What `story.py`, `storymarket.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 | `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
 A person's face is the number `mood` on its body: 0 calm, 1 happy, 2 sad, 3 blink. `Villager_1` to `Villager_3` are the bodies of Ibu, Kid and Bapak with other materials.
@@ -153,6 +154,7 @@ $B -b --factory-startup -P scripts/bakerybadge.py -- /tmp/roti ../../../apps/web
 $B -b --factory-startup -P scripts/minimarketbadge.py -- /tmp/mini ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/hypermarketmap.py -- /tmp/hyper ../../../apps/web/src/map
 $B -b --factory-startup -P scripts/hypermarketbadge.py -- /tmp/hyper ../../../apps/web/src/badge
+$B -b --factory-startup -P scripts/storymarket.py -- /tmp/lapak ../../../apps/web/src/story
 ```
 
 After a new `village.glb`, run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.

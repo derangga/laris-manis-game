@@ -3,6 +3,7 @@ import type { Outcome } from "@laris/game/progress";
 import { isStageId, STAGES } from "@laris/game/stages";
 import type { Stage, StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
+import type { Component } from "solid-js";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
 import { preloadMap } from "./map/VillageMap";
@@ -17,6 +18,7 @@ import { asked2d, onlySolid } from "./shift/view";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { blocked, watchTurn } from "./turn/portrait";
+import type { Story } from "./story/before";
 import type * as Turn from "./turn/TurnPhoneScreen";
 import type { WorldMap } from "./world/set";
 
@@ -47,7 +49,7 @@ const loadMap = (stage: StageId) => () =>
     onlySolid(stage) ? play.loadMapSet(stage) : play.loadSet(stage),
   );
 
-type Screen = "title" | "opening" | "choosing" | "map" | "badge" | StageId;
+type Screen = "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
 
@@ -61,8 +63,8 @@ const isElement = (target: EventTarget | null): target is Element =>
 const mapOf = (stage: StageId) =>
   stage.startsWith("1-") ? WARUNG_MAP : playScreen.module?.setFor(stage)?.map;
 
-// The game: the title, the opening, the choice of a child, a world's map, one stage being played,
-// or the badge.
+// The game: the title, the opening, the choice of a child, a world's map, a scene before a map or a shift,
+// one stage being played, or the badge.
 // There is no router and no history.
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
@@ -153,11 +155,32 @@ export function App() {
       }
     });
   };
+  // The scene on the way to a map or a shift.
+  const [told, setTold] = createSignal<{
+    Tale: Component<{ onDone: () => void }>;
+    next: () => void;
+  }>();
+  // `next`, after the scene before it if that is due. `stage`: the one the scene comes before.
+  const after = (
+    scene: (() => Promise<{ readonly story: Story }>) | undefined,
+    stage: StageId,
+    next: () => void,
+  ) => {
+    // With a star there, nothing is downloaded.
+    if (!scene || data().progress[stage]) {
+      return next();
+    }
+    void open(
+      { load: async () => (await import("./story/before")).storyBefore(stage, scene) },
+      (Tale) => (Tale ? (setTold({ Tale, next }), setScreen("story")) : next()),
+      next,
+    );
+  };
   // A shift needs the screen and the set of its world.
   const openStage = (stage: StageId) => {
     const opening = open(
       { load: loadWorld(stage) },
-      () => setScreen(stage),
+      () => after(playScreen.module?.setFor(stage)?.scenes?.[stage], stage, () => setScreen(stage)),
       // World 1 is in the first download, and its stages only wait for the next tap.
       stage.startsWith("1-")
         ? undefined
@@ -177,15 +200,20 @@ export function App() {
     setMap(shown);
     setScreen("map");
   };
+  // A world's map, after its scene if that is due.
+  const arrive = (shown: WorldMap) => {
+    const first = shown.world.stages[0];
+    after(playScreen.module?.setFor(first)?.scenes?.map, first, () => showMap(shown));
+  };
   // The map of the world a stage is in.
   const openMap = (stage: StageId): void => {
     const known = mapOf(stage);
     if (known) {
-      return showMap(known);
+      return arrive(known);
     }
     void open(
       { load: loadMap(stage) },
-      (set) => showMap(present(set.map, "the map of a world")),
+      (set) => arrive(present(set.map, "the map of a world")),
       () => {
         // World 1's map is behind the card, so the child can always play.
         if (screen() !== "map") {
@@ -215,9 +243,10 @@ export function App() {
   const leaveShift = (stage: StageId) => {
     const due = badgeDue;
     badgeDue = false;
-    // Its map is in, so this shows it at once. It may not be the last one shown: a retry from the
-    // card waits for a newer version, and the child can go back a world meanwhile.
-    openMap(stage);
+    // Its map is in, so this shows it at once, and no scene comes after a shift. It may not be the
+    // last one shown: a retry from the card waits for a newer version, and the child can go back a
+    // world meanwhile.
+    showMap(present(mapOf(stage), "the map of a world"));
     if (due && badgeScreen.module) {
       return void setScreen("badge");
     }
@@ -323,6 +352,9 @@ export function App() {
               onStory={data().player ? tell : undefined}
             />
           )}
+        </Match>
+        <Match when={screen() === "story" && told()} keyed>
+          {({ Tale, next }: NonNullable<ReturnType<typeof told>>) => <Tale onDone={next} />}
         </Match>
         <Match when={screen() === "map" && map()} keyed>
           {(shown: WorldMap) => (

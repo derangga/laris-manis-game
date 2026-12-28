@@ -118,7 +118,7 @@ const passed = { stars: 3, gold: false };
 const WORLD_1 = { "1-1": passed, "1-2": passed, "1-3": passed, "1-4": passed };
 
 // Opens the title with these stages passed. Gives back what says whether a file is kept.
-async function open(page: Page, progress: Record<string, typeof passed>) {
+async function open(page: Page, progress: Record<string, typeof passed>, seen = ["market"]) {
   const save = JSON.stringify({
     version: 1,
     player: "tala",
@@ -126,6 +126,7 @@ async function open(page: Page, progress: Record<string, typeof passed>) {
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
+    seen,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
   const kept = (end: RegExp) =>
@@ -179,6 +180,40 @@ test("after one visit to the market, 2-1 plays in 3D without internet", async ({
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
   await expect(page.locator(".change-hand, .change-note")).toHaveCount(0);
   expect(missing).toEqual([]);
+});
+
+test("after one visit to the market, its scene plays without internet", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit does not reload a page offline.");
+  test.slow();
+  // Not seen, and each reload seeds the save again.
+  const kept = await open(page, WORLD_1, []);
+  const tap = (name: string) => tapWhenReady(page, page.getByRole("button", { name, exact: true }));
+  await tap("Main");
+  await expect(page.locator(".opening-bubble")).toBeVisible();
+  for (const file of [/scene-market-1-[\w-]{8}\.webp$/, /scene-market-3-[\w-]{8}\.webp$/]) {
+    await expect.poll(() => kept(file)).toBe(true);
+  }
+  // The rest of the world is filled in a few seconds later.
+  await expect.poll(() => kept(/scene-market-shut-[\w-]{8}\.webp$/)).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await tap("Main");
+  for (let line = 1; line <= 6; line++) {
+    await expect
+      .poll(() =>
+        page
+          .locator(".village-picture:not([hidden]) img")
+          .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      )
+      .toBe(true);
+    await tap("Lanjut");
+  }
+  await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
 });
 
 test("without internet the market is still played in 2D where 3D fails", async ({

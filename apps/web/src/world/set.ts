@@ -1,4 +1,5 @@
 // Everything of one world that the shift, result and closed screens show.
+import type { Story } from "../story/before";
 import type * as Closed from "@laris/art/closed";
 import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
@@ -159,6 +160,11 @@ export type WorldSet = {
   readonly color: AwningColor;
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
+  // The scenes of this world, as story/market.tsx. `map`: before the world's first visit. A stage:
+  // before the shift there, after "Mulai".
+  readonly scenes?: Readonly<
+    Partial<Record<"map" | StageId, () => Promise<{ readonly story: Story }>>>
+  >;
   // The color of the ropes the board hangs on.
   readonly rope?: "palm-trunk-shade" | "bake-wood-shade" | "tray-shade";
   // Nenek's lines after 2 stars and after a failed shift.

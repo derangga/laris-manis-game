@@ -641,6 +641,22 @@ The game has a design height of 390 and a design width of 640 to 844. It is draw
 - The face button on a map opens the choice again. Going back keeps the old child. "Lihat cerita" plays the opening and returns to the choice.
 - The choice changes only the pictures. It never changes a shift, stars or open stages.
 
+A later scene plays before the map of a world, from its gate or from "Main", or before the shift of a stage, after "Mulai":
+
+```text
+App: a world's map or a stage is asked for
+  -> no scene there, or a star on that stage (a map: the world's first stage): the map or the shift
+  -> import() the rule
+     -> import() the scene          E: download fails -> the map or the shift, and the scene comes another time
+     -> read the stored save again (another tab may have seen it)
+     -> seen: the map or the shift
+     -> the scene -> last line or "Lewati" -> save its name -> the map or the shift
+```
+
+- The clock of a shift starts after its scene.
+- No scene plays when a shift is left, or when it starts again from its own screens.
+- A scene is in `apps/web/src/story`. Another one needs its lines, its pictures and its place in `scenes` in the set of its world (`apps/web/src/world`): `map`, or the stage. The service worker then keeps it with that world. Without its pictures it can still be read.
+
 ### When a shift fails
 
 Grandma closes the shop for the day, and the screen shows how many customers were served and how many more were needed. One tap starts a new shift with new prices. There are no lives and no waiting time. A failed replay never removes stars or locks a stage.

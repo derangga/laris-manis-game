@@ -79,5 +79,8 @@ test("the floor for a phone has a lower limit than the one for a computer", () =
 test("a picture as wide as the screen has a limit for each of its two sizes", () => {
   expect(pictureLimit("assets/story-1-Ab_1-xY9.webp")).toBe(220 * 1024);
   expect(pictureLimit("assets/story-1-large-Ab_1-xY9.webp")).toBe(300 * 1024);
+  expect(pictureLimit("assets/scene-market-1-Ab_1-xY9.webp")).toBe(220 * 1024);
+  expect(pictureLimit("assets/scene-market-1-large-Ab_1-xY9.webp")).toBe(300 * 1024);
+  expect(pictureLimit("assets/scene-market-shut-Ab_1-xY9.webp")).toBeUndefined();
   expect(pictureLimit("assets/village-ground-Ab_1-xY9.webp")).toBeUndefined();
 });

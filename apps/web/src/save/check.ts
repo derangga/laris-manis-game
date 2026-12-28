@@ -16,6 +16,8 @@ export type SaveData = {
   readonly failsInARow: Readonly<Partial<Record<SavedStageId, number>>>;
   readonly settings: Settings;
   readonly profileId: string | null;
+  // The scenes of the story seen to the end or skipped. Absent: none. A newer version's are kept.
+  readonly seen?: ReadonlyArray<string>;
 };
 
 export const VERSION = 1;
@@ -56,7 +58,14 @@ export function parse(text: string, upgrades: Upgrades): SaveData {
 // Strict on types and impossible values. Unknown keys are dropped, but a stage of a newer version is
 // kept.
 function check(raw: object): SaveData {
-  const { player, progress, failsInARow, settings, profileId } = raw as Record<string, unknown>;
+  const {
+    player,
+    progress,
+    failsInARow,
+    settings,
+    profileId,
+    seen = [],
+  } = raw as Record<string, unknown>;
   const { timer, sound, music } = object(settings) as Record<string, unknown>;
   if (player !== null && player !== "bimo" && player !== "tala") {
     return fail("player");
@@ -67,13 +76,21 @@ function check(raw: object): SaveData {
   if (typeof timer !== "boolean" || typeof sound !== "boolean" || typeof music !== "boolean") {
     return fail("settings");
   }
+  const scenes = names(seen);
   return {
     player,
     progress: stages(progress, best),
     failsInARow: stages(failsInARow, count),
     settings: { timer, sound, music },
     profileId,
+    ...(scenes.length > 0 && { seen: scenes }),
   };
+}
+
+function names(value: unknown): ReadonlyArray<string> {
+  return Array.isArray(value) && value.every((name) => typeof name === "string")
+    ? value
+    : fail("seen");
 }
 
 function stages<T>(value: unknown, entry: (value: unknown) => T): Partial<Record<SavedStageId, T>> {

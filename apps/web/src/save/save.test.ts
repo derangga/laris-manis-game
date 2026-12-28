@@ -247,3 +247,40 @@ test("asking to keep the data accepts a refusal or a missing function", () => {
   keepData({ persist: () => Promise.resolve(false) });
   keepData({ persist: () => Promise.reject(new Error("no")) });
 });
+
+test("a save without seen scenes reads as before, and keeps the names it does not know", () => {
+  const old = stored({ player: "tala", progress: { "1-1": { stars: 3, gold: true } } });
+  const storage = fake(old);
+  const save = createSave(() => storage);
+  expect(read(save).data.seen).toBeUndefined();
+  save.setPlayer("tala");
+  expect(storage.items.get(KEY)).toBe(old);
+
+  const newer = createSave(() => fake(stored({ seen: ["ending"] })));
+  newer.seeScene("market");
+  newer.seeScene("market");
+  expect(read(newer).data.seen).toEqual(["ending", "market"]);
+});
+
+test("a list of seen scenes that is not one is damage", () => {
+  for (const seen of ["market", [1], null]) {
+    const save = createSave(() => fake(stored({ seen })));
+    expect(read(save).damaged).toBe(true);
+  }
+});
+
+test("a second open instance sees a scene as seen, and never takes it back", () => {
+  const storage = fake(stored({ player: "tala" }));
+  const a = createSave(() => storage);
+  const b = createSave(() => storage);
+  a.seeScene("market");
+  expect(b.latest().seen).toEqual(["market"]);
+
+  const c = createSave(() => fake(stored()));
+  expect(c.latest().seen).toBeUndefined();
+
+  const stale = createSave(() => storage);
+  storage.setItem(KEY, stored({ seen: ["later"] }));
+  stale.setPlayer("bimo");
+  expect(read(createSave(() => storage)).data.seen).toEqual(["later", "market"]);
+});

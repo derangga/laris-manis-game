@@ -61,7 +61,7 @@ export const groundLimit = (file: string): number =>
   /-ground-large[-.]/.test(file) ? LARGE_GROUND_LIMIT : GROUND_LIMIT;
 
 // A still picture as wide as the screen, in the same two sizes.
-const PICTURE = /(^|\/)(story-\d|choose|village)(-large)?-[\w-]{8}\.webp$/;
+const PICTURE = /(^|\/)(story-\d|scene-[a-z]+-\d|choose|village)(-large)?-[\w-]{8}\.webp$/;
 const PICTURE_LIMIT = 220 * 1024;
 const LARGE_PICTURE_LIMIT = 300 * 1024;
 export const pictureLimit = (file: string): number | undefined => {

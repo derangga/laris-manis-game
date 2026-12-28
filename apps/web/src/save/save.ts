@@ -56,7 +56,9 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
       // This version never changes a stage it cannot open, so the stored count is the newest.
       const later = Object.entries(stored.failsInARow).filter(([id]) => !PLAYABLE.has(id));
       const failsInARow = { ...ours.failsInARow, ...Object.fromEntries(later) };
-      current = { ...current, data: { ...ours, progress, failsInARow } };
+      const seen = [...new Set([...(stored.seen ?? []), ...(ours.seen ?? [])])];
+      const data = { ...ours, progress, failsInARow, ...(seen.length > 0 && { seen }) };
+      current = { ...current, data };
     }
     unread = undefined;
   }
@@ -103,6 +105,18 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
     },
     setPlayer: (player: Player) => write((data) => ({ ...data, player })),
     setSettings: (settings: Settings) => write((data) => ({ ...data, settings })),
+    seeScene: (name: string) =>
+      write((data) => ({ ...data, seen: [...new Set([...(data.seen ?? []), name])] })),
+    // With what another open instance has saved since.
+    latest() {
+      try {
+        sync();
+        setState(current);
+      } catch {
+        // Unreadable for now: what is in memory counts.
+      }
+      return current.data;
+    },
   };
 }
 

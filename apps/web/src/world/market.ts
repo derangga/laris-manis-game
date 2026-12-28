@@ -32,6 +32,7 @@ export const market: WorldSet = {
   drawings: async () => (await import("./market-drawings")).drawnMarket,
   color: "tarp",
   map: marketMap,
+  scenes: { map: () => import("../story/market") },
   rope: "palm-trunk-shade",
   closedSign: marketClosedSign,
   tips: { two: m.nenek_two_market, closed: m.closed_tip_market },

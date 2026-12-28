@@ -89,6 +89,7 @@ def stage(people,calc=None,drop=None,gifts=False,full=False,cat=True,sign=True):
     if gifts:
         o=D['Nenek']
         for g,b in zip(GIFTS,('hand.R','hand.L')): show(g,o.matrix_world@o.pose.bones[b].tail+Vector((0,-.045,.0)))
+# storymarket.py runs this file up to the dictionary of pictures below, and finds it by its name.
 PICTURES={
  '1':(((-1.15,-11,2.6),9.6,33.5),dict(full=True,people=dict(Tala_Plain=(-2.72,-2.45,50,'Tala_Plain_Wave0',1),Bimo_Plain=(-1.62,-2.6,40,'Bimo_Plain_Wave0',1),Nenek=(.25,.55,-14,'StoryHand0',1))),('Tala_Plain','Bimo_Plain')),
  '2':(((-1.2,-8,2.1),5.2,28.5),dict(cat=False,people=dict(Nenek=(.2,.45,-10,'StoryOhNo',2),Ibu=(-1.66,-.62,34,'Idle',2),Kid=(-2.25,-.72,30,'Idle',2),Bapak=(-2.84,-.35,34,'Idle',0),Villager_1=(-2.12,.45,24,'Idle',2),Villager_2=(-2.62,.75,24,'Idle',0),Villager_3=(-3.2,.6,30,'Idle',0)),calc=(-.55,-.10,8),drop=(.50,.22,1.18)),('Nenek','Ibu','Kid','Bapak')),

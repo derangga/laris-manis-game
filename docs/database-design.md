@@ -245,18 +245,20 @@ One key, `larismanis.save`, holds the solo save:
 	},
 	"failsInARow": { "1-3": 2 },
 	"settings": { "timer": true, "sound": true, "music": true },
-	"profileId": null
+	"profileId": null,
+	"seen": ["market"]
 }
 ```
 
 - `player` is `"bimo"`, `"tala"` or `null`. It is `null` until the child chooses.
 - The opening plays when `player` is `null`, so we do not store separately that it was seen. If a child closes the game before choosing, the opening plays again.
 - Changing `player` never changes `progress`.
+- `seen` lists the story scenes that the child finished or skipped. It is missing until the first one, and a save without it is good, so `version` stays 1. The game keeps names that it does not know, and two open copies of the game add up their lists. It stays on the device.
 - `sound` and `music` are on or off, like the switches on the settings screen. The volumes are fixed in the code. `language` is added together with English.
 - `failsInARow` goes up after a failed shift and back to 0 when the stage is passed. A shift that the child stops changes nothing.
 - If saving fails, the game keeps the progress in memory and shows the message once in each visit.
 - For a signed-in child, `player` is a copy of the value in their profile. On a new phone the game reads it from the account, so the opening does not play again.
-- Save after each shift, each settings change and each choice of Bimo or Tala, not during a shift.
+- Save after each shift, each settings change and each choice of Bimo or Tala or finished scene, not during a shift.
 - Upgrade an old `version` step by step when the game starts.
 - If the save cannot be read, copy it to `larismanis.save.broken` and start fresh. The opening then plays again.
 - Ask the browser to keep the data with `navigator.storage.persist()`. The browser may refuse.
