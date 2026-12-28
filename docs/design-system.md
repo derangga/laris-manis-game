@@ -183,7 +183,7 @@ Approved on 24 December 2026. The rules for discounts, rushes and big payments a
 - The awning and the jar lid are orange.
 - The scanner shows the old price. Once the half price is right, the tag keeps the old price, crossed out, beside the new one.
 - A half price is written "20 : 2 =", with the division sign from Indonesian schools. The screens never say "50%".
-- The free pieces get a red "Gratis" ribbon after the player types how many pieces to pay for.
+- The free pieces get a red "Gratis" ribbon after the player types how many pieces to pay for, or earlier while Nenek guides or helps.
 - A lightning mark beside the patience bar shows a customer in a rush.
 - Big items are about 1.4 times larger. After the total they stand on the counter beside the customer, not in the bag.
 - A customer who pays 150 or 200 holds two notes. One tap takes both.

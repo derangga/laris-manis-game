@@ -13,7 +13,16 @@ export function Receipt(props: {
   typed?: string;
   state?: ReceiptState;
   // In place of all of it while change is counted, and for a multiplication.
-  change?: { sum: Element; label: string; typed: Element; state: ReceiptState } | undefined;
+  change?:
+    | {
+        sum: Element;
+        label: string;
+        typed: Element;
+        // After the box, where the answer is not money.
+        unit?: string | undefined;
+        state: ReceiptState;
+      }
+    | undefined;
 }) {
   const shown = () =>
     props.change ?? {
@@ -51,6 +60,9 @@ export function Receipt(props: {
           >
             {shown().typed}
           </span>
+        </Show>
+        <Show when={props.change?.unit}>
+          {(unit) => <span class="lm-total-label">{unit()}</span>}
         </Show>
       </div>
     </div>

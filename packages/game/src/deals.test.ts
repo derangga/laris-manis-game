@@ -85,7 +85,9 @@ for (const { stage, deals, singles, big, totals, amounts } of ORDERS) {
         lines.length >= 2 &&
         lines.length <= 3 &&
         lines.every((line) => Number.isInteger(line.answer)) &&
-        lines.at(-1)?.answer === total;
+        lines.at(-1)?.answer === total &&
+        // So a price is never taken for a number of pieces.
+        (deal === "half" || present(lines[1], "a price").answer > count);
       if (!fine) {
         bad.push({ seed, items, payment });
       }
@@ -205,6 +207,28 @@ test("each sum needs only the scan of its own item, up to the change for 150 and
     });
     shift = send(shift, "money", { kind: "giveChange", pieces });
     expect([shift.served, shift.wrongFirstTries]).toEqual([1, 0]);
+  }
+});
+
+test("the price of the pieces to pay for answers both of their sums", () => {
+  const big = [present(free[0], "the shirts"), item("kipas", 125)];
+  for (const [items, payment] of [
+    [free, 50],
+    [big, 200],
+  ] as const) {
+    const begun = start("5-2", solo, 1, 0);
+    const scanned = items.map((one) => ({ ...one, revealed: true }));
+    const shift: Shift = {
+      ...begun,
+      customer: { ...begun.customer, items: scanned, payment: money(payment) },
+    };
+    const type = (amount: number) =>
+      send(shift, "money", { kind: "enterTotal", amount: money(amount) });
+    // 4 of the 6 shirts at 7.
+    expect([type(28).customer.line, type(28).wrongFirstTries]).toEqual([2, 0]);
+    expect([type(4).customer.line, type(4).wrongFirstTries]).toEqual([1, 0]);
+    // Without the discount.
+    expect([type(42).customer.line, type(42).wrongFirstTries]).toEqual([0, 1]);
   }
 });
 

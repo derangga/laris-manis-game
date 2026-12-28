@@ -1,6 +1,6 @@
 // Nenek's lines and the tap hand for the first customer of 5-1 and 5-2 (game proposal: Guides in
 // Worlds 2 to 6). Only the discount is new.
-import { currentLine } from "@laris/game/customer";
+import { currentLine, paidPieces } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { present } from "../../present";
@@ -29,7 +29,9 @@ export function dealGuide(
     return { line: m.guide_half({ price: sum.price }), at };
   }
   if (sum.op === "free") {
-    return { line: m.guide_free({ count: sum.count }), at };
+    // The word after the box moves it to the left.
+    const box = { ...at, x: at.x - 46 };
+    return { line: m.guide_free({ free: sum.count - paidPieces(sum.count) }), at: box };
   }
   // No addition is guided.
   return sum.op === "×"

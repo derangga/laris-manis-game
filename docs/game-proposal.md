@@ -177,7 +177,7 @@ These guides teach only the new step. The steps the child already knows get no h
 | 5-1 | The half price item | "Yang ini setengah harga. Ketuk dulu." |
 | 5-1 | The answer box | "Setengah dari 24 berapa? Ketik di sini." |
 | 5-2 | The bundle | "Beli 2, gratis 1. Ketuk dulu." |
-| 5-2 | The answer box | "Ada 6. Yang dibayar berapa?" |
+| 5-2 | The answer box | "2 gratis. Bayar berapa buah?" |
 | 5-2 | The answer box | "Sekarang 4 kali 7 jadi berapa?" |
 | 6-1 | The item with the discount | "Yang ini diskon 25%. Ketuk dulu." |
 | 6-1 | The answer box | "Potongannya berapa? Ketik di sini." With 50%: "Setengahnya berapa? Ketik di sini." |
@@ -241,9 +241,11 @@ Every order in World 5 has exactly one discount. The discounted item is always f
 **Buy 2, get 1 free.** The sign says "Beli 2 gratis 1". The customer takes 3 to 6 pieces of one item.
 
 1. The player scans the item. The scanner shows the price of one piece.
-2. The receipt shows "6 buah" and "Dibayar". The player types how many pieces to pay for. 3 pieces cost 2, 4 cost 3, 5 cost 4, and 6 cost 4.
-3. The free pieces get a red "Gratis" ribbon.
+2. The receipt shows "6 buah" and "Bayar ... buah". The player types how many pieces to pay for. 3 pieces cost 2, 4 cost 3, 5 cost 4, and 6 cost 4.
+3. The free pieces get a red "Gratis" ribbon. They have it from the scan while Nenek guides the first customer, and from the second miss.
 4. The player multiplies the paid pieces by the price, then adds the next item.
+
+A player who types the price of the paid pieces in step 2 is right too, and skips the multiplication.
 
 The screens of World 5 never say "50%". Percentages start in 6-1.
 
@@ -368,8 +370,8 @@ A wrong discount gets the same three steps.
 
 | Miss | Half price | Buy 2, get 1 free |
 |---|---|---|
-| First | The customer looks puzzled | The customer looks puzzled |
-| Second | Grandma halves the tens, then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." | "Tiap 3 buah, 1 gratis. Sisanya dibayar." |
+| First | The customer looks puzzled | The customer looks puzzled: "Hmm, bayar berapa buah?" |
+| Second | Grandma halves the tens, then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." | "Yang gratis tidak dibayar. Hitung sisanya." |
 | Third | Two equal rows of blocks, with tens and ones | Groups of three, with the free piece crossed out |
 
 In World 6, the three steps work the same way for every new sum.
@@ -990,7 +992,7 @@ Do not build Worlds 2 to 6 until kids enjoy World 1. If the World 1 test changes
 | World 4 boss | The evening before a holiday, with two queues and one missing price in every order |
 | Discounts | One discount in each order, solved first. Half price and "buy 2, get 1 free" are never in the same order, so an order has at most three sums. |
 | Discounts in co-op | The items player works out the discount and sends the new price. The money player adds. |
-| Free items | The player first types how many pieces to pay for, then multiplies |
+| Free items | The player first types how many pieces to pay for, then multiplies. Typing their price at once is right too |
 | Rushes | One in each 5-3 shift, for two customers with smaller orders. It is announced first and never interrupts an order. |
 | Large payments | 150 and 200 are two notes, taken with one tap. The drawer does not change. |
 | World 5 boss | A midnight sale with one big item in every order. The shop stays bright. |

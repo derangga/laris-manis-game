@@ -189,7 +189,8 @@ export async function serveDeal(page: Page) {
     await typeTotal(page, sum);
     await page.clock.runFor(1000);
   };
-  const bundle = first!.match(/^(\d+) .*harga satu (\d+)$/);
+  // Its free pieces are named already while Nenek explains them.
+  const bundle = first!.match(/^(\d+) .*harga satu (\d+)(, \d+ gratis)?$/);
   let total: number;
   if (bundle) {
     // Each third piece is free: the pieces to pay for come first.

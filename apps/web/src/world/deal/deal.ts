@@ -1,5 +1,6 @@
 // What the hypermarket adds to the shift screen. It loads with the world's set.
 import { isBig } from "@laris/game/deals";
+import { currentLine } from "@laris/game/customer";
 import type { Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
@@ -34,6 +35,10 @@ export const deal: OrderParts = {
   // every customer says.
   said({ index, customer }: Shift) {
     const [first] = customer.items;
+    // The only sum whose answer is not money, so a wrong one asks for the pieces again.
+    if (isWaiting(customer) && customer.misses > 0 && currentLine(customer).op === "free") {
+      return m.deal_again();
+    }
     if (!isWaiting(customer) || customer.misses > 0 || !first) {
       return undefined;
     }

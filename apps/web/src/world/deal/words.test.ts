@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
 import type { Item } from "@laris/game/customer";
+import "@laris/game/deals";
 import { money } from "@laris/game/money";
+import { start } from "@laris/game/shift";
+import type { StageId } from "@laris/game/stages";
 import messages from "../../../messages/id.json";
-import { dealLabel, isSolved } from "./labels";
+import { dealLabel, isMarked, isSolved } from "./labels";
 
 // Percentages start in World 6 (game proposal: Discounts).
 test("no text says 50%", () => {
@@ -34,4 +37,17 @@ test("the discount is solved after the first sum, never for one who gave up", ()
   expect(isSolved({ phase: "asking", line: 1 })).toBe(true);
   expect(isSolved({ phase: "paying", line: 0 })).toBe(true);
   expect(isSolved({ phase: "gaveUp", line: 0 })).toBe(false);
+});
+
+test("the free pieces are marked while Nenek explains them, and a half price only once solved", () => {
+  const marked = (stage: StageId, guided: boolean, misses: number, revealed = true) => {
+    const shift = start(stage, { players: "solo", timer: true, patient: false, guided }, 42, 0);
+    const items = shift.customer.items.map((one) => ({ ...one, revealed }));
+    return isMarked({ ...shift, customer: { ...shift.customer, items, misses } });
+  };
+  expect(marked("5-2", true, 0, false)).toBe(false);
+  expect(marked("5-2", true, 0)).toBe(true);
+  expect(marked("5-2", false, 1)).toBe(false);
+  expect(marked("5-2", false, 2)).toBe(true);
+  expect(marked("5-1", true, 2)).toBe(false);
 });

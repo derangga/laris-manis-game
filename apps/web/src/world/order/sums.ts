@@ -40,7 +40,8 @@ export function sumReceipt(customer: Customer, typed: string, state: ReceiptStat
   const { length } = linesOf(customer.items);
   const done = !isWaiting(customer) && customer.phase !== "gaveUp";
   const sum = length > 1 ? [text, dots(done ? length : customer.line, length)] : text;
-  return { sum, label: labelOf(line)(), typed, state };
+  const unit = line.op === "free" ? m.receipt_unit() : undefined;
+  return { sum, label: labelOf(line)(), typed, unit, state };
 }
 
 // The two discount lines have only the number they start from.

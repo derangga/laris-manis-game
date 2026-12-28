@@ -1,7 +1,7 @@
 // From a finished minimarket into the hypermarket, which is only 3D.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, serveDeal, tapWhenReady } from "./play";
+import { endShift, serveDeal, tapWhenReady, typeTotal } from "./play";
 
 let errors: Array<string>;
 
@@ -86,6 +86,29 @@ test("Hypermarket leads to 5-1, and its stars survive a reload", async ({ page }
   await expect(passed).toBeVisible();
   await expect(button(page, /^Hypermarket 5-2, main berikutnya/)).toBeVisible();
   await expect(page.getByRole("img", { name: "1 dari 12 bintang" })).toBeVisible();
+});
+
+test("5-2 shows what is free, asks for pieces, and takes their price as well", async ({ page }) => {
+  await start(page, { ...stagesOf([4], 3), "5-1": earned(2) });
+  await tap(page, /^Hypermarket 5-2, main berikutnya/);
+  await tap(page, "Mulai");
+  const scan = page.getByRole("button", { name: /^Pindai \d+ / });
+  await expect(scan).toBeVisible();
+  await expect(page.getByText("Gratis", { exact: true })).toHaveCount(0);
+  await scan.tap();
+  const bundle = page.getByRole("button", { name: /harga satu \d+, \d+ gratis$/ });
+  const [count = 0, price = 0, free = 0] = (await bundle.getAttribute("aria-label"))!
+    .match(/\d+/g)!
+    .map(Number);
+  await expect(page.getByText("Gratis", { exact: true })).toHaveCount(free);
+  await expect(page.getByText(`${free} gratis. Bayar berapa buah?`)).toBeVisible();
+
+  // Without the discount it is not right, and the customer says what to type.
+  await typeTotal(page, count * price);
+  await expect(page.getByText("Hmm, bayar berapa buah?")).toBeVisible();
+  const paid = (count - free) * price;
+  await typeTotal(page, paid);
+  await expect(page.getByText(`${paid} + ? =`)).toBeVisible();
 });
 
 test("with 5 minimarket stars, or without 4-4, the hypermarket stays closed", async ({ page }) => {

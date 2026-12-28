@@ -145,13 +145,18 @@ export function apply(
         return reject("priceHidden");
       }
       const { line, misses, worstMisses } = customer;
-      if (action.amount !== currentLine(customer).answer) {
+      const lines = linesOf(customer.items);
+      // The price of the pieces to pay for answers their number too. It is always the higher one.
+      const priced =
+        currentLine(customer).op === "free" && action.amount === lines[line + 1]?.answer;
+      if (!priced && action.amount !== currentLine(customer).answer) {
         // All sums of one order are one answer, so only its first miss counts.
         return accept(miss({ misses: misses + 1 }, misses === 0 && worstMisses === 0));
       }
-      if (line + 1 < linesOf(customer.items).length) {
+      const next = line + (priced ? 2 : 1);
+      if (next < lines.length) {
         const worst = Math.max(worstMisses, misses);
-        return accept(update({ line: line + 1, misses: 0, worstMisses: worst }));
+        return accept(update({ line: next, misses: 0, worstMisses: worst }));
       }
       return accept({ ...update({ phase: "paying" }), wait: stopPatience(shift, now) });
     }

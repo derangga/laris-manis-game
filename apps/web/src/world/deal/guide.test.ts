@@ -47,9 +47,12 @@ describe("dealGuide", () => {
     expect(guide(first)?.line).toBe(m.guide_free_scan());
     let shift = scan(first, 0);
     const { count = 0, price } = shift.customer.items[0]!;
-    expect(guide(shift)).toEqual({ line: m.guide_free({ count }), at: layout.tips.answer });
+    const free = Math.floor(count / 3);
+    // On the box, which the word after it moves to the left.
+    const { x, y } = layout.tips.answer;
+    expect(guide(shift)).toEqual({ line: m.guide_free({ free }), at: { x: x - 46, y } });
     shift = answer(shift);
-    const paid = count - Math.floor(count / 3);
+    const paid = count - free;
     expect(guide(shift)?.line).toBe(m.guide_free_times({ count: paid, price }));
     shift = answer(shift);
     expect(guide(shift)).toBeNull();

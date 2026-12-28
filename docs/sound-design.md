@@ -80,7 +80,7 @@ All sounds of World 1 stay. Each new customer gets their own pitch for `hello` a
 | `nofind` | 4 | The scanner shows "?" | The same beep, lower, like a question | No |
 | `belt` | 4 | New items arrive on the belt | Soft low roll | No |
 | `shelf` | 4 | The price shelf opens or closes | Light wooden slide | No |
-| `free` | 5 | The "Gratis" ribbon appears | Paper pop with a small bell | No |
+| `free` | 5 | The free pieces are worked out | Paper pop with a small bell | No |
 | `speaker` | 5 | "Sebentar lagi ramai!" and "Fiuh, sepi lagi." | Three soft notes, like a shop speaker | No |
 | `rush` | 5 | "Serbu!" | A quick wooden roll going up | No |
 | `heavy` | 5 | A big item is put on the counter | Deep, soft thump | No |

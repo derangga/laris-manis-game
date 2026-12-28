@@ -1,7 +1,7 @@
 // The World 5 belt: the items with their discount, the scanner and the yellow sale sign (design:
 // DealItem, PromoSign). BeltView is not used: it brings the price shelf with it.
 import { halfMark } from "@laris/art/hypermarket-marks";
-import type { Customer, Item } from "@laris/game/customer";
+import type { Item } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { createMemo, For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
@@ -12,7 +12,7 @@ import { scannerAt } from "../basket/belt";
 import "../basket/basket.css";
 import { dealArt } from "./art";
 import { dealRow, itemMark, RIBBON, scannerMark } from "./belt";
-import { dealLabel, isSolved } from "./labels";
+import { dealLabel, isMarked, isSolved } from "./labels";
 import { Rush } from "./Rush";
 import { ShopClock } from "./ShopClock";
 import "./deal.css";
@@ -144,21 +144,21 @@ function Scanner(props: { reading: number | undefined; half: boolean; wide: bool
 }
 
 // The items of one customer, who arrive together.
-function Row(props: { customer: Customer; wide: boolean; onTap: (item: number) => void }) {
-  const row = () => dealRow(props.customer.items, props.wide);
+function Row(props: { shift: Shift; wide: boolean; onTap: (item: number) => void }) {
+  const row = () => dealRow(props.shift.customer.items, props.wide);
   onSettled(() => {
     play("belt");
   });
   return (
     <div class="basket-row" style={{ left: `${row().left}px`, gap: `${row().gap}px` }}>
-      <For each={props.customer.items} keyed={false}>
+      <For each={props.shift.customer.items} keyed={false}>
         {(item, i) => (
           <Show when={row().places[i]}>
             {(place) => (
               <DealItem
                 item={item()}
                 place={place()}
-                solved={isSolved(props.customer)}
+                solved={isMarked(props.shift)}
                 onTap={() => props.onTap(i)}
               />
             )}
@@ -214,7 +214,7 @@ export function DealView(props: {
         wide={props.wide}
       />
       <Show when={asking()}>
-        <Row customer={customer()} wide={props.wide} onTap={props.onTap} />
+        <Row shift={props.now.shift} wide={props.wide} onTap={props.onTap} />
         {/* Until the total is right: it says which rule to use. */}
         <p class={["lm deal-promo", { "deal-promo-wide": props.wide }]}>
           {customer().items[0]?.deal === "free" ? m.deal_sign_free() : m.deal_sign_half()}

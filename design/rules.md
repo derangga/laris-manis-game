@@ -83,7 +83,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 - A wrong tap on the price shelf is not a mistake: "Bukan yang itu. Cari yang sama, ya."
 - With two queues the game asks "Siapa dulu?". A customer who leaves the other queue says "Maaf, lain kali saja, ya."
 - A discount sign says "Setengah harga" or "Beli 2 gratis 1" in World 5, never "50%". World 6 uses "Diskon 10%", "Diskon 25%" and "Diskon 50%", and no other percentage.
-- For a half price, Nenek halves the tens and then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." For free items: "Tiap 3 buah, 1 gratis. Sisanya dibayar."
+- For a half price, Nenek halves the tens and then the ones: "Setengah 20 itu 10. Setengah 8 itu 4." For free items: "Yang gratis tidak dibayar. Hitung sisanya."
 - For a sum in World 5, Nenek starts from the bigger number, whichever comes first.
 - A rush has three announcements: "Sebentar lagi ramai!", "Serbu!" and "Fiuh, sepi lagi."
 - For a percentage, Nenek uses halves: "Setengah 80 itu 40. Lalu setengah lagi." 10% is "dibagi 10". The amount taken off is "Potongan" and the price after it is "Harga baru".

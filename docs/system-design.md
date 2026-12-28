@@ -230,7 +230,7 @@ The seed picks the items, their prices, the discount and the number of pieces.
 
 - The normal items are shampoo, detergent, cooking oil and rice, with their World 4 prices.
 - The solo minimum is 2 customers and the target is 3, or 4 in 5-3. In co-op they are 3 and 5, or 3 and 6 in 5-3.
-- An order has one discount, and the discounted item is always the first. It becomes two or three lines. Half price: 24 : 2, 12 + 14 and 26 + 18. Buy 2, get 1 free: 4 pieces to pay for out of 6, 4 × 7 and 28 + 15.
+- An order has one discount, and the discounted item is always the first. It becomes two or three lines. Half price: 24 : 2, 12 + 14 and 26 + 18. Buy 2, get 1 free: 4 pieces to pay for out of 6, 4 × 7 and 28 + 15. There the answer 28 on the first line is right too, and skips the second.
 - The pieces to pay for are the pieces minus one for every full group of three: `count - Math.floor(count / 3)`.
 - A half price item always has an even price, so every result is whole.
 - The customer pays with the smallest amount above the total: 50, 100, 150 or 200. The total is never exactly one of these. Change is at least 1 and at most 49, so the drawer still holds 1, 2, 5, 10 and 20.
