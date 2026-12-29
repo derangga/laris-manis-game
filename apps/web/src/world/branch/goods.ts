@@ -13,6 +13,7 @@ export const branchGoods = {
   batik: { name: m.item_batik },
   gelang: { name: m.item_gelang },
   kain: { name: m.item_kain },
+  bajaj: { name: m.item_bajaj },
 };
 
 const byKind: Partial<Record<ItemKind, (typeof branchGoods)["tas"]>> = branchGoods;

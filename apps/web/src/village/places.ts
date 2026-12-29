@@ -36,6 +36,15 @@ export type Place = {
   readonly boxes?: Spot;
   // Where a cake grows by a tier for each customer served, in the stage with flowers.
   readonly cake?: { readonly stage: StageId; readonly at: Spot };
+  // The sign of a new branch, where it opens: a cloth over each word, in the order in
+  // which they fall, and how far each falls to be gone. `counter` is the whole name behind a result,
+  // and `foot` the middle of the board's lower edge, under which the customer speaks.
+  readonly shopSign?: {
+    readonly board: string;
+    readonly cloths: ReadonlyArray<readonly [part: string, fall: number]>;
+    readonly counter: string;
+    readonly foot: { readonly at: Spot; readonly up: number };
+  };
   // The part that comes down as the shop closes.
   readonly blind?: string;
   // The way of the people who stroll by.

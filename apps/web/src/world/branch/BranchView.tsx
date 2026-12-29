@@ -3,6 +3,7 @@
 import { percentMark, shell } from "@laris/art/branch-marks";
 import type { Item } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
+import type { StageId } from "@laris/game/stages";
 import { createMemo, For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
@@ -11,7 +12,7 @@ import { scannerAt } from "../basket/belt";
 import { Cash } from "../change/ChangeView";
 import "../basket/basket.css";
 import "../deal/deal.css";
-import { branchArt } from "./art";
+import { branchArt, BranchPiece } from "./art";
 import {
   beltPrice,
   branchLabel,
@@ -27,7 +28,7 @@ import kotak from "./pictures/kotak.webp";
 type Place = ReturnType<typeof branchRow>["places"][number];
 
 // The full boxes, each with its souvenir and its 10, and the loose pieces.
-function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
+function Group(props: { item: Item; stage: StageId; group: NonNullable<Place["group"]> }) {
   return (
     <>
       <For each={props.group.boxes} keyed={false}>
@@ -46,7 +47,7 @@ function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
               class="lm-abs"
               style={{ left: `${props.group.box * 0.22}px`, top: `${props.group.box * 0.42}px` }}
             >
-              <branchArt.Piece kind={props.item.kind} width={props.group.box / 2} />
+              <BranchPiece kind={props.item.kind} stage={props.stage} width={props.group.box / 2} />
             </span>
             <span class="lm branch-ten">10</span>
           </span>
@@ -55,7 +56,7 @@ function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
       <For each={props.group.spots} keyed={false}>
         {(at) => (
           <span class="lm-abs" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
-            <branchArt.Piece kind={props.item.kind} width={props.group.piece} />
+            <BranchPiece kind={props.item.kind} stage={props.stage} width={props.group.piece} />
           </span>
         )}
       </For>
@@ -63,7 +64,13 @@ function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
   );
 }
 
-function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: () => void }) {
+function BranchItem(props: {
+  item: Item;
+  stage: StageId;
+  place: Place;
+  solved: boolean;
+  onTap: () => void;
+}) {
   // The old price stays beside the new one.
   const old = () => !!props.item.percent && props.solved && props.item.revealed;
   const price = () => (old() ? newPrice(props.item) : beltPrice(props.item, props.solved));
@@ -102,7 +109,7 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
               class="lm-abs"
               style={{ left: `${(props.place.width - props.place.piece) / 2}px` }}
             >
-              <branchArt.Piece kind={props.item.kind} width={props.place.piece} />
+              <BranchPiece kind={props.item.kind} stage={props.stage} width={props.place.piece} />
             </span>
           }
         >
@@ -113,7 +120,7 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
                 <span class="branch-wrap" />
               </Show>
               <span class="lm-abs" style={{ left: `${(props.place.width - group().width) / 2}px` }}>
-                <Group item={props.item} group={group()} />
+                <Group item={props.item} stage={props.stage} group={group()} />
               </span>
             </>
           )}
@@ -146,7 +153,9 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
       >
         {/* The price of one, so a small picture of one. */}
         <Show when={props.place.group}>
-          {(group) => <branchArt.Piece kind={props.item.kind} width={group().tagPiece} />}
+          {(group) => (
+            <BranchPiece kind={props.item.kind} stage={props.stage} width={group().tagPiece} />
+          )}
         </Show>
         <Show when={old()}>
           <s class="deal-old">{props.item.price}</s>
@@ -205,6 +214,7 @@ function Row(props: { shift: Shift; wide: boolean; onTap: (item: number) => void
             {(place) => (
               <BranchItem
                 item={item()}
+                stage={props.shift.stage}
                 place={place()}
                 solved={isSolved(props.shift.customer, i)}
                 onTap={() => props.onTap(i)}

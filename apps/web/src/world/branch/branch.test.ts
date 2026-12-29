@@ -129,3 +129,35 @@ test("a price in shells says kerang, and the price in coins comes only after its
     40, 8,
   ]);
 });
+
+test("in 6-4 three full boxes end at 194 with a jacket, and at 236 with a jacket and a bajaj", () => {
+  const percent = branchRow([{ count: 30 }, { percent: 50 }], false).places;
+  expect(percent.map(({ x, width }) => [x, width])).toEqual([
+    [4, 78],
+    [90, 104],
+  ]);
+  const shelled = [{ count: 30, shells: shells(45) }, { price: money(100) }, { price: money(55) }];
+  const last = branchRow(shelled, false).places.at(-1)!;
+  expect(last.x + last.width).toBe(scannerAt(false).x);
+  const boxes: Item = { kind: "bakpia", price: money(8), count: 30, revealed: true };
+  expect(branchLabel(boxes, false)).toBe("3 kotak bakpia, harga satu 8");
+  // Every order can be said, and no price in coins before its sum.
+  let inShells = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    for (const item of customerAt("6-4", seed, 0).items) {
+      const said = branchLabel({ ...item, revealed: true }, false);
+      if (item.shells) {
+        inShells++;
+        expect(said).toEndWith(`harga satu ${item.shells} kerang`);
+        expect([screenPrice(item, false), Number(beltPrice(item, false))]).toEqual([
+          undefined,
+          Number(item.shells),
+        ]);
+      }
+    }
+  }
+  expect(inShells).toBeGreaterThan(0);
+  // The tag of one box is wider than the box, and stays on the screen.
+  const [one] = branchRow([{ count: 10 }, { percent: 50 }], false).places;
+  expect([one!.x, one!.width]).toEqual([4, 62]);
+});

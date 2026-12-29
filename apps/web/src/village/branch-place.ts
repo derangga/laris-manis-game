@@ -45,3 +45,18 @@ export const BRANCH: Place = {
     cilik: "Cilik",
   },
 };
+
+// Jakarta opens with the name of the shop under cloths. Only jakarta.glb has these parts.
+export const JAKARTA: Place = {
+  ...BRANCH,
+  shopSign: {
+    board: "Sign",
+    cloths: [
+      ["Cloth_Laris", 1.71],
+      ["Cloth_Manis", 1.71],
+      ["Cloth_Jakarta", 1.38],
+    ],
+    counter: "Sign_Counter",
+    foot: { at: [-1.36, 1.66], up: 0.97 },
+  },
+};

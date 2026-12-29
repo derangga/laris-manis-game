@@ -16,7 +16,7 @@ import { blinks, camerasOf, facing, oyenOf, partOf, pose, ramp, sized } from "./
 import type { Act, Spot } from "./figures";
 import { COUNTER } from "./places";
 import type { Place } from "./places";
-import { cakeOf, roomOf } from "./things";
+import { cakeOf, nowhere, roomOf } from "./things";
 
 // In the sun, and with room for both arms of Nenek.
 export const TALA_AT: Spot = [-0.03, 0.52];
@@ -101,8 +101,8 @@ export function backdropThings(
 export const duskOf = (place: Place, stage: StageId | undefined) =>
   place.holiday && place.holiday.stage === stage ? place.holiday.dusk : 0;
 
-// The room, the cake as far as it got, and the blind that comes down as the shop closes: `come`
-// from 0 to 1.
+// The room, the cake as far as it got, the sign of a new branch once it is passed, and the blind
+// that comes down as the shop closes: `come` from 0 to 1.
 function shopOf(
   model: Look3Model,
   backdrop: Backdrop,
@@ -112,6 +112,11 @@ function shopOf(
   const dusk = mix(duskOf(place, stage), 1, come);
   const room = roomOf(model, place, stage, { dusk, over: true });
   const cake = place.cake?.stage === stage ? cakeOf(model, CAKE_AT, served) : [];
+  // All its cloths are off, also where two customers were enough to pass.
+  const sign =
+    backdrop === "cheer" && place.shopSign
+      ? [{ part: partOf(model, place.shopSign.counter), rows: nowhere }]
+      : [];
   const blind =
     backdrop === "closing" && place.blind
       ? [
@@ -121,7 +126,7 @@ function shopOf(
           },
         ]
       : [];
-  return [...room, ...cake, ...blind];
+  return [...room, ...cake, ...sign, ...blind];
 }
 
 /** Where the bubble and the jar go, from the bottom left corner of the approved phone. */

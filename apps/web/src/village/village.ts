@@ -14,6 +14,7 @@ import bandung from "../world/bandung.glb?url";
 import branchPeople from "../world/branch-people.glb?url";
 import hypermarketPeople from "../world/hypermarket-people.glb?url";
 import hypermarket from "../world/hypermarket.glb?url";
+import jakarta from "../world/jakarta.glb?url";
 import marketPeople from "../world/market-people.glb?url";
 import market from "../world/market.glb?url";
 import minimarketPeople from "../world/minimarket-people.glb?url";
@@ -23,7 +24,7 @@ import yogya from "../world/yogya.glb?url";
 import { BAKERY } from "./bakery-place";
 import { cameraAt, viewsOf } from "./camera";
 import { duskAt, duskOf, backdropCamera, resultLayout, backdropThings } from "./backdrop";
-import { BRANCH } from "./branch-place";
+import { BRANCH, JAKARTA } from "./branch-place";
 import { loadGround } from "./ground";
 import { HYPERMARKET } from "./hypermarket-place";
 import { villageLayout } from "./layout";
@@ -61,6 +62,7 @@ const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: 
   "6-1": { files: [...SHOP, bandung], place: BRANCH },
   "6-2": { files: [...SHOP, yogya], place: BRANCH },
   "6-3": { files: [...SHOP, bali], place: BRANCH },
+  "6-4": { files: [...SHOP, jakarta], place: JAKARTA },
 };
 
 globalThis.loaded?.("village");

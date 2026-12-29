@@ -453,6 +453,9 @@ The register and the scanner never add anything up.
 - A price in shells is on a `sand` tag, "40" and a shell, beside a sign with 1 coin, "= 5" and a shell. It is said as "40 kerang". The scanner shows no number for it.
 - For it the receipt shows "40 : 5 =" with "Harga". After that answer the tag shows the price in coins, and no screen, label or help shows that price before, and nothing says it. The bracelets are then added up as "4 × 8 =" with "Jumlah".
 - In 6-3 Bli Selancar says "4 gelang, Bli!".
+- In 6-4 a sign with "Laris Manis" above "Jakarta" hangs between the customer and grandma, under three cloths. Each customer served takes one away, in the order "Laris", "Manis", "Jakarta". It falls in under a second, and with reduced motion it is gone at once. The customer's bubble is under the sign, and grandma's bubble covers it.
+- Behind the results of a passed 6-4 the whole sign hangs from the front of the counter, also with two customers served. After a failed shift there is no sign.
+- In 6-4 the sums are in this order. With a percentage: the boxes, the percentage (two sums for 10% and 25%, one for 50%), then "Jumlah". With shells: "Harga", the boxes, "Jumlah" with the jacket or shirt, then "Jumlah" with the bajaj.
 
 ### Single player
 

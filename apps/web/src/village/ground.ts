@@ -10,6 +10,8 @@ import bandungLarge from "../world/ground/bandung-ground-large.webp";
 import bandung from "../world/ground/bandung-ground.webp";
 import hypermarketLarge from "../world/ground/hypermarket-ground-large.webp";
 import hypermarket from "../world/ground/hypermarket-ground.webp";
+import jakartaLarge from "../world/ground/jakarta-ground-large.webp";
+import jakarta from "../world/ground/jakarta-ground.webp";
 import marketLarge from "../world/ground/market-ground-large.webp";
 import market from "../world/ground/market-ground.webp";
 import minimarketLarge from "../world/ground/minimarket-ground-large.webp";
@@ -29,6 +31,7 @@ const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
   "6-1": [bandung, bandungLarge],
   "6-2": [yogya, yogyaLarge],
   "6-3": [bali, baliLarge],
+  "6-4": [jakarta, jakartaLarge],
 };
 
 // The shorter side of the window is the height of the game, also while a phone is held upright.

@@ -8,6 +8,8 @@ import { scannerAt } from "../basket/belt";
 import { nameIn } from "./goods";
 
 export const PERCENT_MARK = 40;
+// The tag of a group: the small picture of one and a price of one digit.
+const GROUP_TAG = 62;
 
 // How many full boxes of ten, and how many pieces beside them.
 export const boxesOf = (count: number) => ({ boxes: Math.floor(count / 10), loose: count % 10 });
@@ -24,7 +26,7 @@ function pieceOf(boxes: number, loose: number, wide: boolean) {
 }
 
 // Full boxes of ten, two below and one on top, and beside them the loose pieces, up to three behind
-// and two in front. A few bracelets are loose pieces with no box.
+// and two in front. A few bracelets are loose pieces with no box, and 6-4 has no loose piece.
 function groupLayout(count: number, wide: boolean) {
   const { boxes, loose } = boxesOf(count);
   const narrowBox = boxes > 1 ? 38 : 52;
@@ -57,7 +59,7 @@ function groupLayout(count: number, wide: boolean) {
     };
   });
   return {
-    width: boxWidth + gap + piece + (columns - 1) * step,
+    width: loose ? boxWidth + gap + piece + (columns - 1) * step : boxWidth,
     height,
     piece,
     // The small picture of one, beside the price.
@@ -83,8 +85,8 @@ export function branchRow(
     if (wide) {
       return two ? 30 : 16;
     }
-    // The tag of a shirt of 100 is wider than the shirt: answer 6 of docs/3d-world-6-plan.md.
-    if (!inShells && items.some(({ count }) => count)) {
+    // Answer 6 of docs/3d-world-6-plan.md: a shirt of 100 after loose pieces needs 6, a percentage 8.
+    if (!inShells && items.some(({ count }) => count) && !items.some(({ percent }) => percent)) {
       return 6;
     }
     return two ? 8 : 4;
@@ -102,7 +104,9 @@ export function branchRow(
     // Room for the tags of an order with shells: "[bracelet] 40 [shell]", and a price of 100.
     const shellTag = wide ? 112 : 101;
     const longTag = inShells && (price ?? 0) >= 100 ? 69 : 0;
-    const width = Math.max(goods, shells ? shellTag : longTag);
+    // The tag of one box is wider than the box, and nothing starts left of the belt's first item.
+    const groupTag = group ? GROUP_TAG : 0;
+    const width = Math.max(goods, groupTag, shells ? shellTag : longTag);
     const side = (width - piece) / 2;
     const place = {
       x,
@@ -151,7 +155,12 @@ function groupName({ kind, count }: Item): string {
     return goods;
   }
   const { boxes, loose } = boxesOf(count);
-  return boxes ? m.branch_group({ boxes, loose, item: goods }) : `${count} ${goods}`;
+  if (!boxes) {
+    return `${count} ${goods}`;
+  }
+  return loose
+    ? m.branch_group({ boxes, loose, item: goods })
+    : m.branch_full({ boxes, item: goods });
 }
 
 // Never the price before the scan, nor the new one or the one in coins before `solved`.

@@ -137,6 +137,7 @@ test("each sum of boxes says what it counts", async () => {
 test("no receipt, help or order gives the price in coins before the sum of its shells", async () => {
   const set = await loadSet("6-3");
   expect(set.change?.sign("6-3")).toBe("Bali 6-3");
+  expect(set.change?.sign("6-4")).toBe("Jakarta 6-4");
   const first = customerAt("6-3", 1, 0);
   // 4 bracelets at 40 shells, which is 8 each.
   const customer = {

@@ -13,10 +13,14 @@ const PUPPET_LOW = 116;
 
 export function BranchBubble(props: Omit<Parameters<typeof OrderBubble>[0], "under">) {
   const line = () => puppetSays(props.shift);
+  // A box order is wider, up to 5 from the edge of the scene.
   const layout = () => {
-    const { bubble, wide } = props.layout;
+    const { bubble, wide, scene } = props.layout;
     return !wide && props.shift.customer.items[0]?.count
-      ? { ...props.layout, bubble: { ...bubble, maxWidth: BOXES_WIDTH } }
+      ? {
+          ...props.layout,
+          bubble: { ...bubble, maxWidth: Math.min(BOXES_WIDTH, scene - 5 - bubble.x) },
+        }
       : props.layout;
   };
   const low = () => !props.layout.wide && props.layout.view.height < SHORT;

@@ -30,6 +30,8 @@ const WAIST = 0.5;
 const HELD_OUT: Vec3 = [0.51, 0.77, 0.11];
 // From the edge of a bubble to the end of its tail.
 const TAIL = 16;
+// From the side of a bubble to the edge of the scene.
+const MARGIN = 5;
 // The middle of the open palm, from the feet of one at the station.
 const OPEN_HAND: Vec3 = [0.47, 0.76, 0.09];
 // From the middle of Nenek's face to its side.
@@ -45,6 +47,10 @@ const ROWS = 63;
 const BROW = 1.24;
 // The top of a customer's face, under their hair and hat.
 const FACE_TOP = 1.39;
+// Under the sign of a shop, two lines of a bubble reach this much further down, and so does the bar.
+const LOWER_BAR = 12;
+// From the lower edge of that sign to the bubble.
+const UNDER_SIGN = 2;
 // PatienceBar over the edge of a work table, and how far it reaches under the side of the largest
 // head, where every chin is narrower.
 const OVER_TABLE = 0;
@@ -106,6 +112,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   const note = count([x + right, y - front], up);
   const bubbleX = count(station.at, EYES, HEAD).x + TAIL;
   const goodbye = far(station.at, EYES, HEAD);
+  const goodbyeX = goodbye.x + TAIL;
   const waist = count(station.at, WAIST);
   const meterWidth = wide ? METER.wide : METER.small;
   // Nenek's bubble ends beside her face, its tail outside it.
@@ -159,6 +166,24 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
     };
   }
 
+  // Under the sign of a shop: beside the face, on a small phone also over Nenek, and for one who
+  // leaves under where the sign is from further away.
+  function underSign(view: ReturnType<typeof through>) {
+    const foot = place.shopSign?.foot;
+    if (!foot) {
+      return undefined;
+    }
+    // Its tail 4 from the side of the largest head, as `speaks` has it.
+    const x = view(station.at, EYES, HEAD).x + TAIL - 4;
+    const beside = view(present(helping.at(-1), "a spot"), EYES, -FACE).x;
+    return {
+      x,
+      y: view(foot.at, foot.up).y + UNDER_SIGN,
+      maxWidth: wide ? Math.max(TIGHT, beside - x) : width - x - MARGIN,
+      goodbye: { x: goodbyeX, y: far(foot.at, foot.up).y + UNDER_SIGN },
+    };
+  }
+
   const layout: Layout = {
     ...base,
     // The trays of a small phone are 56 apart.
@@ -169,9 +194,9 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
       x: bubbleX,
       // Beside the eyes, and under the pills of the top bar.
       y: Math.max(58, count(station.at, EYES).y - 62),
-      maxWidth: Math.min(260, width - bubbleX - 5),
+      maxWidth: Math.min(260, width - bubbleX - MARGIN),
       // Over their shoulder, so that it leaves Tala free.
-      goodbye: { x: goodbye.x + TAIL, y: goodbye.y - 78 },
+      goodbye: { x: goodbyeX, y: goodbye.y - 78 },
     },
     // Over a work table the camera is close, so the bar lies beside their chin, over the front of
     // the counter.
@@ -180,7 +205,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
         ? { x: Math.max(4, waist.x - meterWidth / 2), y: waist.y - METER.height / 2 }
         : {
             x: count(station.at, EYES, HEAD).x - BESIDE_CHIN,
-            y: tableEdge - METER.height - OVER_TABLE,
+            y: tableEdge - METER.height - OVER_TABLE + (place.shopSign ? LOWER_BAR : 0),
           },
     hint: {
       right: hintRight,
@@ -271,7 +296,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   return {
     ...layout,
     sides,
-    bubble: { ...speaks(count), goodbye: layout.bubble.goodbye },
+    bubble: underSign(count) ?? { ...speaks(count), goodbye: layout.bubble.goodbye },
     // Beside her eyes, and four rows high under the top bar. Over a work table the camera rests where
     // the drawer is seen, and there is room only over the heads.
     hint: table
@@ -284,7 +309,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
         },
     guide: overHeads,
     change: {
-      bubble: speaks(drawer),
+      bubble: underSign(drawer) ?? speaks(drawer),
       hint: drawn,
       guide: overHeads,
       // PaidAmount, 74 wide, on the front of the counter under the note.

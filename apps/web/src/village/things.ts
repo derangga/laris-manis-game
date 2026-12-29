@@ -1,6 +1,6 @@
 // Everyone and everything that moves in the village at a moment of the shift. All movement is a
 // function of the shift, its moments and the game clock, so a pause freezes it.
-import { customerAt, notesOf } from "@laris/game/customer";
+import { customerAt, isCounted, notesOf } from "@laris/game/customer";
 import { patienceLeft } from "@laris/game/shift";
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
@@ -78,6 +78,8 @@ const WAVE_MS = 1900;
 const STROLL_SPEED = 1.3;
 const STROLL_EVERY = 26_000;
 
+// How long a cloth of the sign takes to fall.
+const CLOTH_MS = 700;
 // How high each tier of the cake stands on the one under it, and how far it drops in.
 const TIERS = ["Cake_1", "Cake_2", "Cake_3"];
 const DROP = 0.45;
@@ -107,7 +109,7 @@ const A_BAG: Holds = () => ({ boxes: 0, bag: true });
 const setOff = (t: number) => (t < 0.2 ? (t * t) / 0.36 : (t - 0.1) / 0.9);
 const over = ([x, y]: Spot, height: number): Vec3 => [x, height, -y];
 
-const nowhere = rowsOf(compose([0, 0, 0], facing(0), sized(1)));
+export const nowhere = rowsOf(compose([0, 0, 0], facing(0), sized(1)));
 
 /** What the room of a world shows beside what always stands there: the view outside, and what is up for a holiday. */
 export function roomOf(
@@ -153,6 +155,25 @@ export function cakeOf(model: Look3Model, at: Spot, served: number, fall = 0): A
       moves: true,
     })),
   ];
+}
+
+/** The sign of a new branch, with a cloth over each word that `served` customers have not uncovered.
+ * The one that fell last is `down` of its way there. */
+export function signOf(
+  model: Look3Model,
+  { board, cloths }: NonNullable<Place["shopSign"]>,
+  served: number,
+  down = 1,
+): Array<Drawn3> {
+  const hanging = cloths.flatMap(([name, fall], i): Array<Drawn3> => {
+    if (i < served - 1 || (i === served - 1 && down >= 1)) {
+      return [];
+    }
+    const drop = i < served ? fall * down : 0;
+    const rows = rowsOf(compose([0, -drop, 0], facing(0), sized(1)));
+    return [{ part: partOf(model, name), rows, moves: true }];
+  });
+  return [{ part: partOf(model, board), rows: nowhere }, ...hanging];
 }
 
 const walking = (meters: number, how: number): Act => ({
@@ -761,6 +782,12 @@ export function createThings(
       const dropping = departure?.served && shift.served <= TIERS.length ? departure.at : undefined;
       const fall = dropping === undefined ? 0 : DROP * (1 - inOut(after(dropping, DROP_MS)));
       things.push(...cakeOf(model, place.cake.at, shift.served, fall));
+    }
+    if (place.shopSign) {
+      // Only one who counts uncovers a word, and it falls as they are served. It speeds up.
+      const counted = departure?.served && isCounted(departure.customer);
+      const down = counted ? after(departure.at, CLOTH_MS) ** 2 : 1;
+      things.push(...signOf(model, place.shopSign, shift.served, down));
     }
 
     // The market's street shows also from the counter. In 2-4 the queue is all the crowd there is.
