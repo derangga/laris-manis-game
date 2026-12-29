@@ -46,6 +46,9 @@ const PRICES: Record<ItemKind, [number, number]> = {
   bakpia: [4, 9],
   kunci: [3, 6],
   batik: [60, 100],
+  gelang: [2, 10],
+  kain: [45, 75],
+  bajaj: [35, 65],
 };
 
 const ORDERS = [
@@ -125,10 +128,12 @@ test("the shift length and the solo targets", () => {
     [240_000, 90_000, 2, 3],
     [240_000, 90_000, 2, 3],
     [240_000, 105_000, 2, 3],
+    [240_000, 105_000, 2, 3],
+    [300_000, 120_000, 2, 3],
   ]);
   expect(Object.values(STAGES).map((s) => s.gap)).toEqual([
     2000, 2000, 0, 2000, 2000, 2000, 2000, 0, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000, 2000,
-    2000, 2000, 2000, 2000, 2000,
+    2000, 2000, 2000, 2000, 2000, 2000, 2000,
   ]);
   expect(["1-1", "5-4", "7-1", "toString"].map(isStageId)).toEqual([true, true, false, false]);
 });
@@ -257,8 +262,8 @@ test("World 1 orders are what they were", () => {
   }
 });
 
-test("the stages that teach something new are 1-1, 2-1, 3-1, 3-3, 4-1, 4-3, 4-4, 5-1, 5-2, 6-1 and 6-2", () => {
+test("the stages that teach something new are 1-1, 2-1, 3-1, 3-3, 4-1, 4-3, 4-4, 5-1, 5-2, 6-1, 6-2 and 6-3", () => {
   const guided = Object.entries<Stage>(STAGES).filter(([, stage]) => stage.guided);
-  const ids = ["1-1", "2-1", "3-1", "3-3", "4-1", "4-3", "4-4", "5-1", "5-2", "6-1", "6-2"];
+  const ids = ["1-1", "2-1", "3-1", "3-3", "4-1", "4-3", "4-4", "5-1", "5-2", "6-1", "6-2", "6-3"];
   expect(guided.map(([id]) => id)).toEqual(ids);
 });

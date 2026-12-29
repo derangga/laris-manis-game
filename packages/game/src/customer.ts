@@ -30,12 +30,29 @@ export type Look =
   | "kuat"
   | "piyama"
   | "syal"
-  | "dalang";
+  | "dalang"
+  | "selancar"
+  | "konten"
+  | "cilik";
+
+// A price in Bali: a count of shells, never an amount of money.
+export type Shells = number & { readonly __brand: "Shells" };
+
+const isShells = (value: number): value is Shells => Number.isSafeInteger(value) && value >= 0;
+
+export function shells(value: number): Shells {
+  if (!isShells(value)) {
+    throw new Error(`not a number of shells: ${value}`);
+  }
+  return value;
+}
 
 // The price is hidden from the players until the item is revealed.
 export type Item = {
   readonly kind: ItemKind;
   readonly price: Money;
+  // The price in shells, and `price` is it : 5. No screen may show `price` before that sum is solved.
+  readonly shells?: Shells;
   // Pieces bought as one group, and `price` is for one. Absent: the item is one piece.
   readonly count?: number;
   // The discount on it. Only the first item of an order has one.
@@ -50,6 +67,8 @@ export type Item = {
 export type Line = { readonly answer: Money } & (
   | { readonly op: "+"; readonly parts: ReadonlyArray<number>; readonly item?: number }
   | { readonly op: "×"; readonly item: number; readonly count: number; readonly price: Money }
+  // shells : 5, which is the price.
+  | { readonly op: "shells"; readonly item: number; readonly shells: Shells }
   // Half of the price.
   | { readonly op: ":"; readonly item: number; readonly price: Money }
   // The answer is the number of pieces to pay for.
@@ -141,19 +160,20 @@ const sumOf = (parts: ReadonlyArray<number>): Line => ({
   answer: money(parts.reduce((sum, part) => sum + part, 0)),
 });
 
+// A group is multiplied in two steps: its full tens, then its loose pieces.
+export const productsOf = ({ count = 0, price }: Item, item: number): ReadonlyArray<Line> =>
+  [count - (count % 10), count % 10].flatMap((pieces): ReadonlyArray<Line> =>
+    pieces > 0 ? [{ op: "×", item, count: pieces, price, answer: money(pieces * price) }] : [],
+  );
+
 export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
   if (items[0]?.deal) {
     return theDeals().lines(items);
   }
-  if (items.some(({ percent }) => percent)) {
+  if (items.some(({ percent, shells }) => percent || shells)) {
     return theBranch().lines(items);
   }
-  // A group is multiplied in two steps: its full tens, then its loose pieces.
-  const products = items.flatMap(({ count = 0, price }, item) =>
-    [count - (count % 10), count % 10].flatMap((pieces): ReadonlyArray<Line> =>
-      pieces > 0 ? [{ op: "×", item, count: pieces, price, answer: money(pieces * price) }] : [],
-    ),
-  );
+  const products = items.flatMap(productsOf);
   if (products.length === 0) {
     return [sumOf(items.map((item) => item.price))];
   }
@@ -290,7 +310,7 @@ export const theDeals = (): Deals => present(deals, "the hypermarket's rules");
 
 type Branch = {
   readonly pick: (stage: Extract<Stage, { branch: string }>, random: Random) => Order;
-  // The lines of an order with a percentage.
+  // The lines of an order with a percentage or a price in shells.
   readonly lines: (items: ReadonlyArray<Item>) => ReadonlyArray<Line>;
   // Who comes after the new ones.
   readonly people: ReadonlyArray<Look>;

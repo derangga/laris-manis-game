@@ -39,7 +39,10 @@ export type ItemKind =
   | "syal"
   | "bakpia"
   | "kunci"
-  | "batik";
+  | "batik"
+  | "gelang"
+  | "kain"
+  | "bajaj";
 
 // A half price item, or "buy 2, get 1 free".
 export type Deal = "half" | "free";
@@ -59,7 +62,7 @@ type Paying =
 
 // From World 3 on several of one kind are bought: a range of pieces for each kind in the order.
 // World 4 has one bundle of a kind beside single items. World 5 has one discounted item.
-// World 6 has a percentage or full boxes.
+// World 6 has a percentage, full boxes or prices in shells.
 type Ordering =
   | (Paying & {
       readonly items: Range;
@@ -98,7 +101,7 @@ type Ordering =
     }
   | {
       // The kind of sums in the order.
-      readonly branch: "percent" | "boxes";
+      readonly branch: "percent" | "boxes" | "shells" | "opening";
       readonly total: Range<Money>;
       readonly items?: never;
       readonly maxPerKind?: never;
@@ -218,7 +221,7 @@ const branches = { gap: 2000, length: 240_000, minimum: 2, target: 3, guided: tr
 // in World 3", "Orders and payment in World 4", "Orders and payment in World 5", "Orders and
 // payment in World 6" and "Customer targets", so testing can change them here. The largest total
 // and the notes of World 3 are in bread.ts, the notes of World 4 in basket.ts, the discounts and
-// amounts of World 5 in deals.ts, the percentages and boxes of World 6 in branch.ts.
+// amounts of World 5 in deals.ts, the percentages, boxes and shells of World 6 in branch.ts.
 export const STAGES = {
   "1-1": {
     ...shared,
@@ -413,6 +416,38 @@ export const STAGES = {
     total: range(96, 415),
     patience: 105_000,
     first: ["dalang"],
+  },
+  "6-3": {
+    ...branches,
+    branch: "shells",
+    prices: [
+      // In money, as every price here: 10 to 50 shells.
+      ["gelang", range(2, 10)],
+      ["kain", range(45, 75)],
+      ["batik", range(60, 100)],
+    ],
+    total: range(109, 225),
+    patience: 105_000,
+    first: ["selancar"],
+  },
+  // The boss: the grand opening, with no guide.
+  "6-4": {
+    gap: 2000,
+    length: 300_000,
+    minimum: 2,
+    target: 3,
+    branch: "opening",
+    prices: [
+      ["bakpia", range(4, 9)],
+      ["kunci", range(3, 6)],
+      ["gelang", range(2, 10)],
+      ["jaket", range(80, 120)],
+      ["batik", range(60, 100)],
+      ["bajaj", range(35, 65)],
+    ],
+    total: range(102, 485),
+    patience: 120_000,
+    first: ["konten", "cilik", "syal", "dalang", "selancar"],
   },
 } satisfies Record<string, Stage>;
 

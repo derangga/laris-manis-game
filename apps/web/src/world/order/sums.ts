@@ -16,6 +16,9 @@ function sumText(line: Line, items: Customer["items"]): string {
   if (line.op === ":") {
     return `${items[line.item]?.revealed ? line.price : "?"} : 2 =`;
   }
+  if (line.op === "shells") {
+    return `${items[line.item]?.revealed ? line.shells : "?"} : 5 =`;
+  }
   if (line.op === "%") {
     const price = items[line.item]?.revealed ? line.price : "?";
     return `${m.receipt_percent({ percent: line.percent, price })} =`;
@@ -44,6 +47,9 @@ function labelOf(line: Line) {
   if (line.op === "-") {
     return m.receipt_new_price;
   }
+  if (line.op === "shells") {
+    return m.receipt_price;
+  }
   return line.op === "free" ? m.receipt_paid : m.receipt_total;
 }
 
@@ -66,13 +72,16 @@ function pricesOf(line: Line): ReadonlyArray<number> {
   if (line.op === "×") {
     return Array.from({ length: line.count }, () => line.price);
   }
+  if (line.op === "shells") {
+    return [line.shells];
+  }
   return [line.op === "free" ? line.count : line.price];
 }
 
 // The sum on screen, for the playtest log.
 export function sumOfLine({ index, customer }: Shift) {
   const line = currentLine(customer);
-  // The price of each piece, so that the prices add up to the total, but for a discount line.
+  // The price of each piece, so that the prices add up to the total, but for a discount or shell line.
   return { customer: index + 1, prices: pricesOf(line), total: line.answer };
 }
 
