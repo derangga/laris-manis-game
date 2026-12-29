@@ -6,6 +6,7 @@ import {
   bakeryMapWalked,
   minimarketGate,
 } from "@laris/art/bakery-map";
+import { flatChild } from "../map/flat-child";
 import type { Road } from "./set";
 
 export const road: Road = {
@@ -14,4 +15,5 @@ export const road: Road = {
   ahead: bakeryMapAhead,
   gate: minimarketGate,
   front: bakeryMapFront,
+  child: flatChild,
 };

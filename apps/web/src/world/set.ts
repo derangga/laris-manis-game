@@ -11,6 +11,7 @@ import type { Element } from "solid-js";
 import type { Layout } from "../shift/layout";
 import type { Cue } from "../shift/moments";
 import type { EffectId } from "../sound/effects";
+import type { flatChild } from "../map/flat-child";
 import type { VillageMapArt } from "../map/road";
 import type { SoonGate } from "../map/SoonGate";
 import type { Still } from "../ui/VillagePicture";
@@ -99,6 +100,7 @@ export type Road = {
   // The way to the next world, at the end of the road.
   readonly gate: Drawing;
   readonly front: Drawing;
+  readonly child: typeof flatChild;
 };
 
 // What the map screen shows of one world, on an 844 x 390 drawing.

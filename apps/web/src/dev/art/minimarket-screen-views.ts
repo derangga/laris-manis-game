@@ -20,7 +20,8 @@ import {
 import { nenek } from "@laris/art/nenek";
 import { awningShade, counter } from "@laris/art/scene";
 import { iconBack, iconSettings } from "@laris/art/screen-icons";
-import { badgeLayer, BOX, childLayer, stageLayers } from "../../map/art";
+import { badgeLayer, BOX, stageLayers } from "../../map/art";
+import { childLayer } from "../../map/flat-child";
 import { present } from "../../present";
 import { at, fill } from "../../ui/layers";
 import type { Layer } from "../../ui/layers";

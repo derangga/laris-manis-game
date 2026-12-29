@@ -19,7 +19,7 @@ import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
 import type { Road, WorldMap } from "../world/set";
-import { badgeLayer, BOX, childLayer, handLayer, scenery } from "./art";
+import { badgeLayer, BOX, handLayer, scenery } from "./art";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
@@ -130,10 +130,10 @@ export function MapScreen(props: {
           const [x, y] = present(props.map.spots[index], "stage spot");
           return { left: place().x(x) + BOX.left, top: place().y(y) + BOX.top };
         };
-        const child = () => {
+        const child = (drawn: Road) => {
           const { left, top } = corner(map().current);
           const drop = map().current ? 0 : (props.map.firstDrop ?? 0);
-          return childLayer(props.player, left, top + drop);
+          return drawn.child.layer(props.player, left, top + drop);
         };
         return (
           <section
@@ -186,6 +186,7 @@ export function MapScreen(props: {
             <PlayerButton
               player={props.player}
               village={village !== undefined}
+              face={drawings()?.child.face(props.player)}
               onClick={press(() => {
                 walk?.forget();
                 props.onPlayer();
@@ -224,7 +225,9 @@ export function MapScreen(props: {
                   walk={walk}
                 />
               ) : (
-                <Layers layers={[child()]} />
+                <Show when={drawings()} keyed>
+                  {(drawn: Road) => <Layers layers={[child(drawn)]} />}
+                </Show>
               )}
               <Show
                 when={

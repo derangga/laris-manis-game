@@ -1,4 +1,4 @@
-import { avatar } from "@laris/art/cousins";
+import type { Drawing } from "@laris/art/format";
 import { Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
@@ -12,6 +12,8 @@ export function PlayerButton(props: {
   player: Player;
   // The map has the look of the village.
   village: boolean;
+  // The face on a map without it, once its drawings are in.
+  face: ReadonlyArray<Drawing> | undefined;
   onClick: () => void;
 }) {
   return (
@@ -24,7 +26,11 @@ export function PlayerButton(props: {
       <Show
         when={props.village}
         fallback={
-          <Art drawings={avatar(props.player, 48)} style={{ width: "48px", height: "48px" }} />
+          <Show when={props.face} keyed>
+            {(face: ReadonlyArray<Drawing>) => (
+              <Art drawings={face} style={{ width: "48px", height: "48px" }} />
+            )}
+          </Show>
         }
       >
         <span

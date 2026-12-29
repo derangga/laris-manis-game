@@ -6,6 +6,7 @@ import {
   minimarketMapFront,
   minimarketMapWalked,
 } from "@laris/art/minimarket-map";
+import { flatChild } from "../map/flat-child";
 import type { Road } from "./set";
 
 export const road: Road = {
@@ -14,4 +15,5 @@ export const road: Road = {
   ahead: minimarketMapAhead,
   gate: hypermarketGate,
   front: minimarketMapFront,
+  child: flatChild,
 };
