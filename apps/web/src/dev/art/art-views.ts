@@ -28,6 +28,7 @@ import { oyenLayers } from "../../ui/Oyen";
 import { shop } from "../../ui/shop";
 import { bakeryScreens } from "./bakery-screen-views";
 import { bakeryShift } from "./bakery-shift-views";
+import { branch } from "./branch-views";
 import { hypermarket } from "./hypermarket-views";
 import { marketScreens } from "./market-screen-views";
 import { marketShift } from "./market-shift-views";
@@ -42,6 +43,8 @@ export type ArtView = {
   readonly texts?: ReadonlyArray<Text>;
   // A rendered picture that fills the view, for what has no drawing.
   readonly picture?: string;
+  // Laid on the picture of a box of 10, with the number, as SouvenirBox of the mockup does.
+  readonly souvenir?: string;
   // A screen cuts off what reaches past its edges. A part alone shows all of it.
   readonly whole?: boolean;
 };
@@ -248,4 +251,5 @@ export const artGroups: ReadonlyArray<ArtGroup> = [
   ...minimarketShift,
   ...minimarketScreens,
   ...hypermarket,
+  ...branch,
 ];

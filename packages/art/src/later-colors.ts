@@ -115,6 +115,12 @@ export const LATER_COLORS = {
   "hyper-low": "#f7d9b4",
   "hyper-shelf": "#c3d0da",
   "hyper-shelf-shade": "#a5b5c2",
+  // World 6: Branches.
+  seashell: "#fbe3cf",
+  "seashell-line": "#cf8f69",
+  "seashell-shade": "#efc1a0",
+  puppet: "#b0662f",
+  "puppet-shade": "#8a4b1e",
 } as const;
 
 Object.assign(colors, LATER_COLORS);

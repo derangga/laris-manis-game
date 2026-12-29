@@ -75,6 +75,7 @@ Worlds 2 to 5:
 | `scripts/bakerygoods.py` | The pictures of the page for World 3 (breads, plate, tray, boxes), into `apps/web/src/world/bread/pictures`. |
 | `scripts/minimarketgoods.py` | The pictures of the page for World 4, into `apps/web/src/world/basket/pictures`, and the `mini-*` textures that the place needs. |
 | `scripts/hypermarketgoods.py` | The pictures of the page for World 5, into `apps/web/src/world/deal/pictures`. It also builds the fan and the rice cooker that stand on the counter in 3D (`kipas3`, `penanak3`), which `hypermarket3.py` uses. |
+| `scripts/branchgoods.py` | The pictures of the page for World 6 (ten: seven souvenirs, two of the key ring, which is the eighth, and the box of 10), into `apps/web/src/world/branch/pictures`. Each souvenir is also a maker (`jaket3`, `bakpia3` and so on) for the shelves of the shops of World 6. |
 | `scripts/newcast.py` | Renders any new people of Worlds 2 to 5 side by side, as light and outlined as in the game: `-- OUT Pos,Guru,Satpam`. |
 | `scripts/marketcast.py` | The five of the market in a row, with one face: `-- OUT mood`, 0 to 3. |
 | `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
@@ -135,6 +136,7 @@ $B -b --factory-startup -P scripts/peopleexport.py -- branch $W/branch-people.gl
 $B -b --factory-startup -P scripts/hypermarket3.py                                         # 4 textures of the hypermarket
 $B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
 $B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
+$B -b --factory-startup -P scripts/branchgoods.py -- $W/branch/pictures                      # pictures of the page of World 6
 for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P scripts/grounds.py -- $W/ground $place; done   # the sharp floors
 ```
 

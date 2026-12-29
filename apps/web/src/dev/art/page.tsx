@@ -2,6 +2,7 @@ import type { Drawing } from "@laris/art/format";
 import { toTile } from "@laris/art/tile";
 import { paintAtlas } from "@laris/renderer/paint";
 import type { Tile } from "@laris/renderer/sprite";
+import { Show } from "solid-js";
 import { present } from "../../present";
 import { Layers } from "../../ui/layers";
 import { artGroups } from "./art-views";
@@ -24,6 +25,20 @@ const ROW = {
   padding: "16px",
 } as const;
 
+// The number on the corner of a box of 10.
+const TEN = {
+  position: "absolute",
+  right: "-3px",
+  top: "-7px",
+  "box-sizing": "border-box",
+  "min-width": "24px",
+  border: "2px solid #12363a",
+  "border-radius": "7px",
+  background: "#ffffff",
+  font: "900 14px/17px var(--font-game)",
+  "text-align": "center",
+} as const;
+
 function ArtSection(props: ArtGroup) {
   return (
     <section>
@@ -43,6 +58,23 @@ function ArtSection(props: ArtGroup) {
             >
               <Layers layers={view.layers} />
               {view.picture && <img src={view.picture} alt="" width="100%" height="100%" />}
+              <Show when={view.souvenir}>
+                {(souvenir) => (
+                  <>
+                    <img
+                      src={souvenir()}
+                      alt=""
+                      width={view.width * 0.5}
+                      style={{
+                        position: "absolute",
+                        left: `${view.width * 0.22}px`,
+                        top: `${view.width * 0.42}px`,
+                      }}
+                    />
+                    <span style={TEN}>10</span>
+                  </>
+                )}
+              </Show>
               {view.texts?.map(({ text, x, top, size }) => (
                 <span
                   style={{

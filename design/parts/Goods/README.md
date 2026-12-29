@@ -7,4 +7,5 @@ What Nenek sells: egg, noodles, soy sauce, soap and bananas in the warung, and t
 - No outline. Give it one base color, one shade on the right and one highlight at most.
 - `kipas` and `penanak` are big items. Show them at 74 to 82px on the belt, so they look larger than the rest.
 - `kotak` is the empty souvenir box. Use SouvenirBox, which adds the souvenir and the number 10.
+- The key ring is one item, with one name and one price, but it has two pictures: a horse cart (andong) in 6-2 in Yogyakarta, and Monas in 6-4 in Jakarta. The mockup has only Monas.
 - For a new item, keep the front view and the same box.
