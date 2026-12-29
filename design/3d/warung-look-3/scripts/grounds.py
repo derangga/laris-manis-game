@@ -1,6 +1,7 @@
-# The sharp floor of the five worlds, each in two sizes and with more paint than the picture inside its model:
+# The sharp floor of each world and of each city of World 6, each in two sizes and with more paint than the picture inside its model:
 # the game puts it in place of that one. It saves no .blend. It needs ffmpeg. From this folder's parent, World 1
-# from the light scene, and a later place (market, bakery, minimarket, hypermarket) as its export builds it:
+# from the light scene, and a later place (market, bakery, minimarket, hypermarket,
+# bandung) as its export builds it:
 #   PYTHONHASHSEED=0 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/grounds.py -- ../../../apps/web/src/world/ground
 #   PYTHONHASHSEED=0 $B -b --factory-startup -P scripts/grounds.py -- ../../../apps/web/src/world/ground market
 # The pictures that the export of a place needs must be drawn first, as for that export.
@@ -15,7 +16,10 @@ if PLACE=='village':
     exec(open(HERE+"village3.py").read()); OWN=None
 else:
     # the scene as the export of the place builds it, up to where that one writes the model
-    src=open(HERE+PLACE+'export.py').read(); exec(src[:src.index("exec(open(HERE+'export3.py')")])
+    file=PLACE
+    # a city of World 6 has no export script of its own: they share one, which takes the city as its word
+    if not os.path.exists(HERE+file+'export.py'): file='branch'; sys.argv=sys.argv[:sys.argv.index('--')]+['--',PLACE,'']
+    src=open(HERE+file+'export.py').read(); exec(src[:src.index("exec(open(HERE+'export3.py')")])
 C=bpy.data.objects; s=bpy.context.scene; s.frame_set(1)
 def take(file,a,b):
     "the lines of another script from `a` up to `b`"
@@ -111,10 +115,15 @@ def bakery_paint(n,p,m,c,d):
 def shop_paint(shade,light):
     def more(n,p,b,c,fade): return fine_tiles(n,p,p,joints(n,b.inputs['Brick Width'].default_value,b.inputs['Row Height'].default_value,b.offset),c,fade,shade,light)
     return more
+def board_paint(n,p,m,b,c,fade):
+    "the boards of a branch: the wear of a shop floor along them, and a bevel at each joint"
+    far=joints(n,b.inputs['Brick Width'].default_value,b.inputs['Row Height'].default_value,b.offset)
+    return fine_tiles(n,p,m,far,c,fade,'#b98a5a','#fff2d8')
 # the world that casts the soft dark is the scene as export3.py has it, and only then the ground gives way
 for o in(C['ground'],bpy.data.images['ground-near']): (bpy.data.objects if isinstance(o,bpy.types.Object) else bpy.data.images).remove(o)
 {'village':lambda:ground(more=village_paint),'market':lambda:paving(more=market_paint),'bakery':lambda:paving(more=bakery_paint),
- 'minimarket':lambda:tile_floor(more=shop_paint('#a29db4','#ffffff')),'hypermarket':lambda:tile_floor(more=shop_paint('#bb9d7a','#fffbf0'))}[PLACE]()
+ 'minimarket':lambda:tile_floor(more=shop_paint('#a29db4','#ffffff')),'hypermarket':lambda:tile_floor(more=shop_paint('#bb9d7a','#fffbf0')),
+ 'bandung':lambda:bandung_floor(board_paint)}[PLACE]()
 G=C['ground']
 wide=4096; ground_picture('ground-near',NEAR,wide)
 exec(take('export3.py','    g=G; near=pixels','    me=g.data'))

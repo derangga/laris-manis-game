@@ -53,6 +53,8 @@ const MODEL_LIMITS = [
   [/(^|\/)hypermarket-people[-.]/, 300 * 1024],
   [/(^|\/)hypermarket[-.]/, 360 * 1024],
   [/(^|\/)branch-people[-.]/, 260 * 1024],
+  // A shop of one city of World 6.
+  [/(^|\/)bandung[-.]/, 160 * 1024],
 ] as const;
 
 // The sharp floor of a world, for a phone and for a tablet or a computer.

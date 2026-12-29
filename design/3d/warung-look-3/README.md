@@ -18,9 +18,9 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
-World 6 has so far only the file of its first five customers, `branch-people`, which follows `hypermarket-people`. `village.ts` does not name it yet.
+World 6 has so far the file of its first five customers, `branch-people`, which follows `hypermarket-people`, and the shop of its first city, `bandung`, which follows `branch-people`. A file of a city holds the shared shop and that city alone, so a shift loads only its own. `village.ts` does not name them yet.
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, `bandung` 160 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
@@ -71,6 +71,9 @@ Worlds 2 to 5:
 | `scripts/peopleexport.py` | Writes `bakery-people.glb`, `minimarket-people.glb`, `hypermarket-people.glb` or `branch-people.glb`: before the file name comes `bakery`, `minimarket`, `hypermarket` or `branch`. |
 | `scripts/market3.py`, `bakery3.py`, `minimarket3.py`, `hypermarket3.py` | Build the four places, with the parts that the game draws on its own. The bakery and the minimarket reuse pieces of the market, such as the notes and the ground. |
 | `scripts/bakeryexport.py`, `minimarketexport.py`, `hypermarketexport.py` | Write `bakery.glb`, `minimarket.glb` and `hypermarket.glb`, the places alone. |
+| `scripts/branch3.py` | Builds the shop of the branches of World 6: what the four cities share, and for each city in `CITIES` its window view, shelf goods, floor and hanging things. A new city adds these four functions and one line there, its floor painter in `grounds.py`, its limit in `scripts/size.ts` of the project and, for a picture of its own, a line in `PICTURES` of `branchexport.py`. Run by itself it draws `tex/branch-edge.png`. |
+| `scripts/branchexport.py` | Writes the shop of one city: before the file name comes `bandung`. |
+| `scripts/branchshot.py` | Pictures of a city through the cameras of the game, by day and at closing time: `-- CITY OUT name`. Its first lines list the names. |
 | `scripts/bakerytex.mjs` | Draws the 50 note and the shop sign of the bakery into `scripts/tex`, with Node. |
 | `scripts/bakerygoods.py` | The pictures of the page for World 3 (breads, plate, tray, boxes), into `apps/web/src/world/bread/pictures`. |
 | `scripts/minimarketgoods.py` | The pictures of the page for World 4, into `apps/web/src/world/basket/pictures`, and the `mini-*` textures that the place needs. |
@@ -137,16 +140,20 @@ $B -b --factory-startup -P scripts/hypermarket3.py                              
 $B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
 $B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
 $B -b --factory-startup -P scripts/branchgoods.py -- $W/branch/pictures                      # pictures of the page of World 6
+$B -b --factory-startup -P scripts/branch3.py                                              # 1 texture of the branches
+$B -b --factory-startup -P scripts/branchexport.py -- bandung $W/bandung.glb
 for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P scripts/grounds.py -- $W/ground $place; done   # the sharp floors
+$B -b --factory-startup -P scripts/grounds.py -- $W/ground bandung
 ```
 
 | After a new | Export again, in this order |
 |---|---|
-| `village.glb` | all nine files above |
-| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket` |
-| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket` |
-| `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket` |
-| `hypermarket-people.glb` | `branch-people`, `hypermarket` |
+| `village.glb` | all ten files above |
+| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung` |
+| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung` |
+| `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket`, `bandung` |
+| `hypermarket-people.glb` | `branch-people`, `hypermarket`, `bandung` |
+| `branch-people.glb` | `bandung` |
 
 Nothing borrows from a place.
 
@@ -220,7 +227,7 @@ The map stays one still picture. `life.py` poses one thing at a time in the whol
 Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the way for a new world: its set in `apps/web/src/world` has no drawings, and its id is also in `ONLY_SOLID` of `apps/web/src/shift/view.ts`. `SolidWorld` there ends at `"5"`.
 
 1. Write its people script and add its dict to `peopleexport.py` and `newcast.py`. Draw the faces with `faces3.mjs`.
-2. Write its place script and export script, after `bakery3.py` and `bakeryexport.py`. Name the files `<world>-people.glb` and `<world>.glb`: the service worker pairs them by these names.
+2. Write its place script and export script, after `bakery3.py` and `bakeryexport.py`. Name the files `<world>-people.glb` and `<world>.glb`: the service worker pairs them by these names. The cities of World 6 are the exception: `branch-people` belongs to four places, so the service worker gets a list for them with #109.
 3. Write `apps/web/src/village/<world>-place.ts`, add the chain to `WORLDS` in `village.ts`, and the id to `SolidWorld` and `SOLID` in `shift/view.ts`.
 4. Add its limits to `scripts/size.ts` of the project.
 5. Give its floor painter the `more` of the others, add a paint for it to `scripts/grounds.py`, and its two files to `apps/web/src/village/ground.ts`.
