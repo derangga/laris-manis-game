@@ -3,7 +3,7 @@
 import { isAnswerShown, isHelping, totalOf } from "@laris/game/customer";
 import type { Customer, Item } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
-import type { ItemKind } from "@laris/game/stages";
+import type { ItemKind, Percent } from "@laris/game/stages";
 import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import type { WorldSet } from "../world/set";
@@ -22,7 +22,13 @@ export type Drawing =
   | { readonly jumps: ReadonlyArray<number>; readonly give?: ReadonlyArray<Money> }
   // The two discounts of World 5: a price in two equal rows, and pieces in groups of three.
   | { readonly half: number }
-  | { readonly free: number; readonly good: ItemKind };
+  | { readonly free: number; readonly good: ItemKind }
+  // World 6: a bar with one part of a price, the stops from top to bottom, one row for each full
+  // box, and shells in groups of five.
+  | { readonly percent: Percent; readonly of: number; readonly wide: boolean }
+  | { readonly steps: ReadonlyArray<number> }
+  | { readonly boxes: number; readonly price: number }
+  | { readonly shells: number };
 
 export type Help =
   | { readonly kind: "none" }

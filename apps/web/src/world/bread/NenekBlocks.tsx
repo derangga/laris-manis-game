@@ -140,7 +140,7 @@ function JumpLine(props: { numbers: ReadonlyArray<number>; compact: boolean }) {
 }
 
 function Drawn(props: { drawing: Drawing; compact: boolean }) {
-  const rows = () => ("price" in props.drawing ? props.drawing : null);
+  const rows = () => ("count" in props.drawing ? props.drawing : null);
   const jumps = () => ("jumps" in props.drawing ? props.drawing : null);
   return (
     <>

@@ -101,3 +101,126 @@
 .branch-rate > .branch-five {
   font-size: 19px;
 }
+/* Nenek's bar, shells, boxes and steps (design/bundle.css: lm-percent-bar, lm-shell-groups,
+   lm-box-rows, lm-steps). */
+.lm.branch-bar {
+  display: flex;
+  width: max-content;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.branch-bar > span {
+  box-sizing: border-box;
+  height: 26px;
+  padding-top: 5px;
+  border-left: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 17px;
+  font-weight: 900;
+  text-align: center;
+}
+.branch-bar > span:first-child {
+  border-left: 0;
+  background: var(--red);
+  color: var(--paper);
+}
+.lm.branch-bar-line {
+  padding-top: 5px;
+  font-size: 16px;
+  line-height: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lm.branch-fives {
+  display: grid;
+  /* Three in a row, not two: 10 groups in five rows reach the top bar. */
+  grid-template-columns: repeat(3, max-content);
+  gap: 2px;
+}
+.branch-fives > span {
+  display: flex;
+  padding: 1px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--sand);
+}
+.branch-fives svg {
+  width: 9px;
+  height: 9px;
+}
+.lm.branch-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.branch-boxes > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  line-height: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.branch-boxes span {
+  padding-top: var(--nudge-4);
+}
+.branch-boxes .branch-box-sum {
+  margin-left: auto;
+  padding-left: 9px;
+  color: var(--block-2);
+}
+.lm.branch-steps {
+  display: flex;
+  flex-direction: column;
+}
+.branch-steps > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 21px;
+  padding-left: 20px;
+  font-size: 17px;
+  line-height: 21px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.branch-step-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 3px;
+  background: var(--ink);
+}
+.branch-steps > div:first-child .branch-step-line {
+  top: 10px;
+}
+.branch-steps > div:last-child .branch-step-line {
+  bottom: 10px;
+}
+.branch-step-dot {
+  position: absolute;
+  left: 2px;
+  top: 5px;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.branch-steps > div:last-child .branch-step-dot {
+  background: var(--smile);
+}
+.branch-step-n {
+  width: 36px;
+  padding-top: var(--nudge-4);
+}
+.branch-step-by {
+  padding-top: var(--nudge-4);
+  color: var(--block-2);
+}

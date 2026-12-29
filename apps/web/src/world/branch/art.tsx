@@ -59,6 +59,9 @@ function Picture(props: { src: string; width: number }) {
   );
 }
 
+// Of Nenek's rows.
+export const BoxPicture = (props: { width: number }) => <Picture src={kotak} width={props.width} />;
+
 // On the belt of a stage: in 6-4 the key ring is another.
 export function BranchPiece(props: { kind: ItemKind; width: number; stage: StageId }) {
   const src = () =>

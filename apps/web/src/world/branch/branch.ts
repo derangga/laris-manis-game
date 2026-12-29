@@ -1,38 +1,19 @@
 // What the branches add to the shift screen. It loads with the world's set.
-import { currentLine, isAnswerShown } from "@laris/game/customer";
+import { currentLine } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
 import type { ReceiptState } from "../../ui/Receipt";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
-import { isHelping } from "../../shift/help";
-import type { Help } from "../../shift/help";
 import { isWaiting } from "../../shift/moments";
-import { addHelp } from "../bread/help";
-import { NenekBlocks } from "../bread/NenekBlocks";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { branchArt } from "./art";
+import { BranchBlocks } from "./BranchBlocks";
 import { BranchBubble } from "./Bubble";
 import { boxesOf, branchLabel } from "./belt";
 import { BranchView } from "./BranchView";
 import { nameIn } from "./goods";
-
-// Undefined before she helps.
-export function branchHelp(customer: Customer, wide: boolean): Help | undefined {
-  if (customer.phase !== "asking" || !isHelping(customer)) {
-    return undefined;
-  }
-  const line = currentLine(customer);
-  // From the bigger number, as in World 5.
-  if (line.op === "+") {
-    const parts = line.parts.toSorted((a, b) => b - a);
-    return addHelp(parts, isAnswerShown(customer), wide);
-  }
-  // shortcut: plain words for a percentage, a new price and shells, until the help of World 6 (#113).
-  const again = line.op === "shells" ? m.nenek_shells : m.nenek_again;
-  const text = isAnswerShown(customer) ? m.nenek_type({ total: line.answer }) : again();
-  return { kind: "hint", text };
-}
+import { branchHelp } from "./help";
 
 // Under a sum of boxes, how many boxes or how many loose pieces it is.
 export function branchReceipt(customer: Customer, typed: string, state: ReceiptState) {
@@ -83,7 +64,7 @@ export const branchOrder: OrderParts = {
   // The guide of 6-1 is #117.
   guide: () => null,
   help: branchHelp,
-  Blocks: NenekBlocks,
+  Blocks: BranchBlocks,
   sum: sumOfLine,
   scan: "scan",
   solidArt: branchArt,

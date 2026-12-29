@@ -30,6 +30,7 @@ await mock.module("./deal/Rush", () => ({ DealBubble: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("./branch/art", () => ({ branchArt: {}, PICTURES: [] }));
 await mock.module("./branch/BranchView", () => ({ BranchView: () => null }));
+await mock.module("./branch/BranchBlocks", () => ({ BranchBlocks: () => null }));
 await mock.module("./branch/Bubble", () => ({ BranchBubble: () => null }));
 await mock.module("./branch/ProfitReport", () => ({
   ProfitBubble: () => null,
@@ -111,12 +112,12 @@ test("the set of the branches says the discount, and each note handed over", asy
     "Ambil uang 100",
     "Ambil uang 200, 2 lembar",
   ]);
-  // Plain words for a percentage, and the answer only after a third miss.
+  // Words for a percentage, and the answer only after a third miss.
   const customer = customerAt("6-1", 7, 0);
   const help = (misses: number) => set.order?.help({ ...customer, misses }, true);
   expect(help(0)).toBeUndefined();
-  expect(help(2)).toEqual({ kind: "hint", text: "Coba lagi, ya." });
-  expect(help(3)).toEqual({ kind: "hint", text: "Ketik 15, ya!" });
+  expect(help(2)).toEqual({ kind: "own", text: "Setengah 60 itu 30. Lalu setengah lagi." });
+  expect(help(3)).toMatchObject({ kind: "own", text: "Ketik 15, ya!" });
 });
 
 test("each sum of boxes says what it counts", async () => {
@@ -159,9 +160,9 @@ test("no receipt, help or order gives the price in coins before the sum of its s
   expect([String(receipt(0)?.label), String(receipt(1)?.label)]).toEqual(["Harga", "Jumlah"]);
   expect(JSON.stringify([said, receipt(0), help(2)])).not.toMatch(/\b8\b/);
   expect(JSON.stringify(receipt(0))).toContain("40 : 5 =");
-  expect(help(2)).toEqual({ kind: "hint", text: "Tiap 5 kerang jadi 1. Ada berapa kali 5?" });
+  expect(help(2)).toEqual({ kind: "own", text: "Tiap 5 kerang jadi 1. Ada berapa kali 5?" });
   // The third miss shows the answer, as everywhere.
-  expect(help(3)).toEqual({ kind: "hint", text: "Ketik 8, ya!" });
+  expect(help(3)).toEqual({ kind: "own", drawing: { shells: 40 }, text: "Ketik 8, ya!" });
 });
 
 test("a scan says what the button says, so never the price in coins of one in shells", async () => {
