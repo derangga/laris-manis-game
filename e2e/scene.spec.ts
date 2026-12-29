@@ -298,7 +298,7 @@ test("the scene of the minimarket plays once, before the map of World 4", async 
   await start(page, BEFORE_MINIMARKET);
   await tap(page, "Main");
   await expect(page.locator(".opening-bubble")).toContainText("Kue pengantinnya");
-  await read(page);
+  await read(page, 8);
   await expect(region(page, "Dunia 4: Minimarket")).toBeFocused();
   expect((await saved(page))["seen"]).toEqual(["minimarket"]);
   await page.reload();
@@ -598,7 +598,7 @@ for (const viewport of [
       ["market", PASSED, (page: Page) => tap(page, "Main"), 6],
       ["bakery", PASSED_TWO, (page: Page) => tap(page, "Main"), 6],
       ["wedding", BEFORE_WEDDING, takeWedding, 5],
-      ["minimarket", BEFORE_MINIMARKET, (page: Page) => tap(page, "Main"), 6],
+      ["minimarket", BEFORE_MINIMARKET, (page: Page) => tap(page, "Main"), 8],
       ["hypermarket", BEFORE_HYPERMARKET, (page: Page) => tap(page, "Main"), 5],
       ["grandopening", BEFORE_HYPERMARKET, toShop, 4],
     ] as const) {

@@ -256,9 +256,11 @@ The script is in Indonesian, the language of the game. Each heading says when th
 
 | Picture | Who | Line |
 |---|---|---|
-| 1. Busy bakery | Bu Guru | Kue pengantinnya enak sekali! Semua orang jadi mau beli. |
-| 1 | Pak Pos | Bisa sekalian beli susu dan sabun di sini? |
-| 1 | Nenek | Banyak yang tanya begitu. Kita buka minimarket, yuk! |
+| 1. Busy bakery | Bu Guru | Kue pengantinnya enak sekali! Di sini ada susu juga, Nek? |
+| 1 | Nenek | Belum ada, Bu Guru. Nenek cuma jual roti. |
+| 1 | Pak Pos | Habis ini saya masih harus beli beras. Tokonya jauh! |
+| 1 | Nenek | Wah, repot, ya. Belanja saja harus ke banyak toko. |
+| 1 | Nenek | Kalau begitu, kita buka minimarket! Roti, susu, beras, semua ada. |
 | 2. The scanner on the counter | Nenek | Nenek beli alat pindai. Yang paling murah! |
 | 2 | Tala | Nek, alatnya bisa baca harga, tapi tidak bisa menjumlah. |
 | 2 | Nenek | Tidak apa-apa. Kan ada kalian! |
