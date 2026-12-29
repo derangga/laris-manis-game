@@ -13,6 +13,7 @@ import { BranchBubble } from "./Bubble";
 import { boxesOf, branchLabel } from "./belt";
 import { BranchView } from "./BranchView";
 import { nameIn } from "./goods";
+import { branchGuide } from "./guide";
 import { branchHelp } from "./help";
 
 // Under a sum of boxes, how many boxes or how many loose pieces it is.
@@ -61,8 +62,7 @@ export const branchOrder: OrderParts = {
   // As the button says it, so never the price in coins of one in shells.
   priceSaid: (item) => branchLabel({ ...item, revealed: true }, false),
   padLabels: () => undefined,
-  // The guide of 6-1 is #117.
-  guide: () => null,
+  guide: branchGuide,
   help: branchHelp,
   Blocks: BranchBlocks,
   sum: sumOfLine,

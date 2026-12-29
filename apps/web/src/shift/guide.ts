@@ -1,6 +1,7 @@
 // What Nenek says and where the tap hand points for the guided first customer of 1-1
 // (system design: Learning a new step). All of it comes from the state of the shift. The guide
 // for change comes with the set of its world.
+import { currentLine } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../paraglide/messages.js";
 import { present } from "../present";
@@ -14,8 +15,8 @@ export type GuideStep = {
 
 // Nenek stands there while there is a new step to teach the first customer: all of 1-1, the open
 // drawer where change is new, in the bakery the packing and the first sum, in the minimarket the
-// first two sums of 4-1 and the look for a price in 4-4, and in the hypermarket each discount. The
-// choice of 4-3 is the queues' own.
+// first two sums of 4-1 and the look for a price in 4-4, in the hypermarket each discount, and in
+// the branches the percentage, the full boxes and the shells. The choice of 4-3 is the queues' own.
 export const isGuiding = (
   { options, index, stage, customer, queues }: Shift,
   step?: ChangeStep,
@@ -35,6 +36,18 @@ export const isGuiding = (
   // The pieces to pay for are followed by their multiplication.
   if (stage.startsWith("5-")) {
     return phase === "asking" && ((stage === "5-1" && line === 0) || (stage === "5-2" && line < 2));
+  }
+  // Only the sum that is new in the stage, and none in 6-4.
+  if (stage.startsWith("6-")) {
+    if (phase !== "asking") {
+      return false;
+    }
+    const { op } = currentLine(customer);
+    return (
+      (stage === "6-1" && (op === "%" || op === "-")) ||
+      (stage === "6-2" && op === "×") ||
+      (stage === "6-3" && op === "shells")
+    );
   }
   return payment === null
     ? phase === "asking" || phase === "paying"
