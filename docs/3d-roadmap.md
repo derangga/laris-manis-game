@@ -27,6 +27,8 @@ Worlds 3 and 4, the bakery and the minimarket, are built in the same look since 
 
 World 5, the hypermarket, is built since 27 December 2026, and it exists only in the village look. Its plan is [3d-world-5-plan.md](3d-world-5-plan.md). A slow phone does not get a 2D shift there, but the same 3D without outlines and moving shadows. The owner approved Claude's recommendations in advance, and has not seen the result yet.
 
+World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. Its shops and customers are not built yet.
+
 | Step | State in the village look |
 |---|---|
 | 1. Phone test | Good on a Poco F4, by your own judgement, without a number. **Open:** a cheap phone. The Poco F4 has a fast chip (Snapdragon 870), so it does not show how a cheap one does. |
