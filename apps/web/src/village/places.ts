@@ -84,6 +84,8 @@ export type Place = {
   };
   // Who has larger hands than the others: how much larger, so that the fingers stay behind a note.
   readonly hands?: Readonly<Record<string, number>>;
+  // Who holds something in the hand that does not pay: they wave with the other one alone.
+  readonly carries?: ReadonlyArray<string>;
   // The names in the model.
   readonly looks: Partial<Record<Look, string>>;
   // How large each good stands on its tray. One that leans does so back, in degrees.

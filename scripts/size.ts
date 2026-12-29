@@ -52,6 +52,7 @@ const MODEL_LIMITS = [
   // One body more than the others: a customer who is two children.
   [/(^|\/)hypermarket-people[-.]/, 300 * 1024],
   [/(^|\/)hypermarket[-.]/, 360 * 1024],
+  [/(^|\/)branch-people[-.]/, 260 * 1024],
 ] as const;
 
 // The sharp floor of a world, for a phone and for a tablet or a computer.

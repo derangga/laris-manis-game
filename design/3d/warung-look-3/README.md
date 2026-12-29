@@ -18,6 +18,8 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
+World 6 has so far only the file of its first five customers, `branch-people`, which follows `hypermarket-people`. `village.ts` does not name it yet.
+
 - `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
@@ -65,7 +67,8 @@ Worlds 2 to 5:
 | `scripts/ownkit.py` | What the exports share: the chains, what a file may borrow and fill, and the two calls `people()` and `place()`. Read it before you add a person or a place. |
 | `scripts/marketpeople3.py`, `bakerypeople3.py`, `minimarketpeople3.py`, `hypermarketpeople3.py` | Build the five customers of each world. The dicts `MARKET`, `BAKERY`, `MINIMARKET` and `HYPERMARKET` give their names in the model and their sizes. Si Kembar are two bodies, `Kembar` and `Kembar_2`, with one face picture. |
 | `scripts/marketexport.py` | Writes `market-people.glb` or `market.glb`: after the file name comes `people` or `place`. |
-| `scripts/peopleexport.py` | Writes `bakery-people.glb`, `minimarket-people.glb` or `hypermarket-people.glb`: before the file name comes `bakery`, `minimarket` or `hypermarket`. |
+| `scripts/branchpeople3.py` | Builds the five new customers of World 6 (`BRANCH`). What one holds in the hand that does not pay is named `palm...`, and Selancar's board `board...`, which goes with the chest. |
+| `scripts/peopleexport.py` | Writes `bakery-people.glb`, `minimarket-people.glb`, `hypermarket-people.glb` or `branch-people.glb`: before the file name comes `bakery`, `minimarket`, `hypermarket` or `branch`. |
 | `scripts/market3.py`, `bakery3.py`, `minimarket3.py`, `hypermarket3.py` | Build the four places, with the parts that the game draws on its own. The bakery and the minimarket reuse pieces of the market, such as the notes and the ground. |
 | `scripts/bakeryexport.py`, `minimarketexport.py`, `hypermarketexport.py` | Write `bakery.glb`, `minimarket.glb` and `hypermarket.glb`, the places alone. |
 | `scripts/bakerytex.mjs` | Draws the 50 note and the shop sign of the bakery into `scripts/tex`, with Node. |
@@ -128,6 +131,7 @@ $B -b --factory-startup -P scripts/minimarketgoods.py -- $W/basket/pictures     
 $B -b --factory-startup -P scripts/minimarketexport.py -- $W/minimarket.glb
 $B -b --factory-startup -P scripts/bakerygoods.py -- $W/bread/pictures                     # pictures of the page
 $B -b --factory-startup -P scripts/peopleexport.py -- hypermarket $W/hypermarket-people.glb
+$B -b --factory-startup -P scripts/peopleexport.py -- branch $W/branch-people.glb
 $B -b --factory-startup -P scripts/hypermarket3.py                                         # 4 textures of the hypermarket
 $B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
 $B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
@@ -136,11 +140,11 @@ for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P
 
 | After a new | Export again, in this order |
 |---|---|
-| `village.glb` | all eight files above |
-| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `bakery`, `minimarket`, `hypermarket` |
-| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `bakery`, `minimarket`, `hypermarket` |
-| `minimarket-people.glb` | `hypermarket-people`, `minimarket`, `hypermarket` |
-| `hypermarket-people.glb` | `hypermarket` |
+| `village.glb` | all nine files above |
+| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket` |
+| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket` |
+| `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket` |
+| `hypermarket-people.glb` | `branch-people`, `hypermarket` |
 
 Nothing borrows from a place.
 
@@ -199,7 +203,7 @@ The map stays one still picture. `life.py` poses one thing at a time in the whol
 - A place may fill only two picture slots of the chain: `brick`, its own atlas of 512 x 512, and `ground-far`.
 - A work table has its far edge at `y` -1.95, about 1.345 high, and the same numbers in `table` of the place.
 - The ways people walk are in the place file too (`queue`, `enters`, `leaving`, `helping`, `home`, `stroll`). A world starts from `MARKET` and changes what differs.
-- One customer can be two bodies: `pairs` in the place file names the second one. A large hand needs an entry in `hands`, and an item that stands on the counter after the total one in `big`.
+- One customer can be two bodies: `pairs` in the place file names the second one. A large hand needs an entry in `hands`, and an item that stands on the counter after the total one in `big`. One who holds something in the hand that does not pay needs an entry in `carries`, and then waves with the other hand alone.
 - `toon(name, ...)` returns the material that already has that name. New values need a new name.
 - People get flatter light than things. While `PERSON[0]` in `kit3.py` is true, `toon()` uses it and adds `.person` to the name of the material (`navy.person`), except for `skin-*`. Look a material of a person up by that name.
 - The sewn borders are `sew(name, base)` in `people3.py`. `faces3.mjs` draws them as `tex/sew-*.png`, and all of them share one picture of 512 x 512 in `village.glb`, `cloth`. `SEWN` in `export3.py` says which rows each one has. The picture is full: the four borders take all 512 rows.

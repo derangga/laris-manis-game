@@ -1,6 +1,6 @@
 // Everyone and everything that moves in the village at a moment of the shift. All movement is a
 // function of the shift, its moments and the game clock, so a pause freezes it.
-import { customerAt } from "@laris/game/customer";
+import { customerAt, notesOf } from "@laris/game/customer";
 import { patienceLeft } from "@laris/game/shift";
 import type { Customer } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
@@ -163,10 +163,12 @@ const walking = (meters: number, how: number): Act => ({
 });
 // Where the money leaves the hand of the customer.
 const HANDED: Spot = [-1.42, -0.47];
-// The second note in a hand: turned, and beside the first.
-const FAN = { turn: 0.45, aside: 0.07 };
-// How far behind the first the second one lies on the counter.
+// The second note in a hand: turned, beside the first and behind it.
+const FAN = { turn: 0.45, aside: 0.07, behind: 0.008 };
+// How far back from the first the second one lies on the counter.
 const SECOND = 0.24;
+// How far a fan opens, in steps of a fan of two. With more notes each step is smaller.
+const WIDEST = 1.8;
 // Lying on its back.
 const flat = (angle: number) => multiplyTurns(facing(angle), turnAround([1, 0, 0], -Math.PI / 2));
 
@@ -296,12 +298,15 @@ export function createThings(
       body(pair.with, who + 3, at(-1), mood, others);
       return body(name, who, at(1), mood, own);
     };
-    const waving = (since: number | undefined, how = 1): Act => {
+    const waving = (name: string, since: number | undefined, how = 1): Act => {
       const frame = since === undefined ? 0 : frames(since);
+      // A wave is of the right arm. One who holds something in that hand waves with the left alone.
+      const carrying = place.carries?.includes(name);
       return {
         move: "Wave",
         frame,
         how: still ? 0 : how * Math.min(ramp(frame, 0, 5), 1 - ramp(frame, 42, 48)),
+        ...(carrying && { mirror: true, arm: true }),
       };
     };
     // How far the money is held out: the arm stays there until it is taken.
@@ -382,8 +387,8 @@ export function createThings(
     // One of two queues who is not served.
     const lines = (name: string, who: Person) => {
       const { stand, walk } = comes(who);
-      // A wave moves both arms, and one who walks does not.
-      const waves = who.hands === "wave" ? [waving(closedAt, 1 - walk.how)] : [];
+      // A wave takes an arm from the walk, so one who walks does not wave.
+      const waves = who.hands === "wave" ? [waving(name, closedAt, 1 - walk.how)] : [];
       return person(name, who.index, stand, who.mood, [...waves, walk]);
     };
 
@@ -416,15 +421,15 @@ export function createThings(
           ? [walking(meters, walk), { ...reach(up, OPEN_WRIST), arm: true, lift: LIFT * taken }]
           : [
               arm,
-              // A wave moves both arms, so with change it waits for the hand to be back. One who
-              // carries boxes does not swing them.
-              ...(served && !boxes
-                ? [waving(at + (changed ? COINS_MS + REACH_MS : 80), 1 - walk)]
+              // A wave takes over the paying arm too, so with change it waits for that arm. One who
+              // carries boxes does not swing them, and one who would have to wave the bag does not.
+              ...(served && !boxes && !(bag && place.carries?.includes(name))
+                ? [waving(name, at + (changed ? COINS_MS + REACH_MS : 80), 1 - walk)]
                 : []),
               walking(meters, walk),
             ],
         // The other of two has free hands, and waves.
-        served ? [waving(at + 80, 1 - walk)] : [],
+        served ? [waving(place.pairs?.[name]?.with ?? name, at + 80, 1 - walk)] : [],
       );
       if (name === "Ibu") {
         things.push(basketOn(model, rows));
@@ -495,7 +500,7 @@ export function createThings(
       const [right, away] = place.home;
       const { meters, ...gone } = walkOn([stand.at, [x + right, y + away]], going, stand.turn);
       const how = ramp(going, 0, 0.08);
-      const acts = [waving(closedAt + who.index * 90, 1 - how), walking(meters, how)];
+      const acts = [waving(name, closedAt + who.index * 90, 1 - how), walking(meters, how)];
       return person(name, who.index, gone, "happy", acts);
     };
     const buys = (name: string, who: Person) => {
@@ -516,17 +521,22 @@ export function createThings(
           ? [reach(after(present(takenAt, "a time") + TAKE_MS, REACH_MS), OPEN_WRIST)]
           : []),
       ]);
-      // The note with its number, with change, and else the one without. There is none of 150 or
-      // 200, so that is two of them.
+      // The notes with their numbers, with change, and else the one without. Those of 100 are in
+      // front.
       const { payment } = shift.customer;
-      let notes = [payment === null ? "Note" : `Uang${payment}`];
-      if (payment !== null && payment > 100) {
-        notes = ["Uang100", `Uang${payment - 100}`];
-      }
+      const notes = payment === null ? ["Note"] : notesOf(payment).map((value) => `Uang${value}`);
+      const spread = Math.min(1, WIDEST / (notes.length - 1));
       if (phase === "paying") {
         const grip = place.hands?.[name] ?? 1;
         for (const [i, note] of notes.entries()) {
-          things.push(noteIn(model, rows, note, { ...(i > 0 && FAN), hand: grip }).note);
+          const fanned = i * spread;
+          // No further aside than the second of two, or nothing holds it.
+          const fan = {
+            turn: fanned * FAN.turn,
+            aside: Math.min(1, fanned) * FAN.aside,
+            behind: fanned * FAN.behind,
+          };
+          things.push(noteIn(model, rows, note, { ...fan, hand: grip }).note);
         }
       }
       // It slides to the counter, and lies there, its number to the child, until it is in the drawer.
@@ -534,15 +544,16 @@ export function createThings(
         const slid = fastStart(after(takenAt, 350));
         const [left, front] = place.change.note;
         for (const [i, note] of notes.entries()) {
-          // A second one lies behind the first and a little under it, both numbers free.
-          const lies: Spot = [left - i * 0.05, front + i * SECOND];
+          // Each lies back from the one before and a little under it. Both numbers of two are free.
+          const fanned = i * spread;
+          const lies: Spot = [left - fanned * 0.05, front + fanned * SECOND];
           const [x, y, z] = mixVec3(
             over(HANDED, COUNTER + 0.13),
-            over(lies, COUNTER + 0.008 - i * 0.004),
+            over(lies, COUNTER + 0.008 - fanned * 0.004),
             slid,
           );
           const size = notes.length > 1 ? 2.1 : 2.4;
-          things.push(put(note, [x, y, z], { turn: flat(i ? 6 : -8), size }));
+          things.push(put(note, [x, y, z], { turn: flat(-8 + fanned * 14), size }));
         }
       }
       return rows;
@@ -624,8 +635,8 @@ export function createThings(
       phase === "change" ||
       (served && time - present(leftAt, "a time") < GOODBYE_MS);
     person("Tala", 5, place.tala, thanks ? "happy" : "calm", [
-      ...(departure ? [] : [waving(arrivedAt)]),
-      ...(served && leftAt !== undefined ? [waving(leftAt + 200)] : []),
+      ...(departure ? [] : [waving("Tala", arrivedAt)]),
+      ...(served && leftAt !== undefined ? [waving("Tala", leftAt + 200)] : []),
     ]);
 
     // Nenek helps from the second wrong total, or wrong change, until the right one, and then walks

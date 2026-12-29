@@ -87,9 +87,9 @@ export function noteIn(
   rows: Float32Array,
   // "Note", or the one with its number.
   name = "Note",
-  // A second note of a fan is turned about its pinched end and moved `aside`, behind the first. A
-  // larger hand holds it further out.
-  { turn = 0, aside = 0, hand: size = 1 } = {},
+  // A later note of a fan is turned about its pinched end and moved `aside`, and lies `behind` the
+  // first. A larger hand holds it further out.
+  { turn = 0, aside = 0, behind = 0, hand: size = 1 } = {},
 ) {
   const hand = model.bones.findIndex(({ name }) => name === "hand.L");
   const [x, y, z] = present(model.bones[hand], "a hand").head;
@@ -105,7 +105,7 @@ export function noteIn(
   const middle: Vec3 = [
     x + fx * out + along[0] * PINCH - fy * aside,
     y + fy * out + along[1] * PINCH + fx * aside,
-    z + NOTE_ASIDE * size - (turn ? 0.008 : 0),
+    z + NOTE_ASIDE * size - behind,
   ];
   const at = pointOn(rows, hand, middle);
   const axis = (a: number, b: number, c: number): Vec4 => {

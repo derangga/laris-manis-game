@@ -38,7 +38,11 @@ const who={
  // the hypermarket. sleepy is heavy lids and a yawn when calm. kembar is both twins
  kupon:{e:{lash:1,w:60,h:86,iris:"#4a2c1d"},b:["#6b3719",15],by:380,lip:"#c8434f"}, kembar:{e:{w:66,h:94,iris:"#3a2417",light:"#8a5230"},b:["#2a1916",17],by:366},
  gamer:{e:{w:60,h:86,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",19],by:376}, kuat:{e:{w:54,h:74,iris:"#33221a",light:"#6b452e"},b:["#2b1a15",34],by:390,stubble:1},
- piyama:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:366,sleepy:1}};
+ piyama:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:366,sleepy:1},
+ // the branches. tuft is a small goatee in that color, zinc is white sunscreen on the nose and the cheeks
+ syal:{e:{lash:1,w:62,h:88,iris:"#3a2417",light:"#8a5230"},b:["#4a2a20",13],by:380}, dalang:{e:{w:52,h:72,iris:"#33221a",light:"#6b452e"},b:["#241513",24],by:390,tuft:"#241513"},
+ selancar:{e:{w:56,h:78,iris:"#3a2417",light:"#7d4a2c"},b:["#2f1c18",22],by:388,zinc:1}, konten:{e:{lash:1,w:64,h:92,iris:"#4a2c1d"},b:["#3a211a",12],by:372,lip:"#d9424a"},
+ cilik:{e:{w:66,h:92,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",18],by:370}};
 const whiskers=(m)=>`<path d="M96 560 C150 640 214 664 300 652 C380 640 430 628 512 630 C594 628 644 640 724 652 C810 664 874 640 928 560 L960 1024 H64Z" fill="#f4efe8"/><path d="M512 634 C450 596 372 626 330 690 C392 704 462 694 512 668 C562 694 632 704 694 690 C652 626 574 596 512 634Z" fill="#fffdf8" stroke="#d9d0cc" stroke-width="6"/>`;
 const tache=(c,edge="")=>`<path d="M512 628 C486 604 432 606 396 650 C368 684 330 690 296 668 C308 726 372 748 430 716 C462 698 490 690 512 694 C534 690 562 698 594 716 C652 748 716 726 728 668 C694 690 656 684 628 650 C592 606 538 604 512 628Z" fill="${c}" ${edge}/><path d="M490 588 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`;
 // a heavy lid over the top of an eye, down to `k` of its height: the eye is cut off there, so no skin is painted
@@ -55,6 +59,8 @@ const face=(p,mood)=>{const o=who[p]; const [c,sw]=o.b; let s="", BY=o.by+(o.n?1
  s+= mood==="sad"?sadMouth(696+my): mood==="happy"?open(674+my,o.m||o.tache?52:o.grin?84:64): o.sleepy&&mood==="calm"?yawn: o.boy?open(668,70): smile(684+my+(o.m?8:0),o.m||o.tache?42:52);
  s+= o.m?`<path d="M512 640 C470 606 400 640 372 694 C430 676 470 690 512 676 C554 690 594 676 652 694 C624 640 554 606 512 640Z" fill="#6d6763"/><path d="M490 596 q22 20 44 0" stroke="#8a4c30" stroke-width="13" fill="none" stroke-linecap="round"/>`:nose;
  if(o.tache) s=s.replace(nose,tache(o.tache,o.old?'stroke="#b9aaa6" stroke-width="9" stroke-linejoin="round"':""));
+ if(o.tuft) s+=`<path d="M464 784 Q512 764 560 784 Q548 846 512 874 Q476 846 464 784Z" fill="${o.tuft}"/>`;
+ if(o.zinc) s=s.replace(nose,`<path d="M472 608 Q478 566 512 566 Q546 566 552 608 Q532 632 512 628 Q492 632 472 608Z" fill="#fffdf8"/><path d="M232 626 L332 654 M792 626 L692 654" stroke="#fffdf8" stroke-width="26" fill="none" stroke-linecap="round"/>`);
  if(o.old) s+=`<path d="M236 520 l-40 -16 M236 556 l-42 8 M788 520 l40 -16 M788 556 l42 8 M430 318 Q512 300 594 318" stroke="#b0714c" stroke-width="9" fill="none" stroke-linecap="round" opacity=".6"/>`;
  if(o.brides) s+=`<path d="M512 300 q18 30 0 52 q-18 -22 0 -52Z" fill="#c9861c"/>`;
  if(o.goatee) s+=`<path d="M416 722 Q452 768 512 746 Q572 768 608 722 Q628 836 512 884 Q396 836 416 722Z" fill="${o.goatee}"/><path d="M466 778 q8 40 30 66 M558 778 q-8 40 -30 66" stroke="#c9c6cf" stroke-width="10" fill="none" stroke-linecap="round"/>`;
