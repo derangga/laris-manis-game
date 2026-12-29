@@ -443,6 +443,10 @@ The register and the scanner never add anything up.
 - A half price sum is "20 : 2 =" with the word "Setengah". ":" is the division sign that Indonesian schools use.
 - "Buy 2, get 1 free" shows "6 buah" and "Bayar ... buah". The free pieces get a "Gratis" ribbon after that sum is right. They have it from the scan while Nenek guides the first customer, and from the second miss.
 - World 5 never says "50%". Percentages start in 6-1.
+- From 6-1 the shop shows the discount as "Diskon 25%", and the item has a round red mark with the percentage.
+- For 10% and 25% the receipt shows "25% dari 80 =" with the word "Potongan", then "80 - 20 =" with "Harga baru".
+- For 50% the receipt shows "50% dari 80 =" with "Harga baru" at once.
+- Once the new price is worked out, the item's tag shows it beside the old price, which is crossed out.
 
 ### Single player
 

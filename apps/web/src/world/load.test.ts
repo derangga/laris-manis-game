@@ -26,6 +26,8 @@ await mock.module("./deal/DealView", () => ({ DealView: () => null }));
 await mock.module("./deal/DealBlocks", () => ({ DealBlocks: () => null }));
 await mock.module("./deal/Rush", () => ({ DealBubble: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
+await mock.module("./branch/art", () => ({ branchArt: {}, PICTURES: [] }));
+await mock.module("./branch/BranchView", () => ({ BranchView: () => null }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("the set of the market has no drawings until the flat look asks for them", async () => {
@@ -55,7 +57,7 @@ test("the orders of the later worlds have no pictures until the flat look asks",
 });
 
 test("every stage with a flat look has its goods and customers in the set of its world", async () => {
-  // World 5 is only 3D, and World 6 has no set yet.
+  // Worlds 5 and 6 are only 3D.
   const stages = (Object.keys(STAGES) as Array<StageId>).filter((stage) => !/^[56]-/.test(stage));
   for (const stage of stages) {
     await loadDrawings(stage);
@@ -90,4 +92,22 @@ test("the button of two notes says so", async () => {
     "Ambil uang 150, dua lembar",
     "Ambil uang 200, dua lembar",
   ]);
+});
+
+test("the set of the branches says the discount, and each note handed over", async () => {
+  const set = await loadSet("6-1");
+  expect([set.color, set.shop, set.order?.art]).toEqual(["sogan", undefined, undefined]);
+  expect(set.change?.sign("6-1")).toBe("Bandung 6-1");
+  const label = (payment: number) =>
+    set.change?.takeLabel({ ...customerAt("6-1", 1, 0), payment: money(payment) });
+  expect([label(100), label(200)].map(String)).toEqual([
+    "Ambil uang 100",
+    "Ambil uang 200, 2 lembar",
+  ]);
+  // Plain words for a percentage, and the answer only after a third miss.
+  const customer = customerAt("6-1", 7, 0);
+  const help = (misses: number) => set.order?.help({ ...customer, misses }, true);
+  expect(help(0)).toBeUndefined();
+  expect(help(2)).toEqual({ kind: "hint", text: "Coba lagi, ya." });
+  expect(help(3)).toEqual({ kind: "hint", text: "Ketik 15, ya!" });
 });

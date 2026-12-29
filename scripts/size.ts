@@ -32,6 +32,9 @@ const MINIMARKET_VILLAGE_JS_LIMIT = 162 * 1024;
 // The hypermarket adds the discounts and the rush. It has no 2D look.
 const HYPERMARKET_VILLAGE_JS_LIMIT = 172 * 1024;
 
+// A branch adds the percentages, and later the boxes and shells. It has no 2D look.
+const BRANCH_VILLAGE_JS_LIMIT = 160 * 1024;
+
 // A world's model, as Cloudflare sends it: gzipped.
 export const MODEL_LIMIT = 200 * 1024;
 // The village has a whole street in it, and people with bones and pictures.
@@ -92,7 +95,7 @@ const LOOKS = {
 export function chunksOf(
   manifest: Manifest,
   look: keyof typeof LOOKS,
-  world?: "market" | "bakery" | "minimarket" | "hypermarket",
+  world?: "market" | "bakery" | "minimarket" | "hypermarket" | "branch",
 ): Array<string> {
   const seen = new Set<string>();
   const visit = (key: string) => {
@@ -157,6 +160,7 @@ if (import.meta.main) {
     ["4-1", "2d", MINIMARKET_JS_LIMIT, "minimarket"],
     ["4-1", "village", MINIMARKET_VILLAGE_JS_LIMIT, "minimarket"],
     ["5-1", "village", HYPERMARKET_VILLAGE_JS_LIMIT, "hypermarket"],
+    ["6-1", "village", BRANCH_VILLAGE_JS_LIMIT, "branch"],
   ] as const) {
     const sizes = await Promise.all(chunksOf(manifest, look, world).map(gzipped));
     const total = sizes.reduce((sum, size) => sum + size, 0);

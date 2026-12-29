@@ -2,6 +2,7 @@
 import { apply } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
 import "@laris/game/basket";
+import "@laris/game/branch";
 import "@laris/game/bread";
 import "@laris/game/deals";
 import { changeDue, currentLine, linesOf, totalOf } from "@laris/game/customer";
@@ -54,7 +55,7 @@ export function* played(
     pressed: new Map(),
     arrivedAt: 0,
     // What the set of a world with change brings.
-    ...(/^[2345]-/.test(stage) && { stepOf }),
+    ...(/^[23456]-/.test(stage) && { stepOf }),
     ...(line && { line }),
   };
   line?.observe(undefined, shift, 0);
@@ -121,7 +122,7 @@ export function* played(
         heard(customer, shift.customer, moments, now);
       }
     } else if (
-      (customer.packing || /^[45]-/.test(stage)) &&
+      (customer.packing || /^[456]-/.test(stage)) &&
       phase === "asking" &&
       isStocked(moments, now) &&
       way < 2

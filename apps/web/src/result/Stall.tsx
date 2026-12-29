@@ -178,7 +178,7 @@ export function Stall(props: {
             </Show>
             <div class="result-sign">
               <StageSign>
-                {set.map?.stageName(props.stage) ?? m.stage_warung({ stage: props.stage })}
+                {set.change?.sign(props.stage) ?? m.stage_warung({ stage: props.stage })}
               </StageSign>
             </div>
             <div

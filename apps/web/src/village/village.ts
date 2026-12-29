@@ -9,6 +9,8 @@ import { dropSolid, lightFor, onlySolid } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
 import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
+import bandung from "../world/bandung.glb?url";
+import branchPeople from "../world/branch-people.glb?url";
 import hypermarketPeople from "../world/hypermarket-people.glb?url";
 import hypermarket from "../world/hypermarket.glb?url";
 import marketPeople from "../world/market-people.glb?url";
@@ -19,6 +21,7 @@ import village from "../world/village.glb?url";
 import { BAKERY } from "./bakery-place";
 import { cameraAt, viewsOf } from "./camera";
 import { duskAt, duskOf, backdropCamera, resultLayout, backdropThings } from "./backdrop";
+import { BRANCH } from "./branch-place";
 import { loadGround } from "./ground";
 import { HYPERMARKET } from "./hypermarket-place";
 import { villageLayout } from "./layout";
@@ -42,6 +45,19 @@ const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: 
   "5": {
     files: [village, marketPeople, bakeryPeople, minimarketPeople, hypermarketPeople, hypermarket],
     place: HYPERMARKET,
+  },
+  // One shop for each city of World 6, with the same people and page.
+  "6-1": {
+    files: [
+      village,
+      marketPeople,
+      bakeryPeople,
+      minimarketPeople,
+      hypermarketPeople,
+      branchPeople,
+      bandung,
+    ],
+    place: BRANCH,
   },
 };
 

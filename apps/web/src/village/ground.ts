@@ -4,6 +4,8 @@ import { pixelsPerPoint } from "@laris/renderer/look3/renderer";
 import type { SolidWorld } from "../shift/view";
 import bakeryLarge from "../world/ground/bakery-ground-large.webp";
 import bakery from "../world/ground/bakery-ground.webp";
+import bandungLarge from "../world/ground/bandung-ground-large.webp";
+import bandung from "../world/ground/bandung-ground.webp";
 import hypermarketLarge from "../world/ground/hypermarket-ground-large.webp";
 import hypermarket from "../world/ground/hypermarket-ground.webp";
 import marketLarge from "../world/ground/market-ground-large.webp";
@@ -20,6 +22,7 @@ const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
   "3": [bakery, bakeryLarge],
   "4": [minimarket, minimarketLarge],
   "5": [hypermarket, hypermarketLarge],
+  "6-1": [bandung, bandungLarge],
 };
 
 // The shorter side of the window is the height of the game, also while a phone is held upright.

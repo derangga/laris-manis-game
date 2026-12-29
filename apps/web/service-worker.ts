@@ -26,6 +26,14 @@ addEventListener("activate", (event) => event.waitUntil(
 // The set of a later world, which the game loads with import().
 const WORLD = /\/src\/world\/(\w+)\.ts$/;
 
+// A people file whose places its name does not say.
+const PLACES = new Map([
+  [
+    "assets/branch-people.glb",
+    ["bandung", "yogya", "bali", "jakarta"].map((city) => `assets/${city}.glb`),
+  ],
+]);
+
 type Chunk = {
   fileName: string;
   facadeModuleId: string | null;
@@ -115,8 +123,10 @@ export function precache(
     const model = ASKED.test(name) ? name.replace(/-[\w-]{8}(?=\.\w+$)/, "") : undefined;
     // A stage needs a place's people with it, so an update brings them to all who have the place. Its
     // own name is first: the worker marks that one.
-    const place = model?.endsWith("-people.glb") ? [model.replace("-people", "")] : [];
-    const worlds = model ? [model, ...place] : later.get(name);
+    const places = model?.endsWith("-people.glb")
+      ? (PLACES.get(model) ?? [model.replace("-people", "")])
+      : [];
+    const worlds = model ? [model, ...places] : later.get(name);
     if (worlds) {
       rest.push([path, integrity, worlds]);
     } else {

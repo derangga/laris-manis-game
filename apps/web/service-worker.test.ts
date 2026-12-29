@@ -180,3 +180,13 @@ test("the sharp floor of a world is left for the screen that asks for it", () =>
     ["assets/village-ground-large.webp"],
   ]);
 });
+
+test("the people of the branches are kept for a player who has any of the four cities", () => {
+  const [, later] = precache(
+    ["assets/branch-people-Ab1_-xY9.glb", "assets/bali-Ab1_-xY9.glb"].map((name) => [name, "x"]),
+  );
+  const places = later.find(([path]) => path.includes("people"))?.[2];
+  expect(places).toEqual(
+    ["branch-people", "bandung", "yogya", "bali", "jakarta"].map((name) => `assets/${name}.glb`),
+  );
+});

@@ -1,7 +1,6 @@
 // The one seam between the shift screen and what draws its scene: ../village/village.ts in 3D, or
 // flat.ts in 2D. Worlds 1 to 4 are 3D, unless the address says `?look=2d` or the phone cannot do it.
-// World 5 is only 3D, and a slow phone gets it lighter.
-import type { World } from "@laris/game/progress";
+// Worlds 5 and 6 are only 3D, and a slow phone gets them lighter.
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
@@ -74,11 +73,12 @@ const LATE_MS = 4000;
 // Read once, from the address of the page.
 export const asked2d = new URLSearchParams(location.search).get("look") === "2d";
 let flat: ShiftView | undefined;
-export type SolidWorld = "1" | "2" | "3" | "4" | "5";
+// A world, or a stage whose room is not that of the other stages of its world.
+export type SolidWorld = "1" | "2" | "3" | "4" | "5" | "6-1";
 // The worlds that have a model, whose files ../village/village.ts names.
-const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4", "5"];
+const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4", "5", "6-1"];
 // Those without a 2D look.
-const ONLY_SOLID: ReadonlyArray<SolidWorld> = ["5"];
+const ONLY_SOLID: ReadonlyArray<"5" | "6"> = ["5", "6"];
 export const onlySolid = (stage: StageId) =>
   ONLY_SOLID.some((world) => stage.startsWith(`${world}-`));
 // The one world that is in, or on its way. Each takes over 45 MB.
@@ -97,7 +97,10 @@ const solidWorld = (stage: StageId): SolidWorld | undefined => {
   if (!("WebGL2RenderingContext" in window) || (!onlySolid(stage) && (dropped || asked2d))) {
     return undefined;
   }
-  return SOLID.find((world) => stage.startsWith(`${world}-`));
+  // A stage takes the entry with its own name, or else that of its world.
+  return (
+    SOLID.find((world) => world === stage) ?? SOLID.find((world) => stage.startsWith(`${world}-`))
+  );
 };
 // Its view, if it is in.
 const solidFor = (stage: StageId) =>
@@ -156,8 +159,8 @@ const within = <T>(ms: number, work: Promise<T>) =>
 
 // Only downloads the models of a world, so that its first stage finds them on the phone.
 const ahead = new Set<SolidWorld>();
-export function fetchAhead({ stages }: World<StageId>): void {
-  const world = solidWorld(stages[0]);
+export function fetchAhead(stage: StageId): void {
+  const world = solidWorld(stage);
   if (world && !ahead.has(world)) {
     ahead.add(world);
     void import("../village/village")

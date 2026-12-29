@@ -10,6 +10,7 @@ const downloads = new Map<string, () => Promise<WorldSet>>([
   ["3", async () => (await import("./bakery")).bakery],
   ["4", async () => (await import("./minimarket")).minimarket],
   ["5", async () => (await import("./hypermarket")).hypermarket],
+  ["6", async () => (await import("./branch")).branch],
 ]);
 
 const worldIn = (stage: StageId) => stage.slice(0, stage.indexOf("-"));

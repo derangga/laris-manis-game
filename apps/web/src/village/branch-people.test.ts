@@ -1,7 +1,6 @@
-// The five customers of World 6: their bodies, the notes that they hold and the ways that they walk.
-// Its shops come later, so the hypermarket is the room here.
+// The five customers of World 6: their bodies, the notes that they hold and the ways that they walk
+// in the shop of a branch.
 import { describe, expect, test } from "bun:test";
-import "@laris/game/deals";
 import { notesOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import type { Shift } from "@laris/game/shift";
@@ -18,7 +17,7 @@ import type { Layout } from "../shift/layout";
 import { waitingNow } from "../shift/people";
 import { cameraAt, viewsOf } from "./camera";
 import { facing, partOf, sized } from "./figures";
-import { HYPERMARKET } from "./hypermarket-place";
+import { BRANCH } from "./branch-place";
 import { villageLayout } from "./layout";
 import { apartBoxes, bodyAt, boneOf, boxOf, cornersOf, standing } from "./measure";
 import { readChain } from "./models";
@@ -35,12 +34,12 @@ const model = await readChain(
   "minimarket-people",
   "hypermarket-people",
   "branch-people",
-  "hypermarket",
+  "bandung",
 );
 const FIVE = ["Syal", "Dalang", "Selancar", "Konten", "Cilik"];
-// Who has something in the hand that does not pay, as the places of World 6 have to name them.
+// Who has something in the hand that does not pay.
 const CARRIES = ["Dalang", "Konten", "Cilik"];
-const PLACE: Place = { ...HYPERMARKET, carries: CARRIES };
+const PLACE: Place = BRANCH;
 const wearing = (name: (look: number) => string): Place => ({
   ...PLACE,
   looks: Object.fromEntries(Object.keys(PLACE.looks).map((look, i) => [look, name(i)])),
@@ -96,7 +95,7 @@ describe("the bodies", () => {
 // The first moment with the money held out, and the first with it on the counter.
 function moneyFrames(): readonly [held: Played, lies: Played] {
   let held: Played | undefined;
-  for (const frame of played(100, "5-1")) {
+  for (const frame of played(100, "6-1")) {
     const { shift, moments, now } = frame;
     const step = moments.stepOf?.(shift, moments, now);
     if (shift.customer.phase === "paying" && now - (moments.payingAt ?? now) > 500) {
@@ -115,7 +114,7 @@ function pay(name: string, value: number, { shift, moments, now }: Played) {
   const paid: Shift = { ...shift, customer: { ...shift.customer, payment: money(value) } };
   const things = createThings(
     model,
-    "5-1",
+    "6-1",
     wearing(() => name),
   );
   const drawn = things(page, paid, moments, now, false);
@@ -349,7 +348,7 @@ describe.each([
   // The widest, so that the board is next to each of them.
   ["only Selancar", wearing(() => "Selancar")],
 ] as const)("with %s", (_, place) => {
-  test.each(["5-1", "5-2", "5-3", "5-4"] as const)(
+  test.each(["6-1"] as const)(
     "in %s nobody walks into another",
     (stage) => {
       const layout = layoutOf();
@@ -377,9 +376,8 @@ describe.each([
               const ours =
                 ["Tala", "Nenek"].includes(one.name) && ["Tala", "Nenek"].includes(other.name);
               if (!ours && !(outside(one) && outside(other))) {
-                // The board needs more room. shortcut: not in 5-3, where the rush and one who
-                // passes come to 0.58 m. Keeping 0.7 there takes other ways or times in World 6.
-                const board = [one.name, other.name].includes("Selancar") && stage !== "5-3";
+                // The board needs more room.
+                const board = [one.name, other.name].includes("Selancar");
                 const room = board ? 0.7 : 0.55;
                 expect(
                   Math.hypot(one.x - other.x, one.y - other.y),
@@ -399,13 +397,13 @@ describe.each([
 test.each(FIVE)("%s waves, with the empty hand if the other one carries", (name) => {
   const things = createThings(
     model,
-    "5-1",
+    "6-1",
     wearing(() => name),
   );
   const { scale } = model.people.get(name)!;
   const highest = { "hand.L": 0, "hand.R": 0 };
   // Those who wait go home as the shop closes, and wave.
-  for (const { shift, moments, now } of frames("5-1", 0, Infinity, 12_000)) {
+  for (const { shift, moments, now } of frames("6-1", 0, Infinity, 12_000)) {
     if (moments.closedAt === undefined) {
       continue;
     }
@@ -432,17 +430,17 @@ test.each(CARRIES)("%s waves with the left arm, and the rest is as if they did n
   const draw = () =>
     createThings(
       model,
-      "5-1",
+      "6-1",
       wearing(() => name),
     );
   // The same shift twice, and in one of them the shop closes.
   const [closing, open] = [draw(), draw()];
-  const stays = frames("5-1", 0, Infinity);
+  const stays = frames("6-1", 0, Infinity);
   const others = model.bones.flatMap(({ name: bone }, i) =>
     ["upper_arm.L", "forearm.L", "hand.L"].includes(bone) ? [] : [i],
   );
   let waved = 0;
-  for (const { shift, moments, now } of frames("5-1", 0, Infinity, 12_000)) {
+  for (const { shift, moments, now } of frames("6-1", 0, Infinity, 12_000)) {
     const still = stays.next().value!;
     if (moments.closedAt === undefined || now > 13_000) {
       continue;
@@ -473,10 +471,10 @@ test.each(CARRIES)("%s waves with the left arm, and the rest is as if they did n
 test.each(["Syal", ...CARRIES])(
   "%s goes off with the bag, and only an empty hand waves",
   (name) => {
-    const things = createThings(model, "5-1", { ...wearing(() => name), table: undefined });
+    const things = createThings(model, "6-1", { ...wearing(() => name), table: undefined });
     const { scale } = model.people.get(name)!;
     const highest = { "hand.L": 0, "hand.R": 0 };
-    for (const { shift, moments, now } of frames("5-1", 0, Infinity)) {
+    for (const { shift, moments, now } of frames("6-1", 0, Infinity)) {
       const { departure } = moments;
       // Past the change, and still at the station.
       if (!departure?.served || now - departure.at < 1000 || now - departure.at > departure.hold) {
@@ -498,3 +496,75 @@ test.each(["Syal", ...CARRIES])(
     }
   },
 );
+
+// What reaches out to the side of those who carry, and the puppet most of all, stays off every head
+// but their own.
+test("nothing that is carried comes near another head", () => {
+  const head = boneOf(model, "head");
+  const [hx, hy, hz] = model.bones[head]!.head;
+  const reaching = new Map(
+    CARRIES.map((name) => [
+      name,
+      cornersFor(name).filter(({ at: [x, , z] }) => Math.hypot(x, z) > 0.4),
+    ]),
+  );
+  const layout = layoutOf();
+  let least = Infinity;
+  for (const [ahead, quit, upset] of [
+    [0, Infinity],
+    [1, Infinity],
+    [0, 9000],
+    [0, Infinity, 25_000],
+  ] as const) {
+    const things = createThings(
+      model,
+      "6-1",
+      wearing((i) => FIVE[i % FIVE.length]!),
+    );
+    for (const { shift, moments, now } of frames("6-1", ahead, quit, upset)) {
+      const all = standing(model, things(layout, shift, moments, now, false));
+      const heads = all.map((one) => pointOn(one.rows, head, [hx, hy + 0.17, hz]));
+      for (const [i, one] of all.entries()) {
+        for (const { at, bone } of reaching.get(one.name) ?? []) {
+          const point = pointOn(one.rows, bone, at);
+          for (const [j, middle] of heads.entries()) {
+            if (j !== i) {
+              least = Math.min(least, Math.hypot(...point.map((n, k) => n - middle[k]!)));
+            }
+          }
+        }
+      }
+    }
+  }
+  // Something was compared.
+  expect(least).toBeLessThan(5);
+  // A head is about this far around its middle.
+  expect(least).toBeGreaterThan(0.25);
+}, 60_000);
+
+// The shop's own things: the shelf on the left, the back wall and the counter.
+test("nobody walks into the shelf, the wall or the counter", () => {
+  for (const quit of [Infinity, 9000]) {
+    const things = createThings(
+      model,
+      "6-1",
+      wearing(() => "Syal"),
+    );
+    for (const { shift, moments, now } of frames("6-1", 0, quit, 25_000)) {
+      for (const { name, x, y } of standing(
+        model,
+        things(layoutOf(), shift, moments, now, false),
+      )) {
+        if (name === "Tala" || name === "Nenek") {
+          continue;
+        }
+        const where = `${name} at ${x.toFixed(2)}, ${y.toFixed(2)}`;
+        expect(y, where).toBeLessThan(2.8);
+        // Half a body from the shelf, which fills the corner at the back left.
+        expect(x < -3.62 + 0.3 && x > -5.05 - 0.3 && y > 2.66 - 0.3, where).toBe(false);
+        // The counter is right of the station, from its front edge to its back.
+        expect(x > -1.45 && y > -0.33 && y < 0.45, where).toBe(false);
+      }
+    }
+  }
+});

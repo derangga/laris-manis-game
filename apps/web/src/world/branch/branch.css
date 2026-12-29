@@ -1,0 +1,12 @@
+/* The dots go under the label, so that a sum with three digits fits (design: lm-total-side). The
+   scanner says that the shift is a branch's, as these rules stay loaded in other worlds. */
+.lm-screen:has(.branch-scanner) .lm-receipt .pack-dots {
+  position: absolute;
+  bottom: 7px;
+  left: var(--space-10);
+}
+.lm-screen:has(.branch-scanner) .lm-receipt:has(.pack-dots) .lm-total-label {
+  align-self: flex-start;
+  padding-top: 0;
+  line-height: 17px;
+}

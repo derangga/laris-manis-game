@@ -86,7 +86,7 @@ export function MapScreen(props: {
   const comeAhead = () =>
     untrack(() => {
       if (after && newestWorld(props.progress) !== world()) {
-        fetchAhead(after);
+        fetchAhead(after.stages[0]);
       }
     });
   // World 5 shows the village in `?look=2d` too, but without a walk.
