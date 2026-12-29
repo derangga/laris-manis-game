@@ -396,3 +396,18 @@ test("each sum needs only the scan of its own item, from the first scan to the c
     expect([shift.served, shift.wrongFirstTries]).toEqual([1, 0]);
   }
 });
+
+// Taken from the code before the profit report came in: a seed must keep giving the same shift.
+test("the orders of World 6 are what they were", () => {
+  const hash = new Bun.CryptoHasher("sha256");
+  for (const level of [1, 2, 3, 4] as const) {
+    for (let seed = 0; seed < 100; seed++) {
+      for (let index = 0; index < 10; index++) {
+        hash.update(JSON.stringify(customerAt(`6-${level}`, seed, index)));
+      }
+    }
+  }
+  expect(hash.digest("hex")).toBe(
+    "d03cefab9590928036001a7eb96483484047c4b36012ab8ef5eab5bb6cee4bf7",
+  );
+});

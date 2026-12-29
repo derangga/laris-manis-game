@@ -1,6 +1,7 @@
 import { customerAt } from "./customer";
 import { present } from "./present";
 import type { Customer } from "./customer";
+import type { Money } from "./money";
 import { STAGES } from "./stages";
 import type { Stage, StageId } from "./stages";
 
@@ -70,6 +71,10 @@ export type Shift = {
   readonly startingUntil?: number;
   // Absent: one queue.
   readonly queues?: Queues;
+  // World 6: the total of the largest order that counts as served. Absent: none yet.
+  readonly largestTotal?: Money;
+  // World 6: what was answered in the profit report. Absent: nothing yet.
+  readonly report?: { readonly misses: number; readonly solved: boolean };
 };
 
 // What apply() and expire() return. Every effect so far shows when the old and new shift are

@@ -2,6 +2,8 @@ import { money } from "./money";
 import type { Money } from "./money";
 import { present } from "./present";
 import { createRandom } from "./random";
+import type { Report } from "./report";
+import type { Shift } from "./shift";
 import { STAGES } from "./stages";
 import type { Deal, ItemKind, Note, Percent, Range, Stage, StageId } from "./stages";
 
@@ -207,9 +209,11 @@ export function isReady(customer: Customer): boolean {
 
 // From the third miss on, for a sum and for the change alike.
 const shownAt = (misses: number): boolean => misses >= 3;
+// From the second miss on, Nenek helps with a sum, the change and the profit.
+export const helpsAt = (misses: number): boolean => misses >= 2;
 
 // The answer to the current sum.
-export const isAnswerShown = (customer: Customer): boolean => shownAt(customer.misses);
+export const isAnswerShown = ({ misses }: Pick<Customer, "misses">): boolean => shownAt(misses);
 
 // A customer counts as served only when no answer was shown.
 export const isCounted = (customer: Customer): boolean =>
@@ -218,8 +222,8 @@ export const isCounted = (customer: Customer): boolean =>
 // Nenek is there from the second miss of a sum until it is right or the customer gives up, and from
 // the third tray that did not fit until the boxes are full.
 export const isHelping = ({ phase, misses, changeMisses, packing }: Customer): boolean =>
-  (phase === "asking" && misses >= 2) ||
-  (phase === "change" && changeMisses >= 2) ||
+  (phase === "asking" && helpsAt(misses)) ||
+  (phase === "change" && helpsAt(changeMisses)) ||
   (phase === "packing" && (packing?.misses ?? 0) >= 3);
 
 // Only for a customer who pays with a note.
@@ -314,6 +318,8 @@ type Branch = {
   readonly lines: (items: ReadonlyArray<Item>) => ReadonlyArray<Line>;
   // Who comes after the new ones.
   readonly people: ReadonlyArray<Look>;
+  // The profit report, or undefined when the shift has none.
+  readonly report: (shift: Shift) => Report | undefined;
 };
 
 // branch.ts adds itself here, as bread.ts does.

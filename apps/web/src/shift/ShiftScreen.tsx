@@ -438,6 +438,7 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
+      case "enterProfit":
       case "pickQueue":
         update({ shift });
         break;

@@ -54,8 +54,8 @@ IDs are branded types, so one kind of ID cannot be used as another.
 | `Seat` | `items` or `money` |
 | `Customer` | Items, prices, payment, patience deadline, progress, misses for each sum and for the change. In World 3 also the trays, the boxes and the packing misses. From World 4 also which items are scanned. In World 4 also which price is missing, and the wrong taps on the shelf. In World 5 also the discount, `half` or `free`, and whether the customer is part of a rush. In World 6 also the percentage of an item, which items are in boxes, and which price is in shells. |
 | `Line` | One sum of an order. In World 3: pieces × price, or the last sum that adds two lines. In World 4: pieces × price first, then the last answer + the next price. In World 5: price : 2, or the pieces to pay for and then those pieces × price, and after that the last answer + the next price. In World 6: the part that comes off, the new price, shells : 5, full boxes × price, loose pieces × price, and running totals. |
-| `Shift` | Everything about one stage being played: mode, customers, misses, clock. In 4-3 and 4-4 also the two queues. In 5-3 also the state of the rush: before, now or over. In World 6 also the profit report, once the shift is passed. |
-| `Report` | World 6 only. What the largest order sold for, its cost, and the misses on the profit. |
+| `Shift` | Everything about one stage being played: mode, customers, misses, clock. In 4-3 and 4-4 also the two queues. In 5-3 also the state of the rush: before, now or over. In World 6 also the largest counted total, the misses on the profit and whether it is solved. |
+| `Report` | World 6 only. What the largest order sold for, its cost, the profit, the misses on the profit, and whether it is solved. |
 | `Action` | One finished thing a player did |
 | `Outcome` | Customers served, wrong first tries for totals and change together, stars, gold star |
 | `Progress` | Best stars and gold star for each stage of one player |
@@ -79,6 +79,7 @@ pause(shift: Shift, now: number): Shift
 resume(shift: Shift, now: number): Shift
 giveSeatToOyen(shift: Shift, seat: Seat, now: number): Shift
 outcome(shift: Shift): Outcome
+reportOf(shift: Shift): Report | undefined                  // World 6
 openStages(progress: Progress): ReadonlyArray<SavedStageId>  // of every world that is built
 merge(a: Progress, b: Progress): Progress
 ```
@@ -379,6 +380,8 @@ A passed shift in World 6 ends with one more sum, before the stars.
 
 - The report uses the largest order that counts as served. The cost is two thirds of it, rounded to ten: `Math.round(sold * 2 / 30) * 10`. The profit is 14 to 165.
 - It has no deadline. It counts its own misses, and grandma helps in the same three steps.
+- It comes after the shift is over. `apply()` rejects every other action then, and `enterProfit` once it is solved. A pause does not hold it back.
+- The shift remembers only the total of the largest counted order, the misses on the profit and whether it is solved. `reportOf(shift)` works out the rest.
 - It never changes the stars, and the client can work out `outcome(shift)` before it.
 - The ticket to the next city is only a picture. Nothing is stored.
 - A failed shift has no report.

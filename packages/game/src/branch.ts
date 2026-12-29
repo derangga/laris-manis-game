@@ -1,9 +1,11 @@
-// The orders of World 6. Loaded only with the branches, so nothing here is in the first download.
+// The orders of World 6 and its profit report. Loaded only with the branches, so nothing here is in
+// the first download.
 import { addBranch, productsOf, shells, totalOf } from "./customer";
 import type { Item, Line, Look, Order, Random } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { present } from "./present";
+import { reportOf } from "./report";
 import type { ItemKind, Percent, Stage } from "./stages";
 
 const PERCENTS: ReadonlyArray<Percent> = [10, 25, 50];
@@ -177,4 +179,4 @@ function linesOfBranch(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
 }
 
 // Registers itself, so that importing this file is all a world or a test has to do.
-addBranch({ pick: pickBranch, lines: linesOfBranch, people: PEOPLE });
+addBranch({ pick: pickBranch, lines: linesOfBranch, people: PEOPLE, report: reportOf });

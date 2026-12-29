@@ -5,13 +5,17 @@ import {
   isReady,
   linesOf,
   theBasket,
+  theBranch,
   theBread,
+  totalOf,
 } from "./customer";
 import type { BoxAction, Customer, ShelfAction } from "./customer";
 import { money } from "./money";
 import type { Money } from "./money";
 import { expire, isOver, leave, stopPatience, theQueues } from "./shift";
 import type { Seat, Shift, Step } from "./shift";
+import { STAGES } from "./stages";
+import type { Stage } from "./stages";
 
 export type Action =
   | BoxAction
@@ -23,7 +27,9 @@ export type Action =
   | { readonly kind: "enterTotal"; readonly amount: Money }
   | { readonly kind: "takeMoney" }
   // The coins and notes on the tray, sent once.
-  | { readonly kind: "giveChange"; readonly pieces: ReadonlyArray<Money> };
+  | { readonly kind: "giveChange"; readonly pieces: ReadonlyArray<Money> }
+  // The profit report of World 6.
+  | { readonly kind: "enterProfit"; readonly amount: Money };
 
 // The coins and notes of the drawer. It never runs out.
 export const DRAWER: ReadonlyArray<Money> = [1, 2, 5, 10, 20].map(money);
@@ -41,6 +47,7 @@ const SEATS = {
   enterTotal: "money",
   takeMoney: "money",
   giveChange: "money",
+  enterProfit: "money",
   fillBox: "items",
   takeBack: "items",
   openShelf: "items",
@@ -50,19 +57,32 @@ const SEATS = {
 
 const reject = (error: Rejected): Result<Step, Rejected> => ({ ok: false, error });
 
+// The report counts its own misses, so nothing here can change the stars.
+function enterProfit(shift: Shift, amount: Money): Result<Step, Rejected> {
+  // Only World 6 remembers an order, and the branches' rules are loaded then.
+  const report = shift.largestTotal === undefined ? undefined : theBranch().report(shift);
+  if (!report || report.solved) {
+    return reject("wrongMoment");
+  }
+  const solved = amount === report.profit;
+  const misses = report.misses + (solved ? 0 : 1);
+  return { ok: true, value: { shift: { ...shift, report: { misses, solved } } } };
+}
+
 export function apply(
   before: Shift,
   seat: Seat,
   action: Action,
   now: number,
 ): Result<Step, Rejected> {
-  if (before.pausedAt !== null) {
-    return reject("wrongMoment");
-  }
   // A late timer must not let a customer be served after they left.
   const { shift } = expire(before, now);
-  // Taps do nothing during "Serbu!".
-  if (isOver(shift) || shift.startingUntil !== undefined) {
+  // The report comes after the end and has no deadline, so a pause does not hold it back.
+  if (action.kind === "enterProfit") {
+    return seat === SEATS[action.kind] ? enterProfit(shift, action.amount) : reject("wrongSeat");
+  }
+  // Taps do nothing while paused or during "Serbu!".
+  if (shift.pausedAt !== null || isOver(shift) || shift.startingUntil !== undefined) {
     return reject("wrongMoment");
   }
   if (seat !== SEATS[action.kind]) {
@@ -79,10 +99,18 @@ export function apply(
     customer: { ...customer, ...changes },
   });
   // The one place where a sale ends and counts, with or without change.
-  const finish = (): Shift => ({
-    ...leave(shift, "leaving", now),
-    served: shift.served + (isCounted(customer) ? 1 : 0),
-  });
+  const finish = (): Shift => {
+    const counted = isCounted(customer);
+    const sold: Shift = {
+      ...leave(shift, "leaving", now),
+      served: shift.served + (counted ? 1 : 0),
+    };
+    const { branch }: Stage = STAGES[shift.stage];
+    // The profit report of World 6 is about the largest order that counts.
+    return counted && branch
+      ? { ...sold, largestTotal: money(Math.max(shift.largestTotal ?? 0, totalOf(customer.items))) }
+      : sold;
+  };
   const miss = (changes: Partial<Customer>, first: boolean): Shift => ({
     ...update(changes),
     wrongFirstTries: shift.wrongFirstTries + (first ? 1 : 0),
