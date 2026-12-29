@@ -74,9 +74,9 @@ const LATE_MS = 4000;
 export const asked2d = new URLSearchParams(location.search).get("look") === "2d";
 let flat: ShiftView | undefined;
 // A world, or a stage whose room is not that of the other stages of its world.
-export type SolidWorld = "1" | "2" | "3" | "4" | "5" | "6-1";
+export type SolidWorld = "1" | "2" | "3" | "4" | "5" | "6-1" | "6-2";
 // The worlds that have a model, whose files ../village/village.ts names.
-const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4", "5", "6-1"];
+const SOLID: ReadonlyArray<SolidWorld> = ["1", "2", "3", "4", "5", "6-1", "6-2"];
 // Those without a 2D look.
 const ONLY_SOLID: ReadonlyArray<"5" | "6"> = ["5", "6"];
 export const onlySolid = (stage: StageId) =>

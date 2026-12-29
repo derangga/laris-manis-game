@@ -28,6 +28,7 @@ await mock.module("./deal/Rush", () => ({ DealBubble: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("./branch/art", () => ({ branchArt: {}, PICTURES: [] }));
 await mock.module("./branch/BranchView", () => ({ BranchView: () => null }));
+await mock.module("./branch/Bubble", () => ({ BranchBubble: () => null }));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("the set of the market has no drawings until the flat look asks for them", async () => {
@@ -110,4 +111,23 @@ test("the set of the branches says the discount, and each note handed over", asy
   expect(help(0)).toBeUndefined();
   expect(help(2)).toEqual({ kind: "hint", text: "Coba lagi, ya." });
   expect(help(3)).toEqual({ kind: "hint", text: "Ketik 15, ya!" });
+});
+
+test("each sum of boxes says what it counts", async () => {
+  const set = await loadSet("6-2");
+  expect(set.change?.sign("6-2")).toBe("Yogyakarta 6-2");
+  const customer = customerAt("6-2", 1, 0);
+  const count = customer.items[0]?.count ?? 0;
+  const labels = [0, 1, 2, 3].map((line) =>
+    String(
+      set.order?.receipt({ ...customer, line }, "", "typing", { packing: false, closed: false })
+        .label,
+    ),
+  );
+  expect(labels).toEqual([
+    `${Math.floor(count / 10)} kotak`,
+    `${count % 10} buah`,
+    "Jumlah",
+    "Jumlah",
+  ]);
 });

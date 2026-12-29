@@ -447,6 +447,9 @@ The register and the scanner never add anything up.
 - For 10% and 25% the receipt shows "25% dari 80 =" with the word "Potongan", then "80 - 20 =" with "Harga baru".
 - For 50% the receipt shows "50% dari 80 =" with "Harga baru" at once.
 - Once the new price is worked out, the item's tag shows it beside the old price, which is crossed out.
+- Full boxes and loose pieces are one group on the belt, with one tag for the price of one piece and a sign "1 kotak isi 10". One scan is enough.
+- The receipt shows the full boxes first, "20 × 6 =" with "2 kotak", then the loose pieces, "4 × 6 =" with "4 buah", then "120 + 24 =" with "Jumlah". The batik shirt is added last.
+- In 6-2 Pak Dalang says "Borong 24 bakpia, ya!". His puppet answers "Banyak amat!" on the first order of the shift only.
 
 ### Single player
 

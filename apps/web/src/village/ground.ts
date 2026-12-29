@@ -14,6 +14,8 @@ import minimarketLarge from "../world/ground/minimarket-ground-large.webp";
 import minimarket from "../world/ground/minimarket-ground.webp";
 import villageLarge from "../world/ground/village-ground-large.webp";
 import village from "../world/ground/village-ground.webp";
+import yogyaLarge from "../world/ground/yogya-ground-large.webp";
+import yogya from "../world/ground/yogya-ground.webp";
 
 // For a phone, and for a tablet or a computer.
 const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
@@ -23,6 +25,7 @@ const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
   "4": [minimarket, minimarketLarge],
   "5": [hypermarket, hypermarketLarge],
   "6-1": [bandung, bandungLarge],
+  "6-2": [yogya, yogyaLarge],
 };
 
 // The shorter side of the window is the height of the game, also while a phone is held upright.

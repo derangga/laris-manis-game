@@ -348,7 +348,7 @@ describe.each([
   // The widest, so that the board is next to each of them.
   ["only Selancar", wearing(() => "Selancar")],
 ] as const)("with %s", (_, place) => {
-  test.each(["6-1"] as const)(
+  test.each(["6-1", "6-2"] as const)(
     "in %s nobody walks into another",
     (stage) => {
       const layout = layoutOf();

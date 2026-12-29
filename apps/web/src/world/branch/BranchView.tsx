@@ -13,8 +13,46 @@ import "../deal/deal.css";
 import { branchArt } from "./art";
 import { branchLabel, branchRow, isSolved, newPrice, PERCENT_MARK } from "./belt";
 import "./branch.css";
+import kotak from "./pictures/kotak.webp";
 
 type Place = ReturnType<typeof branchRow>["places"][number];
+
+// The full boxes, each with its souvenir and its 10, and the loose pieces.
+function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
+  return (
+    <>
+      <For each={props.group.boxes} keyed={false}>
+        {(at) => (
+          <span class="lm-abs" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
+            <img
+              class="basket-solid-piece"
+              src={kotak}
+              alt=""
+              style={{
+                width: `${props.group.box}px`,
+                height: `${(props.group.box * 80) / 78}px`,
+              }}
+            />
+            <span
+              class="lm-abs"
+              style={{ left: `${props.group.box * 0.22}px`, top: `${props.group.box * 0.42}px` }}
+            >
+              <branchArt.Piece kind={props.item.kind} width={props.group.box / 2} />
+            </span>
+            <span class="lm branch-ten">10</span>
+          </span>
+        )}
+      </For>
+      <For each={props.group.spots} keyed={false}>
+        {(at) => (
+          <span class="lm-abs" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
+            <branchArt.Piece kind={props.item.kind} width={props.group.piece} />
+          </span>
+        )}
+      </For>
+    </>
+  );
+}
 
 function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: () => void }) {
   // The old price stays beside the new one.
@@ -47,9 +85,19 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
         }}
       >
         <span class="lm-pool" />
-        <span class="lm-abs" style={{ left: `${(props.place.width - props.place.piece) / 2}px` }}>
-          <branchArt.Piece kind={props.item.kind} width={props.place.piece} />
-        </span>
+        <Show
+          when={props.place.group}
+          fallback={
+            <span
+              class="lm-abs"
+              style={{ left: `${(props.place.width - props.place.piece) / 2}px` }}
+            >
+              <branchArt.Piece kind={props.item.kind} width={props.place.piece} />
+            </span>
+          }
+        >
+          {(group) => <Group item={props.item} group={group()} />}
+        </Show>
         <Show when={props.item.percent}>
           {(percent) => (
             <span
@@ -72,6 +120,10 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
           { "lm-belt-tag-hidden": !props.item.revealed, "lm-pop": props.item.revealed },
         ]}
       >
+        {/* The price of one, so a small picture of one. */}
+        <Show when={props.place.group}>
+          {(group) => <branchArt.Piece kind={props.item.kind} width={group().tagPiece} />}
+        </Show>
         <Show when={old()}>
           <s class="deal-old">{props.item.price}</s>
         </Show>
@@ -150,7 +202,13 @@ export function BranchView(props: {
     const { item } = scanned();
     return item === undefined ? undefined : customer().items[item];
   };
-  const percent = () => customer().items.find((item) => item.percent)?.percent;
+  const sign = () => {
+    const percent = customer().items.find((item) => item.percent)?.percent;
+    if (percent) {
+      return m.branch_sign({ percent });
+    }
+    return customer().items.some((item) => item.count) ? m.branch_boxes() : undefined;
+  };
   return (
     <>
       {/* First, so that the goods and the scanner stand on it. */}
@@ -159,12 +217,8 @@ export function BranchView(props: {
       <Show when={asking()}>
         <Row shift={props.now.shift} wide={props.wide} onTap={props.onTap} />
         {/* Until the total is right. */}
-        <Show when={percent()}>
-          {(value) => (
-            <p class={["lm deal-promo", { "deal-promo-wide": props.wide }]}>
-              {m.branch_sign({ percent: value() })}
-            </p>
-          )}
+        <Show when={sign()}>
+          {(text) => <p class={["lm deal-promo", { "deal-promo-wide": props.wide }]}>{text()}</p>}
         </Show>
       </Show>
     </>

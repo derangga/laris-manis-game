@@ -22,10 +22,12 @@ if ("Image" in globalThis) {
   }
 }
 
+// shortcut: a stage without a name here says Bandung. #111 and #112 add theirs.
+const CITIES: Partial<Record<StageId, typeof m.stage_bandung>> = { "6-2": m.stage_yogya };
+
 export const branchChange = {
   ...change,
-  // shortcut: Bandung is the only city so far. #110 to #112 name theirs by the stage.
-  sign: (stage: StageId) => m.stage_bandung({ stage }),
+  sign: (stage: StageId) => (CITIES[stage] ?? m.stage_bandung)({ stage }),
   help: breadChangeHelp,
   // Up to five notes, taken with one tap.
   takeLabel: (customer: Customer) => {

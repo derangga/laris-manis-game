@@ -18,6 +18,7 @@ import market from "../world/market.glb?url";
 import minimarketPeople from "../world/minimarket-people.glb?url";
 import minimarket from "../world/minimarket.glb?url";
 import village from "../world/village.glb?url";
+import yogya from "../world/yogya.glb?url";
 import { BAKERY } from "./bakery-place";
 import { cameraAt, viewsOf } from "./camera";
 import { duskAt, duskOf, backdropCamera, resultLayout, backdropThings } from "./backdrop";
@@ -31,6 +32,16 @@ import { createPace } from "./pace";
 import { WARUNG, walkMsOf } from "./places";
 import type { Place } from "./places";
 import { createThings } from "./things";
+
+// One shop for each city of World 6, with the same people and page.
+const SHOP = [
+  village,
+  marketPeople,
+  bakeryPeople,
+  minimarketPeople,
+  hypermarketPeople,
+  branchPeople,
+];
 
 // The files of each world that is 3D, in the order in which each borrows from those before it, and the
 // places of its people. A new world also needs its id in ../shift/view.ts.
@@ -46,19 +57,8 @@ const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: 
     files: [village, marketPeople, bakeryPeople, minimarketPeople, hypermarketPeople, hypermarket],
     place: HYPERMARKET,
   },
-  // One shop for each city of World 6, with the same people and page.
-  "6-1": {
-    files: [
-      village,
-      marketPeople,
-      bakeryPeople,
-      minimarketPeople,
-      hypermarketPeople,
-      branchPeople,
-      bandung,
-    ],
-    place: BRANCH,
-  },
+  "6-1": { files: [...SHOP, bandung], place: BRANCH },
+  "6-2": { files: [...SHOP, yogya], place: BRANCH },
 };
 
 globalThis.loaded?.("village");

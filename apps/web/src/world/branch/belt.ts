@@ -3,20 +3,71 @@
 import { linesOf } from "@laris/game/customer";
 import type { Customer, Item } from "@laris/game/customer";
 import { m } from "../../paraglide/messages.js";
+import { present } from "../../present";
 import { scannerAt } from "../basket/belt";
 import { nameIn } from "./goods";
 
 export const PERCENT_MARK = 40;
 
+// How many full boxes of ten, and how many pieces beside them.
+export const boxesOf = (count: number) => ({ boxes: Math.floor(count / 10), loose: count % 10 });
+
+// Full boxes of ten, two below and one on top, and beside them the loose pieces, up to three behind
+// and two in front.
+function boxGroup(count: number, wide: boolean) {
+  const { boxes, loose } = boxesOf(count);
+  const narrowBox = boxes > 1 ? 38 : 52;
+  const box = wide ? present([62, 50, 44][boxes - 1], "the size of a box") : narrowBox;
+  const piece = wide ? 42 : 30;
+  const gap = wide ? 10 : 5;
+  const step = Math.round(piece * 0.74);
+  const columns = loose > 3 ? Math.ceil(loose / 2) : loose;
+  const rise = loose > 3 ? Math.round(piece * 0.6) : 0;
+  const boxWidth = Math.min(boxes, 2) * (box + 2) - 2;
+  const high = Math.round((piece * 80) / 78);
+  const boxHigh = Math.round((box * 80) / 78);
+  const height = Math.round(Math.max(high + rise, boxes > 2 ? 2 * boxHigh - box * 0.14 : boxHigh));
+  const below = height - boxHigh;
+  const stacked = [
+    { x: 0, y: below },
+    { x: box + 2, y: below },
+  ].slice(0, boxes);
+  const spots = Array.from({ length: loose }, (_, i) => {
+    const back = rise > 0 && i < columns;
+    const column = back || !rise ? i : i - columns;
+    // The shorter front row stands in the middle of the back one.
+    const shift = rise && !back ? ((columns - (loose - columns)) * step) / 2 : 0;
+    return {
+      x: boxWidth + gap + shift + column * step,
+      y: height - high - (back ? rise : 0),
+    };
+  });
+  return {
+    width: boxWidth + gap + piece + (columns - 1) * step,
+    height,
+    piece,
+    // The small picture of one, beside the price.
+    tagPiece: wide ? 24 : 20,
+    box,
+    // The top one first, so that the two below stand before it.
+    boxes: boxes > 2 ? [{ x: (box + 2) / 2, y: 0 }, ...stacked] : stacked,
+    spots,
+  };
+}
+
 // The items in one row, each with how far its picture slides to the middle of the scanner.
-export function branchRow(items: ReadonlyArray<Pick<Item, "percent">>, wide: boolean) {
+export function branchRow(items: ReadonlyArray<Pick<Item, "percent" | "count">>, wide: boolean) {
   const two = items.length < 3;
   const tight = !wide && !two;
   const narrow = two ? 60 : 54;
-  const piece = wide ? 74 : narrow;
+  const single = wide ? 74 : narrow;
   const gapOf = () => {
     if (wide) {
       return two ? 30 : 16;
+    }
+    // The tag of a shirt of 100 is wider than the shirt: answer 6 of docs/3d-world-6-plan.md.
+    if (items.some(({ count }) => count)) {
+      return 6;
     }
     return two ? 8 : 4;
   };
@@ -24,16 +75,19 @@ export function branchRow(items: ReadonlyArray<Pick<Item, "percent">>, wide: boo
   const left = wide ? 34 : 4;
   const scanner = scannerAt(wide);
   let x = left;
-  const places = items.map(({ percent }) => {
+  const places = items.map(({ percent, count }) => {
+    const group = count ? boxGroup(count, wide) : undefined;
+    const piece = group?.piece ?? single;
     // Room for the old price beside the new one.
     const marked = tight ? 96 : 104;
-    const width = percent ? marked : piece;
+    const width = group?.width ?? (percent ? marked : piece);
     const side = (width - piece) / 2;
     const place = {
       x,
       width,
       piece,
-      height: Math.round((piece * 80) / 78),
+      height: group?.height ?? Math.round((piece * 80) / 78),
+      group,
       // Of the mark, from the right of the item.
       mark: Math.max(-2, side - 14),
       slide: Math.round(scanner.x + scanner.width / 2 - x - width / 2),
@@ -63,10 +117,14 @@ export const newPrice = ({ price, percent }: Pick<Item, "price" | "percent">): n
 
 // Never the price before the scan, nor the new one before `solved`.
 export function branchLabel(item: Item, solved: boolean): string {
-  const { kind, price, percent, revealed } = item;
-  const name = nameIn(kind);
+  const { kind, price, percent, count, revealed } = item;
+  const goods = nameIn(kind);
+  const name = count ? m.branch_group({ ...boxesOf(count), item: goods }) : goods;
   if (!revealed) {
     return m.basket_scan({ item: name });
+  }
+  if (count) {
+    return m.branch_group_price({ group: name, price });
   }
   if (!percent) {
     return m.item_price({ item: name, price });

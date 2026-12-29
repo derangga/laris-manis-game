@@ -26,7 +26,13 @@ const BRIMS: Partial<Record<Look, readonly [number, number]>> = {
   pantai: HAT,
 };
 
-export function OrderBubble(props: { shift: Shift; layout: Layout; children: Element }) {
+export function OrderBubble(props: {
+  shift: Shift;
+  layout: Layout;
+  children: Element;
+  // Just under the bubble, as what a puppet answers.
+  under?: Element;
+}) {
   const look = () => props.shift.customer.regular;
   const brim = () => BRIMS[look()]?.[props.layout.wide ? 0 : 1] ?? 0;
   // Only while the new customer of the stage asks, before a wrong answer.
@@ -59,6 +65,7 @@ export function OrderBubble(props: { shift: Shift; layout: Layout; children: Ele
         <SpeechBubble maxWidth={props.layout.bubble.maxWidth - (props.layout.wide ? 0 : brim())}>
           {props.children}
         </SpeechBubble>
+        {props.under}
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 // What the branches add to the shift screen. It loads with the world's set.
 import { currentLine, isAnswerShown } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
+import type { ReceiptState } from "../../ui/Receipt";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isHelping } from "../../shift/help";
@@ -8,10 +9,11 @@ import type { Help } from "../../shift/help";
 import { isWaiting } from "../../shift/moments";
 import { addHelp } from "../bread/help";
 import { NenekBlocks } from "../bread/NenekBlocks";
-import { OrderBubble } from "../order/Bubble";
 import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { branchArt } from "./art";
+import { BranchBubble } from "./Bubble";
+import { boxesOf } from "./belt";
 import { BranchView } from "./BranchView";
 import { nameIn } from "./goods";
 
@@ -31,11 +33,30 @@ export function branchHelp(customer: Customer, wide: boolean): Help | undefined 
   return { kind: "hint", text };
 }
 
+// Under a sum of boxes, how many boxes or how many loose pieces it is.
+export function branchReceipt(customer: Customer, typed: string, state: ReceiptState) {
+  const receipt = sumReceipt(customer, typed, state);
+  const line = currentLine(customer);
+  if (line.op !== "×") {
+    return receipt;
+  }
+  // A line is of the full boxes or of the loose pieces, never of both.
+  const { boxes, loose } = boxesOf(line.count);
+  const label = boxes ? m.receipt_boxes({ count: boxes }) : m.receipt_pieces({ count: loose });
+  return { ...receipt, label };
+}
+
+// Those who ask in words of their own.
+const OWN_WORDS: Partial<Record<Customer["regular"], typeof m.branch_syal>> = {
+  syal: m.branch_syal,
+  dalang: m.branch_dalang,
+};
+
 export const branchOrder: OrderParts = {
   View: BranchView,
-  Bubble: OrderBubble,
+  Bubble: BranchBubble,
   looks: looksOf,
-  // The customer names the discounted item, and says the amount as they pay.
+  // The customer names the discounted item or the boxed one, and says the amount as they pay.
   said({ index, customer }: Shift) {
     if (customer.phase === "paying") {
       return m.customer_pay_amount({ value: Number(customer.payment) });
@@ -45,10 +66,11 @@ export const branchOrder: OrderParts = {
       return undefined;
     }
     // Never a line break between the number and its goods.
-    const goods = `1\u00A0${nameIn(first.kind)}`;
-    return customer.regular === "syal" ? m.branch_syal({ goods }) : askFor(customer, index, goods);
+    const goods = `${first.count ?? 1}\u00A0${nameIn(first.kind)}`;
+    const own = OWN_WORDS[customer.regular];
+    return own ? own({ goods }) : askFor(customer, index, goods);
   },
-  receipt: sumReceipt,
+  receipt: branchReceipt,
   padLabels: () => undefined,
   // The guide of 6-1 is #117.
   guide: () => null,

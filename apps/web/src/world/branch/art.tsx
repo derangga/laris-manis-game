@@ -9,10 +9,23 @@ import { belt, scannerPictures } from "../basket/solid-pictures";
 import payung from "../deal/pictures/payung.webp";
 import tas from "../deal/pictures/tas.webp";
 import type { branchGoods } from "./goods";
+import bakpia from "./pictures/bakpia.webp";
+import batik from "./pictures/batik.webp";
+// The key ring of 6-2 is the horse cart of Yogyakarta.
+import kunci from "./pictures/gantungan-andong.webp";
 import jaket from "./pictures/jaket.webp";
+import kotak from "./pictures/kotak.webp";
 import syal from "./pictures/syal.webp";
 
-const pictures: Record<keyof typeof branchGoods, string> = { jaket, syal, payung, tas };
+const pictures: Record<keyof typeof branchGoods, string> = {
+  jaket,
+  syal,
+  payung,
+  tas,
+  bakpia,
+  kunci,
+  batik,
+};
 const byKind: Partial<Record<ItemKind, string>> = pictures;
 
 // Asked for with the set.
@@ -21,6 +34,7 @@ export const PICTURES = [
   ...Object.values(scannerPictures),
   belt,
   nenek,
+  kotak,
 ];
 
 export const branchArt: BasketArt = {
