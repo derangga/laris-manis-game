@@ -69,3 +69,35 @@
   margin: 0;
   padding: 2px 8px 0 5px;
 }
+/* The price in shells (design: lm-belt-tag-shell, lm-belt-wrap, lm-promo-shell). */
+.lm-belt-tag.branch-sand {
+  background: var(--sand);
+}
+.lm .lm-belt-tag > .branch-price {
+  padding-top: var(--nudge-6);
+}
+.lm .branch-shell {
+  flex: none;
+  width: 22px;
+  margin-left: -2px;
+}
+.branch-wrap {
+  position: absolute;
+  inset: 30% -2px -3px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 28%);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 60%);
+}
+.branch-rate {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 27px;
+  margin-top: -4px;
+}
+.branch-rate > span {
+  padding-top: var(--nudge-4);
+}
+.branch-rate > .branch-five {
+  font-size: 19px;
+}

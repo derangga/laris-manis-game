@@ -1,6 +1,6 @@
-// The World 6 belt: the items with their discount, the scanner and the yellow sign (design:
-// SouvenirItem, PercentMark, PromoSign).
-import { percentMark } from "@laris/art/branch-marks";
+// The World 6 belt: the items with their discount or price in shells, the scanner and the yellow sign
+// (design: SouvenirItem, PercentMark, PromoSign).
+import { percentMark, shell } from "@laris/art/branch-marks";
 import type { Item } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { createMemo, For, onSettled, Show } from "solid-js";
@@ -8,10 +8,19 @@ import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import { play } from "../../sound/sound";
 import { scannerAt } from "../basket/belt";
+import { Cash } from "../change/ChangeView";
 import "../basket/basket.css";
 import "../deal/deal.css";
 import { branchArt } from "./art";
-import { branchLabel, branchRow, isSolved, newPrice, PERCENT_MARK } from "./belt";
+import {
+  beltPrice,
+  branchLabel,
+  branchRow,
+  isSolved,
+  newPrice,
+  PERCENT_MARK,
+  screenPrice,
+} from "./belt";
 import "./branch.css";
 import kotak from "./pictures/kotak.webp";
 
@@ -57,7 +66,8 @@ function Group(props: { item: Item; group: NonNullable<Place["group"]> }) {
 function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: () => void }) {
   // The old price stays beside the new one.
   const old = () => !!props.item.percent && props.solved && props.item.revealed;
-  const price = () => (old() ? newPrice(props.item) : props.item.price);
+  const price = () => (old() ? newPrice(props.item) : beltPrice(props.item, props.solved));
+  const shelled = () => props.item.revealed && !!props.item.shells && !props.solved;
   return (
     <button
       type="button"
@@ -96,7 +106,17 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
             </span>
           }
         >
-          {(group) => <Group item={props.item} group={group()} />}
+          {(group) => (
+            <>
+              {/* A tray holds a few pieces that have no box (design: lm-belt-wrap). */}
+              <Show when={!group().boxes.length}>
+                <span class="branch-wrap" />
+              </Show>
+              <span class="lm-abs" style={{ left: `${(props.place.width - group().width) / 2}px` }}>
+                <Group item={props.item} group={group()} />
+              </span>
+            </>
+          )}
         </Show>
         <Show when={props.item.percent}>
           {(percent) => (
@@ -117,7 +137,11 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
       <span
         class={[
           "lm-belt-tag",
-          { "lm-belt-tag-hidden": !props.item.revealed, "lm-pop": props.item.revealed },
+          {
+            "lm-belt-tag-hidden": !props.item.revealed,
+            "lm-pop": props.item.revealed,
+            "branch-sand": shelled(),
+          },
         ]}
       >
         {/* The price of one, so a small picture of one. */}
@@ -127,14 +151,29 @@ function BranchItem(props: { item: Item; place: Place; solved: boolean; onTap: (
         <Show when={old()}>
           <s class="deal-old">{props.item.price}</s>
         </Show>
-        <span>{props.item.revealed ? price() : "?"}</span>
+        <span class="branch-price">{props.item.revealed ? price() : "?"}</span>
+        <Show when={shelled()}>
+          <Art drawings={[shell]} class="branch-shell" />
+        </Show>
       </span>
     </button>
   );
 }
 
+// What 5 shells are worth, in a coin of the drawer (design: lm-promo-shell).
+function Rate() {
+  return (
+    <span class="branch-rate" role="img" aria-label={m.branch_rate()}>
+      <Cash value={1} width={23} />
+      <span>=</span>
+      <span class="branch-five">5</span>
+      <Art drawings={[shell]} class="branch-shell" />
+    </span>
+  );
+}
+
 // It shows the price on the tag, before any discount.
-function Scanner(props: { reading: number | undefined; wide: boolean }) {
+function Scanner(props: { scanned: boolean; reading: number | undefined; wide: boolean }) {
   const at = () => scannerAt(props.wide);
   return (
     <div
@@ -142,7 +181,7 @@ function Scanner(props: { reading: number | undefined; wide: boolean }) {
       aria-hidden="true"
       style={{ left: `${at().x}px`, scale: `${at().width / 54}` }}
     >
-      <branchArt.Scanner state={props.reading === undefined ? "idle" : "right"} />
+      <branchArt.Scanner state={props.scanned ? "right" : "idle"} />
       <svg viewBox="0 0 54 92">
         <text x="27" y="25.5">
           {props.reading}
@@ -198,10 +237,15 @@ export function BranchView(props: {
       };
     },
   );
-  const read = () => {
+  const reading = () => {
     const { item } = scanned();
-    return item === undefined ? undefined : customer().items[item];
+    if (item === undefined) {
+      return undefined;
+    }
+    const read = customer().items[item];
+    return read && screenPrice(read, isSolved(customer(), item));
   };
+  const inShells = () => customer().items.some((item) => item.shells);
   const sign = () => {
     const percent = customer().items.find((item) => item.percent)?.percent;
     if (percent) {
@@ -213,12 +257,16 @@ export function BranchView(props: {
     <>
       {/* First, so that the goods and the scanner stand on it. */}
       {branchArt.Belt && <branchArt.Belt end={scannerAt(props.wide).end} />}
-      <Scanner reading={read()?.price} wide={props.wide} />
+      <Scanner scanned={scanned().item !== undefined} reading={reading()} wide={props.wide} />
       <Show when={asking()}>
         <Row shift={props.now.shift} wide={props.wide} onTap={props.onTap} />
         {/* Until the total is right. */}
-        <Show when={sign()}>
-          {(text) => <p class={["lm deal-promo", { "deal-promo-wide": props.wide }]}>{text()}</p>}
+        <Show when={inShells() || sign()}>
+          <p class={["lm deal-promo", { "deal-promo-wide": props.wide }]}>
+            <Show when={inShells()} fallback={sign()}>
+              <Rate />
+            </Show>
+          </p>
         </Show>
       </Show>
     </>

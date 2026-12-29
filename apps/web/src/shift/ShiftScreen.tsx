@@ -38,7 +38,7 @@ import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { guideFor } from "./guide";
-import { answerLine, helpFor, isHelping } from "./help";
+import { answerLine, helpFor, isHelping, priceSaid } from "./help";
 import { SMALLEST, targetsOf } from "./layout";
 import type { Rect } from "./layout";
 import {
@@ -452,22 +452,22 @@ export function ShiftScreen(props: {
         const sought = shift.customer.items[shift.customer.missing?.item ?? 0];
         play(sought?.revealed ? "scan" : "tap");
         if (sought?.revealed) {
-          setNewPrice({ said: m.item_price({ item: nameOf(sought.kind), price: sought.price }) });
+          setNewPrice({ said: priceSaid(set, sought) });
         }
         update({ shift });
         break;
       }
       case "reveal": {
         moments.pressed.set(action.item, now + PRESS_MS);
-        const { kind, price, revealed } = present(before.items[action.item], "the pressed item");
+        const item = present(before.items[action.item], "the pressed item");
         // The computer has no price for it, so there is none to say yet.
-        if (before.missing?.item === action.item && !revealed) {
+        if (before.missing?.item === action.item && !item.revealed) {
           play("nofind");
           update({ shift });
           break;
         }
-        play(revealed ? "tap" : (set.order?.scan ?? "price"));
-        setNewPrice({ said: m.item_price({ item: nameOf(kind), price }) });
+        play(item.revealed ? "tap" : (set.order?.scan ?? "price"));
+        setNewPrice({ said: priceSaid(set, item) });
         update({ shift });
         break;
       }

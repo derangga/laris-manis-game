@@ -9,6 +9,7 @@ import { dropSolid, lightFor, onlySolid } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
 import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
+import bali from "../world/bali.glb?url";
 import bandung from "../world/bandung.glb?url";
 import branchPeople from "../world/branch-people.glb?url";
 import hypermarketPeople from "../world/hypermarket-people.glb?url";
@@ -59,6 +60,7 @@ const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: 
   },
   "6-1": { files: [...SHOP, bandung], place: BRANCH },
   "6-2": { files: [...SHOP, yogya], place: BRANCH },
+  "6-3": { files: [...SHOP, bali], place: BRANCH },
 };
 
 globalThis.loaded?.("village");

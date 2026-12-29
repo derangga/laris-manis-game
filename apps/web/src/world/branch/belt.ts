@@ -12,18 +12,32 @@ export const PERCENT_MARK = 40;
 // How many full boxes of ten, and how many pieces beside them.
 export const boxesOf = (count: number) => ({ boxes: Math.floor(count / 10), loose: count % 10 });
 
+// The width of a loose piece, the four sizes of souvenirSize in design/bundle.js.
+function pieceOf(boxes: number, loose: number, wide: boolean) {
+  if (boxes) {
+    return wide ? 42 : 30;
+  }
+  if (wide) {
+    return loose > 3 ? 54 : 62;
+  }
+  return loose > 2 ? 40 : 50;
+}
+
 // Full boxes of ten, two below and one on top, and beside them the loose pieces, up to three behind
-// and two in front.
-function boxGroup(count: number, wide: boolean) {
+// and two in front. A few bracelets are loose pieces with no box.
+function groupLayout(count: number, wide: boolean) {
   const { boxes, loose } = boxesOf(count);
   const narrowBox = boxes > 1 ? 38 : 52;
-  const box = wide ? present([62, 50, 44][boxes - 1], "the size of a box") : narrowBox;
-  const piece = wide ? 42 : 30;
-  const gap = wide ? 10 : 5;
+  const wideBox = () => present([62, 50, 44][boxes - 1], "the size of a box");
+  const sized = () => (wide ? wideBox() : narrowBox);
+  const box = boxes ? sized() : 0;
+  const piece = pieceOf(boxes, loose, wide);
+  const gapByBoxes = wide ? 10 : 5;
+  const gap = boxes ? gapByBoxes : 0;
   const step = Math.round(piece * 0.74);
   const columns = loose > 3 ? Math.ceil(loose / 2) : loose;
   const rise = loose > 3 ? Math.round(piece * 0.6) : 0;
-  const boxWidth = Math.min(boxes, 2) * (box + 2) - 2;
+  const boxWidth = boxes ? Math.min(boxes, 2) * (box + 2) - 2 : 0;
   const high = Math.round((piece * 80) / 78);
   const boxHigh = Math.round((box * 80) / 78);
   const height = Math.round(Math.max(high + rise, boxes > 2 ? 2 * boxHigh - box * 0.14 : boxHigh));
@@ -56,7 +70,11 @@ function boxGroup(count: number, wide: boolean) {
 }
 
 // The items in one row, each with how far its picture slides to the middle of the scanner.
-export function branchRow(items: ReadonlyArray<Pick<Item, "percent" | "count">>, wide: boolean) {
+export function branchRow(
+  items: ReadonlyArray<Pick<Item, "percent" | "count" | "shells"> & Partial<Pick<Item, "price">>>,
+  wide: boolean,
+) {
+  const inShells = items.some(({ shells }) => shells);
   const two = items.length < 3;
   const tight = !wide && !two;
   const narrow = two ? 60 : 54;
@@ -66,7 +84,7 @@ export function branchRow(items: ReadonlyArray<Pick<Item, "percent" | "count">>,
       return two ? 30 : 16;
     }
     // The tag of a shirt of 100 is wider than the shirt: answer 6 of docs/3d-world-6-plan.md.
-    if (items.some(({ count }) => count)) {
+    if (!inShells && items.some(({ count }) => count)) {
       return 6;
     }
     return two ? 8 : 4;
@@ -75,12 +93,16 @@ export function branchRow(items: ReadonlyArray<Pick<Item, "percent" | "count">>,
   const left = wide ? 34 : 4;
   const scanner = scannerAt(wide);
   let x = left;
-  const places = items.map(({ percent, count }) => {
-    const group = count ? boxGroup(count, wide) : undefined;
+  const places = items.map(({ percent, count, shells, price }) => {
+    const group = count ? groupLayout(count, wide) : undefined;
     const piece = group?.piece ?? single;
     // Room for the old price beside the new one.
     const marked = tight ? 96 : 104;
-    const width = group?.width ?? (percent ? marked : piece);
+    const goods = group?.width ?? (percent ? marked : piece);
+    // Room for the tags of an order with shells: "[bracelet] 40 [shell]", and a price of 100.
+    const shellTag = wide ? 112 : 101;
+    const longTag = inShells && (price ?? 0) >= 100 ? 69 : 0;
+    const width = Math.max(goods, shells ? shellTag : longTag);
     const side = (width - piece) / 2;
     const place = {
       x,
@@ -107,7 +129,7 @@ export function isSolved(
     return phase !== "gaveUp";
   }
   const last = linesOf(items).findLastIndex(
-    (one) => one.item === item && (one.op === "%" || one.op === "-"),
+    (one) => one.item === item && (one.op === "%" || one.op === "-" || one.op === "shells"),
   );
   return line > last;
 }
@@ -115,19 +137,36 @@ export function isSolved(
 export const newPrice = ({ price, percent }: Pick<Item, "price" | "percent">): number =>
   (price * (100 - (percent ?? 0))) / 100;
 
-// Never the price before the scan, nor the new one before `solved`.
-export function branchLabel(item: Item, solved: boolean): string {
-  const { kind, price, percent, count, revealed } = item;
+// The number on the scanner: none for shells, where a bare number would read as coins.
+export const screenPrice = ({ price, shells }: Pick<Item, "price" | "shells">, solved: boolean) =>
+  shells && !solved ? undefined : price;
+
+// The number on the tag: shells until the price in coins is worked out.
+export const beltPrice = ({ price, shells }: Pick<Item, "price" | "shells">, solved: boolean) =>
+  shells && !solved ? shells : price;
+
+function groupName({ kind, count }: Item): string {
   const goods = nameIn(kind);
-  const name = count ? m.branch_group({ ...boxesOf(count), item: goods }) : goods;
+  if (!count) {
+    return goods;
+  }
+  const { boxes, loose } = boxesOf(count);
+  return boxes ? m.branch_group({ boxes, loose, item: goods }) : `${count} ${goods}`;
+}
+
+// Never the price before the scan, nor the new one or the one in coins before `solved`.
+export function branchLabel(item: Item, solved: boolean): string {
+  const { price, shells, percent, count, revealed } = item;
+  const name = groupName(item);
   if (!revealed) {
     return m.basket_scan({ item: name });
   }
+  const said = shells && !solved ? m.branch_shells({ shells }) : price;
   if (count) {
-    return m.branch_group_price({ group: name, price });
+    return m.branch_group_price({ group: name, price: said });
   }
   if (!percent) {
-    return m.item_price({ item: name, price });
+    return m.item_price({ item: name, price: said });
   }
   return solved
     ? m.deal_label_half_solved({ item: name, price, now: newPrice(item) })

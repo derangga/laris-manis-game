@@ -1,8 +1,10 @@
 import { expect, mock, test } from "bun:test";
-import { customerAt } from "@laris/game/customer";
+import { customerAt, shells } from "@laris/game/customer";
+import type { Item } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { STAGES } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
+import { priceSaid } from "../shift/help";
 import { loadDrawings, loadSet, setFor } from "./load";
 
 // Run from the root, bun test reads no JSX setting and would take the drawer for React's.
@@ -130,4 +132,40 @@ test("each sum of boxes says what it counts", async () => {
     "Jumlah",
     "Jumlah",
   ]);
+});
+
+test("no receipt, help or order gives the price in coins before the sum of its shells", async () => {
+  const set = await loadSet("6-3");
+  expect(set.change?.sign("6-3")).toBe("Bali 6-3");
+  const first = customerAt("6-3", 1, 0);
+  // 4 bracelets at 40 shells, which is 8 each.
+  const customer = {
+    ...first,
+    items: [
+      { kind: "gelang" as const, price: money(8), shells: shells(40), count: 4, revealed: true },
+      { kind: "kain" as const, price: money(60), revealed: true },
+    ],
+  };
+  const receipt = (line: number) =>
+    set.order?.receipt({ ...customer, line }, "", "typing", { packing: false, closed: false });
+  const help = (misses: number) => set.order?.help({ ...customer, misses }, true);
+  const said = set.order?.said({ index: 0, customer } as never);
+  expect(String(said)).toBe("4\u00A0gelang, Bli!");
+  expect([String(receipt(0)?.label), String(receipt(1)?.label)]).toEqual(["Harga", "Jumlah"]);
+  expect(JSON.stringify([said, receipt(0), help(2)])).not.toMatch(/\b8\b/);
+  expect(JSON.stringify(receipt(0))).toContain("40 : 5 =");
+  expect(help(2)).toEqual({ kind: "hint", text: "Tiap 5 kerang jadi 1. Ada berapa kali 5?" });
+  // The third miss shows the answer, as everywhere.
+  expect(help(3)).toEqual({ kind: "hint", text: "Ketik 8, ya!" });
+});
+
+test("a scan says what the button says, so never the price in coins of one in shells", async () => {
+  const bracelets = { kind: "gelang", price: money(8), shells: shells(40), count: 4 } as const;
+  const jacket = { kind: "jaket", price: money(80), percent: 25 } as const;
+  const said = async (stage: StageId, item: Omit<Item, "revealed">) =>
+    String(priceSaid(await loadSet(stage), { ...item, revealed: false }));
+  expect(await said("6-3", bracelets)).toBe("4 gelang, harga satu 40 kerang");
+  expect(await said("6-1", jacket)).toBe("jaket, harga 80, diskon 25%");
+  // The other worlds say the name and the price.
+  expect(await said("1-1", { kind: "egg", price: money(3) })).toBe("Telur, harga 3");
 });

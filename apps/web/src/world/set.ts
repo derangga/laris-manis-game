@@ -3,7 +3,7 @@ import type { Story } from "../story/before";
 import type * as Closed from "@laris/art/closed";
 import type { Drawing } from "@laris/art/format";
 import type { regulars } from "@laris/art/regulars";
-import type { Look, ShelfAction } from "@laris/game/customer";
+import type { Item, Look, ShelfAction } from "@laris/game/customer";
 import type { World } from "@laris/game/progress";
 import type { ItemKind, StageId } from "@laris/game/stages";
 import type { Shift } from "@laris/game/shift";
@@ -82,6 +82,8 @@ export type OrderParts = Pick<
     readonly solidArt?: OrderArt;
     // A closed box, drawn on the canvas.
     readonly gift?: Drawing;
+    // What is said of a scanned item. Absent: its name and price.
+    readonly priceSaid?: (item: Item) => string;
     // The sound of a first tap on an item. Absent: `price`.
     readonly scan?: EffectId;
     // Sounds of its own for what a change of the shift brings.

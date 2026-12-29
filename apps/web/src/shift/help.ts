@@ -1,10 +1,20 @@
 // Nenek's three steps of help after wrong totals (system design: Wrong answers). Those for
 // change come with the set of the world.
 import { isAnswerShown, isHelping, totalOf } from "@laris/game/customer";
-import type { Customer } from "@laris/game/customer";
+import type { Customer, Item } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import type { ItemKind } from "@laris/game/stages";
 import { m } from "../paraglide/messages.js";
+import { present } from "../present";
+import type { WorldSet } from "../world/set";
+
+// What a screen reader hears of a price just checked. A world may say it in its own words.
+export const priceSaid = ({ order, goods }: WorldSet, item: Item) =>
+  order?.priceSaid?.(item) ??
+  m.item_price({
+    item: present(goods[item.kind], "the name of an item").name(),
+    price: item.price,
+  });
 
 // What a world's own help draws over its text: rows to count, or jumps along a number line.
 export type Drawing =

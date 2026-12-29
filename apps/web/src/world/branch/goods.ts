@@ -11,6 +11,8 @@ export const branchGoods = {
   bakpia: { name: m.item_bakpia },
   kunci: { name: m.item_kunci },
   batik: { name: m.item_batik },
+  gelang: { name: m.item_gelang },
+  kain: { name: m.item_kain },
 };
 
 const byKind: Partial<Record<ItemKind, (typeof branchGoods)["tas"]>> = branchGoods;

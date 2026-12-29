@@ -13,7 +13,7 @@ import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { branchArt } from "./art";
 import { BranchBubble } from "./Bubble";
-import { boxesOf } from "./belt";
+import { boxesOf, branchLabel } from "./belt";
 import { BranchView } from "./BranchView";
 import { nameIn } from "./goods";
 
@@ -28,8 +28,9 @@ export function branchHelp(customer: Customer, wide: boolean): Help | undefined 
     const parts = line.parts.toSorted((a, b) => b - a);
     return addHelp(parts, isAnswerShown(customer), wide);
   }
-  // shortcut: plain words for a percentage and a new price, until the help of World 6 (#113).
-  const text = isAnswerShown(customer) ? m.nenek_type({ total: line.answer }) : m.nenek_again();
+  // shortcut: plain words for a percentage, a new price and shells, until the help of World 6 (#113).
+  const again = line.op === "shells" ? m.nenek_shells : m.nenek_again;
+  const text = isAnswerShown(customer) ? m.nenek_type({ total: line.answer }) : again();
   return { kind: "hint", text };
 }
 
@@ -42,6 +43,10 @@ export function branchReceipt(customer: Customer, typed: string, state: ReceiptS
   }
   // A line is of the full boxes or of the loose pieces, never of both.
   const { boxes, loose } = boxesOf(line.count);
+  // A few bracelets are a "Jumlah": their price was in shells.
+  if (!boxes && customer.items[line.item]?.shells) {
+    return receipt;
+  }
   const label = boxes ? m.receipt_boxes({ count: boxes }) : m.receipt_pieces({ count: loose });
   return { ...receipt, label };
 }
@@ -50,6 +55,7 @@ export function branchReceipt(customer: Customer, typed: string, state: ReceiptS
 const OWN_WORDS: Partial<Record<Customer["regular"], typeof m.branch_syal>> = {
   syal: m.branch_syal,
   dalang: m.branch_dalang,
+  selancar: m.branch_selancar,
 };
 
 export const branchOrder: OrderParts = {
@@ -71,6 +77,8 @@ export const branchOrder: OrderParts = {
     return own ? own({ goods }) : askFor(customer, index, goods);
   },
   receipt: branchReceipt,
+  // As the button says it, so never the price in coins of one in shells.
+  priceSaid: (item) => branchLabel({ ...item, revealed: true }, false),
   padLabels: () => undefined,
   // The guide of 6-1 is #117.
   guide: () => null,

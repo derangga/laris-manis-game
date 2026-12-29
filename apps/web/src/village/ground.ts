@@ -2,6 +2,8 @@
 // design/3d/warung-look-3/scripts/grounds.py. Without it the model's ground stays.
 import { pixelsPerPoint } from "@laris/renderer/look3/renderer";
 import type { SolidWorld } from "../shift/view";
+import baliLarge from "../world/ground/bali-ground-large.webp";
+import bali from "../world/ground/bali-ground.webp";
 import bakeryLarge from "../world/ground/bakery-ground-large.webp";
 import bakery from "../world/ground/bakery-ground.webp";
 import bandungLarge from "../world/ground/bandung-ground-large.webp";
@@ -26,6 +28,7 @@ const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
   "5": [hypermarket, hypermarketLarge],
   "6-1": [bandung, bandungLarge],
   "6-2": [yogya, yogyaLarge],
+  "6-3": [bali, baliLarge],
 };
 
 // The shorter side of the window is the height of the game, also while a phone is held upright.

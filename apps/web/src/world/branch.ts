@@ -22,8 +22,11 @@ if ("Image" in globalThis) {
   }
 }
 
-// shortcut: a stage without a name here says Bandung. #111 and #112 add theirs.
-const CITIES: Partial<Record<StageId, typeof m.stage_bandung>> = { "6-2": m.stage_yogya };
+// shortcut: a stage without a name here says Bandung. #112 adds its own.
+const CITIES: Partial<Record<StageId, typeof m.stage_bandung>> = {
+  "6-2": m.stage_yogya,
+  "6-3": m.stage_bali,
+};
 
 export const branchChange = {
   ...change,
