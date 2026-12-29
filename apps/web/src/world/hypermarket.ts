@@ -1,7 +1,7 @@
 // World 5, only in 3D. Loaded only with import(), so nothing here is in the first download.
 import { hypermarketBadge } from "@laris/art/hypermarket-badge";
 import { hypermarketClosedSign } from "@laris/art/hypermarket-sign";
-import { notesOf } from "@laris/game/deals";
+import { notesOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import { HYPERMARKET_BADGE } from "../badge/hypermarket";
 import { m } from "../paraglide/messages.js";

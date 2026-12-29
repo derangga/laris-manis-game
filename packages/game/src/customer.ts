@@ -3,7 +3,7 @@ import type { Money } from "./money";
 import { present } from "./present";
 import { createRandom } from "./random";
 import { STAGES } from "./stages";
-import type { Deal, ItemKind, Note, Range, Stage, StageId } from "./stages";
+import type { Deal, ItemKind, Note, Percent, Range, Stage, StageId } from "./stages";
 
 export type Regular = "ibu" | "kid" | "bapak";
 // Who can stand at a counter: the regulars, and the customers of later worlds.
@@ -28,7 +28,9 @@ export type Look =
   | "kembar"
   | "gamer"
   | "kuat"
-  | "piyama";
+  | "piyama"
+  | "syal"
+  | "dalang";
 
 // The price is hidden from the players until the item is revealed.
 export type Item = {
@@ -38,6 +40,8 @@ export type Item = {
   readonly count?: number;
   // The discount on it. Only the first item of an order has one.
   readonly deal?: Deal;
+  // Taken off the price.
+  readonly percent?: Percent;
   readonly revealed: boolean;
 };
 
@@ -50,6 +54,10 @@ export type Line = { readonly answer: Money } & (
   | { readonly op: ":"; readonly item: number; readonly price: Money }
   // The answer is the number of pieces to pay for.
   | { readonly op: "free"; readonly item: number; readonly count: number }
+  // The answer is the part that comes off, which with 50 is also the new price.
+  | { readonly op: "%"; readonly item: number; readonly percent: Percent; readonly price: Money }
+  // The price less that part.
+  | { readonly op: "-"; readonly item: number; readonly parts: ReadonlyArray<number> }
 );
 
 // The trays of an order that goes in boxes of ten.
@@ -114,8 +122,15 @@ const MARKET: ReadonlyArray<Look> = [
 // Buy 2, get 1 free.
 export const paidPieces = (count: number): number => count - Math.floor(count / 3);
 
-const paidFor = ({ price, count = 1, deal }: Item): number =>
-  deal === "half" ? price / 2 : price * (deal === "free" ? paidPieces(count) : count);
+function paidFor({ price, count = 1, deal, percent }: Item): number {
+  if (deal === "half") {
+    return price / 2;
+  }
+  if (deal === "free") {
+    return price * paidPieces(count);
+  }
+  return (price * count * (100 - (percent ?? 0))) / 100;
+}
 
 export const totalOf = (items: ReadonlyArray<Item>): Money =>
   money(items.reduce((sum, item) => sum + paidFor(item), 0));
@@ -129,6 +144,9 @@ const sumOf = (parts: ReadonlyArray<number>): Line => ({
 export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
   if (items[0]?.deal) {
     return theDeals().lines(items);
+  }
+  if (items.some(({ percent }) => percent)) {
+    return theBranch().lines(items);
   }
   // A group is multiplied in two steps: its full tens, then its loose pieces.
   const products = items.flatMap(({ count = 0, price }, item) =>
@@ -153,12 +171,14 @@ export function linesOf(items: ReadonlyArray<Item>): ReadonlyArray<Line> {
 export const currentLine = ({ items, line }: Customer): Line =>
   present(linesOf(items)[line], "a line");
 
-// Whether the prices that the current sum needs are known. A bundle beside single items needs
-// only the price of the sum's own item, every other order needs all of them.
+// Whether the prices that the current sum needs are known. A group beside single items, and an order
+// with a discount or a percentage, need only the price of the sum's own item. Others need all.
 export function isReady(customer: Customer): boolean {
   const { items } = customer;
+  // Beside single items, a sum that adds no item is of the boxes, which come first.
+  const boxItem = items[0]?.count ? 0 : undefined;
   const item = items.some(({ count }) => count === undefined)
-    ? currentLine(customer).item
+    ? (currentLine(customer).item ?? boxItem)
     : undefined;
   return item === undefined
     ? items.every(({ revealed }) => revealed)
@@ -186,6 +206,10 @@ export const isHelping = ({ phase, misses, changeMisses, packing }: Customer): b
 export const changeDue = ({ items, payment }: Customer): Money =>
   money(present(payment, "a payment") - totalOf(items));
 
+// The notes of a payment: of 100, then the rest in one. There is none of 150.
+export const notesOf = (payment: Money): ReadonlyArray<Money> =>
+  payment > 100 ? [money(100), ...notesOf(money(payment - 100))] : [payment];
+
 export type Random = ReturnType<typeof createRandom>;
 
 // The customer number `index` of a shift, counted from 0. A shift has no fixed number of them.
@@ -194,7 +218,8 @@ export function customerAt(stage: StageId, seed: number, index: number): Custome
   const rules: Stage = STAGES[stage];
   const market = rules.notes || rules.pieces ? MARKET : WARUNG;
   const older = rules.bundle ? theBasket().people : market;
-  const people = rules.deals ? theDeals().people(stage) : older;
+  const newer = rules.deals ? theDeals().people(stage) : older;
+  const people = rules.branch ? theBranch().people : newer;
   const first = rules.first ?? [];
   const rush = rules.rush && index >= rules.rush.from && index <= rules.rush.to;
   return {
@@ -263,9 +288,27 @@ export const addDeals = (rules: Deals): void => {
 };
 export const theDeals = (): Deals => present(deals, "the hypermarket's rules");
 
+type Branch = {
+  readonly pick: (stage: Extract<Stage, { branch: string }>, random: Random) => Order;
+  // The lines of an order with a percentage.
+  readonly lines: (items: ReadonlyArray<Item>) => ReadonlyArray<Line>;
+  // Who comes after the new ones.
+  readonly people: ReadonlyArray<Look>;
+};
+
+// branch.ts adds itself here, as bread.ts does.
+let branch: Branch | undefined;
+export const addBranch = (rules: Branch): void => {
+  branch = rules;
+};
+export const theBranch = (): Branch => present(branch, "the branches' rules");
+
 function pickAny(rules: Stage, random: Random, rush?: boolean): Order {
   if (rules.pieces) {
     return theBread().pick(rules, random);
+  }
+  if (rules.branch) {
+    return theBranch().pick(rules, random);
   }
   if (rules.deals) {
     // A rush order has one normal item less.

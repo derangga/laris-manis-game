@@ -26,4 +26,6 @@ export const NAMES: Readonly<Record<Look, () => string>> = {
   gamer: m.name_gamer,
   kuat: m.name_kuat,
   piyama: m.name_piyama,
+  syal: m.name_syal,
+  dalang: m.name_dalang,
 };

@@ -21,10 +21,6 @@ export const isBig = (kind: ItemKind): boolean => BIG.has(kind);
 const isNormal = (kind: ItemKind): boolean =>
   !isBig(kind) && !DISCOUNTED.half.includes(kind) && !DISCOUNTED.free.includes(kind);
 
-// The notes of a payment: there are none of 150 or 200.
-export const notesOf = (payment: Money): ReadonlyArray<Money> =>
-  payment > 100 ? [money(100), money(payment - 100)] : [payment];
-
 // The older customers, and those of World 5 who have a stage behind them, mixed so that nobody new
 // is among the first five.
 const PEOPLE: ReadonlyArray<Look> = [

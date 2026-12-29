@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { apply, DRAWER } from "./apply";
 import type { Action } from "./apply";
 import "./basket";
+import "./branch";
 import { nextTray } from "./bread";
 import { changeDue, currentLine, totalOf } from "./customer";
 import type { Customer } from "./customer";

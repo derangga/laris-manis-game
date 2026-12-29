@@ -125,16 +125,16 @@ test("only the shift that completes the four stages earns the badge", () => {
 });
 
 // A made-up world, with ids that no version of STAGES has.
-const later: World = { stages: ["6-1", "6-2", "6-3", "6-4"] };
+const later: World = { stages: ["9-1", "9-2", "9-3", "9-4"] };
 const worlds = [WORLD_1, later];
 const sixStars: Progress = { "1-1": two, "1-2": two, "1-3": one, "1-4": one };
 const bossOnly: Progress = { "1-1": two, "1-2": one, "1-3": one, "1-4": one };
 const noBoss: Progress = { "1-1": gold, "1-2": gold };
 
 test("a second world opens with 6 stars and the boss passed, and with neither alone", () => {
-  expect(openStages(sixStars, worlds)).toEqual(["1-1", "1-2", "1-3", "1-4", "6-1"]);
-  expect(openStages(bossOnly, worlds)).not.toContain("6-1");
-  expect(openStages(noBoss, worlds)).not.toContain("6-1");
+  expect(openStages(sixStars, worlds)).toEqual(["1-1", "1-2", "1-3", "1-4", "9-1"]);
+  expect(openStages(bossOnly, worlds)).not.toContain("9-1");
+  expect(openStages(noBoss, worlds)).not.toContain("9-1");
 });
 
 test("a world that is not in the list cannot open", () => {
@@ -143,22 +143,22 @@ test("a world that is not in the list cannot open", () => {
 });
 
 test("stars, gate and badge are those of the asked world", () => {
-  const progress: Progress = { ...sixStars, "6-1": gold, "6-3": gold };
+  const progress: Progress = { ...sixStars, "9-1": gold, "9-3": gold };
   expect(worldStars(progress, WORLD_1, worlds)).toBe(6);
   expect(worldStars(progress, later, worlds)).toBe(3);
-  expect(worldStars({ ...noBoss, "6-1": gold }, later, worlds)).toBe(0);
+  expect(worldStars({ ...noBoss, "9-1": gold }, later, worlds)).toBe(0);
   expect(gate(progress, later, worlds)).toBe("locked");
   expect(hasBadge(allThree, later)).toBe(false);
 });
 
 test("a shift earns the badge of its own world", () => {
   const perfect = { served: 5, wrongFirstTries: 0, stars: 3, gold: true } as const;
-  const before: Progress = { ...allThree, "6-1": three, "6-2": three, "6-3": three };
-  expect(earnsBadge(before, "6-4", perfect, worlds)).toBe(true);
+  const before: Progress = { ...allThree, "9-1": three, "9-2": three, "9-3": three };
+  expect(earnsBadge(before, "9-4", perfect, worlds)).toBe(true);
 });
 
 test("merge keeps the best of a stage this version does not know", () => {
-  expect(merge({ "6-1": one }, { "6-1": gold, "6-2": two })).toEqual({ "6-1": gold, "6-2": two });
+  expect(merge({ "9-1": one }, { "9-1": gold, "9-2": two })).toEqual({ "9-1": gold, "9-2": two });
 });
 
 test("the market opens with 6 stars and a passed 1-4, and is then the newest world", () => {

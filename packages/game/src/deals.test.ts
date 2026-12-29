@@ -3,9 +3,17 @@ import { apply } from "./apply";
 import type { Action } from "./apply";
 import "./basket";
 import "./bread";
-import { changeDue, currentLine, customerAt, isReady, linesOf, paidPieces } from "./customer";
+import {
+  changeDue,
+  currentLine,
+  customerAt,
+  isReady,
+  linesOf,
+  notesOf,
+  paidPieces,
+} from "./customer";
 import type { Item } from "./customer";
-import { isBig, notesOf } from "./deals";
+import { isBig } from "./deals";
 import { money } from "./money";
 import { present } from "./present";
 import { start } from "./shift";
@@ -232,10 +240,9 @@ test("the price of the pieces to pay for answers both of their sums", () => {
   }
 });
 
-// Taken from the code before World 5 came in: a seed must keep giving the same shift.
-test("the orders of Worlds 1 to 4 are what they were", () => {
+function ordersOf(worlds: ReadonlyArray<number>): string {
   const hash = new Bun.CryptoHasher("sha256");
-  for (const world of [1, 2, 3, 4]) {
+  for (const world of worlds) {
     for (const level of [1, 2, 3, 4]) {
       for (let seed = 0; seed < 100; seed++) {
         for (let index = 0; index < 10; index++) {
@@ -245,7 +252,17 @@ test("the orders of Worlds 1 to 4 are what they were", () => {
       }
     }
   }
-  expect(hash.digest("hex")).toBe(
+  return hash.digest("hex");
+}
+
+// Taken from the code before World 5 came in: a seed must keep giving the same shift.
+test("the orders of Worlds 1 to 4 are what they were", () => {
+  expect(ordersOf([1, 2, 3, 4])).toBe(
     "42b3ec9c39fdbdc82897da3528c321f0935e9576ba650242567dd5ad152e3cc6",
   );
+});
+
+// Taken from the code before World 6 came in.
+test("the orders of World 5 are what they were", () => {
+  expect(ordersOf([5])).toBe("a631e910ea7ee66508a72755b014ef2e7d97bc21ff6ee56aef0f7a5e582f2e1e");
 });

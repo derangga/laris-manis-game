@@ -4,6 +4,7 @@ import type { Action } from "./apply";
 import "./basket";
 import "./bread";
 import { changeDue, currentLine, customerAt } from "./customer";
+import "./branch";
 import "./deals";
 import { money } from "./money";
 import "./queues";

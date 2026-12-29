@@ -366,7 +366,10 @@ The seed picks the items, their prices, the percentage and the number of pieces.
 - The customer pays with the smallest multiple of 50 above the total, as notes of 100 and at most one 50. The total is never a multiple of 50. Change is at least 1 and at most 49, so the drawer still holds 1, 2, 5, 10 and 20.
 - `takeMoney` takes all notes, up to five.
 - As before, `enterTotal` is rejected until the item of the current line is scanned. This is not a miss.
-- The new customer of a stage always comes first. In 6-4 the first five are Kak Konten, Bos Cilik, Teh Syal, Pak Dalang and Bli Selancar.
+- The new customer of a stage always comes first: Teh Syal in 6-1 and Pak Dalang in 6-2. In 6-4 the first five are Kak Konten, Bos Cilik, Teh Syal, Pak Dalang and Bli Selancar.
+- After the new one come the regulars and the older customers of Worlds 2 to 5. Mbak Ayu and Mas Bagus come back only in the ending.
+- The discounts of World 5, half price and "buy 2, get 1 free", do not come back.
+- World 6 has no two queues, no missing prices, no rushes and no big items.
 - In 6-4 one cloth falls from the sign for each customer served. The sign is drawn from that number, so nothing extra is stored.
 - The totals were checked on 240,000 generated orders in the playable screens.
 

@@ -34,10 +34,17 @@ export type ItemKind =
   | "payung"
   | "tas"
   | "kipas"
-  | "penanak";
+  | "penanak"
+  | "jaket"
+  | "syal"
+  | "bakpia"
+  | "kunci"
+  | "batik";
 
 // A half price item, or "buy 2, get 1 free".
 export type Deal = "half" | "free";
+
+export type Percent = 10 | 25 | 50;
 
 // Both ends are included.
 export type Range<T extends number = number> = readonly [min: T, max: T];
@@ -52,6 +59,7 @@ type Paying =
 
 // From World 3 on several of one kind are bought: a range of pieces for each kind in the order.
 // World 4 has one bundle of a kind beside single items. World 5 has one discounted item.
+// World 6 has a percentage or full boxes.
 type Ordering =
   | (Paying & {
       readonly items: Range;
@@ -59,6 +67,7 @@ type Ordering =
       readonly pieces?: never;
       readonly bundle?: never;
       readonly deals?: never;
+      readonly branch?: never;
     })
   | {
       // Pieces in the bundle, and the number of single items beside it.
@@ -70,6 +79,7 @@ type Ordering =
       readonly pieces?: never;
       readonly notes?: never;
       readonly deals?: never;
+      readonly branch?: never;
     }
   | {
       // One of these is drawn for each order.
@@ -84,6 +94,18 @@ type Ordering =
       readonly pieces?: never;
       readonly notes?: never;
       readonly bundle?: never;
+      readonly branch?: never;
+    }
+  | {
+      // The kind of sums in the order.
+      readonly branch: "percent" | "boxes";
+      readonly total: Range<Money>;
+      readonly items?: never;
+      readonly maxPerKind?: never;
+      readonly pieces?: never;
+      readonly notes?: never;
+      readonly bundle?: never;
+      readonly deals?: never;
     }
   | {
       readonly pieces: ReadonlyArray<Range>;
@@ -93,6 +115,7 @@ type Ordering =
       readonly notes?: never;
       readonly bundle?: never;
       readonly deals?: never;
+      readonly branch?: never;
     };
 
 export type Stage = Ordering & {
@@ -189,11 +212,13 @@ const largeOrders = { gap: 2000, patience: 75_000, length: 180_000 };
 
 const basket = { gap: 2000, length: 180_000, prices: minimarket, minimum: 2, target: 3 };
 const deals = { gap: 2000, length: 180_000, patience: 75_000, prices: hypermarket, minimum: 2 };
+const branches = { gap: 2000, length: 240_000, minimum: 2, target: 3, guided: true } as const;
 
 // The numbers of "Orders in World 1", "Payment and change in World 2", "Orders, boxes and payment
-// in World 3", "Orders and payment in World 4", "Orders and payment in World 5" and "Customer
-// targets", so testing can change them here. The largest total and the notes of World 3 are in
-// bread.ts, the notes of World 4 in basket.ts, the discounts and amounts of World 5 in deals.ts.
+// in World 3", "Orders and payment in World 4", "Orders and payment in World 5", "Orders and
+// payment in World 6" and "Customer targets", so testing can change them here. The largest total
+// and the notes of World 3 are in bread.ts, the notes of World 4 in basket.ts, the discounts and
+// amounts of World 5 in deals.ts, the percentages and boxes of World 6 in branch.ts.
 export const STAGES = {
   "1-1": {
     ...shared,
@@ -363,6 +388,31 @@ export const STAGES = {
     length: 240_000,
     target: 3,
     first: ["kuat", "piyama"],
+  },
+  "6-1": {
+    ...branches,
+    branch: "percent",
+    prices: [
+      ["jaket", range(80, 120)],
+      ["syal", range(40, 60)],
+      ["payung", range(20, 28)],
+      ["tas", range(40, 48)],
+    ],
+    total: range(52, 156),
+    patience: 90_000,
+    first: ["syal"],
+  },
+  "6-2": {
+    ...branches,
+    branch: "boxes",
+    prices: [
+      ["bakpia", range(4, 9)],
+      ["kunci", range(3, 6)],
+      ["batik", range(60, 100)],
+    ],
+    total: range(96, 415),
+    patience: 105_000,
+    first: ["dalang"],
   },
 } satisfies Record<string, Stage>;
 

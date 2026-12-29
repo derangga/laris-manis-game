@@ -16,6 +16,14 @@ function sumText(line: Line, items: Customer["items"]): string {
   if (line.op === ":") {
     return `${items[line.item]?.revealed ? line.price : "?"} : 2 =`;
   }
+  if (line.op === "%") {
+    const price = items[line.item]?.revealed ? line.price : "?";
+    return `${m.receipt_percent({ percent: line.percent, price })} =`;
+  }
+  // Its item was scanned for the line before.
+  if (line.op === "-") {
+    return `${line.parts.join(" − ")} =`;
+  }
   // The pieces are seen on the belt, so this one needs no price.
   if (line.op === "free") {
     return m.receipt_pieces({ count: line.count });
@@ -26,11 +34,17 @@ function sumText(line: Line, items: Customer["items"]): string {
   return `${parts.join(" + ")} =`;
 }
 
-function labelOf({ op }: Line) {
-  if (op === ":") {
+function labelOf(line: Line) {
+  if (line.op === ":") {
     return m.receipt_half;
   }
-  return op === "free" ? m.receipt_paid : m.receipt_total;
+  if (line.op === "%") {
+    return line.percent === 50 ? m.receipt_new_price : m.receipt_off;
+  }
+  if (line.op === "-") {
+    return m.receipt_new_price;
+  }
+  return line.op === "free" ? m.receipt_paid : m.receipt_total;
 }
 
 // In place of the list of prices: the sum on screen.
@@ -44,15 +58,15 @@ export function sumReceipt(customer: Customer, typed: string, state: ReceiptStat
   return { sum, label: labelOf(line)(), typed, unit, state };
 }
 
-// The two discount lines have only the number they start from.
+// For the log: both numbers of "+" and "-", each piece's price for "×", one number for the rest.
 function pricesOf(line: Line): ReadonlyArray<number> {
-  if (line.op === "+") {
+  if (line.op === "+" || line.op === "-") {
     return line.parts;
   }
   if (line.op === "×") {
     return Array.from({ length: line.count }, () => line.price);
   }
-  return [line.op === ":" ? line.price : line.count];
+  return [line.op === "free" ? line.count : line.price];
 }
 
 // The sum on screen, for the playtest log.
