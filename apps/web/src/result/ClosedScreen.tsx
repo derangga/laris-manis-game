@@ -45,7 +45,7 @@ export function ClosedScreen(props: {
       // A failed shift takes no coin out.
       jar={props.saved}
       served={props.outcome.served}
-      line={setFor(props.stage)?.tips?.closed() ?? m.closed_tip()}
+      line={setFor(props.stage)?.tips?.closed(props.stage) ?? m.closed_tip()}
       boardTop={BOARD_TOP}
       quiet={{ icon: iconMap, label: m.map(), onClick: () => props.onMap() }}
       action={{ label: m.try_again(), onClick: () => props.onRetry() }}

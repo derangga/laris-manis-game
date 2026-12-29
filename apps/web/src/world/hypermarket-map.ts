@@ -4,7 +4,6 @@ import { WORLD_5 } from "@laris/game/progress";
 import way from "../map/hypermarket-road.json";
 import large from "../map/hypermarket-large.webp";
 import picture from "../map/hypermarket.webp";
-import { SoonGate } from "../map/SoonGate";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
 import type { WorldMap } from "./set";
@@ -46,7 +45,6 @@ export const hypermarketMap: WorldMap = {
     x: 596,
     y: 38,
     name: m.gate_branches,
-    soon: { Sign: SoonGate, line: m.gate_branches_soon },
     inside: true,
     box: [170, 178],
   },

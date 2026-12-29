@@ -1,6 +1,7 @@
 import { expect, mock, test } from "bun:test";
 import { present } from "../present";
 import bakery from "./bakery-road.json";
+import branch from "./branch-road.json";
 import hypermarket from "./hypermarket-road.json";
 import minimarket from "./minimarket-road.json";
 import pasar from "./pasar-road.json";
@@ -13,11 +14,12 @@ import { gaitFor, walkAt } from "./walk";
 // The market's map asks the address for `?look=2d`, and a test has none.
 Object.assign(globalThis, { location: { search: "" } });
 // The sign of the last map is a component, and a test has no page to draw it on.
-void mock.module("./SoonGate", () => ({ SoonGate: () => null }));
+void mock.module("../world/branch/City", () => ({ City: () => null }));
 const { marketMap } = await import("../world/market-map");
 const { bakeryMap } = await import("../world/bakery-map");
 const { minimarketMap } = await import("../world/minimarket-map");
 const { hypermarketMap } = await import("../world/hypermarket-map");
+const { branchMap } = await import("../world/branch-map");
 
 const WARUNG = roadOf(points, SPOTS);
 const { at: roadAt, dots: DOTS, stands: STANDS } = WARUNG;
@@ -70,19 +72,21 @@ const PASAR = roadOf(pasar, marketMap.spots);
 const BAKERY = roadOf(bakery, bakeryMap.spots);
 const MINIMARKET = roadOf(minimarket, minimarketMap.spots);
 const HYPERMARKET = roadOf(hypermarket, hypermarketMap.spots);
+const BRANCH = roadOf(branch, branchMap.spots, branchMap.firstLeft);
 
 test.each([
   ["market", PASAR, marketMap, 685],
   ["bakery", BAKERY, bakeryMap, 690],
   ["minimarket", MINIMARKET, minimarketMap, 690],
   ["hypermarket", HYPERMARKET, hypermarketMap, 660],
+  ["branch", BRANCH, branchMap, 660],
 ])(
   "on the %s's road the child stands left of each stage, on the road, with no jumps",
   (_, road, map, gate) => {
     expect(road.stands).toHaveLength(4);
     for (const [i, [x, y]] of map.spots.entries()) {
       const child = road.at(present(road.stands[i], "a stand"));
-      expect(Math.abs(child.x - (x - 60))).toBeLessThan(2);
+      expect(Math.abs(child.x - (x - ((!i && map.firstLeft) || 60)))).toBeLessThan(2);
       expect(child.y).toBeGreaterThan(y - 25);
       expect(child.y).toBeLessThan(y + 80);
     }
@@ -98,7 +102,7 @@ test.each([
   },
 );
 
-const ROADS = [WARUNG, PASAR, BAKERY, MINIMARKET, HYPERMARKET];
+const ROADS = [WARUNG, PASAR, BAKERY, MINIMARKET, HYPERMARKET, BRANCH];
 
 test.each(["step", "run"] as const)(
   "one round of the %s covers its stride on the ground, so the feet do not slip",

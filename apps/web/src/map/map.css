@@ -91,44 +91,20 @@
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4L16 12L8 20' fill='none' stroke='black' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-/* Nenek comes over the stages, and her words grow from her. */
-.map-nenek,
-.map-says {
+/* The city of a stage, on the maps that have them. */
+.map-city {
   position: absolute;
-  z-index: var(--layer-ui);
-  transition:
-    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.map-nenek {
-  bottom: 0;
-  width: 104px;
-  height: 135px;
-}
-.map-nenek-art {
-  position: relative;
-  height: 100%;
-}
-.map-says {
-  bottom: 26px;
-  width: 262px;
-  transform-origin: 0 100%;
-}
-/* She stands left of her bubble, so the tail turns to her. */
-.lm .map-says .lm-hint .lm-tail {
-  left: -16px;
-  right: auto;
-  transform: scaleX(-1);
-}
-@starting-style {
-  .map-nenek {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  .map-says {
-    opacity: 0;
-    transform: scale(0.95);
-  }
+  box-sizing: border-box;
+  height: 26px;
+  padding: 5px 9px 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: 8px;
+  background: var(--cream);
+  font-size: 16px;
+  line-height: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
 }
 /* World 1 in the look of the village. The picture shows more above the drawing, for a tablet. */
 .map-village,

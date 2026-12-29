@@ -208,10 +208,57 @@ export async function serveDeal(page: Page) {
   await giveChange(page, total, before);
 }
 
+// One customer of a branch, whose pieces are in full boxes or are single: a scan of each, then each
+// item's own sums (shells to coins, pieces times the price, the part that comes off and what is left)
+// and the running total, the notes, and the change.
+export async function serveBranch(page: Page) {
+  const before = Number.parseInt((await served(page).getAttribute("aria-label"))!);
+  const unscanned = page.getByRole("button", { name: /^Pindai / });
+  await expect(unscanned.first()).toBeVisible();
+  for (let left = await unscanned.count(); left > 0; left--) {
+    await unscanned.first().tap();
+    await expect(unscanned).toHaveCount(left - 1);
+  }
+  const names = await page
+    .getByRole("button", { name: /, (harga|diskon)\b.*\d/ })
+    .evaluateAll((all) => all.map((one) => one.ariaLabel ?? ""));
+  const answer = async (sum: number) => {
+    await typeTotal(page, sum);
+    await page.clock.runFor(1000);
+  };
+  let total = 0;
+  for (const [at, name] of names.entries()) {
+    const [, said, shells, percent] = name.match(
+      /harga (?:satu )?(\d+)( kerang)?(?:, diskon (\d+)%)?$/,
+    )!;
+    // 5 shells are 1.
+    const price = shells ? Number(said) / 5 : Number(said);
+    if (shells) {
+      await answer(price);
+    }
+    const boxes = name.match(/^(\d+) kotak /)?.[1];
+    const count = boxes ? Number(boxes) * 10 : Number(name.match(/^\d+/)?.[0] ?? 1);
+    const worth = percent ? price - (price * Number(percent)) / 100 : price * count;
+    if (percent) {
+      await answer(price - worth);
+      if (percent !== "50") {
+        await answer(worth);
+      }
+    } else if (/^\d/.test(name)) {
+      await answer(worth);
+    }
+    total += worth;
+    if (at > 0) {
+      await answer(total);
+    }
+  }
+  await giveChange(page, total, before);
+}
+
 // Takes the note and gives the change from the drawer. `before` is how many were served.
 async function giveChange(page: Page, total: number, before: number) {
-  // 150 and 200 are two notes, and say so after the value.
-  const note = page.getByRole("button", { name: /^Ambil uang \d+(, dua lembar)?$/ });
+  // Two notes or more say so after the value.
+  const note = page.getByRole("button", { name: /^Ambil uang \d+(, (dua|\d) lembar)?$/ });
   let left = Number((await note.getAttribute("aria-label"))!.match(/\d+/)![0]) - total;
   await note.tap();
   await page.clock.runFor(1500);

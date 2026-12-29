@@ -49,6 +49,11 @@ const loadMap = (stage: StageId) => () =>
     onlySolid(stage) ? play.loadMapSet(stage) : play.loadSet(stage),
   );
 
+// The card for a shop that cannot be drawn names its world.
+const cannotDraw = (stage: StageId) => (stage.startsWith("6-") ? "cannotDrawBranch" : "cannotDraw");
+// And World 6 may not speak of the first warung, which the card for no internet does.
+const offline = (stage: StageId) => (stage.startsWith("6-") ? "offlineBranch" : "offline");
+
 type Screen = "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
@@ -117,11 +122,14 @@ export function App() {
 
   // Nenek's card for a world that did not download, or that cannot be drawn here.
   const [trouble, setTrouble] = createSignal<{
-    message: "offline" | "cannotDraw";
+    message: ReturnType<typeof offline | typeof cannotDraw>;
     retry?: () => void;
     loaded: typeof Card;
   }>();
-  const tellTrouble = (message: "offline" | "cannotDraw", retry?: () => void) => {
+  const tellTrouble = (
+    message: ReturnType<typeof offline | typeof cannotDraw>,
+    retry?: () => void,
+  ) => {
     const asked = taps;
     void import("./message/MessageCard").then(
       (loaded) => {
@@ -133,14 +141,14 @@ export function App() {
     );
   };
   // A stage without 2D has no time limit, so a child who waits reads why.
-  const noteWhileOpening = (opening: Promise<void>) => {
+  const noteWhileOpening = (stage: StageId, opening: Promise<void>) => {
     const asked = taps;
     let over = false;
     const late = setTimeout(() => {
       void import("./message/MessageCard").then(
         ({ waitNote }) => {
           if (!over && taps === asked) {
-            hideNote = waitNote();
+            hideNote = waitNote(stage);
           }
         },
         () => {},
@@ -186,11 +194,11 @@ export function App() {
         ? undefined
         : (why) =>
             why === "CannotDraw"
-              ? tellTrouble("cannotDraw")
-              : tellTrouble("offline", () => openStage(stage)),
+              ? tellTrouble(cannotDraw(stage))
+              : tellTrouble(offline(stage), () => openStage(stage)),
     );
     if (onlySolid(stage)) {
-      noteWhileOpening(opening);
+      noteWhileOpening(stage, opening);
     }
   };
 
@@ -219,7 +227,7 @@ export function App() {
         if (screen() !== "map") {
           showMap(WARUNG_MAP);
         }
-        tellTrouble("offline", () => openMap(stage));
+        tellTrouble(offline(stage), () => openMap(stage));
       },
     );
   };
@@ -405,7 +413,7 @@ export function App() {
                 onMap={() => leaveShift(stage)}
                 onNoPicture={() => {
                   leaveShift(stage);
-                  tellTrouble("cannotDraw");
+                  tellTrouble(cannotDraw(stage));
                 }}
               />
             );

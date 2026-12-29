@@ -1,4 +1,4 @@
-// The way to the next world, at the end of the road, as MapScreen and SoonMapScreen of the mockup.
+// The way to the next world, at the end of the road, as MapScreen of the mockup.
 import { iconLock } from "@laris/art/screen-icons";
 import { star } from "@laris/art/stars";
 import type { Gate } from "@laris/game/progress";
@@ -7,7 +7,6 @@ import { Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { tapGuard } from "../ui/guard";
-import { SpeechBubble } from "../ui/SpeechBubble";
 import type { WorldMap } from "../world/set";
 
 // The lock is ink, and the gate's sign is dark.
@@ -20,13 +19,12 @@ const PALE_LOCK = {
   })),
 };
 
-type Soon = NonNullable<WorldMap["gate"]["soon"]>;
-
 export function MapGate(props: {
   state: Gate;
   gate: WorldMap["gate"];
   boss: StageId;
-  // Absent while the next world is not built.
+  // Absent: there is nothing to open behind the gate, so it stays shut.
+  // shortcut: "Pulang" of World 6 is shut also after 6-4, until #116 builds what it opens.
   onNext: (() => void) | undefined;
   place: { x: (x: number) => number; y: (y: number) => number };
   wide: boolean;
@@ -47,7 +45,7 @@ export function MapGate(props: {
 
   return (
     <Show
-      when={props.state === "open"}
+      when={props.state === "open" && props.onNext}
       fallback={
         <div
           class="map-gate"
@@ -75,27 +73,16 @@ export function MapGate(props: {
         </div>
       }
     >
-      <Show
-        when={props.onNext}
-        fallback={
-          <Show when={props.gate.soon} keyed>
-            {(soon: Soon) => (
-              <soon.Sign spot={spot()} wide={props.wide} bubble={SpeechBubble} line={soon.line} />
-            )}
-          </Show>
-        }
-      >
-        <div class="map-gate" style={spot()}>
-          <button
-            type="button"
-            class="lm lm-gate"
-            aria-label={m.gate_open_label({ name: name() })}
-            onClick={press(() => props.onNext?.())}
-          >
-            <span>{name()}</span>
-          </button>
-        </div>
-      </Show>
+      <div class="map-gate" style={spot()}>
+        <button
+          type="button"
+          class="lm lm-gate"
+          aria-label={m.gate_open_label({ name: name() })}
+          onClick={press(() => props.onNext?.())}
+        >
+          <span>{name()}</span>
+        </button>
+      </div>
     </Show>
   );
 }

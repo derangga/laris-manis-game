@@ -136,16 +136,20 @@ for (const [state, more, name] of [
   });
 }
 
-test("the open gate to the branches is not built yet, and Nenek says so", async ({ page }) => {
+test("the open gate to the branches leads to World 6", async ({ page }) => {
   await start(page, stagesOf([4, 5], 3));
-  await tap(page, "Segera buka. Ketuk, Nenek mau cerita.");
-  await expect(page.getByText(/^Cabang di terminal masih disiapkan/)).toBeVisible();
+  await expect(region(page, "Dunia 6: Cabang")).toBeFocused();
+  await tap(page, "Kembali ke Dunia 5");
+  await tap(page, "Buka Cabang");
+  await expect(region(page, "Dunia 6: Cabang")).toBeFocused();
 });
 
 test("the address of 2D still has the hypermarket in 3D, and its badge", async ({ page }) => {
   test.slow();
   const five = { ...stagesOf([5], 3), "5-1": earned(2) };
   await start(page, { ...stagesOf([4], 3), ...five }, "/?look=2d");
+  // All of World 5 is passed, so Main leads to the branches.
+  await tap(page, "Kembali ke Dunia 5");
   await tap(page, "Hypermarket 5-1, sudah lulus, 2 bintang");
   await tap(page, "Mulai");
   await expect(page.locator(".shift-solid")).toBeVisible();
@@ -221,6 +225,7 @@ for (const viewport of [
 
     test("the map of the hypermarket has all its buttons on the screen", async ({ page }) => {
       await start(page, stagesOf([4, 5], 3));
+      await tap(page, "Kembali ke Dunia 5");
       await expect(region(page, "Dunia 5: Hypermarket")).toBeVisible();
       const buttons = await page.getByRole("button").all();
       // Back, the child, settings, four stages and the gate.

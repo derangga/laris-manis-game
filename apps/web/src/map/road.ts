@@ -59,6 +59,8 @@ export type VillageRoadWay = ReturnType<typeof roadOf>;
 export function roadOf(
   way: VillageMapArt["way"],
   spots: ReadonlyArray<readonly [x: number, y: number]>,
+  // How far left of the first stage the child stands.
+  firstLeft = 60,
 ) {
   const point = (index: number) => {
     const [x = 0, y = 0, scale = 1] = present(way[index], "a point of the road");
@@ -100,9 +102,9 @@ export function roadOf(
     // The dots on it, up to the gate.
     dots: Array.from({ length: Math.floor((end - 46) / 20) }, (_, i) => 30 + i * 20),
     // Where the child stands at each stage: on the road, left of its circle.
-    stands: spots.map(([x]) => {
+    stands: spots.map(([x], stage) => {
       let distance = 0;
-      while (distance < end && at(distance).x < x - 60) {
+      while (distance < end && at(distance).x < x - (stage ? 60 : firstLeft)) {
         distance++;
       }
       return distance;

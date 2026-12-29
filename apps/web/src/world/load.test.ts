@@ -29,6 +29,7 @@ await mock.module("./deal/DealBlocks", () => ({ DealBlocks: () => null }));
 await mock.module("./deal/Rush", () => ({ DealBubble: () => null }));
 await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("./branch/art", () => ({ branchArt: {}, PICTURES: [] }));
+await mock.module("./branch/City", () => ({ City: () => null }));
 await mock.module("./branch/BranchView", () => ({ BranchView: () => null }));
 await mock.module("./branch/BranchBlocks", () => ({ BranchBlocks: () => null }));
 await mock.module("./branch/Bubble", () => ({ BranchBubble: () => null }));
@@ -36,7 +37,6 @@ await mock.module("./branch/ProfitReport", () => ({
   ProfitBubble: () => null,
   ProfitReport: () => null,
 }));
-await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("the set of the market has no drawings until the flat look asks for them", async () => {
   const set = await loadSet("2-1");
@@ -174,4 +174,31 @@ test("a scan says what the button says, so never the price in coins of one in sh
   expect(await said("6-1", jacket)).toBe("jaket, harga 80, diskon 25%");
   // The other worlds say the name and the price.
   expect(await said("1-1", { kind: "egg", price: money(3) })).toBe("Telur, harga 3");
+});
+
+test("the set of the branches has a map with its cities, and a tip for each", async () => {
+  const set = await loadSet("6-4");
+  const stages = ["6-1", "6-2", "6-3", "6-4"] as const;
+  expect(set.map?.world.stages).toEqual(stages);
+  expect(stages.map((stage) => set.map?.stageName(stage))).toEqual([
+    "Bandung 6-1",
+    "Yogyakarta 6-2",
+    "Bali 6-3",
+    "Jakarta 6-4",
+  ]);
+  expect(stages.map((stage) => set.tips?.closed(stage))).toEqual([
+    "Hitung potongannya dulu, ya.",
+    "Hitung kotaknya dulu, ya.",
+    "Ingat, 5 kerang jadi 1.",
+    "Satu-satu saja, pasti bisa.",
+  ]);
+  expect(set.badge?.title()).toBe("Jagoan Cabang!");
+  // No word here says that the first warung is still open, or names the sign of 6-4.
+  const words = [
+    set.map?.title(),
+    set.map?.gate.name(),
+    set.map?.badge.label(),
+    ...stages.flatMap((stage) => [set.map?.about[stage]?.(), set.map?.cities?.[stage]?.()]),
+  ];
+  expect(words.join(" ")).not.toMatch(/warung|Laris Manis/i);
 });

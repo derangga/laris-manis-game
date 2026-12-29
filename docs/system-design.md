@@ -65,7 +65,7 @@ Solo has one player who holds both seats. This keeps the rules the same in both 
 
 ## 3. Game rules
 
-There are 6 worlds with 4 stages each, and Worlds 1 to 5 are built. A stage adds one new thing. The fourth is a boss shift that combines everything from its world and may add one surprise. Prices are new on every replay, except in the bakery, where each price is fixed and the number of pieces is random.
+There are 6 worlds with 4 stages each, and all of them are built. A stage adds one new thing. The fourth is a boss shift that combines everything from its world and may add one surprise. Prices are new on every replay, except in the bakery, where each price is fixed and the number of pieces is random.
 
 ### Functions
 
@@ -572,7 +572,7 @@ We calculate open stages from progress and never store them.
 - World 6 is the last world. Its gate says "Lulus 6-4 dulu", and needs no 6 stars. After 6-4 it is the button "Pulang", which plays the ending again.
 - The client plays the ending the first time 6-4 gets a star. It knows this from the progress before and after the shift, so nothing extra is stored.
 - The savings jar shows the stars of one world as coins, up to 12. It stands on the counter when a shift ends, and a failed shift never takes coins out. It is calculated from progress too.
-- While World 6 is not built, a player who has 6 stars in the hypermarket and has passed 5-4 sees the gate "Cabang" with "Segera buka". A tap makes Nenek say "Cabang di terminal masih disiapkan. Main di hypermarket dulu, yuk!"
+- Until #116 builds the ending, "Pulang" stays shut with "Lulus 6-4 dulu", also after 6-4.
 - 3 stars on all four stages of a world earn its badge: Jagoan Warung, Pasar, Toko Roti, Minimarket, Hypermarket or Cabang. When 6-4 earns both, the badge comes before the ending.
 - A gold star unlocks funny hats and shop decorations.
 - Solo and co-op share one star result for each stage. Co-op stars go to both accounts, and each account keeps its best. Stars saved further on start to count for a new world once the player reaches that stage.

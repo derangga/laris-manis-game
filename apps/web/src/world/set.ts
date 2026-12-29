@@ -13,11 +13,11 @@ import type { Cue } from "../shift/moments";
 import type { EffectId } from "../sound/effects";
 import type { flatChild } from "../map/flat-child";
 import type { VillageMapArt } from "../map/road";
-import type { SoonGate } from "../map/SoonGate";
 import type { Still } from "../ui/VillagePicture";
 import type { TrackName } from "../sound/sound";
 import type { BasketArt } from "./basket/art";
 import type { BreadArt } from "./bread/art";
+import type { City } from "./branch/City";
 import type { ProfitBubble, ProfitReport } from "./branch/ProfitReport";
 import type { profit } from "./branch/report";
 import type { bread, wedding } from "./bread/bread";
@@ -107,6 +107,8 @@ export type Road = {
   readonly child: typeof flatChild;
 };
 
+export type CityName = typeof City;
+
 // What the map screen shows of one world, on an 844 x 390 drawing.
 export type WorldMap = {
   readonly world: World<StageId>;
@@ -116,8 +118,14 @@ export type WorldMap = {
   readonly stageName: (stage: StageId) => string;
   // The line of each stage card.
   readonly about: Readonly<Partial<Record<StageId, () => string>>>;
+  // The name of the city above each stage. Absent: the stages are in no city.
+  readonly cities?: Readonly<Partial<Record<StageId, () => string>>>;
+  // Draws one. It comes with the map, so that it is not in the first download.
+  readonly City?: CityName;
   // The circle of each stage.
   readonly spots: ReadonlyArray<readonly [x: number, y: number]>;
+  // How far left of the first stage the child stands on the road of a village. Absent: 60.
+  readonly firstLeft?: number;
   // How much lower the child stands at the first stage.
   readonly firstDrop?: number;
   // The road as drawings. Absent: this world has `village`.
@@ -136,8 +144,6 @@ export type WorldMap = {
     readonly y: number;
     // Of the next world.
     readonly name: () => string;
-    // Shown while that world is not built, with Nenek's line about it. Absent: it is.
-    readonly soon?: { readonly Sign: typeof SoonGate; readonly line: () => string };
     // Its width, and how far from the right edge of a small phone its left side stops.
     readonly box?: readonly [width: number, room: number];
     // The locked sign too stays inside a small phone.
@@ -174,7 +180,10 @@ export type WorldSet = {
   // The color of the ropes the board hangs on.
   readonly rope?: "palm-trunk-shade" | "bake-wood-shade" | "tray-shade";
   // Nenek's lines after 2 stars and after a failed shift.
-  readonly tips?: { readonly two: () => string; readonly closed: () => string };
+  readonly tips?: {
+    readonly two: (stage: StageId) => string;
+    readonly closed: (stage: StageId) => string;
+  };
   readonly badge?: {
     readonly art: Drawing;
     readonly title: () => string;

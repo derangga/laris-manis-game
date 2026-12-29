@@ -12,6 +12,7 @@ import {
   WORLD_3,
   WORLD_4,
   WORLD_5,
+  WORLD_6,
   worldStars,
 } from "./progress";
 import type { Progress, World } from "./progress";
@@ -221,4 +222,37 @@ test("the hypermarket opens with 6 minimarket stars and a passed 4-4, and a save
   expect(newestWorld(six)).toBe(WORLD_5);
   expect(openStages(six)).toEqual([...Object.keys(six), "5-1"] as Array<StageId>);
   expect(worldStars(six, WORLD_4)).toBe(6);
+});
+
+test("the branches open with 6 hypermarket stars and a passed 5-4, and no save loses a star", () => {
+  const earlier = Object.fromEntries(
+    [WORLD_1, WORLD_2, WORLD_3, WORLD_4].flatMap(({ stages }) => stages).map((id) => [id, two]),
+  );
+  const five = { ...earlier, "5-1": two, "5-2": one, "5-3": one, "5-4": one };
+  const noBoss = { ...earlier, "5-1": gold, "5-2": gold, "5-3": gold };
+  const six = { ...five, "5-2": two };
+  for (const closed of [five, noBoss]) {
+    expect(openStages(closed)).not.toContain("6-1");
+    expect(newestWorld(closed)).toBe(WORLD_5);
+  }
+  expect(openStages(six)).toEqual([...Object.keys(six), "6-1"] as Array<StageId>);
+  expect(newestWorld(six)).toBe(WORLD_6);
+
+  // Stars of World 6 from before, as from co-op or a newer version.
+  const saved = { ...five, "6-2": gold, "6-4": gold };
+  expect(openStages(saved)).toEqual(openStages(five));
+  expect(worldStars(saved, WORLD_6)).toBe(0);
+  expect(merge(saved, {})).toEqual(saved);
+  expect(openStages({ ...saved, "5-2": two, "6-1": one })).toContain("6-3");
+});
+
+test("the last gate needs no stars, only a passed 6-4", () => {
+  const before = Object.fromEntries(
+    [WORLD_1, WORLD_2, WORLD_3, WORLD_4, WORLD_5]
+      .flatMap(({ stages }) => stages)
+      .map((id) => [id, two]),
+  );
+  const three = { ...before, "6-1": one, "6-2": one, "6-3": one };
+  expect(gate(three, WORLD_6)).toBe("bossNotPassed");
+  expect(gate({ ...three, "6-4": one }, WORLD_6)).toBe("open");
 });

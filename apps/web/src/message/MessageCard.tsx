@@ -1,5 +1,6 @@
 // Nenek's card, as MessageCard of the mockup.
 import { iconMap } from "@laris/art/screen-icons";
+import type { StageId } from "@laris/game/stages";
 import { createUniqueId, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
@@ -20,11 +21,13 @@ const TEXT = {
   rest: m.message_rest,
   offline: m.message_no_internet_world,
   cannotDraw: m.message_hypermarket_cannot,
+  cannotDrawBranch: m.message_branch_cannot,
+  offlineBranch: m.message_branch_offline,
 };
 
-// The note while the hypermarket is on its way, under the stage card or else at the foot of the map.
+// The note while the hypermarket or a branch is on its way, under the stage card or else at the foot of the map.
 // Returns how to take it away. It is not a card, so that any tap still reaches what is under it.
-export function waitNote() {
+export function waitNote(stage: StageId) {
   const note = document.createElement("p");
   note.className = "lm wait-note";
   note.setAttribute("role", "status");
@@ -32,7 +35,8 @@ export function waitNote() {
     note,
   );
   // Written after it is in the page, so that a screen reader hears it.
-  setTimeout(() => (note.textContent = m.message_hypermarket_wait()), 50);
+  const wait = stage.startsWith("6-") ? m.message_branch_wait : m.message_hypermarket_wait;
+  setTimeout(() => (note.textContent = wait()), 50);
   return () => note.remove();
 }
 
@@ -57,7 +61,7 @@ async function reloadIntoNewer() {
 }
 
 export function MessageCard(props: {
-  message: Message | "offline" | "cannotDraw";
+  message: Message | keyof typeof TEXT;
   onClose: () => void;
   // For a download that failed: "Coba lagi" and the way back to the map, in place of "Oke".
   onRetry?: (() => void) | undefined;

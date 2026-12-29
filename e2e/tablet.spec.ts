@@ -144,14 +144,10 @@ for (const viewport of TABLETS) {
       );
       await page.goto("/?look=2d");
       await tap(page, "Main");
-      // The gate of the hypermarket is open, so Main leads there.
-      await fits(page, "new hypermarket map");
-      await tap(page, /^Segera buka/);
-      await expect(page.locator(".map-says")).toBeInViewport({ ratio: 0.99 });
-      await fits(page, "Nenek on the map");
-      // The tap that sends Nenek away does nothing else.
-      await page.clock.runFor(700);
-      await page.getByText(/^Cabang di terminal/).tap();
+      // The gate of the hypermarket is open, so Main leads to the branches.
+      await fits(page, "new branch map");
+      await tap(page, "Kembali ke Dunia 5");
+      await fits(page, "hypermarket map with every star");
       await tap(page, "Kembali ke Dunia 4");
       await fits(page, "minimarket map with every star");
       await tap(page, "Buka Hypermarket");

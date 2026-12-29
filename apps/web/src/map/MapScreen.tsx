@@ -1,7 +1,8 @@
 // A world as a road from its shop to the gate of the next, as MapScreen of the mockup.
 import { star } from "@laris/art/stars";
-import { gate, hasBadge, newestWorld, WORLDS, worldStars } from "@laris/game/progress";
+import { gate, hasBadge, newestWorld, openStages, WORLDS, worldStars } from "@laris/game/progress";
 import type { Progress } from "@laris/game/progress";
+import { isStageId } from "@laris/game/stages";
 import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, For, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
@@ -18,7 +19,7 @@ import { fill, Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
-import type { Road, WorldMap } from "../world/set";
+import type { CityName, Road, WorldMap } from "../world/set";
 import { badgeLayer, BOX, handLayer, scenery } from "./art";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
@@ -81,11 +82,18 @@ export function MapScreen(props: {
     roadOf(
       village.way,
       untrack(() => props.map.spots),
+      untrack(() => props.map.firstLeft),
     );
   // The models of the next world, once the child can go there and this map has all its pictures.
+  // The last world has a model for each city, and asks for the newest one.
   const comeAhead = () =>
     untrack(() => {
-      if (after && newestWorld(props.progress) !== world()) {
+      if (!after) {
+        const newest = openStages(props.progress).findLast(isStageId);
+        if (newest) {
+          fetchAhead(newest);
+        }
+      } else if (newestWorld(props.progress) !== world()) {
         fetchAhead(after.stages[0]);
       }
     });
@@ -195,16 +203,29 @@ export function MapScreen(props: {
             <SettingsButton scale={screen().scale} />
             <For each={map().stages} keyed={false}>
               {(spot, index) => (
-                <MapStage
-                  {...spot()}
-                  name={props.map.stageName(spot().stage)}
-                  {...corner(index)}
-                  onTap={press(() => {
-                    const { stage } = spot();
-                    const open = () => setCard(stage);
-                    return walk ? walk.go(index, open) : open();
-                  })}
-                />
+                <>
+                  <Show when={props.map.City} keyed>
+                    {(City: CityName) => (
+                      <City
+                        name={props.map.cities?.[spot().stage]?.()}
+                        x={place().x(present(props.map.spots[index], "stage spot")[0])}
+                        y={place().y(present(props.map.spots[index], "stage spot")[1])}
+                        gold={spot().gold}
+                        next={spot().state === "next"}
+                      />
+                    )}
+                  </Show>
+                  <MapStage
+                    {...spot()}
+                    name={props.map.stageName(spot().stage)}
+                    {...corner(index)}
+                    onTap={press(() => {
+                      const { stage } = spot();
+                      const open = () => setCard(stage);
+                      return walk ? walk.go(index, open) : open();
+                    })}
+                  />
+                </>
               )}
             </For>
             <MapGate

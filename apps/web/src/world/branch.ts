@@ -1,13 +1,18 @@
 // World 6, the branches, only in 3D. Loaded only with import(), so nothing here is in the first
 // download.
+import { branchBadge } from "@laris/art/branch-badge";
+import { minimarketClosedSign } from "@laris/art/minimarket-sign";
 import "@laris/game/branch";
 import { notesOf } from "@laris/game/customer";
 import type { Customer } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import type { StageId } from "@laris/game/stages";
+import { BRANCH_BADGE } from "../badge/branch";
 import { m } from "../paraglide/messages.js";
 // shortcut: the hypermarket's music and sounds, until World 6 has its own (#118).
 import "../sound/hypermarket";
+import { preloadSharp } from "../ui/sharp";
+import { branchMap } from "./branch-map";
 import { PICTURES } from "./branch/art";
 import { branchOrder } from "./branch/branch";
 import { branchGoods } from "./branch/goods";
@@ -22,6 +27,7 @@ if ("Image" in globalThis) {
   for (const src of PICTURES) {
     new Image().src = src;
   }
+  preloadSharp(BRANCH_BADGE);
 }
 
 // Bandung for 6-1.
@@ -30,6 +36,14 @@ const CITIES: Partial<Record<StageId, typeof m.stage_bandung>> = {
   "6-3": m.stage_bali,
   "6-4": m.stage_jakarta,
 };
+
+// Nenek's tip for each city, after 2 stars and after a failed shift. Bandung: the first one.
+const TIPS: Partial<Record<StageId, typeof m.tip_percent>> = {
+  "6-2": m.tip_boxes,
+  "6-3": m.tip_shells,
+  "6-4": m.tip_all,
+};
+const tip = (stage: StageId) => (TIPS[stage] ?? m.tip_percent)();
 
 export const branchChange = {
   ...change,
@@ -45,7 +59,20 @@ export const branchChange = {
 
 export const branch: WorldSet = {
   goods: branchGoods,
+  // The jar's lid takes it, which makes the jar of @laris/art/branch-jar.
   color: "sogan",
+  map: branchMap,
+  rope: "tray-shade",
+  // The mockup hangs it on the same gray strings as the minimarket's.
+  closedSign: minimarketClosedSign,
+  tips: { two: tip, closed: tip },
+  badge: {
+    art: branchBadge,
+    title: m.badge_title_branch,
+    // Only for a drawn screen, which this world has not.
+    people: ["syal", "selancar"],
+    village: BRANCH_BADGE,
+  },
   music: "hypermarket",
   change: branchChange,
   order: branchOrder,

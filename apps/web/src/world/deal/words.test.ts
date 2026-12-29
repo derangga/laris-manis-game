@@ -9,9 +9,10 @@ import { dealLabel, isMarked, isSolved } from "./labels";
 
 // Percentages start in World 6 (system design: What the screens show).
 test("no text says 50%", () => {
-  expect(Object.values(messages).filter((text) => JSON.stringify(text).includes("50%"))).toEqual(
-    [],
+  const saying = Object.entries(messages).filter(([, text]) =>
+    JSON.stringify(text).includes("50%"),
   );
+  expect(saying.map(([key]) => key)).toEqual(["card_about_6_1"]);
 });
 
 const item = (changes: Partial<Item>): Item => ({

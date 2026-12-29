@@ -156,7 +156,7 @@ number.
 
 **Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 
-**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 5 with their results are in 3D. To see Worlds 1 to 4 in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. World 5 has no 2D look. To change the model, see `design/3d/warung-look-3/README.md`.
+**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 6 with their results are in 3D. To see Worlds 1 to 4 in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. Worlds 5 and 6 have no 2D look. To change the model, see `design/3d/warung-look-3/README.md`.
 
 **Sound page:** `http://localhost:5173/dev/sound` has a button for each effect, and the switches for effects and music.
 
@@ -249,7 +249,7 @@ Finished when a new clone reaches the renderer page with only the steps in secti
 - [ ] The opening, choosing Bimo or Tala, and saving the choice
 - [ ] The guided first customer in 1-1
 - [ ] The service worker, the manifest and the icons, and `bun run preview`
-- [ ] The messages for problems, and the "Segera buka" sign
+- [ ] The messages for problems
 - [ ] The tablet layout
 - [ ] The playtest log, only with `?playtest=1`
 - [ ] `/dev/art` with all World 1 art

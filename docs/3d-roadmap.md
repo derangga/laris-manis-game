@@ -27,7 +27,7 @@ Worlds 3 and 4, the bakery and the minimarket, are built in the same look since 
 
 World 5, the hypermarket, is built since 27 December 2026, and it exists only in the village look. Its plan is [3d-world-5-plan.md](3d-world-5-plan.md). A slow phone does not get a 2D shift there, but the same 3D without outlines and moving shadows. The owner approved Claude's recommendations in advance, and has not seen the result yet.
 
-World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. Its shops and customers are not built yet.
+World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, without its scenes, its own sounds and the ending.
 
 | Step | State in the village look |
 |---|---|
@@ -36,7 +36,7 @@ World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.
 | 3. Children compare | Not done. Still useful, because nobody knows yet if 3D helps children count. |
 | Decision | **3D for World 1**, for every player, and the title screen too. The owner chose this on 25 December 2026, before step 3. |
 | 4 to 6 | **Built for World 1:** the title, stages 1-1 to 1-4 and both result screens. All World 1 people, faces, money and bag exist. **Open:** a frame rate from a cheap phone, and the phone and tablet checks of #46 on 3D. |
-| 7. The other worlds | **World 2 is built:** the map, stages 2-1 to 2-4, both results and the badge. **Worlds 3 and 4 are built** in the same way, with packing, the wedding, the two queues and the holiday evening. **World 5 is built** straight in 3D, with discounts, the rush and the midnight sale. **Open:** your look at World 5, and your test of Worlds 2 to 5 on a phone. |
+| 7. The other worlds | **World 2 is built:** the map, stages 2-1 to 2-4, both results and the badge. **Worlds 3 and 4 are built** in the same way, with packing, the wedding, the two queues and the holiday evening. **World 5 is built** straight in 3D, with discounts, the rush and the midnight sale. **World 6 is built** straight in 3D: the four branches, the profit report, the map and the badge. **Open:** your look at Worlds 5 and 6, your test of Worlds 2 to 6 on a phone, and the scenes, sounds and ending of World 6. |
 
 ## 1. Goal, today, and what we want
 
@@ -56,7 +56,7 @@ World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.
 
 ### Only the shift becomes 3D
 
-The maps and the badges of Worlds 1 to 5, the story, the choice of a child and Nenek on her cards are still pictures of the village, made in Blender (`map.py`, `story.py`, and a map and a badge script for each later world in `design/3d/warung-look-3/scripts`). In Worlds 3 to 5 the bread, the trays, the goods on the belt and the scanner are pictures from Blender too, because a child taps them on the page. The medals of the badges, and everything else in the dialogs, stay flat drawings. They are SVG in the page (`apps/web/src/art/Art.tsx`). None of them uses the renderer. The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
+The maps and the badges of Worlds 1 to 6, the story, the choice of a child and Nenek on her cards are still pictures of the village, made in Blender (`map.py`, `story.py`, and a map and a badge script for each later world in `design/3d/warung-look-3/scripts`). In Worlds 3 to 5 the bread, the trays, the goods on the belt and the scanner are pictures from Blender too, because a child taps them on the page. The medals of the badges, and everything else in the dialogs, stay flat drawings. They are SVG in the page (`apps/web/src/art/Art.tsx`). None of them uses the renderer. The shift is the only screen of the game that draws with WebGL (`apps/web/src/shift/ShiftScreen.tsx`).
 
 This keeps the work to what the camera can improve.
 
@@ -189,7 +189,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The map and badge of World 6, until that world is built. The ending is in the look of the village, as every scene before it: its draft pictures are in `design/parts/EndingScreen`, and #108 and #116 build it.
+- The ending of World 6 is in the look of the village, as every scene before it: its draft pictures are in `design/parts/EndingScreen`, and #108 and #116 build it.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models

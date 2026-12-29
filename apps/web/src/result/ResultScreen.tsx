@@ -103,7 +103,7 @@ export function ResultScreen(props: {
       return m.nenek_three();
     }
     if (stars() === 2) {
-      return set()?.tips?.two() ?? m.nenek_two();
+      return set()?.tips?.two(props.stage) ?? m.nenek_two();
     }
     return m.nenek_one({ count: target() - props.outcome.served });
   };

@@ -50,8 +50,19 @@ export const WORLD_5 = {
   stages: ["5-1", "5-2", "5-3", "5-4"],
 } as const satisfies World<StageId>;
 
+export const WORLD_6 = {
+  stages: ["6-1", "6-2", "6-3", "6-4"],
+} as const satisfies World<StageId>;
+
 // The built worlds, in the order they open. A world that is not listed cannot open.
-export const WORLDS: ReadonlyArray<World<StageId>> = [WORLD_1, WORLD_2, WORLD_3, WORLD_4, WORLD_5];
+export const WORLDS: ReadonlyArray<World<StageId>> = [
+  WORLD_1,
+  WORLD_2,
+  WORLD_3,
+  WORLD_4,
+  WORLD_5,
+  WORLD_6,
+];
 
 const GATE_STARS = 6;
 
@@ -115,7 +126,8 @@ export function gate(
   world: World,
   worlds: ReadonlyArray<World> = WORLDS,
 ): Gate {
-  if (worldStars(progress, world, worlds) < GATE_STARS) {
+  // World 6 is the last world, and its gate needs no stars (system design: Open stages).
+  if (world !== WORLD_6 && worldStars(progress, world, worlds) < GATE_STARS) {
     return "locked";
   }
   const boss = world.stages[3];

@@ -91,7 +91,7 @@ test("title, settings, opening and choosing", async ({ page }) => {
   await check(page, "chosen");
 });
 
-test("the maps, stage cards and Nenek at the bus station", async ({ page }) => {
+test("the maps and stage cards", async ({ page }) => {
   await start(page, {
     progress: {
       "1-1": { stars: 3, gold: true },
@@ -117,16 +117,15 @@ test("the maps, stage cards and Nenek at the bus station", async ({ page }) => {
     },
   });
   await tap(page, "Main");
+  await check(page, "branch map");
+  await tap(page, /^Bandung 6-1, /);
+  await check(page, "branch stage card");
+  await tap(page, "Tutup");
+  await tap(page, "Kembali ke Dunia 5");
   await check(page, "hypermarket map");
   await tap(page, /^Hypermarket 5-1, /);
   await check(page, "hypermarket stage card");
   await tap(page, "Tutup");
-  await tap(page, "Segera buka. Ketuk, Nenek mau cerita.");
-  await expect(page.getByText(/^Cabang di terminal masih disiapkan/)).toBeVisible();
-  await check(page, "Nenek on the map");
-  // The tap that sends Nenek away does nothing else.
-  await page.clock.runFor(700);
-  await page.getByText(/^Cabang di terminal/).tap();
   await tap(page, "Kembali ke Dunia 4");
   await expect(button(page, "Buka Hypermarket")).toBeVisible();
   await check(page, "minimarket map");
