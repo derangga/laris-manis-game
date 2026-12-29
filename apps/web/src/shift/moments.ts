@@ -60,6 +60,9 @@ export type Moments = {
   };
   // 0:00 passed, so the people who wait go home.
   closedAt?: number;
+  // The profit report came, and its sum was solved.
+  reportAt?: number;
+  solvedAt?: number;
 };
 
 export const hasLeft = ({ phase }: Customer) => phase === "leaving" || phase === "gaveUp";

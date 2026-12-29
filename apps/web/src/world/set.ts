@@ -18,6 +18,8 @@ import type { Still } from "../ui/VillagePicture";
 import type { TrackName } from "../sound/sound";
 import type { BasketArt } from "./basket/art";
 import type { BreadArt } from "./bread/art";
+import type { ProfitBubble, ProfitReport } from "./branch/ProfitReport";
+import type { profit } from "./branch/report";
 import type { bread, wedding } from "./bread/bread";
 import type { change, ChangeDrawings } from "./change/change";
 import type { QueueView } from "./basket/QueueView";
@@ -187,6 +189,11 @@ export type WorldSet = {
   readonly change?: typeof change & Partial<ChangeDrawings>;
   // Absent: each item is one piece, drawn on the counter with its price tag.
   readonly order?: OrderParts;
+  // Absent: a passed shift goes straight to the results.
+  readonly report?: typeof profit & {
+    readonly View: typeof ProfitReport;
+    readonly Bubble: typeof ProfitBubble;
+  };
   // Absent: no stage of this world is a wedding.
   readonly wedding?: typeof wedding;
 };

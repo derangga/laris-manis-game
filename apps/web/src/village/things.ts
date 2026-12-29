@@ -259,6 +259,9 @@ export function createThings(
     const { customer, index: here } = shift;
     const { phase, items, misses } = customer;
     const { departure, closedAt, payingAt, takenAt, helpAt, arrivedAt, cameAt } = moments;
+    // In the profit report nobody buys, and Nenek stands forward.
+    const { reportAt, solvedAt } = moments;
+    const report = reportAt !== undefined;
     const step = moments.stepOf?.(shift, moments, time);
     const things: Array<Drawn3> = [];
     // The frames since `at`, and how far something is that takes `ms`. With reduced motion it is
@@ -590,7 +593,7 @@ export function createThings(
     const people = peopleOf(page, shift, moments, time, still, true);
     // One who gave up on the way to the station is still walking to it.
     const coming = people.some(({ index, to }) => index === departure?.index && to === "station");
-    if (departure && !coming && time - departure.at < seen(departure)) {
+    if (!report && departure && !coming && time - departure.at < seen(departure)) {
       leaves(nameOf(departure.index), departure.index);
     }
     // The next one comes at once, also while the last one takes their change.
@@ -599,7 +602,7 @@ export function createThings(
       departure !== undefined &&
       departure.index !== here &&
       (departure.hold === 0 || (departure.changed && departure.hold < WALK_MS));
-    for (const one of people) {
+    for (const one of report ? [] : people) {
       if (one.index === departure?.index && !coming) {
         continue;
       }
@@ -637,7 +640,7 @@ export function createThings(
     }
 
     // Those who are too many after the rush turn around, and walk out where they came in.
-    if (thinning && !still) {
+    if (!report && thinning && !still) {
       for (let at = behind + 1; at < stood; at++) {
         const going = progress(time, arrivedAt + (stood - 1 - at) * STAGGER_MS, CROWD_MS);
         if (going < 1) {
@@ -680,14 +683,17 @@ export function createThings(
     if (shift.options.guided && departure?.index === 0 && (shift.index === 0 || misses < 2)) {
       doneAt = departure.at;
     }
-    const helps = guides || helping;
-    const done = there ? 1 : inOut(after(helps ? helpAt : doneAt, HELP_MS));
+    const helps = report || guides || helping;
+    const since = reportAt ?? (helps ? helpAt : doneAt);
+    const done = there ? 1 : inOut(after(since, HELP_MS));
     const { meters, ...stand } = helps
       ? walkOn(place.helping, done, place.nenek.turn, 0)
       : walkOn(place.helping.toReversed(), doneAt === undefined ? 1 : done, 0, place.nenek.turn);
     // She points at the goods as she starts to help, and not into the wave of Tala.
     const showsAt = there && misses < 2 ? arrivedAt + WAVE_MS : (helpAt ?? time) + HELP_MS;
-    const shows = helps && !still ? frames(showsAt) : 0;
+    const shows = helps && !report && !still ? frames(showsAt) : 0;
+    // With reduced motion, one still pose of the cheer.
+    const cheer = solvedAt === undefined || still ? 0 : frames(solvedAt);
     person("Nenek", 8, stand, helps ? "happy" : "calm", [
       walking(meters, Math.min(ramp(done, 0, 0.1), 1 - ramp(done, 0.85, 1))),
       {
@@ -695,6 +701,9 @@ export function createThings(
         frame: shows,
         how: ramp(shows, 0, 6) * (1 - ramp(shows, ASK_FRAMES - 6, ASK_FRAMES)),
       },
+      ...(solvedAt === undefined
+        ? []
+        : [{ move: "Cheer", frame: cheer, how: still ? 1 : ramp(cheer, 0, 8), repeats: true }]),
     ]);
 
     const { trays } = place;
@@ -729,7 +738,7 @@ export function createThings(
 
     // The boxes and the bag of the one at the station. A box that closed comes from the table to the
     // counter. Tala hands the bag over when the goods are in.
-    const atStation = departure?.index !== here || !served;
+    const atStation = !report && (departure?.index !== here || !served);
     const packing = isPacking(shift, moments, time);
     const theirs = holds(shift.customer, packing ? isBoxClosed(moments, time) : undefined);
     if (atStation && theirs.boxes) {
@@ -763,7 +772,7 @@ export function createThings(
     }
 
     // The money that was taken: two notes, one on the other.
-    if (departure && isPaidShown(moments, time)) {
+    if (!report && departure && isPaidShown(moments, time)) {
       const slid = fastStart(after(departure.at, 350));
       for (const [i, angle] of [-14, 12].entries()) {
         const lies = over(bagAt, COUNTER + 0.006 + i * 0.01);

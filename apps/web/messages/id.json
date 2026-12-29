@@ -437,5 +437,21 @@
   "name_koki": "Mas Koki",
   "name_tante": "Tante Rol",
   "name_kakek": "Kakek Caping",
-  "name_adik": "Adik Kuncir"
+  "name_adik": "Adik Kuncir",
+  "report_sign": "Laporan {city}",
+  "report_title": "Pesanan terbesar",
+  "report_sold": "Laku",
+  "report_cost": "Modal",
+  "report_profit": "Untung",
+  "report_ask": "Laku {sold}, modalnya\u00a0{cost}.\nUntungnya berapa?",
+  "report_again": "Hmm, hitung lagi, ya.",
+  "report_right": "Untung {profit}!\nCukup buat tiket.",
+  "report_home": "Untung {profit}!\nAyo kita pulang.",
+  "ticket_to": "Tiket ke",
+  "ticket_home": "Tiket pulang ke",
+  "city_bandung": "Bandung",
+  "city_yogya": "Yogyakarta",
+  "city_bali": "Bali",
+  "city_jakarta": "Jakarta",
+  "city_warung": "Warung"
 }

@@ -37,12 +37,13 @@ export function viewsOf(model: Look3Model, place: Place) {
 export function cameraAt(
   { customer, work, pay, drawer }: ReturnType<typeof viewsOf>,
   { index, queues }: Shift,
-  { arrivedAt, payingAt, takenAt, departure }: Moments,
+  { arrivedAt, payingAt, takenAt, departure, reportAt }: Moments,
   time: number,
   still: boolean,
 ): Camera {
   // With two queues it never leaves the counter, where the page has its buttons.
-  if (queues) {
+  // Nor in the profit report, whose number panel is where the counter is.
+  if (queues || reportAt !== undefined) {
     return work;
   }
   // The view at `now` of a move that started at `since`. With reduced motion it cuts.

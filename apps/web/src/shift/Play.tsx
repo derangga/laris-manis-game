@@ -59,12 +59,12 @@ export function Play(props: {
 }) {
   const [round, setRound] = createSignal<Round>({ seed: untrack(() => props.seed) ?? newSeed() });
   const [outcome, setOutcome] = createSignal<Outcome>();
-  // Set by `end`, and read before the signal flushes.
-  let finished = false;
+  // Saved by `over`, and shown by `end`: between them is the profit report.
+  let finished: Outcome | undefined;
   let badgeEarned = false;
   const [asking, setAsking] = createSignal(false);
   const begin = (help: Help | undefined) => {
-    finished = false;
+    finished = undefined;
     setOutcome(undefined);
     setRound({ seed: newSeed(), ...(help && { help }) });
   };
@@ -85,15 +85,17 @@ export function Play(props: {
       next();
     }
   };
-  const end = (result: Outcome) => {
+  const over = (result: Outcome) => {
     if (finished) {
       return;
     }
-    finished = true;
+    finished = result;
     record({ event: "end", ...result, target: STAGES[props.stage].target });
     badgeEarned = props.onFinish(result);
-    setOutcome(result);
   };
+  const end = () => setOutcome(finished);
+  // The badge comes before another shift, and it leads to the map.
+  const again = () => (badgeEarned ? props.onMap() : next());
 
   // Downloaded while the first shift is played. The shift stays on the screen until it is in, and a
   // failed download is tried again after a short wait and at the next tap.
@@ -134,7 +136,8 @@ export function Play(props: {
 
   if (import.meta.env.DEV) {
     const finish = (asked: Outcome) => {
-      end(asked);
+      over(asked);
+      end();
       // The shift leaves the screen now, so it cannot also end by itself and be saved twice.
       flush();
     };
@@ -170,11 +173,13 @@ export function Play(props: {
               options={helped(props.options, shift.help)}
               seed={shift.seed}
               speed={props.speed ?? 1}
+              onOver={over}
               onEnd={end}
               // The same seed and help, on a fresh canvas.
               onNoSolid={() => setRound({ ...shift })}
               onNoPicture={() => (props.onNoPicture ?? props.onMap)()}
-              onRestart={restart}
+              // In the report the shift is saved, so it starts as from the results.
+              onRestart={() => (finished ? again() : restart())}
               onMap={() => {
                 record({ event: "peta" });
                 props.onMap();
@@ -205,8 +210,7 @@ export function Play(props: {
                     outcome={outcome}
                     saved={props.saved}
                     onContinue={() => props.onMap()}
-                    // The badge comes before another shift, and it leads to the map.
-                    onRetry={() => (badgeEarned ? props.onMap() : next())}
+                    onRetry={again}
                   />
                 </Show>
               )}

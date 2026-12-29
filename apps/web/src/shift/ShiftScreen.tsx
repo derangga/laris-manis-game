@@ -37,6 +37,7 @@ import { StatusPill } from "../ui/StatusPill";
 import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
+import { endingOf } from "./ending";
 import { guideFor } from "./guide";
 import { answerLine, helpFor, isHelping, priceSaid } from "./help";
 import { SMALLEST, targetsOf } from "./layout";
@@ -107,8 +108,10 @@ export function ShiftScreen(props: {
   seed: number;
   // Runs the game clock faster or slower, for dev.
   speed?: number;
-  // Called once, when the shift is over and everyone has gone home.
-  onEnd: (outcome: Outcome) => void;
+  // Called once, when the shift is over and everyone has gone home. It saves the shift.
+  onOver: (outcome: Outcome) => void;
+  // Then, or at the end of the profit report: on to the results.
+  onEnd: () => void;
   // The 3D view could not draw, and the 2D one is in: the same shift starts again.
   onNoSolid: () => void;
   // It could not draw, and the stage has no 2D view.
@@ -266,10 +269,14 @@ export function ShiftScreen(props: {
   // or the screen. The trays hand on their own.
   const handOn = (held: HTMLElement) => {
     const key = held.matches(".lm-key") ? fit.querySelector<HTMLElement>(".lm-key") : null;
-    (fit.querySelector<HTMLElement>(".shift-money, .change-slot:enabled") ?? key ?? root).focus({
-      preventScroll: true,
-    });
+    const next = ".shift-money, .change-slot:enabled, .report-next button";
+    (fit.querySelector<HTMLElement>(next) ?? key ?? root).focus({ preventScroll: true });
   };
+  // The profit report, once it is on the screen.
+  const reportIn = (shift: Shift) =>
+    moments.reportAt === undefined ? undefined : set.report?.of(shift);
+  // Read after `view`, which changes as the report comes.
+  const report = () => reportIn(view().shift);
   const deadline = createDeadline(clock, () =>
     update({ shift: expire(state.shift, clock.now()).shift }),
   );
@@ -309,20 +316,32 @@ export function ShiftScreen(props: {
     },
   );
 
-  let ended = false;
-  const end = () => {
-    if (ended) {
-      return;
-    }
-    ended = true;
-    wake.release();
-    props.onEnd(outcome(state.shift));
-  };
+  const ending = endingOf({
+    save: () => {
+      wake.release();
+      props.onOver(outcome(state.shift));
+    },
+    hasReport: () => !!set.report?.of(state.shift),
+    report: () => {
+      moments.reportAt = clock.now();
+      // Also called in an effect, where no flush() is allowed.
+      state = { ...state, typed: "" };
+      setView(state);
+      draw();
+      // A button of the shift that had the focus is gone, and the number keys need it inside.
+      queueMicrotask(() => {
+        if (!root.contains(document.activeElement)) {
+          root.focus({ preventScroll: true });
+        }
+      });
+    },
+    results: () => props.onEnd(),
+  });
   createEffect(
     () => view().hud.resultDue,
     (due) => {
       if (due) {
-        end();
+        ending.end();
       }
     },
   );
@@ -330,13 +349,13 @@ export function ShiftScreen(props: {
   // The CSS transitions that a pause holds still.
   let held: Array<Animation> = [];
   // A shift that is over has only its goodbye left. A pause there would offer to throw away a
-  // result that is already decided, so there is none.
+  // result that is already decided, so there is none. The report after it has one, to leave by.
   const pause = (to: "paused" | "waiting" = "paused") => {
     const due = expire(state.shift, clock.now()).shift;
     if (due !== state.shift) {
       update({ shift: due });
     }
-    if (isOver(state.shift)) {
+    if (isOver(state.shift) && moments.reportAt === undefined) {
       return;
     }
     clock.stop();
@@ -365,19 +384,6 @@ export function ShiftScreen(props: {
       wake.hold();
     }
   };
-  const count = () => {
-    // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
-    if (document.visibilityState === "hidden" || blocked()) {
-      return stand("waiting");
-    }
-    stand("counting");
-    keepAwake();
-    // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
-    // the dialog's button.
-    if (!fit.contains(document.activeElement)) {
-      root.querySelector<HTMLElement>(".lm-pause")?.focus();
-    }
-  };
   const go = () => {
     clock.go();
     deadline.set(state.shift);
@@ -390,13 +396,30 @@ export function ShiftScreen(props: {
     held = [];
     stand("no");
   };
+  const count = () => {
+    // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
+    if (document.visibilityState === "hidden" || blocked()) {
+      return stand("waiting");
+    }
+    // The report has no time to get ready for.
+    if (moments.reportAt !== undefined) {
+      return go();
+    }
+    stand("counting");
+    keepAwake();
+    // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
+    // the dialog's button.
+    if (!fit.contains(document.activeElement)) {
+      root.querySelector<HTMLElement>(".lm-pause")?.focus();
+    }
+  };
   const onVisibility = () => {
     if (document.visibilityState !== "hidden") {
       if (halted === "waiting") {
         count();
       }
       // A shift that came up on a hidden page was refused its lock, and runs without a pause.
-      else if (!ended && !clock.stopped()) {
+      else if (!ending.ended && !clock.stopped()) {
         keepAwake();
       }
       return;
@@ -404,7 +427,7 @@ export function ShiftScreen(props: {
     pause();
     // A hidden page may be closed for good, so a finished shift gives its result now.
     if (isOver(state.shift)) {
-      end();
+      ending.end();
     }
   };
   const onTurn = () => {
@@ -438,7 +461,17 @@ export function ShiftScreen(props: {
     }
     const { shift } = result.value;
     switch (action.kind) {
-      case "enterProfit":
+      case "enterProfit": {
+        const solved = !!shift.report?.solved;
+        if (solved) {
+          moments.solvedAt = now;
+        } else if (shift.report?.misses === 2) {
+          cues.push({ id: "nenek", at: now + 400 });
+        }
+        play(solved ? "right" : "again");
+        update({ shift, typed: solved ? state.typed : "" });
+        break;
+      }
       case "pickQueue":
         update({ shift });
         break;
@@ -529,13 +562,18 @@ export function ShiftScreen(props: {
   const take = () => act("money", { kind: "takeMoney" });
   const pickQueue = (queue: 0 | 1) => act("items", { kind: "pickQueue", queue });
 
-  const canCheck = (now: typeof initial) =>
-    now.hud.step === "open"
+  const canCheck = (now: typeof initial) => {
+    const sum = reportIn(now.shift);
+    if (sum) {
+      return !sum.solved && now.typed !== "";
+    }
+    return now.hud.step === "open"
       ? now.tray.length > 0
       : now.shift.customer.phase === "asking" &&
-        !now.shift.customer.missing?.open &&
-        now.typed !== "" &&
-        isReady(now.shift.customer);
+          !now.shift.customer.missing?.open &&
+          now.typed !== "" &&
+          isReady(now.shift.customer);
+  };
 
   // A tap on the drawer, which is there only once it is open.
   const pick = (tray: ReadonlyArray<Money>) => {
@@ -545,8 +583,10 @@ export function ShiftScreen(props: {
   };
 
   const press = (key: PadKey) => {
+    const sum = reportIn(state.shift);
     // The pad does nothing while nobody is served, or while the shelf is open.
-    if (clock.stopped() || choosing(state.shift) || state.shift.customer.missing?.open) {
+    const idle = choosing(state.shift) || state.shift.customer.missing?.open;
+    if (clock.stopped() || (!sum && idle)) {
       return;
     }
     // Nor under "Serbu!", where the rules take nothing either.
@@ -554,13 +594,13 @@ export function ShiftScreen(props: {
       return;
     }
     // Only Hapus works on the trays.
-    if (state.hud.packing) {
+    if (!sum && state.hud.packing) {
       if (key === "del") {
         act("items", { kind: "takeBack" });
       }
       return;
     }
-    if (state.shift.customer.phase === "change") {
+    if (!sum && state.shift.customer.phase === "change") {
       set.change?.press(
         state,
         key,
@@ -571,12 +611,13 @@ export function ShiftScreen(props: {
     }
     if (key === "ok") {
       if (canCheck(state)) {
-        act("money", { kind: "enterTotal", amount: money(Number(state.typed)) });
+        const kind = sum ? "enterProfit" : "enterTotal";
+        act("money", { kind, amount: money(Number(state.typed)) });
       }
       return;
     }
     play(key === "del" ? "tap" : "key");
-    if (state.shift.customer.phase !== "asking") {
+    if (sum ? sum.solved : state.shift.customer.phase !== "asking") {
       return;
     }
     // A leading 0 is replaced.
@@ -794,7 +835,8 @@ export function ShiftScreen(props: {
   // The right total is in: they pay, or they paid.
   const settled = () =>
     !isWaiting(customer()) && customer().phase !== "gaveUp" && !choosing(view().shift);
-  const sign = () => set.change?.sign(stage) ?? m.stage_warung({ stage });
+  const sign = () =>
+    (report() && set.report?.sign(stage)) || (set.change?.sign(stage) ?? m.stage_warung({ stage }));
   const say = () => {
     const { phase, misses } = customer();
     const own = set.change?.said(view()) ?? set.order?.said(view().shift);
@@ -854,7 +896,10 @@ export function ShiftScreen(props: {
   };
   // Quieter while her help is on the screen. The cleanup also runs when the shift is left.
   createEffect(
-    () => view().hud.talking && nenekSays() !== null,
+    () => {
+      const sum = report();
+      return sum ? !!set.report?.helping(sum) : view().hud.talking && nenekSays() !== null;
+    },
     (helping) => {
       duckMusic(helping);
       return () => duckMusic(false);
@@ -874,6 +919,9 @@ export function ShiftScreen(props: {
   };
   // The hand on the money is for every customer. In 2D the canvas draws it.
   const tip = () => {
+    if (report()) {
+      return undefined;
+    }
     const onMoney = layout().tips.money;
     if (onMoney && customer().phase === "paying") {
       return onMoney;
@@ -924,6 +972,11 @@ export function ShiftScreen(props: {
 
   const typed = () => (settled() ? String(currentLine(customer()).answer) : view().typed);
 
+  const reportReceipt = () => {
+    const sum = report();
+    return sum && set.report?.receipt(sum, view().typed);
+  };
+
   const leaving = () => {
     const { patience } = view().hud;
     return !!patience && patienceLevel(patience) === "low";
@@ -964,27 +1017,60 @@ export function ShiftScreen(props: {
               />
               <StageSign>{sign()}</StageSign>
               <div style={{ flex: "1" }} />
-              <StatusPill
-                icon="bag"
-                label={m.served_label({
-                  served: view().shift.served,
-                  target: STAGES[stage].target,
-                })}
-              >
-                {view().shift.served}/{STAGES[stage].target}
-              </StatusPill>
-              <Show when={view().hud.clock}>
-                {(time) => (
-                  <StatusPill icon="clock" label={m.time_label({ clock: time() })}>
-                    {time()}
-                  </StatusPill>
-                )}
+              <Show when={!report()}>
+                <StatusPill
+                  icon="bag"
+                  label={m.served_label({
+                    served: view().shift.served,
+                    target: STAGES[stage].target,
+                  })}
+                >
+                  {view().shift.served}/{STAGES[stage].target}
+                </StatusPill>
+                <Show when={view().hud.clock}>
+                  {(time) => (
+                    <StatusPill icon="clock" label={m.time_label({ clock: time() })}>
+                      {time()}
+                    </StatusPill>
+                  )}
+                </Show>
               </Show>
             </div>
+            <Show when={report()}>
+              {(sum) => (
+                <Show when={set.report}>
+                  {(of) => {
+                    const View = of().View;
+                    return (
+                      <View
+                        stage={stage}
+                        report={sum()}
+                        wide={layout().wide}
+                        onNext={props.onEnd}
+                      />
+                    );
+                  }}
+                </Show>
+              )}
+            </Show>
             {/* Always there, so a screen reader hears each new thing said, once. */}
             <div aria-live="polite" aria-atomic="true">
+              <Show when={report()}>
+                {(sum) => (
+                  <Show when={set.report}>
+                    {(of) => {
+                      const Bubble = of().Bubble;
+                      return <Bubble stage={stage} report={sum()} layout={layout()} />;
+                    }}
+                  </Show>
+                )}
+              </Show>
               {/* On a small phone "Maaf" of the other queue takes the bubble's place. */}
-              <Show when={view().hud.talking && !(view().hud.queues?.sorry && !layout().wide)}>
+              <Show
+                when={
+                  !report() && view().hud.talking && !(view().hud.queues?.sorry && !layout().wide)
+                }
+              >
                 <Show
                   when={nenekSays()}
                   fallback={
@@ -1054,83 +1140,85 @@ export function ShiftScreen(props: {
                 </Show>
               </Show>
             </div>
-            {OrderView ? (
-              <OrderView
-                art={orderArt()}
-                now={view()}
-                wide={layout().wide}
-                layout={layout()}
-                onTap={reveal}
-                onShelf={(action) => act("items", action)}
-                onTray={(tray) => act("items", { kind: "fillBox", tray })}
-              />
-            ) : (
-              <For each={items()} keyed={false}>
-                {(item, i) => {
-                  const name = () => nameOf(item().kind);
-                  return (
-                    <button
-                      type="button"
-                      class="lm lm-item"
-                      style={box(present(layout().items[i], "an item's place"))}
-                      aria-label={
-                        item().revealed
-                          ? m.item_price({ item: name(), price: item().price })
-                          : m.item_check({ item: name() })
-                      }
-                      onClick={onClick(() => reveal(i))}
-                    >
-                      <PriceTag
-                        price={item().revealed ? item().price : null}
-                        small={layout().small}
-                        pop
-                      />
-                    </button>
-                  );
-                }}
-              </For>
-            )}
-            <Show when={customer().phase === "paying"}>
-              <button
-                type="button"
-                class="shift-money"
-                style={box(layout().money)}
-                aria-label={set.change?.takeLabel(customer()) ?? m.take_money()}
-                onClick={onClick(take)}
-              />
-            </Show>
-            {/* Fixed for the whole screen, so it needs no Show. */}
-            {ChangeView && set.change && (
-              <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
-            )}
-            {QueueView && (
-              <QueueView now={view()} layout={layout()} art={orderArt()} onPick={pickQueue} />
-            )}
-            <Show when={view().hud.patience !== null}>
-              <div
-                class="lm-abs"
-                style={{
-                  left: `${layout().meter.x}px`,
-                  top: `${layout().meter.y}px`,
-                  "z-index": "var(--layer-ui)",
-                }}
-              >
-                <PatienceBar value={view().hud.patience ?? 0} small={!layout().wide} />
-              </div>
-            </Show>
-            <Show when={view().hud.paid}>
-              {(paid) => (
+            <Show when={!report()}>
+              {OrderView ? (
+                <OrderView
+                  art={orderArt()}
+                  now={view()}
+                  wide={layout().wide}
+                  layout={layout()}
+                  onTap={reveal}
+                  onShelf={(action) => act("items", action)}
+                  onTray={(tray) => act("items", { kind: "fillBox", tray })}
+                />
+              ) : (
+                <For each={items()} keyed={false}>
+                  {(item, i) => {
+                    const name = () => nameOf(item().kind);
+                    return (
+                      <button
+                        type="button"
+                        class="lm lm-item"
+                        style={box(present(layout().items[i], "an item's place"))}
+                        aria-label={
+                          item().revealed
+                            ? m.item_price({ item: name(), price: item().price })
+                            : m.item_check({ item: name() })
+                        }
+                        onClick={onClick(() => reveal(i))}
+                      >
+                        <PriceTag
+                          price={item().revealed ? item().price : null}
+                          small={layout().small}
+                          pop
+                        />
+                      </button>
+                    );
+                  }}
+                </For>
+              )}
+              <Show when={customer().phase === "paying"}>
+                <button
+                  type="button"
+                  class="shift-money"
+                  style={box(layout().money)}
+                  aria-label={set.change?.takeLabel(customer()) ?? m.take_money()}
+                  onClick={onClick(take)}
+                />
+              </Show>
+              {/* Fixed for the whole screen, so it needs no Show. */}
+              {ChangeView && set.change && (
+                <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
+              )}
+              {QueueView && (
+                <QueueView now={view()} layout={layout()} art={orderArt()} onPick={pickQueue} />
+              )}
+              <Show when={view().hud.patience !== null}>
                 <div
                   class="lm-abs"
                   style={{
-                    left: `${layout().amount.x}px`,
-                    top: `${layout().amount.y}px`,
+                    left: `${layout().meter.x}px`,
+                    top: `${layout().meter.y}px`,
                     "z-index": "var(--layer-ui)",
                   }}
                 >
-                  <PaidAmount amount={paid()} />
+                  <PatienceBar value={view().hud.patience ?? 0} small={!layout().wide} />
                 </div>
-              )}
+              </Show>
+              <Show when={view().hud.paid}>
+                {(paid) => (
+                  <div
+                    class="lm-abs"
+                    style={{
+                      left: `${layout().amount.x}px`,
+                      top: `${layout().amount.y}px`,
+                      "z-index": "var(--layer-ui)",
+                    }}
+                  >
+                    <PaidAmount amount={paid()} />
+                  </div>
+                )}
+              </Show>
             </Show>
           </div>
           <div class="lm lm-panel">
@@ -1139,8 +1227,9 @@ export function ShiftScreen(props: {
               typed={typed()}
               state={receiptState()}
               change={
-                line?.receipt(view().shift) ??
-                set.change?.receipt(view()) ??
+                reportReceipt() ||
+                line?.receipt(view().shift) ||
+                set.change?.receipt(view()) ||
                 set.order?.receipt(customer(), typed(), receiptState(), view().hud)
               }
             />

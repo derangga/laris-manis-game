@@ -43,6 +43,8 @@ const NARROW = 140;
 const WORDS = 160;
 // Two rows of words.
 const ROWS = 63;
+// The top of Nenek's hair.
+const HAIR_TOP = 1.52;
 // Over Nenek's glasses.
 const BROW = 1.24;
 // The top of a customer's face, under their hair and hat.
@@ -184,8 +186,15 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
     };
   }
 
+  const forward = present(helping.at(-1), "a spot");
+
   const layout: Layout = {
     ...base,
+    report: {
+      left: count(forward, EYES, -FACE).x,
+      eyes: count(forward, EYES).y,
+      top: count(forward, HAIR_TOP).y,
+    },
     // The trays of a small phone are 56 apart.
     small: !wide,
     items,

@@ -31,6 +31,10 @@ await mock.module("./basket/flat-art", () => ({ flatBasketArt: {} }));
 await mock.module("./branch/art", () => ({ branchArt: {}, PICTURES: [] }));
 await mock.module("./branch/BranchView", () => ({ BranchView: () => null }));
 await mock.module("./branch/Bubble", () => ({ BranchBubble: () => null }));
+await mock.module("./branch/ProfitReport", () => ({
+  ProfitBubble: () => null,
+  ProfitReport: () => null,
+}));
 await mock.module("../map/SoonGate", () => ({ SoonGate: () => null }));
 
 test("the set of the market has no drawings until the flat look asks for them", async () => {

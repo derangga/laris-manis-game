@@ -385,6 +385,9 @@ A passed shift in World 6 ends with one more sum, before the stars.
 - It never changes the stars, and the client can work out `outcome(shift)` before it.
 - The ticket to the next city is only a picture. Nothing is stored.
 - A failed shift has no report.
+- The board says "Pesanan terbesar", with "Laku", "Modal" and "Untung". Under it a bar shows the cost as a part of the sales. The receipt says, for example, "224 − 150 =", with "Untung" beside the answer.
+- The ticket appears with "Lanjut" as soon as the profit is right: "Tiket ke" Yogyakarta after 6-1, Bali after 6-2 and Jakarta after 6-3, and "Tiket pulang ke Warung" after 6-4.
+- The shift is saved as the report comes. "Ulangi" in its pause dialog does what "Main lagi" of the results does.
 - If a co-op player leaves during the report, Oyen does not answer it. The report closes, and both players see the stars.
 
 ### Rushes

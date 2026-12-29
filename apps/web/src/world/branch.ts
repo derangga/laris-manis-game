@@ -11,6 +11,8 @@ import "../sound/hypermarket";
 import { PICTURES } from "./branch/art";
 import { branchOrder } from "./branch/branch";
 import { branchGoods } from "./branch/goods";
+import { ProfitBubble, ProfitReport } from "./branch/ProfitReport";
+import { profit } from "./branch/report";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
 import type { WorldSet } from "./set";
@@ -47,4 +49,5 @@ export const branch: WorldSet = {
   music: "hypermarket",
   change: branchChange,
   order: branchOrder,
+  report: { ...profit, View: ProfitReport, Bubble: ProfitBubble },
 };
