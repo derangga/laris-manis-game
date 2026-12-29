@@ -70,6 +70,9 @@ test("each model in the village look has its own limit", () => {
   expect(modelLimit("assets/hypermarket-Ab_1.glb")).toBe(360 * 1024);
   expect(modelLimit("assets/branch-people-Ab_1.glb")).toBe(260 * 1024);
   expect(modelLimit("assets/bandung-Ab_1.glb")).toBe(160 * 1024);
+  expect(modelLimit("assets/yogya-Ab_1.glb")).toBe(160 * 1024);
+  expect(modelLimit("assets/bali-Ab_1.glb")).toBe(160 * 1024);
+  expect(modelLimit("assets/jakarta-Ab_1.glb")).toBe(160 * 1024);
   expect(modelLimit("assets/other-Ab_1.glb")).toBe(200 * 1024);
 });
 

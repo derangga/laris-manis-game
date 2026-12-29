@@ -3,10 +3,11 @@
 # The page covers the lower 147 points with the belt and its goods. The room is as light as its export makes it.
 #   $B -b --factory-startup -P scripts/branchshot.py -- CITY OUT [name...]
 # names: day (the shift at the counter), walk (as one walks in), closed (behind the result of a failed shift),
-# cheer (behind that of a passed one), evening (the shift with the blind down) (default: all)
+# cheer (behind that of a passed one), evening (the shift with the blind down), and for jakarta sign0 to sign3
+# (the shift with that many cloths gone) (default: all)
 import os,sys
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
-ARGS=sys.argv[sys.argv.index('--')+1:]; CITY=ARGS[0]; OUT=os.path.abspath(ARGS[1])+'/'; NAMES=ARGS[2:] or ['day','walk','closed','cheer','evening']
+ARGS=sys.argv[sys.argv.index('--')+1:]; CITY=ARGS[0]; OUT=os.path.abspath(ARGS[1])+'/'; NAMES=ARGS[2:] or ['day','walk','closed','cheer','evening']+(['sign0','sign1','sign2','sign3'] if CITY=='jakarta' else [])
 import bpy; bpy.ops.wm.read_homefile(use_empty=True)
 for n in('scene3.py','marketpeople3.py','bakerypeople3.py','minimarketpeople3.py','hypermarketpeople3.py','branchpeople3.py','market3.py','minimarket3.py','branchgoods.py','branch3.py','ownkit.py','rig.py'): exec(open(HERE+n).read())
 s=bpy.context.scene; w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True
@@ -62,8 +63,11 @@ into('Sky'); SKIES=[obj('sky%d'%i,([(-60,30,-10),(60,30,-10),(60,30,30),(-60,30,
 s.frame_set(100)
 for name in NAMES:
     closed=name in('closed','evening'); dusk(1 if closed else 0); SKIES[0].hide_render=closed; SKIES[1].hide_render=not closed
-    show(*(['View_Evening','Blind'] if closed else ['View_Day']))
-    if name in('day','evening'): shift('Syal',('Dalang','Selancar')); shots(name,'Drawer')
+    # the sign of 6-4: up with its cloths in the shift, on the counter after a passed one, away after a failed one
+    cloths=['Cloth_Laris','Cloth_Manis','Cloth_Jakarta'][int(name[-1]) if name.startswith('sign') else 0:]
+    hung=[] if name=='closed' else ['Sign_Counter'] if name=='cheer' else ['Sign',*cloths]
+    show(*(['View_Evening','Blind'] if closed else ['View_Day']),*hung)
+    if name in('day','evening') or name.startswith('sign'): shift('Syal',('Dalang','Selancar')); shots(name,'Drawer')
     if name=='day': shift('Cilik',('Konten','Syal')); shots('day2','Drawer',dict(small=(408,360)))
     elif name=='walk': shift('Konten',('Cilik','Dalang')); shots('walk','Look_Wide')
     elif name in('closed','cheer'): result(name=='cheer'); shots(name,'Back')

@@ -1,7 +1,7 @@
 # The sharp floor of each world and of each city of World 6, each in two sizes and with more paint than the picture inside its model:
 # the game puts it in place of that one. It saves no .blend. It needs ffmpeg. From this folder's parent, World 1
 # from the light scene, and a later place (market, bakery, minimarket, hypermarket,
-# bandung) as its export builds it:
+# bandung, yogya, bali, jakarta) as its export builds it:
 #   PYTHONHASHSEED=0 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/grounds.py -- ../../../apps/web/src/world/ground
 #   PYTHONHASHSEED=0 $B -b --factory-startup -P scripts/grounds.py -- ../../../apps/web/src/world/ground market
 # The pictures that the export of a place needs must be drawn first, as for that export.
@@ -123,7 +123,7 @@ def board_paint(n,p,m,b,c,fade):
 for o in(C['ground'],bpy.data.images['ground-near']): (bpy.data.objects if isinstance(o,bpy.types.Object) else bpy.data.images).remove(o)
 {'village':lambda:ground(more=village_paint),'market':lambda:paving(more=market_paint),'bakery':lambda:paving(more=bakery_paint),
  'minimarket':lambda:tile_floor(more=shop_paint('#a29db4','#ffffff')),'hypermarket':lambda:tile_floor(more=shop_paint('#bb9d7a','#fffbf0')),
- 'bandung':lambda:bandung_floor(board_paint)}[PLACE]()
+ 'bandung':lambda:bandung_floor(board_paint),'yogya':lambda:yogya_floor(board_paint),'bali':lambda:bali_floor(board_paint),'jakarta':lambda:jakarta_floor(board_paint)}[PLACE]()
 G=C['ground']
 wide=4096; ground_picture('ground-near',NEAR,wide)
 exec(take('export3.py','    g=G; near=pixels','    me=g.data'))

@@ -1,4 +1,4 @@
-# Writes a shop of World 6 (bandung.glb): the shared shop and one city, the place only. It borrows from village.glb,
+# Writes a shop of World 6 (bandung.glb, yogya.glb, bali.glb or jakarta.glb): the shared shop and one city, the place only. It borrows from village.glb,
 # market-people.glb, bakery-people.glb, minimarket-people.glb, hypermarket-people.glb and branch-people.glb, so export
 # those first. ownkit.py has the rules. It saves no .blend. From this folder's parent, after
 # `$B -b --factory-startup -P scripts/branch3.py` has drawn its textures:
@@ -14,6 +14,7 @@ branch(CITY)
 for o in coll('Goods').objects:
     if o.type=='MESH' and o.name.startswith('no'): outline(o,.0028)
 PICTURES={'mini-uang50':(0,0,128,72),'mini-uang100':(128,0,128,72),'branch-edge':(256,0,128,32)}
+if CITY=='jakarta': PICTURES['jakarta-sign']=(0,80,512,170)
 CHAIN=['village','market-people','bakery-people','minimarket-people','hypermarket-people','branch-people']
 # without the last one the faces of the five new customers stay blank in the game
 assert os.path.exists(MODELS+CHAIN[-1]+'.glb'),'no branch-people.glb: export it first, with peopleexport.py'

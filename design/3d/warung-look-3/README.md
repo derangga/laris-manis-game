@@ -18,9 +18,9 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 | 4 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `minimarket` |
 | 5 | `village`, `market-people`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `hypermarket` |
 
-World 6 has so far the file of its first five customers, `branch-people`, which follows `hypermarket-people`, and the shop of its first city, `bandung`, which follows `branch-people`. A file of a city holds the shared shop and that city alone, so a shift loads only its own. `village.ts` does not name them yet.
+World 6 has so far the file of its first five customers, `branch-people`, which follows `hypermarket-people`, and the shops of its four cities, `bandung`, `yogya`, `bali`, `jakarta`, which follow `branch-people`. A file of a city holds the shared shop and that city alone, so a shift loads only its own. `village.ts` does not name them yet.
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, `bandung` 160 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each city of World 6 160 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
@@ -40,7 +40,7 @@ World 6 has so far the file of its first five customers, `branch-people`, which 
 | `skeleton.blend` | The one skeleton and the movements `Idle`, `Walk`, `Ask`, `Pay`, `Wave`, `Counter`. |
 | `../market-look.blend` | The market with its five new customers and its goods, to look around in. The game does not use it. |
 | `../warung-look-2.blend`, `../warung.blend` | Older models without use in the game: the first version of this look, without skeleton, and the first 3D shift. |
-| `scripts/tex` | The textures and faces. `faces3.mjs`, `bakerytex.mjs` and `minimarketgoods.py` draw them. |
+| `scripts/tex` | The textures and faces. `faces3.mjs`, `bakerytex.mjs`, `branchtex.mjs`, `branch3.py` and `minimarketgoods.py` draw them. |
 
 The film and the village of World 1:
 
@@ -72,9 +72,10 @@ Worlds 2 to 5:
 | `scripts/market3.py`, `bakery3.py`, `minimarket3.py`, `hypermarket3.py` | Build the four places, with the parts that the game draws on its own. The bakery and the minimarket reuse pieces of the market, such as the notes and the ground. |
 | `scripts/bakeryexport.py`, `minimarketexport.py`, `hypermarketexport.py` | Write `bakery.glb`, `minimarket.glb` and `hypermarket.glb`, the places alone. |
 | `scripts/branch3.py` | Builds the shop of the branches of World 6: what the four cities share, and for each city in `CITIES` its window view, shelf goods, floor and hanging things. A new city adds these four functions and one line there, its floor painter in `grounds.py`, its limit in `scripts/size.ts` of the project and, for a picture of its own, a line in `PICTURES` of `branchexport.py`. Run by itself it draws `tex/branch-edge.png`. |
-| `scripts/branchexport.py` | Writes the shop of one city: before the file name comes `bandung`. |
+| `scripts/branchexport.py` | Writes the shop of one city: before the file name comes `bandung`, `yogya`, `bali` or `jakarta`. `jakarta` also has the sign of 6-4: `Sign`, a cloth over each word (`Cloth_Laris`, `Cloth_Manis`, `Cloth_Jakarta`) and `Sign_Counter`, the same sign for a passed shift. |
 | `scripts/branchshot.py` | Pictures of a city through the cameras of the game, by day and at closing time: `-- CITY OUT name`. Its first lines list the names. |
 | `scripts/bakerytex.mjs` | Draws the 50 note and the shop sign of the bakery into `scripts/tex`, with Node. |
+| `scripts/branchtex.mjs` | Draws the sign of 6-4 into `scripts/tex`, with Node. |
 | `scripts/bakerygoods.py` | The pictures of the page for World 3 (breads, plate, tray, boxes), into `apps/web/src/world/bread/pictures`. |
 | `scripts/minimarketgoods.py` | The pictures of the page for World 4, into `apps/web/src/world/basket/pictures`, and the `mini-*` textures that the place needs. |
 | `scripts/hypermarketgoods.py` | The pictures of the page for World 5, into `apps/web/src/world/deal/pictures`. It also builds the fan and the rice cooker that stand on the counter in 3D (`kipas3`, `penanak3`), which `hypermarket3.py` uses. |
@@ -126,6 +127,7 @@ Worlds 2 to 5 come from their scripts alone, without a scene file. They borrow f
 export PYTHONHASHSEED=0
 W=../../../apps/web/src/world
 node scripts/bakerytex.mjs                                                                 # 2 textures of the bakery
+node scripts/branchtex.mjs                                                                 # the sign of 6-4
 $B -b --factory-startup -P scripts/marketexport.py -- $W/market-people.glb people
 $B -b --factory-startup -P scripts/marketexport.py -- $W/market.glb place
 $B -b --factory-startup -P scripts/peopleexport.py -- bakery $W/bakery-people.glb
@@ -141,19 +143,19 @@ $B -b --factory-startup -P scripts/hypermarketexport.py -- $W/hypermarket.glb
 $B -b --factory-startup -P scripts/hypermarketgoods.py -- $W/deal/pictures                 # pictures of the page
 $B -b --factory-startup -P scripts/branchgoods.py -- $W/branch/pictures                      # pictures of the page of World 6
 $B -b --factory-startup -P scripts/branch3.py                                              # 1 texture of the branches
-$B -b --factory-startup -P scripts/branchexport.py -- bandung $W/bandung.glb
+for city in bandung yogya bali jakarta; do $B -b --factory-startup -P scripts/branchexport.py -- $city $W/$city.glb; done
 for place in market bakery minimarket hypermarket; do $B -b --factory-startup -P scripts/grounds.py -- $W/ground $place; done   # the sharp floors
-$B -b --factory-startup -P scripts/grounds.py -- $W/ground bandung
+for city in bandung yogya bali jakarta; do $B -b --factory-startup -P scripts/grounds.py -- $W/ground $city; done
 ```
 
 | After a new | Export again, in this order |
 |---|---|
-| `village.glb` | all ten files above |
-| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung` |
-| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung` |
-| `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket`, `bandung` |
-| `hypermarket-people.glb` | `branch-people`, `hypermarket`, `bandung` |
-| `branch-people.glb` | `bandung` |
+| `village.glb` | all thirteen files above |
+| `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
+| `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
+| `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
+| `hypermarket-people.glb` | `branch-people`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
+| `branch-people.glb` | `bandung`, `yogya`, `bali`, `jakarta` |
 
 Nothing borrows from a place.
 
