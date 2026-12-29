@@ -1,4 +1,7 @@
+import { branchBadge } from "@laris/art/branch-badge";
+import { branchJarFront } from "@laris/art/branch-jar";
 import { mouseDeer, percentMark, shell } from "@laris/art/branch-marks";
+import { jarBack, jarCoins, jarPool } from "@laris/art/jar";
 import bajaj from "../../world/branch/pictures/bajaj.webp";
 import bakpia from "../../world/branch/pictures/bakpia.webp";
 import batik from "../../world/branch/pictures/batik.webp";
@@ -49,6 +52,8 @@ const boxes: ReadonlyArray<ArtView> = Object.entries(BOXED).flatMap(([kind, souv
   })),
 );
 
+const jar = (coins: number) => [jarPool, jarBack, ...jarCoins.slice(0, coins), branchJarFront];
+
 export const branch: ReadonlyArray<ArtGroup> = [
   {
     title: "Branch goods",
@@ -71,6 +76,15 @@ export const branch: ReadonlyArray<ArtGroup> = [
       ),
       ...[9, 16, 22, 48].map((width) => alone(`shell ${width}`, [shell], width)),
       ...[24, 72].map((width) => alone(`mouse deer ${width}`, [mouseDeer], width)),
+    ],
+  },
+  {
+    title: "Branch jar and badge",
+    background: "cream",
+    views: [
+      ...[0, 5, 12].map((coins) => alone(`branch jar ${coins}`, jar(coins), 84)),
+      alone("branch badge 164", [branchBadge], 164),
+      alone("branch badge 58", [branchBadge], 58),
     ],
   },
 ];

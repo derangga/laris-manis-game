@@ -85,8 +85,9 @@ Worlds 2 to 5:
 | `scripts/marketshot.py`, `bakeryshot.py`, `minimarketshot.py`, `hypermarketshot.py` | Pictures of a place through the cameras of the game: `-- OUT name`. Their first lines list the names. |
 | `scripts/marketmap.py` | Makes the World 2 map in `apps/web/src/map`, and for all maps the walk and the run of both children: four strips, `{bimo,tala}-{step,run}-walk.webp`, 40 and 32 pictures a round, to the right and to the left (not mirrored: Tala's braid is on one side). Stage circles: `apps/web/src/world/market-map.ts`. `ONLY=map` or `ONLY=walk` makes one of the two. |
 | `scripts/bakerymap.py`, `minimarketmap.py`, `hypermarketmap.py` | Make the maps of Worlds 3 to 5 there. Each holds a copy of the stage circles (`SPOTS`) of `bakery-map.ts`, `minimarket-map.ts` or `hypermarket-map.ts` in `apps/web/src/world`; a stage that moves needs both. |
+| `scripts/branchmap.py` | Makes the map of World 6 there: the road through the four cities, with `far_at` turned so that the flat shapes of `branch3.py` stand on the map. It takes the bus station from `hypermarketmap.py`. It holds the stage circles (`SPOTS`), which `branch-map.ts` will need too. |
 | `scripts/mapkit.py` | What the maps share: the camera, roads, bold shop names and the fronts of the minimarket and the hypermarket. |
-| `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. |
+| `scripts/marketbadge.py`, `bakerybadge.py`, `minimarketbadge.py`, `hypermarketbadge.py` | Make the badge pictures of Worlds 2 to 5 and their shut eyes, into `apps/web/src/badge`. `branchbadge.py` makes those of World 6. |
 | `scripts/storymarket.py` | Makes the three pictures of the scene before the World 2 map and their shut eyes, into `apps/web/src/story`. It runs `story.py` and `marketbadge.py` up to their people, so no shop is built twice. The places of the words are in `story/market.tsx`, and `e2e/scene.spec.ts` tells you if words cover a face. |
 | `scripts/storybakery.py` | Makes the three pictures of the scene before the World 3 map and their shut eyes, into `apps/web/src/story`. It runs `marketbadge.py` and `bakerybadge.py` up to their people, and takes its helpers from `storymarket.py`. Opa Roti is `opa` in `bakerypeople3.py`: only the story has him, so no export changes. The places of the words are in `story/bakery.tsx`. |
 | `scripts/storywedding.py` | Makes the two pictures of the scene before stage 3-4 and their shut eyes, into `apps/web/src/story`. It runs `bakerybadge.py` up to its people, and takes its helpers from `storymarket.py`. The places of the words are in `story/wedding.tsx`. |
@@ -175,6 +176,8 @@ $B -b --factory-startup -P scripts/bakerybadge.py -- /tmp/roti ../../../apps/web
 $B -b --factory-startup -P scripts/minimarketbadge.py -- /tmp/mini ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/hypermarketmap.py -- /tmp/hyper ../../../apps/web/src/map
 $B -b --factory-startup -P scripts/hypermarketbadge.py -- /tmp/hyper ../../../apps/web/src/badge
+$B -b --factory-startup -P scripts/branchmap.py -- /tmp/cabang ../../../apps/web/src/map
+$B -b --factory-startup -P scripts/branchbadge.py -- /tmp/cabang ../../../apps/web/src/badge
 $B -b --factory-startup -P scripts/storymarket.py -- /tmp/lapak ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storybakery.py -- /tmp/resep ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storywedding.py -- /tmp/kawin ../../../apps/web/src/story

@@ -208,6 +208,7 @@ Approved on 24 December 2026. The rules for percentages, boxes, shells, payments
 - All World 6 shifts are in daylight. A failed shift lowers a bamboo blind and gets dark, like every other stage.
 - The profit report keeps the number pad, so it feels like the shift, but it has no clock.
 - Each stage on the World 6 map has the name of its city. The gate is called "Pulang". It says "Lulus 6-4 dulu" until 6-4 is passed. After that it is a blue button that plays the ending again.
+- The road on the World 6 map ends behind trees, with only the red roof of the first warung in view. There is no name, window, Nenek, light or sign, so the map is the same before and after the ending and does not give away its surprise. The mockup shows the warung open, which counts for the place only. The sign "Laris Manis Jakarta" is not on the map either.
 - The ending changed later, when Bimo and Tala were added. See the next section.
 
 ## Decisions from Bimo and Tala
