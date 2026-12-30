@@ -912,15 +912,20 @@ const faults = (page: Page, more: ReadonlyArray<readonly [number, number]> = [])
     return [...new Set(found)];
   }, more);
 
-// Who does not blink in each picture of the ending: Oyen, and Nenek, who smiles with her eyes shut.
+// Who does not blink in each picture of the ending: Oyen, and those who smile with their eyes shut,
+// Nenek, Bapak and Kakek Caping.
 const SMILING: Partial<Record<number, ReadonlyArray<readonly [number, number]>>> = {
   1: [
     [154, 262],
     [600, 282],
   ],
   2: [[738, 244]],
-  4: [[400, 250]],
-  5: [[432, 268]],
+  3: [
+    [252, 256],
+    [554, 305],
+  ],
+  4: [[397, 237]],
+  5: [[432, 260]],
 };
 // The picture of each line of the ending.
 const ENDING = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5];

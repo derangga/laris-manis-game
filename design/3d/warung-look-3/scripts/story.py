@@ -25,9 +25,8 @@ for n in('awning','flaps'): D[n].visible_shadow=False
 sun=D.new('Sun',bpy.data.lights.new('Sun','SUN')); s.collection.objects.link(sun); sun.data.energy=3.2; sun.data.angle=radians(1.5); sun.rotation_euler=(radians(44),radians(-22),0)
 
 # ---- the people. Nenek only gives the aprons in the last picture, so both cousins also come without ----
-def dressed(name,make):
-    BASKET.clear(); return rigged(make,name,1.,'People')
-dressed('Bimo',bimo); worn=apron; apron=lambda *a:None; dressed('Tala_Plain',tala); dressed('Bimo_Plain',bimo); apron=worn
+for o in[*D['Tala'].children_recursive,D['Tala']]: D.remove(o)     # the Tala of the game, whose sleeves are for hanging arms
+still_person(tala,'Tala'); still_person(bimo,'Bimo'); worn=apron; apron=lambda *a:None; still_person(tala,'Tala_Plain'); still_person(bimo,'Bimo_Plain'); apron=worn
 FOLK=('Tala','Bimo','Tala_Plain','Bimo_Plain','Ibu','Kid','Bapak','Nenek','Villager_1','Villager_2','Villager_3')
 
 # ---- what only the story has ----

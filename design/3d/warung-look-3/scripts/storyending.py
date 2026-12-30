@@ -62,27 +62,52 @@ def at(px,py,y):
     vz=vy*(ry*sin(a)-cos(a))/(sin(a)+ry*cos(a)); f=vy*sin(a)-vz*cos(a); return Vector((cam.location.x+rx*f,y,cam.location.z+vz))
 def unit(y): return (at(W/2+100,H/2,y)-at(W/2,H/2,y)).x/100      # meters in one unit of the screen, at that depth
 
-# ---- the new apron, only for the ending: red, with cream words. The old one keeps its colors ----
-BIB=[(.285,.285,.255),(.46,.185,.160),(.58,.180,.152),(.70,.160,.132)]
+# ---- the new apron, only for the ending: red, with cream words. The old one keeps its colors. It is one cloth, cut
+# to the child who wears it: a bib with a low neck, sides that open to the waist, soft folds and a scalloped hem ----
+CUT={}      # the cut of each child: (z, rx, ry) from the hem to the neck
+def cloth(cut,u,z,off=0.):
+    "a point of the apron: u from -1, one side, to 1. The folds are deepest at the hem"
+    k=next((i for i in range(len(cut)-2) if z<=cut[i+1][0]),len(cut)-2); a,b=cut[k],cut[k+1]; r=a.lerp(b,(z-a[0])/(b[0]-a[0]))
+    th=u*(.80+.44*ease((.67-z)/.17)); fall=max(0,(.44-z)/(.44-cut[0][0])); fold=1+.045*fall**1.4*cos(th*8.5)
+    return Vector((sin(th)*(r[1]*fold+.018+off),-cos(th)*(r[2]*fold+.018+off),z))
+neck_line=lambda u:.700-.026*cos(u*pi/2)
+def hem_line(cut,u): return cut[0][0]+.020*(1-abs(sin(3.5*pi*(u+1)))**.6)+.050*max(0,(abs(u)-.72)/.28)**2
 def new_apron(P,low,waist,chest):
     red=toon('apron-new','#d8392d',shade=srgb('#8c5f8f')); cream=toon('apron','#fff6e2',shade=srgb('#bda9cb')); gold=toon('gold','#f5c542')
-    lathe('apron',BIB,red,parent=P,arc=(-1.05,1.05),off=.012,seg=20)
-    lathe('band',[(.285,.287,.257),(.32,.275,.246)],gold,parent=P,arc=(-1.05,1.05),off=.016,seg=20)
-    lathe('band',[(.68,.163,.135),(.70,.160,.132)],cream,parent=P,arc=(-1.05,1.05),off=.018,seg=20)
-    for q in(-1,1): tube('strap',[(q*.09,-.13,.69),(q*.08,-.10,.76),(q*.06,-.02,.815),(q*.05,.06,.77)],.014,cream,P,flatten=.5,seg=8,n=10)
+    cut=CUT[P.name.split('.')[0]]=spline([low,waist,chest,(.71,.140,.110)],40); U,R=112,36; us=[2*i/U-1 for i in range(U+1)]
+    vs=[cloth(cut,u,neck_line(u)+(hem_line(cut,u)-neck_line(u))*j/R) for j in range(R+1) for u in us]
+    o=obj('apron',(vs,[],[(j*(U+1)+i,(j+1)*(U+1)+i,(j+1)*(U+1)+i+1,j*(U+1)+i+1) for j in range(R) for i in range(U)]),red,parent=P); t=o.modifiers.new('t','SOLIDIFY'); t.thickness=.008
+    side=lambda u:[cloth(cut,u,neck_line(u)+(hem_line(cut,u)-neck_line(u))*j/16,.003) for j in range(17)]
+    for line in([cloth(cut,u,neck_line(u),.003) for u in us],[cloth(cut,u,hem_line(cut,u),.003) for u in us],side(-1),side(1)): tube('band',line,.0085,cream,P,seg=8,n=len(line)-1)
+    tube('band',[cloth(cut,u*.985,hem_line(cut,u)+.036,.002) for u in us],.005,gold,P,seg=8,n=U)
+    lathe('band',[(.462,waist[1],waist[2]),(.488,waist[1]-.002,waist[2]-.002)],cream,parent=P,arc=(1.2,2*pi-1.2),off=.016,seg=30)
+    for q in(-1,1):
+        ball('band',.0088,cloth(cut,q,neck_line(q),.003),cream,P,seg=12); a=cloth(cut,q*.80,.672,.004); tube('strap',[a,cloth(cut,q*.77,.715,.006),(q*.082,-.085,.775),(q*.066,-.01,.818),(q*.05,.06,.77)],.0165,cream,P,flatten=.42,seg=10,n=16); ball('btn',(.013,.007,.013),a+Vector((q*.004,-.010,.004)),gold,P,seg=12)
 def apron_words(name):
-    "the words lie on the bib and follow the chest, as the person is posed now. No ink line around them"
-    o=D[name]; b=o.pose.bones['chest']; M=o.matrix_world@b.matrix@b.bone.matrix_local.inverted(); me=text_mesh('Jagoan\nLaris\nManis!',.083)
-    def on_bib(x,z,off):
-        k=next((i for i in range(len(BIB)-2) if z<=BIB[i+1][0]),len(BIB)-2); a,c=BIB[k],BIB[k+1]; t=(z-a[0])/(c[0]-a[0]); rx,ry=a[1]+(c[1]-a[1])*t,a[2]+(c[2]-a[2])*t
-        return Vector((x,-ry*math.sqrt(max(0,1-(x/rx)**2))-off,lift(z)))
-    for dx,dz in((0,0),(.0022,0),(-.0022,0),(0,.0022),(0,-.0022)):
-        m=me.copy(); m.materials.append(flat('apron-word','#fff8e4'))
-        for v in m.vertices: v.co=M@on_bib(v.co.x*.92+dx,.505+v.co.y+dz,.030)
-        coll('Ending').objects.link(D.new('word',m))
-worn=apron; apron=new_apron
-for n,make in(('Bimo_New',bimo),('Tala_New',tala)): BASKET.clear(); rigged(make,n,1.,'People')
+    "the words lie on the cloth and follow the chest, as the person is posed now. No ink line around them, and no shadow"
+    o=D[name]; b=o.pose.bones['chest']; M=o.matrix_world@b.matrix@b.bone.matrix_local.inverted(); cut=CUT[name.split('_')[0]]; me=text_mesh('Jagoan\nLaris\nManis!',.083)
+    bm=bmesh.new()
+    for i in range(12): q=me.copy(); q.transform(Matrix.Translation((.0024*cos(2*pi*i/12),.0024*sin(2*pi*i/12),0))); bm.from_mesh(q); bpy.data.meshes.remove(q)     # bold, as words()
+    for _ in range(3): bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>.012],cuts=1); bmesh.ops.triangulate(bm,faces=bm.faces)     # small faces, which bend with the cloth
+    for v in bm.verts:
+        x,z=v.co.x*.92,.500+v.co.y; r=cloth(cut,0,z); wide=cloth(cut,1,z).x/sin(.80+.44*ease((.67-z)/.17)); u=math.asin(x/wide)/(.80+.44*ease((.67-z)/.17)); q=cloth(cut,u,z,.007); v.co=M@Vector((q.x,q.y,lift(q.z)))
+    bm.to_mesh(me); bm.free(); me.materials.append(flat('apron-word','#fff8e4')); w=D.new('word',me); w.visible_shadow=False; coll('Ending').objects.link(w)
+for n,make,apron in(('Bimo_New',bimo,new_apron),('Tala_New',tala,new_apron),('Bimo_Bus',bimo,worn),('Tala_Bus',tala,worn)): still_person(make,n)
 apron=worn
+SLEEVES.update(Ayu=('ayu-blouse.person','ayu-blouse-d.person','skin-ayu-b',.58,(.052,.057,.055,.050)),Bagus=('bagus-shirt.person','bagus-shirt-d.person','skin-bagus-b',.60,(.056,.062,.060,.055)))
+
+# ---- arms that reach a point ----
+def reach(T,q,wrist,elbow,fingers,back,arm=None):
+    "bends an arm until its wrist is at a point of the body at rest. elbow: the way it points. fingers, back: of the hand. arm: the back of the arm, if not that of the hand"
+    b=D['Tala'].data.bones; S='.L' if q>0 else '.R'; a=b['upper_arm'+S].head_local; m,n=b['upper_arm'+S].length,b['forearm'+S].length; d=Vector(wrist)-a; l=min(d.length,(m+n)*.999); d.normalize()
+    k=(m*m-n*n+l*l)/(2*l); e=Vector(elbow); e=(e-d*e.dot(d)).normalized(); mid=d*k+e*math.sqrt(max(0,m*m-k*k)); arms(T,q,mid,d*l-mid,arm or tuple(back),arm or tuple(back),tuple(fingers),tuple(back))
+# a hand up and a hand on the hip, both hands at the sides of the apron, and an open hand that shows it
+T={'head':RY(5)@RX(-3)}; reach(T,-1,V(-.375,-.10,.88),(-.5,.1,-1),(-.12,-.15,1),(-.2,1,.2)); reach(T,1,V(.185,-.03,.475),(1,.25,.1),(-.75,-.45,-.45),(.5,-.8,.2)); moves('StoryProud',T)
+T={'spine':RX(3),'head':RY(-6)@RX(-3)}; rest(1,T); reach(T,-1,V(-.322,-.13,.885),(-1,.1,-.7),(-.16,-.12,1),(-.2,1,.2)); moves('StoryWindow',T)     # a wave that stays inside a window of the bus
+T={'head':RY(-5)@RX(-2)}
+for q in(-1,1): reach(T,q,V(q*.265,-.07,.455),(q,.45,.1),(q*-.25,-.25,-1),(q,-.3,.1))
+moves('StoryApron',T)
+T={'spine':RX(3),'head':RY(-5)@RX(-1)}; rest(1,T); reach(T,-1,V(-.33,-.18,.60),(-.4,.3,-1),(-.85,-.35,.25),(0,.5,-1),(-.5,.2,.8)); moves('StoryShow',T); T=HERE+'tex/'     # the name is a folder again
 
 # ---- Mbak Ayu and Mas Bagus in everyday clothes. Only the ending has them so: the faces, the hair and the kain
 # of the wedding make them known ----
@@ -123,8 +148,8 @@ def bagus(loc,turn):
     for a in(-30,-5,22,48): lock('swept',[on_head(a*.5,.62,1.05),on_head(a,.82,1.12),on_head(a*1.7,.90,1.11),on_head(150 if a>0 else -150,.74,1.07)],.06,hair,H)
     return P
 CAST={**MARKET,**{k:v for k,v in BAKERY.items() if k not in('Mempelai','Pengantin')},**MINIMARKET,**HYPERMARKET,**BRANCH,'Ayu':(ayu,1.02),'Bagus':(bagus,1.07)}
-for n,(f,sc) in CAST.items(): BASKET.clear(); rigged(f,n,sc)
-EVERYONE=[*FOLK,'Bimo_New','Tala_New',*CAST]
+for n,(f,sc) in CAST.items(): still_person(f,n,sc)
+EVERYONE=[*FOLK,'Bimo_New','Tala_New','Bimo_Bus','Tala_Bus',*CAST]
 SIZE={n:D[n].scale.z for n in EVERYONE}
 for o in coll('Baskets').objects: o.hide_render=True
 s.frame_set(1)
@@ -139,12 +164,15 @@ def head_at(n,px,py,y):
 # happy, these already have their eyes shut in a smile
 SMILES=('Nenek','Bapak','Kakek')
 def heads(people):
-    "people: name -> (px, py, y, turn, movement, mood)"
+    "people: name -> (px, py, y, turn, movement, mood). Only for legs that nobody sees: this lifts or lowers a whole body"
+    stand({n:(*head_at(n,px,py,y),*v) for n,(px,py,y,*v) in people.items()})
+def stand(people):
+    "people: name -> (x, y, z of the feet, turn, movement, mood)"
     global BLINKS; BLINKS=[n for n,v in people.items() if not(v[-1]==1 and n in SMILES)]
-    spots={n:head_at(n,px,py,y) for n,(px,py,y,*_) in people.items()}
-    put_all({n:(*spots[n][:2],*v[3:]) for n,v in people.items()})
-    for n,p in spots.items(): D[n].location.z=p[2]
+    put_all({n:(x,y,*v) for n,(x,y,_,*v) in people.items()})
+    for n,v in people.items(): D[n].location.z=v[2]
     bpy.context.view_layer.update()
+def across(px,y,z): a,b=pixel((0,y,z))[0],pixel((1,y,z))[0]; return (px-a)/(b-a)     # x of a point of the screen, at that depth and height
 def fresh():
     "takes away what the scene before added, and shows the warung again"
     for o in list(coll('Ending').objects): D.remove(o)
@@ -171,12 +199,15 @@ def bus():
     ball('lamp',.05,at(772,292,y-.05),toon('x-lampb','#ffe59a'),seg=12)
     obj('road',([(-20,-1.5,.035),(20,-1.5,.035),(20,2.6,.035),(-20,2.6,.035)],[],[(0,1,2,3)]),toon('x-road','#8d8a9c',rim=0),smooth=False)
     for i in range(-10,11): box('dash',(.34,.09,.01),(i*.72,.55,.045),WHITE(),.004)
-    heads(dict(Bimo=(305,178,1.5,8,'StoryHand0',1),Tala=(453,178,1.5,-8,'Counter',1),Nenek=(601,170,1.5,-10,'Idle',1)))
-    for q_ in coll('Ending').objects: q_.visible_shadow=False
+    a,b=at(76,388,1.45).x,at(768,388,1.45).x; obj('shade',([(a,1.42,.04),(b,1.42,.04),(b,2.59,.04),(a,2.59,.04)],[],[(0,1,2,3)]),toon('x-road-shade','#655f80',rim=0),smooth=False)
+    riders=dict(Bimo_Bus=(305,178,1.5,8,'StoryWindow',1),Tala_Bus=(453,178,1.5,-8,'Counter',1),Nenek=(601,170,1.5,-10,'Idle',1)); heads(riders)
+    for q_ in[*coll('Ending').objects,*(body(n) for n in riders)]: q_.visible_shadow=False     # or the shadow of their shoes is on the road
     before=set(D); o=oyen((0,0,0),0,1.15); c=coll('Cat'); c.hide_render=False
     for q in c.objects: q.hide_render=q in before
     p=at(157,186,1.5); o.location=(p.x,1.5,p.z-.42); into('Ending')
-    return o,[q for q in set(D)-before]
+    new=[q for q in set(D)-before]
+    for q in new: q.visible_shadow=False
+    return o,new
 
 # ---- 2. the warung, with a photo of every shop they built ----
 def shop_photo(cx,cy,y,kind,name):
@@ -194,44 +225,49 @@ def photos():
         shop_photo(64+116*(i%4),180+116*(i//4),y,kind,name)
     heads(dict(Nenek=(744,200,.45,-16,'StoryHand0',1)))
 
-# ---- 3. every customer comes. Four rows on steps, the tall hats at the back. That row is closer together and starts
-# farther right: Mbak Ayu's bubble on a small phone ends before the surfer at its end. In front at the left,
-# Mbak Ayu and Mas Bagus with their wedding photo ----
-ROWS=((('Selancar','Kakek','Koki','Kembar','Kembar_2','Pantai','Dalang','Konten'),112,-.45,390,55),
-      (('Pos','Satpam','Kribo','Ojek','Gamer','Piyama','Kupon','Guru'),202,-.80,344,61),
-      (('Lari','Bapak','Koper','Tante','Syal','Cilik','Kuat','Dino'),280,-1.15,340,61),
-      (('Ibu','Kid','Adik'),346,-1.50,308,61))
+# ---- 3. every customer comes. Everyone stands: the short ones on the ground, the others on three steps behind them, with
+# the tall hats and hair at the back. A row shares its free space equally between its people, so no head touches the next one.
+# The two rows at the back start farther right: Mbak Ayu's bubble on a small phone ends before them. In front at the left,
+# Mbak Ayu and Mas Bagus hold their wedding photo ----
+ROWS=((('Selancar','Kribo','Piyama','Satpam','Guru','Kupon'),356,830,-.62,1.67),
+      (('Dalang','Kuat','Kakek','Pos','Koki','Lari'),352,832,-1.04,1.06),
+      (('Bapak','Tante','Pantai','Gamer','Ojek','Koper','Konten'),222,834,-1.48,.53),
+      (('Ibu','Kid','Adik','Syal','Kembar','Kembar_2','Cilik','Dino'),214,834,-1.94,0.))      # names, px of the left and the right end, y, z of the feet
 def everyone():
-    fresh(); coll('Goods').hide_render=True; coll('Lamp').hide_render=True; look((0,-8,2.3),6.5,45); into('Ending')
+    fresh(); coll('Goods').hide_render=True; coll('Lamp').hide_render=True; look((0,-10.1,3.05),8.9,48.5); into('Ending')
     assert sum(len(r[0]) for r in ROWS)+2==len(CAST)+3,'a customer is missing'
-    people={}
-    for row,py,y,x0,step in ROWS:
-        for j,n in enumerate(row):
-            px=x0+j*step
-            people[n]=(px,py,y,-6 if px>600 else 6 if px<420 else 0,'Idle',1)
-    people.update(Ayu=(72,212,-2.0,12,'Idle',1),Bagus=(226,212,-2.0,-12,'Idle',1))
-    heads(people)
-    wood_=toon('x-step','#b9713a')
-    for row,py,y,*_ in ROWS[:3]:
-        z=min(D[n].location.z for n in row)
-        if z>.02: box('step',(at(820,py,y).x-at(290,py,y).x,.34,z),((at(290,py,y).x+at(820,py,y).x)/2,y+.02,z/2),wood_,.02)
-    # the wedding photo, held between them: a piece of the picture of scene 3
-    y=-2.3; k=unit(y); c=at(149,322,y)
-    f=box('frame',(118*k,.02,104*k),c+Vector((0,.012,0)),toon('gold','#f5c542'),.008); outline(f,.004)
-    m,uv=photo_mat(APP+'story/scene-wedding-1.webp',.015,.04,.375,.415); plane(106*k,92*k,c+Vector((0,-.002,0)),m,uv)
-    # their hands at its sides
-    for q,n,tone in((-1,'skin-ayu-b','#edb98f'),(1,'skin-bagus-b','#c4854f')): ball('hand',(10*k,8*k,12*k),c+Vector((q*58*k,-.02,-12*k)),skin(n,tone),seg=14)
+    people={}; wood_=toon('x-step','#b9713a'); edge=toon('x-step-edge','#e0a05c'); back=-.36
+    for row,left,right,y,z in ROWS:
+        for j,n in enumerate(row): people[n]=(0,y,z,6-12*j/(len(row)-1),'StoryHand0' if n=='Lari' else 'Idle',1)
+    stand(people); seen=bpy.context.evaluated_depsgraph_get()
+    def ends(n): o=body(n).evaluated_get(seen); xs=[(o.matrix_world@v.co).x for v in o.data.vertices]; return min(xs),max(xs)
+    for row,left,right,y,z in ROWS:
+        a,b=(across(px,y,z+1.1) for px in(left,right)); wide=[ends(n) for n in row]; gap=(b-a-sum(r-l for l,r in wide))/(len(row)-1); print('gap',row[0],round(gap,3)); assert gap>.08,(row,gap); x=a
+        for n,(l,r) in zip(row,wide): people[n]=(x-l,*people[n][1:]); x+=r-l+gap
+        if z:
+            f=y-.21; box('step',(b-a+.1,back-f,z),((a+b)/2,(f+back)/2,z/2),wood_,.012); box('step',(b-a+.14,.05,.05),((a+b)/2,f,z-.024),edge,.012)
+    # Mbak Ayu and Mas Bagus stand close together. Before them is their wedding photo, a piece of the picture of scene 3:
+    # each holds a side of it with the outer hand, and has the other arm behind the back
+    y=-2.05; mid=across(122,y,lift(HZ)); people.update(Ayu=(mid-.245,y,0,7,'Idle',1),Bagus=(mid+.265,y+.03,0,-7,'Idle',1)); stand(people)
+    w,h=.50,.435; c=Vector((mid+.045,y-.235,.565))
+    f=box('frame',(w+.06,.024,h+.06),c+Vector((0,.014,0)),toon('gold','#f5c542'),.010); outline(f,.004)
+    m,uv=photo_mat(APP+'story/scene-wedding-1.webp',.015,.04,.375,.415); plane(w,h,c+Vector((0,-.002,0)),m,uv)
+    for n,q in(('Ayu',-1),('Bagus',1)):     # q: the side of the outer hand
+        side=D[n].matrix_world.inverted()@(c+Vector((q*(w/2+.070),-.020,-.045))); T={'head':RY(-5*q)}
+        reach(T,q,side,(q*1.,.4,-.6),(q*-.95,-.10,.25),(q*.15,-1,.1)); reach(T,-q,V(-q*.10,.17,.50),(-q*.3,.8,-1),(q*.6,.1,-1),(0,1,.2)); moves('Hold'+n,T); people[n]=(*people[n][:4],'Hold'+n,1)
+    stand(people)
 
 # ---- 4. the new aprons ----
 def gift():
-    fresh(); look((0,-8,2.1),5.2,27)
-    heads(dict(Bimo_New=(92,205,-.95,10,'StoryCheer',1),Tala_New=(256,205,-.95,-4,'StoryCheer',1),Nenek=(412,196,-.8,-14,'StoryHand0',1)))
+    fresh(); look((0,-8,2.1),7.9,29)
+    stand({n:(across(px,y,lift(HZ)*SIZE[n]),y,0,*v) for n,(px,y,*v) in dict(Bimo_New=(112,-.95,10,'StoryProud',1),Tala_New=(264,-.95,-4,'StoryApron',1),Nenek=(414,-.85,-14,'StoryShow',1)).items()})
     for n in('Bimo_New','Tala_New'): apron_words(n)
 
 # ---- 5. the calculator that broke in the opening, repaired: the same one, with a new face on its glass ----
 def repaired():
     fresh(); look((0,-8,2.1),7.3,25); into('Ending')
-    heads(dict(Bimo_New=(130,188,.45,14,'Counter',1),Nenek=(432,180,.45,0,'Counter',1),Tala_New=(716,188,.45,-16,'Counter',1)))
+    # not heads(): their hands lie on the counter, so nobody can stand lower
+    stand({n:(across(px,.45,lift(HZ)*SIZE[n]),.45,.01,turn,'Counter',1) for n,px,turn in(('Bimo_New',130,14),('Nenek',432,0),('Tala_New',716,-16))})
     p=at(292,286,-.12); CALC.location=(p.x,-.12,CT); CALC.rotation_euler[2]=radians(8); CALC.scale=(1.15,)*3
     for o in CALC.children: o.hide_render=o.name.startswith(('dot','sad'))
     bpy.context.view_layer.update()
@@ -245,10 +281,11 @@ for k,make in enumerate((bus,photos,everyone,gift,repaired),1):
     if SCALE==4: SPOTS[str(k)]=blink(OUT+'ending-%d'%k,BLINKS,SCALE,W,H,TALL-H,BELOW)
     if got:     # the second Oyen of the bus
         for o in got[1]: D.remove(o)
+        body('Nenek').visible_shadow=True
     if k==5: CALC.scale=(1,)*3
 if GAME and SCALE==4 and not ONE:
     shut(GAME+'scene-ending-shut.webp')
     for k in SPOTS:
-        two_sizes(OUT+'ending-%s.png'%k,GAME+'scene-ending-'+k,54 if k=='3' else 60)     # every customer: more to draw, and the same limit of size
+        two_sizes(OUT+'ending-%s.png'%k,GAME+'scene-ending-'+k,47 if k=='3' else 60)     # every customer: more to draw, and the same limit of size
         webp(OUT+'ending-%s.png'%k,DESIGN+'ending-%s.webp'%k,62,'crop=iw:%d:0:%d'%(500*4,300*4),'scale=%d:%d:flags=lanczos'%(W*1.5,500*1.5))
     open(GAME+'scene-ending-eyes.json','w').write(json.dumps(SPOTS)+'\n')

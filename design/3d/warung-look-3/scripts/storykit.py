@@ -60,6 +60,7 @@ def pixel(p,w=W,h=H):
     a=cam.rotation_euler.x; v=Vector(p)-cam.location; f=v.y*sin(a)-v.z*cos(a); u=v.y*cos(a)+v.z*sin(a); F=w/2/math.tan(cam.data.angle/2); return w/2+F*v.x/f,h/2-F*u/f
 def pose(o,name,mood,frame=1): ad=o.animation_data_create(); [ad.nla_tracks.remove(t) for t in list(ad.nla_tracks)]; a=bpy.data.actions[name]; ad.action=a; ad.action_slot=a.slots[0]; body(o.name)['mood']=mood; body(o.name).update_tag()
 def shot(path,w,h,scale,clear=False,samples=48):
+    fit_arms()
     s.render.film_transparent=clear; s.render.resolution_x=int(w*scale); s.render.resolution_y=int(h*scale); s.render.resolution_percentage=100; s.eevee.taa_render_samples=samples
     s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'; s.render.filepath=path; bpy.ops.render.render(write_still=True)
 
@@ -85,10 +86,11 @@ def blink(path,names,scale,w,h,above=0,below=0,clear=False):
     for n in names:
         o=D[n]; b=o.pose.bones['head']; M=o.matrix_world@b.matrix@b.bone.matrix_local.inverted()
         P=[pixel(M@V(x,-.21,HZ+z),w,h) for x in(-.17,.17) for z in(-.083,.11)]; m=pixel(M@V(0,-.225,HZ-.01),w,h)
-        x,y=m[0],m[1]+above; cx,cy=CELL; X0,Y0=int(x*scale-cx/2),int(y*scale-cy/2); cell=np.zeros((cy,cx,4),np.float32)
+        x,y=m[0],m[1]+above; cx,cy=CELL; X0,Y0=min(max(0,int(x*scale-cx/2)),A.shape[1]-cx),int(y*scale-cy/2)
         lo=[int((min(p[i] for p in P)+(above if i else 0))*scale) for i in(0,1)]; hi=[int((max(p[i] for p in P)+(above if i else 0))*scale) for i in(0,1)]
         a,c=A[Y0:Y0+cy,X0:X0+cx],B[Y0:Y0+cy,X0:X0+cx]; k=(np.abs(a-c).max(2)>.02); k[:max(0,lo[1]-Y0)]=0; k[max(0,hi[1]-Y0):]=0; k[:,:max(0,lo[0]-X0)]=0; k[:,max(0,hi[0]-X0):]=0
         for _ in range(6): k[1:]|=k[:-1]; k[:-1]|=k[1:]; k[:,1:]|=k[:,:-1]; k[:,:-1]|=k[:,1:]
-        cell[k]=c[k]; SHEET.append(cell); spots.append([round((X0+cx/2)/scale,1),round(above+h+below-(Y0+cy/2)/scale,1),len(SHEET)-1])
+        # the clear part keeps the color of the face, or a dark line goes around the eyes when the sheet is made smaller
+        cell=c.copy(); cell[~k,3]=0; SHEET.append(cell); spots.append([round((X0+cx/2)/scale,1),round(above+h+below-(Y0+cy/2)/scale,1),len(SHEET)-1])
     return spots
 

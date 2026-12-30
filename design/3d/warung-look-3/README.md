@@ -46,7 +46,7 @@ The film and the village of World 1:
 
 | File | What it is |
 |---|---|
-| `scripts/kit3.py`, `people3.py`, `rig.py`, `village3.py`, `scene3.py` | Shader and shapes, people, skeleton and movements, the village, the set of the warung. Every other 3D script starts from these. |
+| `scripts/kit3.py`, `people3.py`, `rig.py`, `village3.py`, `scene3.py` | Shader and shapes, people, skeleton and movements, the village, the set of the warung. Every other 3D script starts from these. `still_person()` of `rig.py` rigs a person for a still picture. Bimo and Tala then get arms and sleeves made for each pose, because a sleeve on the skeleton twists when the arm goes up. |
 | `scripts/film.py`, `run3.py`, `final.py` | The film: its movements, the loading of the scene with the picture settings, and the writing of the `.blend` files. |
 | `scripts/part.py`, `cast.py`, `hits.py` | Render a part of the film, render everyone in a row, and report who walks through what in the film. |
 | `scripts/faces3.mjs` | Draws the faces and most textures into `scripts/tex`, with Node. A name after it draws one picture. |

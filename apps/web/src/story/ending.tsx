@@ -93,7 +93,7 @@ export const story: Story = {
       breaks: rows(3, 6),
       picture: 3,
       who: "customer",
-      place: bubble("left", 30, 286),
+      place: under(3, bubble("left", 25, 310)),
     },
     {
       text: m.story_ending_7,
@@ -101,7 +101,7 @@ export const story: Story = {
       picture: 4,
       who: "nenek",
       tail: "left",
-      place: bubble("left", 496, 271),
+      place: bubble("left", 496, 250),
     },
     {
       text: m.story_ending_8,
@@ -109,7 +109,7 @@ export const story: Story = {
       picture: 4,
       who: "nenek",
       tail: "left",
-      place: bubble("left", 496, 271),
+      place: bubble("left", 496, 250),
     },
     {
       text: m.story_ending_9,

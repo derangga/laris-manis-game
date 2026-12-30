@@ -15,7 +15,7 @@ def cast(ns,people):
     "rigs `people` of a shop, and gives it the camera and the poses of the story"
     ns['PEOPLE']=eval(people,ns)
     exec('''
-for n,(f,sc) in PEOPLE.items(): BASKET.clear(); rigged(f,n,sc)
+for n,(f,sc) in PEOPLE.items(): still_person(f,n,sc)
 movements(D['Tala'])
 W,H,TALL,BELOW=844,390,740,60; ALL=TALL+BELOW
 cam=D.new('Story_Camera',bpy.data.cameras.new('Story_Camera')); s.collection.objects.link(cam); s.camera=cam; cam.data.sensor_fit='HORIZONTAL'; cam.data.clip_end=200

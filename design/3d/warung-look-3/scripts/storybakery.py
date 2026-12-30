@@ -14,7 +14,7 @@ exec(code.split(MARK)[0])
 def cast(ns,extra):
     "rigs the people of a shop, after `extra` of its own, and gives it the camera and the poses of the story"
     exec(extra+'''
-for n,f,sc in(('Tala',tala,1.0),('Bimo',bimo,1.0),('Nenek',nenek,.98),('Opa',opa,1.02)): BASKET.clear(); rigged(f,n,sc)
+for n,f,sc in(('Tala',tala,1.0),('Bimo',bimo,1.0),('Nenek',nenek,.98),('Opa',opa,1.02)): still_person(f,n,sc)
 movements(D['Tala'])
 W,H,TALL,BELOW=844,390,740,60; ALL=TALL+BELOW
 cam=D.new('Story_Camera',bpy.data.cameras.new('Story_Camera')); s.collection.objects.link(cam); s.camera=cam; cam.data.sensor_fit='HORIZONTAL'; cam.data.clip_end=200

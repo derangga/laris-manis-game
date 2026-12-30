@@ -26,7 +26,7 @@ render(warung,'2',CAMERA,dict(Bimo=(-1.14,.45,20,'Counter',1),Nenek=(-.3,.45,-4,
 
 # ---- the new stall at the market ----
 market=shop('marketbadge.py','# ---- who cheers'); exec('''
-for n,f,sc in(('Tala',tala,1.0),('Bimo',bimo,1.0),('Nenek',nenek,.98)): BASKET.clear(); rigged(f,n,sc)
+for n,f,sc in(('Tala',tala,1.0),('Bimo',bimo,1.0),('Nenek',nenek,.98)): still_person(f,n,sc)
 movements(D['Tala'])
 W,H,TALL,BELOW=844,390,740,60; ALL=TALL+BELOW
 cam=D.new('Story_Camera',bpy.data.cameras.new('Story_Camera')); s.collection.objects.link(cam); s.camera=cam; cam.data.sensor_fit='HORIZONTAL'; cam.data.clip_end=200

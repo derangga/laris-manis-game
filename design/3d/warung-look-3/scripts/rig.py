@@ -73,6 +73,37 @@ def rigged(make,name,scale,cn='People'):
     for k in [q for q in coll('tmp').objects if q!=body]: coll('tmp').objects.unlink(k); coll('Baskets').objects.link(k)
     outline(body)
     return figure(name,body.data,scale,cn,[g.name for g in body.vertex_groups],body)
+# Bimo and Tala in the still pictures. They stand close to the camera there, so they get rounder hands and hair than in the
+# game. Their arms and sleeves are not on the skeleton, which pinches a sleeve when the arm goes up: fit_arms() makes them
+# for each pose, and shot() of storykit.py calls it.
+# cloth, edge, skin, how far down the upper arm the sleeve goes, and how wide it is from the shoulder to the edge
+SLEEVES=dict(Bimo=('tee-yellow.person','tee-rib.person','skin-bimo-b',.60,(.054,.060,.058,.053)),Tala=('tee-blue.person','white.person','skin-tala-b',.68,(.046,.064,.078,.049)))
+FITTED=[]
+def still_person(make,name,scale=1.):
+    "rigs a person for a still picture"
+    global few,tube,arm; BASKET.clear()
+    if name.split('_')[0] not in SLEEVES: return rigged(make,name,scale)
+    was=few,tube,arm
+    def only_hand(par,sh,el,wr,sk,*a,**k): s=1 if sh[0]>0 else -1; _,e,w=REST(s); d=(w-e).normalized(); hand(par,w-d*.008,d,sk,BACK(s),mirror=s<0)
+    few,tube,arm=lambda seg,r:max(seg,20),lambda *a,**k:was[1](*a,**{**k,'n':2*k.get('n',14)}),only_hand
+    o=rigged(make,name,scale); few,tube,arm=was; FITTED.append(name); return o
+def bend(*p): return [sum((v*k for v,k in zip(p,((1-t)**2,2*t*(1-t),t*t) if len(p)==3 else ((1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3))),Vector()) for t in[i/12 for i in range(13)]]     # one soft bend, without a corner
+def fit_arms():
+    "the arms and the sleeves of the FITTED people who are in the picture, along their arms as they are posed now"
+    if not FITTED: return
+    bpy.context.view_layer.update(); was=CUR[0]; into('People'); mat=bpy.data.materials.get
+    for q in [q for q in coll('People').objects if 'fitted' in q]: me=q.data; bpy.data.objects.remove(q); bpy.data.meshes.remove(me)
+    for name in FITTED:
+        o=bpy.data.objects[name]; skin_=next(c for c in o.children if c.type=='MESH')
+        if skin_.hide_render: continue
+        B=o.pose.bones; cloth_,edge,sk,far,wide=SLEEVES[name.split('_')[0]]; c=B['chest']; M=o.matrix_world@c.matrix@c.bone.matrix_local.inverted()
+        for s,S in((1,'.L'),(-1,'.R')):
+            a,e,w=[o.matrix_world@B[k+S].head for k in('upper_arm','forearm','hand')]; u=(e-a).normalized(); end=a.lerp(e,far)
+            parts=[tube('arm',bend(a,a.lerp(e,.95),e.lerp(w,.12),w+(w-e)*.06),[.036,.035,.031,.024],mat(sk),seg=20,n=32),
+                tube('sleeve',bend(M@V(s*.050,0,.728),a+M.to_3x3()@Vector((s*.006,0,.012)),end),list(wide),mat(cloth_),seg=28,n=32,cap=False),tube('cuff',[end-u*.009,end+u*.004],wide[-1]+.002,mat(edge),seg=28,n=2,cap=False)]
+            for q in parts[1:]: t=q.modifiers.new('t','SOLIDIFY'); t.thickness=.005
+            for q in parts: outline(q); q['fitted']=1; q.visible_shadow=skin_.visible_shadow
+    into(was)
 def parents(o):
     while o.parent: o=o.parent; yield o
 def under(o,k): return o==k or k in parents(o)

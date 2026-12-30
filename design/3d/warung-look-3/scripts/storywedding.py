@@ -13,7 +13,7 @@ exec(code.split(MARK)[0])
 
 bakery=shop('bakerybadge.py','# ---- who cheers')
 exec('''
-for n,(f,sc) in dict(Tala=(tala,1.0),Bimo=(bimo,1.0),Nenek=(nenek,.98),Mempelai=BAKERY['Mempelai'],Pengantin=BAKERY['Pengantin']).items(): BASKET.clear(); rigged(f,n,sc)
+for n,(f,sc) in dict(Tala=(tala,1.0),Bimo=(bimo,1.0),Nenek=(nenek,.98),Mempelai=BAKERY['Mempelai'],Pengantin=BAKERY['Pengantin']).items(): still_person(f,n,sc)
 movements(D['Tala'])
 W,H,TALL,BELOW=844,390,740,60; ALL=TALL+BELOW
 cam=D.new('Story_Camera',bpy.data.cameras.new('Story_Camera')); s.collection.objects.link(cam); s.camera=cam; cam.data.sensor_fit='HORIZONTAL'; cam.data.clip_end=200
