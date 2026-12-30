@@ -158,6 +158,20 @@ number.
 
 **Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 6 with their results are in 3D. To see Worlds 1 to 4 in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. Worlds 5 and 6 have no 2D look. To change the model, see `design/3d/warung-look-3/README.md`.
 
+**WebGPU against WebGL2:** the village page draws with WebGPU at `/dev/village?gpu=webgpu`. No player downloads it. Two options make the work heavier for both, as at the normal load they may just reach the limit of the screen:
+
+- `pixels=4` draws that many pixels for each point.
+- `copies=20` draws everyone and everything on the counter that many times in the same place.
+
+To compare them on an Android phone:
+
+1. Run `bun run phone-test`, connect the phone by USB, and forward port 5173 in `chrome://inspect#devices` on the computer. WebGPU needs `localhost` or HTTPS, so the Wi-Fi address does not work.
+2. Open `http://localhost:5173/dev/village?pixels=3` on the phone. Raise the number until the page shows less than about 45 fps.
+3. With that number, run the phone test four times: WebGL2, WebGPU, WebGPU, WebGL2. Copy each report.
+4. Let the phone cool, and do steps 2 and 3 again with `copies`.
+
+[3d-webgpu-plan.md](3d-webgpu-plan.md) says which result decides what.
+
 **Sound page:** `http://localhost:5173/dev/sound` has a button for each effect, and the switches for effects and music.
 
 **Art page:** `http://localhost:5173/dev/art` shows every item and character side by side, so you can see if one does not match the others.

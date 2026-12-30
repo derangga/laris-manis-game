@@ -56,9 +56,12 @@ const clock = (seconds: number) =>
 export function createPhoneTest({
   sideways,
   onStart,
+  more,
 }: {
   sideways: boolean;
   onStart?: () => void;
+  // Lines for the end of the report, read when the test is over.
+  more?: () => ReadonlyArray<string>;
 }) {
   // Unset until the scene can be drawn.
   const [panel, setPanel] = createSignal<Panel | undefined>();
@@ -166,6 +169,7 @@ export function createPhoneTest({
       dev: import.meta.env.DEV,
       still: current.still,
       userAgent: navigator.userAgent,
+      more: more?.(),
     });
     endRun();
     setPanel({ kind: "report", text });
@@ -239,5 +243,6 @@ export function createPhoneTest({
     </>
   );
 
-  return { frame, watch, Panel, running: () => run !== undefined };
+  // `lost` is for a page without WebGL, whose canvas tells nothing.
+  return { frame, watch, Panel, running: () => run !== undefined, lost: onContextLost };
 }

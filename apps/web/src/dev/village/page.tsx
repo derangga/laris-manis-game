@@ -1,10 +1,13 @@
 // The village look with everyone in it, and the 2-minute phone test.
 // `?view=count` looks from close by, and `?frame=60` stands still at one frame of the film.
+// `?gpu=webgpu` draws with WebGPU. To make the work heavier, `?pixels=4` draws that many pixels for each
+// point, and `?copies=20` draws everything that is not the still world that many times.
 import { mixCameras } from "@laris/renderer/3d/camera";
 import { inOut } from "@laris/renderer/easing";
 import { decodePictures, readLook3 } from "@laris/renderer/look3/model";
 import { FRAMES_PER_SECOND } from "@laris/renderer/look3/moves";
-import { createLook3 } from "@laris/renderer/look3/renderer";
+import { createLook3, pixelsPerPoint } from "@laris/renderer/look3/renderer";
+import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { createSignal, onSettled } from "solid-js";
 import { layoutFor } from "../../shift/layout";
 import { camerasOf } from "../../village/figures";
@@ -33,12 +36,17 @@ const SIDEWAYS = {
   transform: "rotate(90deg)",
 };
 
+type Renderer = Pick<Look3Renderer, "resize" | "draw" | "dispose">;
+
 export default function VillagePage() {
   let main!: HTMLElement;
   let canvas!: HTMLCanvasElement;
   const query = new URLSearchParams(location.search);
   const sideways = query.get("sideways") === "1";
   const fixed = query.get("frame");
+  const webgpu = query.get("gpu") === "webgpu";
+  const pixels = Number(query.get("pixels")) || pixelsPerPoint(devicePixelRatio);
+  const copies = Math.max(1, Math.floor(Number(query.get("copies"))) || 1);
   // The view the camera goes to, and when it left the other one. Read by the frame loop.
   let goal: "wide" | "count" = query.get("view") === "count" ? "count" : "wide";
   let left = -Infinity;
@@ -46,34 +54,78 @@ export default function VillagePage() {
   const [status, setStatus] = createSignal("");
   const [panel, setPanel] = createSignal("30%");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const test = createPhoneTest({ sideways });
+  let drawnWith = "WebGL2";
+  // The time that `draw` took in JavaScript since the test started, in ms.
+  let spent = 0;
+  let draws = 0;
+  const test = createPhoneTest({
+    sideways,
+    onStart: () => {
+      spent = 0;
+      draws = 0;
+    },
+    more: () => {
+      // The browser may give a very large picture fewer pixels than it was asked for.
+      const gl = webgpu ? null : canvas.getContext("webgl2");
+      const [width, height] = gl
+        ? [gl.drawingBufferWidth, gl.drawingBufferHeight]
+        : [canvas.width, canvas.height];
+      return [
+        `Drawn with: ${drawnWith}`,
+        `Picture: ${width} x ${height}, ${pixels} pixels per point`,
+        `Copies: ${copies}`,
+        `JavaScript of a frame: ${(spent / Math.max(1, draws)).toFixed(2)} ms`,
+      ];
+    },
+  });
   const look = (next: "wide" | "count") => {
     goal = next;
     left = performance.now();
     setView(next);
   };
 
-  onSettled(() => {
-    const renderer = createLook3(canvas, model, pictures, WARUNG.site);
-    if (!renderer) {
-      setStatus("This browser has no WebGL2, so the scene cannot be drawn.");
-      return;
+  // Stays in the place of the frames per second.
+  let failed = "";
+  const fail = (why: string) => {
+    failed ||= why;
+    setStatus(failed);
+  };
+
+  const open = async (): Promise<Renderer | undefined> => {
+    if (!webgpu) {
+      return createLook3(canvas, model, pictures, WARUNG.site);
     }
+    const { createLook3Gpu } = await import("@laris/renderer/look3/webgpu");
+    const made = await createLook3Gpu(canvas, model, pictures, WARUNG.site, {
+      onLost: (why) => {
+        fail(`The WebGPU device was lost. Reload the page. ${why}`);
+        test.lost();
+      },
+      onError: fail,
+    });
+    drawnWith = made?.about ?? "";
+    return made;
+  };
+
+  const run = (renderer: Renderer) => {
     const drawAt = (time: number) => {
       const t = reducedMotion.matches ? 1 : inOut(Math.min(1, (time - left) / MOVE_MS));
       const from = goal === "wide" ? cameras.count : cameras.wide;
       const frame = fixed === null ? ((time / 1000) * FRAMES_PER_SECOND) % END : Number(fixed);
-      renderer.draw(
-        t < 1 ? mixCameras(from, cameras[goal], Math.max(0, t)) : cameras[goal],
-        thingsAt(model, frame),
-      );
+      const things = thingsAt(model, frame);
+      const all = Array.from({ length: copies }, () => things).flat();
+      const camera = t < 1 ? mixCameras(from, cameras[goal], Math.max(0, t)) : cameras[goal];
+      const start = performance.now();
+      renderer.draw(camera, all);
+      spent += performance.now() - start;
+      draws++;
     };
     const resize = () => {
       const { scene, scale } = layoutFor(main.clientWidth, main.clientHeight, 3, 2);
       const width = scene * scale;
       canvas.style.width = `${width}px`;
       setPanel(`${main.clientWidth - width}px`);
-      renderer.resize();
+      renderer.resize(pixels / pixelsPerPoint(devicePixelRatio));
       drawAt(performance.now());
     };
     const observer = new ResizeObserver(resize);
@@ -87,7 +139,7 @@ export default function VillagePage() {
       test.frame(time, reducedMotion.matches);
       frames++;
       if (time - since >= 500) {
-        setStatus(`${Math.round((frames * 1000) / (time - since))} fps`);
+        setStatus(failed || `${Math.round((frames * 1000) / (time - since))} fps`);
         frames = 0;
         since = time;
       }
@@ -98,6 +150,32 @@ export default function VillagePage() {
       endTest();
       observer.disconnect();
       renderer.dispose();
+    };
+  };
+
+  onSettled(() => {
+    let closed = false;
+    let end: (() => void) | undefined;
+    const start = async () => {
+      try {
+        const renderer = await open();
+        if (closed) {
+          renderer?.dispose();
+        } else if (renderer) {
+          end = run(renderer);
+        } else {
+          fail(
+            `This browser has no ${webgpu ? "WebGPU" : "WebGL2"}, so the scene cannot be drawn.`,
+          );
+        }
+      } catch (error) {
+        fail(String(error));
+      }
+    };
+    void start();
+    return () => {
+      closed = true;
+      end?.();
     };
   });
 

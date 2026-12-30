@@ -44,7 +44,7 @@ const MOST_PIXELS = 2;
 export const pixelsPerPoint = (ratio: number): number =>
   ratio < 1.5 ? MOST_PIXELS : Math.min(ratio, MOST_PIXELS);
 // The still world: the shadows that never change, and what the camera never sees but that casts one.
-const STILL = ["World", "Counter"];
+export const STILL = ["World", "Counter"];
 // What is different from place to place, in meters and with y up.
 export type Site = {
   // The boxes that have shadows: all that stands still, and where people walk.
@@ -55,21 +55,22 @@ export type Site = {
   readonly shop: Vec3;
 };
 type Box = { readonly min: Vec3; readonly max: Vec3 };
-const STILL_SIZE = 2048;
-const MOVING_SIZE = 1024;
+export const STILL_SIZE = 2048;
+export const MOVING_SIZE = 1024;
 // How far the sun stands behind those boxes, so that a high palm still casts its shadow.
 const SUN_DISTANCE = 14;
 // Where the four faces of a person lie in their picture.
-const MOODS = { calm: [0, -0.5], happy: [0.5, -0.5], sad: [0, 0], blink: [0.5, 0] } as const;
+export const MOODS = { calm: [0, -0.5], happy: [0.5, -0.5], sad: [0, 0], blink: [0.5, 0] } as const;
 // The painted highlight: up and to the left of whoever looks.
-const SHINE: Vec3 = [-0.451, 0.5512, 0.7015];
+export const SHINE: Vec3 = [-0.451, 0.5512, 0.7015];
 // How far a line stands behind its shape, in times its own width.
-const LINE_BEHIND = "5.0";
+export const LINE_BEHIND = "5.0";
 // The soft dark of a corner, which the still things have in their colors and people have under them.
-const CORNER = "vec3(0.293, 0.197, 0.36)";
-const LINE_COLOR = [0.357, 0.188, 0.251];
-const SKY = [0.663, 0.875, 0.941] as const;
-const EVENING_SKY = [0.93, 0.55, 0.42] as const;
+// It reads the same in GLSL and in WGSL.
+export const CORNER = "vec3(0.293, 0.197, 0.36)";
+export const LINE_COLOR = [0.357, 0.188, 0.251];
+export const SKY = [0.663, 0.875, 0.941] as const;
+export const EVENING_SKY = [0.93, 0.55, 0.42] as const;
 
 const SKIN = `
 uniform vec4 rows[54];
@@ -274,6 +275,40 @@ const half = ([x, y, z, w]: Mat4[number]): Mat4[number] => [
 // From -1..1, where WebGL draws, to 0..1, where it looks a pixel up.
 const toPicture = ([x, y, z, move]: Mat4): Mat4 => [half(x), half(y), half(z), half(move)];
 
+// How far a body reaches from its middle at the floor: its shoes, or its skirt.
+export function createHems({ vertices, indices }: Pick<Look3Model, "vertices" | "indices">) {
+  const points = new DataView(vertices);
+  const hems = new Map<Part, number>();
+  return (part: Part) => {
+    let hem = hems.get(part);
+    if (hem === undefined) {
+      hem = 0;
+      for (const index of indices.subarray(part.first, part.first + part.count)) {
+        const at = index * STRIDE + OFFSETS.position;
+        if (points.getFloat32(at + 4, true) < 0.1) {
+          const [x, z] = [points.getFloat32(at, true), points.getFloat32(at + 8, true)];
+          hem = Math.max(hem, Math.hypot(x, z));
+        }
+      }
+      hems.set(part, hem);
+    }
+    return hem;
+  };
+}
+
+// Matches the canvas to its layout size, with this many pixels for each point.
+export function fitCanvas(canvas: HTMLCanvasElement, ratio: number) {
+  const width = Math.round(canvas.clientWidth * ratio);
+  const height = Math.round(canvas.clientHeight * ratio);
+  // Setting a canvas size clears it, even to the same value.
+  if (canvas.width !== width) {
+    canvas.width = width;
+  }
+  if (canvas.height !== height) {
+    canvas.height = height;
+  }
+}
+
 // Returns undefined when the browser has no WebGL2.
 export function createLook3(
   canvas: HTMLCanvasElement,
@@ -387,24 +422,7 @@ export function createLook3(
   const drawPart = ({ first, count }: Part) =>
     gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
 
-  // How far a body reaches from its middle at the floor: its shoes, or its skirt.
-  const points = new DataView(model.vertices);
-  const hems = new Map<Part, number>();
-  const hemOf = (part: Part) => {
-    let hem = hems.get(part);
-    if (hem === undefined) {
-      hem = 0;
-      for (const index of model.indices.subarray(part.first, part.first + part.count)) {
-        const at = index * STRIDE + OFFSETS.position;
-        if (points.getFloat32(at + 4, true) < 0.1) {
-          const [x, z] = [points.getFloat32(at, true), points.getFloat32(at + 8, true)];
-          hem = Math.max(hem, Math.hypot(x, z));
-        }
-      }
-      hems.set(part, hem);
-    }
-    return hem;
-  };
+  const hemOf = createHems(model);
 
   type Shadow = ReturnType<typeof shadowOf>;
   const drawShadow = (
@@ -543,16 +561,7 @@ export function createLook3(
     },
 
     resize(scale = 1) {
-      const ratio = pixels() * scale;
-      const width = Math.round(canvas.clientWidth * ratio);
-      const height = Math.round(canvas.clientHeight * ratio);
-      // Setting a canvas size clears it, even to the same value.
-      if (canvas.width !== width) {
-        canvas.width = width;
-      }
-      if (canvas.height !== height) {
-        canvas.height = height;
-      }
+      fitCanvas(canvas, pixels() * scale);
     },
 
     draw(camera, things, dusk = 0) {

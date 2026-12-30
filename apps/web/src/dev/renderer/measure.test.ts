@@ -70,4 +70,6 @@ test("the report rounds down and gives no verdict with reduced motion", () => {
   ]);
   const still = reportText({ ...close, passed: true }, { ...facts, still: true });
   expect(still.split("\n")[0]).toBe("Result: no verdict. Run again with reduced motion off.");
+  const more = reportText(close, { ...facts, more: ["Drawn with: WebGL2", "Copies: 1"] });
+  expect(more.split("\n").slice(-2)).toEqual(["Drawn with: WebGL2", "Copies: 1"]);
 });

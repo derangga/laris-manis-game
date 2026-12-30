@@ -42,6 +42,8 @@ type Facts = {
   dev: boolean;
   still: boolean;
   userAgent: string;
+  // What the page itself adds, a line each.
+  more?: ReadonlyArray<string>;
 };
 
 // Rounded down, so a value under a limit never reads as the limit.
@@ -68,5 +70,6 @@ export function reportText(summary: Summary, facts: Facts) {
     `Build: ${facts.dev ? "dev server" : "phone test"}`,
     `Reduced motion: ${facts.still ? "on" : "off"}`,
     `Browser: ${facts.userAgent}`,
+    ...(facts.more ?? []),
   ].join("\n");
 }
