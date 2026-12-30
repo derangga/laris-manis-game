@@ -27,7 +27,7 @@ Worlds 3 and 4, the bakery and the minimarket, are built in the same look since 
 
 World 5, the hypermarket, is built since 27 December 2026, and it exists only in the village look. Its plan is [3d-world-5-plan.md](3d-world-5-plan.md). A slow phone does not get a 2D shift there, but the same 3D without outlines and moving shadows. The owner approved Claude's recommendations in advance, and has not seen the result yet.
 
-World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, without its scenes, its own sounds and the ending.
+World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, and has its scenes. Its own sounds (#118) and the ending (#116) are still to come.
 
 | Step | State in the village look |
 |---|---|

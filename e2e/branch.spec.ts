@@ -1,7 +1,7 @@
 // From a finished hypermarket into the branches, which are only 3D.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, serveBranch, tapWhenReady, typeTotal } from "./play";
+import { shiftToReport, solveReport, tapWhenReady } from "./play";
 
 let errors: Array<string>;
 
@@ -40,7 +40,7 @@ async function start(page: Page, more: Record<string, ReturnType<typeof earned>>
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["hypermarket", "grandopening", "branches"],
+    seen: ["hypermarket", "grandopening", "branches", "bandung"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {
@@ -66,26 +66,10 @@ const saved = (page: Page) =>
 const SIX = { "5-1": earned(3), "5-2": earned(1), "5-3": earned(1), "5-4": earned(1) };
 const FIVE = stagesOf([5], 3);
 
-// Opens a stage, serves, and lets the time run out. The last customer is patient for longer than one
-// jump, so it takes two. A passed shift then has the report.
 async function playToReport(page: Page, stage: RegExp, customers: number) {
   await tap(page, stage);
   await tap(page, "Mulai");
-  await expect(page.locator(".shift-solid")).toBeVisible();
-  for (let count = 0; count < customers; count++) {
-    await serveBranch(page);
-  }
-  await endShift(page);
-  await endShift(page);
-  await expect(page.getByRole("heading", { name: "Pesanan terbesar" })).toBeVisible();
-}
-
-async function solveReport(page: Page) {
-  const [sold = 0, cost = 0] = (await page.locator(".report-rows dd").allTextContents()).map(
-    Number,
-  );
-  await typeTotal(page, sold - cost);
-  await page.clock.runFor(1000);
+  await shiftToReport(page, customers);
 }
 
 test("Cabang leads to 6-1, through the report and the ticket, and its stars stay", async ({

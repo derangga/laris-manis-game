@@ -298,11 +298,11 @@ The script is in Indonesian, the language of the game. Each heading says when th
 
 | Stage | Who | Line |
 |---|---|---|
-| 6-1 Bandung | Teh Syal | Syal ini kami buat sendiri, Nek. |
+| 6-1 Bandung | Teh Syal | Syal ini rajutan tetangga saya, Nek. |
 | 6-1 | Nenek | Hangat dan bagus! Kita jual di sini, ya. |
 | 6-2 Yogyakarta | Pak Dalang | Bakpia dan batik ini buatan tetangga saya. |
 | 6-2 | Nenek | Ayo, kita bantu supaya makin banyak yang beli. |
-| 6-3 Bali | Bli Selancar | Gelang ini kami buat satu per satu, pakai tangan. |
+| 6-3 Bali | Bli Selancar | Gelang ini buatan tetangga saya, satu per satu, pakai tangan. |
 | 6-3 | Nenek | Pantas cantik! Semua orang harus lihat. |
 | 6-4 Jakarta | Nenek | Barang dari Bandung, Yogyakarta, dan Bali. Semua ada di sini! |
 | 6-4 | Bimo | Ini cabang terbesar kita! |

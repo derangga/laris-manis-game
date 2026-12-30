@@ -312,6 +312,5 @@ None of these blocks World 1.
 - English text on the screens
 - The co-op stations of Worlds 2 to 6: giving change, scanning, two queues, discounts and the profit report
 - The guide for new steps in Worlds 2 to 6 is not drawn yet. Its lines are in the [system design](system-design.md#guides-in-worlds-2-to-6).
-- The short story scenes between the worlds are not drawn yet. Their script is in [the game story](game-story.md).
 - What the gold star gives: funny hats and shop decorations
 - Laptop sizes

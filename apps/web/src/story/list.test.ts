@@ -29,7 +29,9 @@ test("who passed World 3 before the scenes existed has scenes 1 to 3", () => {
   expect(names(passed(...worlds, "5-1"))).toEqual(
     expect.arrayContaining(["hypermarket", "grandopening"]),
   );
-  expect(names(passed(...worlds, "6-1"))).toContain("branches");
+  expect(names(passed(...worlds, "6-1"))).toEqual(expect.arrayContaining(["branches", "bandung"]));
+  expect(names(passed(...worlds, "6-1"))).not.toContain("yogya");
+  expect(names({}, ["yogya", "bali", "jakarta"])).toEqual(["opening", "yogya", "bali", "jakarta"]);
   // Without a star on 3-4, its scene is not reached.
   expect(names(passed(...worlds.slice(0, -1)))).toEqual(["opening", "market", "bakery"]);
 });

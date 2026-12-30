@@ -62,7 +62,13 @@ export const branch: WorldSet = {
   // The jar's lid takes it, which makes the jar of @laris/art/branch-jar.
   color: "sogan",
   map: branchMap,
-  scenes: { map: () => import("../story/branches") },
+  scenes: {
+    map: () => import("../story/branches"),
+    "6-1": () => import("../story/bandung"),
+    "6-2": () => import("../story/yogya"),
+    "6-3": () => import("../story/bali"),
+    "6-4": () => import("../story/jakarta"),
+  },
   rope: "tray-shade",
   // The mockup hangs it on the same gray strings as the minimarket's.
   closedSign: minimarketClosedSign,

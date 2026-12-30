@@ -2,7 +2,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { endShift, passShift, serveBread, serveMarket, tapWhenReady } from "./play";
+import {
+  endShift,
+  passShift,
+  serveBread,
+  serveMarket,
+  shiftToReport,
+  solveReport,
+  tapWhenReady,
+} from "./play";
 
 // Before the page loads, or tapWhenReady() starts its time again, and the title takes the first tap
 // for one that came too soon.
@@ -440,6 +448,107 @@ test.describe("the scene of the branches with a download that fails", () => {
   });
 });
 
+// The four cities of World 6, each with its scene before the first shift of its stage.
+const CITIES = [
+  { at: "6-1", name: "Bandung", scene: "bandung", words: "Syal ini rajutan" },
+  { at: "6-2", name: "Yogyakarta", scene: "yogya", words: "Bakpia dan batik" },
+  { at: "6-3", name: "Bali", scene: "bali", words: "Gelang ini buatan" },
+  { at: "6-4", name: "Jakarta", scene: "jakarta", words: "Barang dari Bandung" },
+] as const;
+type City = (typeof CITIES)[number];
+// The stages of World 6 before this city are passed.
+const beforeCity = (city: City) => ({
+  ...BEFORE_BRANCHES,
+  ...Object.fromEntries(CITIES.slice(0, CITIES.indexOf(city)).map(({ at }) => [at, TWO])),
+});
+async function openCity(page: Page, { at, name }: City) {
+  await tap(page, new RegExp(`^${name} ${at}, `));
+  await tap(page, "Mulai");
+}
+async function toCity(page: Page, city: City) {
+  await tap(page, "Main");
+  // Before the first stage, the scene of the map is due too.
+  if (city.at === "6-1") {
+    await tap(page, "Lewati");
+  }
+  await openCity(page, city);
+}
+
+for (const city of CITIES) {
+  const { at, name, scene, words } = city;
+  test.describe(`the scene of ${name} before ${at}`, () => {
+    test("plays once after Mulai, and the clock starts after it", async ({ page }) => {
+      test.slow();
+      await start(page, beforeCity(city));
+      await toCity(page, city);
+      await expect(page.locator(".opening-bubble")).toContainText(words);
+      // Longer than the whole shift.
+      await page.clock.fastForward("06:00");
+      await read(page, 2);
+      await expect(clock(page)).toHaveAccessibleName(
+        at === "6-4" ? / (5:00|4:5\d)$/ : / (4:00|3:5\d)$/,
+      );
+      expect((await saved(page))["seen"]).toContain(scene);
+
+      await page.reload();
+      await tap(page, "Main");
+      await openCity(page, city);
+      await expect(clock(page)).toBeVisible();
+      await expect(page.locator(".opening")).toHaveCount(0);
+    });
+
+    test.describe("with a download that fails", () => {
+      // The worker would answer in the place of the test.
+      test.use({ serviceWorkers: "block" });
+
+      test("without its pictures the scene can still be read and passed", async ({ page }) => {
+        await page.route(new RegExp(`scene-${scene}-[^/]*\\.webp$`), (route) => route.abort());
+        await start(page, beforeCity(city));
+        await toCity(page, city);
+        await expect(page.locator(".opening-bubble")).toContainText(words);
+        await read(page, 2);
+        await expect(clock(page)).toBeVisible();
+      });
+
+      test("without the scene the child goes on to the shift", async ({ page }) => {
+        let stopped = 0;
+        await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+          const response = await route.fetch();
+          const code = await response.text();
+          if (code.includes(`scene-${scene}-1`) && code.includes(`name:\`${scene}\``)) {
+            stopped++;
+            return route.abort();
+          }
+          return route.fulfill({ response });
+        });
+        await start(page, beforeCity(city));
+        await toCity(page, city);
+        await expect(clock(page)).toBeVisible();
+        expect(stopped).toBeGreaterThan(0);
+        // Not seen, so it comes another time.
+        expect((await saved(page))["seen"] ?? []).not.toContain(scene);
+      });
+    });
+  });
+}
+
+for (const [i, city] of CITIES.slice(0, -1).entries()) {
+  const next = CITIES[i + 1]!;
+  test(`the ticket after ${city.at} goes to the city of the next scene`, async ({ page }) => {
+    test.slow();
+    await start(page, beforeCity(city));
+    await toCity(page, city);
+    await tap(page, "Lewati");
+    await shiftToReport(page, 2);
+    await solveReport(page);
+    await expect(page.getByRole("img", { name: `Tiket ke ${next.name}` })).toBeVisible();
+    await tapWhenReady(page, page.locator(".report-next button"));
+    await tap(page, "Lanjut");
+    await openCity(page, next);
+    await expect(page.locator(".opening-bubble")).toContainText(next.words);
+  });
+}
+
 // The same with no real scene: the market's is moved to 2-1 in the build.
 test.describe("a scene before a shift", () => {
   // The worker would answer in the place of the test.
@@ -568,6 +677,48 @@ test.describe("Lihat cerita", () => {
     expect(await raw(page)).toBe(before);
   });
 
+  test.describe("on a small phone", () => {
+    test.use({ viewport: { width: 640, height: 360 } });
+
+    test("every title can be read and tapped", async ({ page }) => {
+      // Every stage passed, so every scene of World 1 to 6 is listed.
+      await open(
+        page,
+        Object.fromEntries(
+          [1, 2, 3, 4, 5, 6].flatMap((w) => [1, 2, 3, 4].map((s) => [`${w}-${s}`, TWO])),
+        ),
+      );
+      await tap(page, "Lihat cerita");
+      await expect(card(page).getByRole("listitem")).toHaveCount(12);
+      await card(page).evaluate((dialog) =>
+        Promise.all(dialog.getAnimations().map((one) => one.finished)),
+      );
+      for (const button of await card(page).getByRole("button").all()) {
+        const box = (await button.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(48);
+        await expect(button).toBeInViewport({ ratio: 1 });
+        // Nothing lies over it.
+        await button.click({ trial: true });
+      }
+      await expect(card(page).getByRole("heading")).toBeInViewport({ ratio: 1 });
+      // No title is cut off in its button.
+      expect(
+        await card(page)
+          .locator("li span")
+          .evaluateAll((all) =>
+            all
+              .filter((words) => {
+                const inner = words.getBoundingClientRect();
+                const outer = words.parentElement!.getBoundingClientRect();
+                const out = inner.left < outer.left || inner.right > outer.right;
+                return out || inner.top < outer.top || inner.bottom > outer.bottom;
+              })
+              .map((words) => words.textContent),
+          ),
+      ).toEqual([]);
+    });
+  });
+
   test("a card closed before the scene is in plays nothing", async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -657,6 +808,9 @@ for (const viewport of [
       ["hypermarket", BEFORE_HYPERMARKET, (page: Page) => tap(page, "Main"), 5],
       ["grandopening", BEFORE_HYPERMARKET, toShop, 4],
       ["branches", BEFORE_BRANCHES, (page: Page) => tap(page, "Main"), 5],
+      ...CITIES.map(
+        (city) => [city.scene, beforeCity(city), (page: Page) => toCity(page, city), 2] as const,
+      ),
     ] as const) {
       test(`no words of the ${name} scene leave the window or cover a face`, async ({
         page,

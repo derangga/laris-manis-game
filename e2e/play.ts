@@ -236,8 +236,8 @@ export async function serveBranch(page: Page) {
     if (shells) {
       await answer(price);
     }
-    const boxes = name.match(/^(\d+) kotak /)?.[1];
-    const count = boxes ? Number(boxes) * 10 : Number(name.match(/^\d+/)?.[0] ?? 1);
+    const [, boxes, loose = 0] = name.match(/^(\d+) kotak (?:dan (\d+) )?/) ?? [];
+    const count = boxes ? Number(boxes) * 10 + Number(loose) : Number(name.match(/^\d+/)?.[0] ?? 1);
     const worth = percent ? price - (price * Number(percent)) / 100 : price * count;
     if (percent) {
       await answer(price - worth);
@@ -245,6 +245,11 @@ export async function serveBranch(page: Page) {
         await answer(worth);
       }
     } else if (/^\d/.test(name)) {
+      // Boxes with loose pieces: the boxes, the pieces, then both together.
+      if (loose) {
+        await answer(Number(boxes) * 10 * price);
+        await answer(Number(loose) * price);
+      }
       await answer(worth);
     }
     total += worth;
@@ -253,6 +258,26 @@ export async function serveBranch(page: Page) {
     }
   }
   await giveChange(page, total, before);
+}
+
+// From the open shift of a branch: serves, and lets the time run out. The last customer is patient for
+// longer than one jump, so it takes two. A passed shift then has the report.
+export async function shiftToReport(page: Page, customers: number) {
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  for (let count = 0; count < customers; count++) {
+    await serveBranch(page);
+  }
+  await endShift(page);
+  await endShift(page);
+  await expect(page.getByRole("heading", { name: "Pesanan terbesar" })).toBeVisible();
+}
+
+export async function solveReport(page: Page) {
+  const [sold = 0, cost = 0] = (await page.locator(".report-rows dd").allTextContents()).map(
+    Number,
+  );
+  await typeTotal(page, sold - cost);
+  await page.clock.runFor(1000);
 }
 
 // Takes the note and gives the change from the drawer. `before` is how many were served.

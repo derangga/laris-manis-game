@@ -10,7 +10,7 @@ export type Tale = Component<{ onDone: () => void }>;
 export type Scene = {
   // As `seen` in the save keeps it.
   readonly name: string;
-  // Its heading in docs/game-story.md.
+  // Its heading in docs/game-story.md, or its city.
   readonly title: () => string;
   // The stage it comes before, and `map`: before the world's map, not the shift. Absent: the opening.
   readonly at?: { readonly stage: StageId; readonly map?: true };
@@ -26,6 +26,10 @@ export const SCENES: ReadonlyArray<Scene> = [
   { name: "hypermarket", title: m.story_title_hypermarket, at: { stage: "5-1", map: true } },
   { name: "grandopening", title: m.story_title_grandopening, at: { stage: "5-1" } },
   { name: "branches", title: m.story_title_branches, at: { stage: "6-1", map: true } },
+  { name: "bandung", title: m.city_bandung, at: { stage: "6-1" } },
+  { name: "yogya", title: m.city_yogya, at: { stage: "6-2" } },
+  { name: "bali", title: m.city_bali, at: { stage: "6-3" } },
+  { name: "jakarta", title: m.city_jakarta, at: { stage: "6-4" } },
 ];
 
 // The scenes the child has reached: seen, or with a star on the stage it comes before, so that one

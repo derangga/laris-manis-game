@@ -19,10 +19,12 @@ export function StoryCard(props: {
 }) {
   const press = tapGuard();
   const titleId = createUniqueId();
+  // Two columns of more than five titles are too high for a small phone.
+  const columns = () => (props.scenes.length > 10 ? 3 : 2);
 
   return (
     <Dialog
-      class="story-card"
+      class={columns() === 3 ? "story-card story-card-wide" : "story-card"}
       labelledBy={titleId}
       scale={props.scale}
       onClose={() => props.onClose()}
@@ -32,10 +34,12 @@ export function StoryCard(props: {
           <h2 id={titleId} class="story-card-title">
             {m.story()}
           </h2>
-          {/* Two columns, read down, then across. */}
+          {/* The columns are read down, then across. */}
           <ol
             class="story-card-list"
-            style={{ "grid-template-rows": `repeat(${Math.ceil(props.scenes.length / 2)}, auto)` }}
+            style={{
+              "grid-template-rows": `repeat(${Math.ceil(props.scenes.length / columns())}, auto)`,
+            }}
           >
             {props.scenes.map((scene) => (
               <li>
