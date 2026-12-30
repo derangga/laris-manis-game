@@ -84,13 +84,13 @@ All five use the shared skeleton. The hand that pays stays empty. The other one 
 | Customer | What they carry | How |
 |---|---|---|
 | Teh Syal | Nothing | Her long scarf makes her shape |
-| Pak Dalang | The mouse deer puppet on its stick | In the other hand, at the height of his shoulder |
+| Pak Dalang | Nothing | He had a mouse deer puppet on a stick until 30 December 2026 |
 | Bli Selancar | His surfboard | **On his back, on a strap over his chest.** It stands upright and shows beside and above his head |
 | Kak Konten | A phone on a stick | In the other hand, over her shoulder |
 | Bos Cilik | A briefcase | It hangs from the other hand |
 
 - **Why the surfboard is not under his arm:** the arm swings as he walks, and the board would swing through people in the queue. On his back it moves only with his body. The walk test keeps 0.7 m between him and others, as with Bang Kuat.
-- **They wave with one hand.** Today a wave lifts both arms, so the briefcase would fly over his head. Pak Dalang, Kak Konten and Bos Cilik wave with the empty one. The bag stands on the open palm, as in Worlds 3 to 5.
+- **They wave with one hand.** Today a wave lifts both arms, so the briefcase would fly over his head. Kak Konten and Bos Cilik wave with the empty one. The bag stands on the open palm, as in Worlds 3 to 5.
 - **Bos Cilik is 0.86 of full size.** The smallest customers today are the twins, with 0.91. His feet are on the same floor, so he is smaller on the same line. A test checks his bar, his bubble and his note.
 
 **Five notes.** The hand holds the first note as today, and up to four behind it, each turned a little further about the pinched end. Notes of 100 are in front, and the one 50 is at the back, where its blue shows. On the counter they lie as a fan in the same order. Only the front number has to be readable, because the customer says the amount: "Ini 450, ya." One tap takes them all. If five notes cover a face or leave the picture, the step between them gets smaller, not the notes.

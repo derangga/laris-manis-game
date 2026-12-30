@@ -17,6 +17,11 @@ import type { Place } from "./places";
 const TAG = 44;
 // PatienceBar.
 const METER = { wide: 90, small: 72, height: 24 };
+// The height of a name sign, and from its end to the bar.
+const NAME = 30;
+const BESIDE_BAR = 2;
+// The longest name. With less room than this between two bars, the sign goes under them.
+const LONGEST_NAME = 120;
 // In meters: the highest good on a tray, and the front edge of the counter.
 const TALLEST = 0.33;
 const EDGE = -0.33;
@@ -126,6 +131,21 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   const overGoods = height - (items[0] ?? present(base.items[0], "an item")).y + 4;
   const { table } = place;
   const tableEdge = table && count([station.at[0], table.y], table.up).y;
+  // Over a work table the camera is close, so the bar lies beside their chin, over the front of
+  // the counter.
+  const meter =
+    tableEdge === undefined
+      ? { x: Math.max(4, waist.x - meterWidth / 2), y: waist.y - METER.height / 2 }
+      : {
+          x: count(station.at, EYES, HEAD).x - BESIDE_CHIN,
+          y: tableEdge - METER.height - OVER_TABLE + (place.shopSign ? LOWER_BAR : 0),
+        };
+  // On the customer's chest, and level with the bar: over a bubble it reads as the name of whoever
+  // stands behind that.
+  const name = {
+    right: width - meter.x + BESIDE_BAR,
+    bottom: height - meter.y - METER.height - (NAME - METER.height) / 2,
+  };
   // Between the customer's head and hers.
   const between = width - hintRight - bubbleX + TAIL;
 
@@ -207,15 +227,8 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
       // Over their shoulder, so that it leaves Tala free.
       goodbye: { x: goodbyeX, y: goodbye.y - 78 },
     },
-    // Over a work table the camera is close, so the bar lies beside their chin, over the front of
-    // the counter.
-    meter:
-      tableEdge === undefined
-        ? { x: Math.max(4, waist.x - meterWidth / 2), y: waist.y - METER.height / 2 }
-        : {
-            x: count(station.at, EYES, HEAD).x - BESIDE_CHIN,
-            y: tableEdge - METER.height - OVER_TABLE + (place.shopSign ? LOWER_BAR : 0),
-          },
+    meter,
+    name,
     hint: {
       right: hintRight,
       // Right under the top bar on a small phone, and where five rows of blocks need all the room.
@@ -270,8 +283,8 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   const beside = drawer(station.at, EYES, HEAD);
   const counted = gap(count);
   const aside = width - gap(drawer).right;
-  // Under the pills of the top bar, with room for a name sign where the bubble has one.
-  const highest = table ? 66 : 58;
+  // Under the pills of the top bar.
+  const highest = 58;
   // Beside the eyes, or over the helmet of one with little room beside them.
   const speaks = (view: ReturnType<typeof through>) => {
     const { left, right } = gap(view);
@@ -305,6 +318,13 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   return {
     ...layout,
     sides,
+    name: {
+      ...name,
+      bottom:
+        sides && meter.x - (sides.other.x + METER.small / 2) < LONGEST_NAME
+          ? height - Math.max(meter.y, sides.other.y) - METER.height - NAME
+          : name.bottom,
+    },
     bubble: underSign(count) ?? { ...speaks(count), goodbye: layout.bubble.goodbye },
     // Beside her eyes, and four rows high under the top bar. Over a work table the camera rests where
     // the drawer is seen, and there is room only over the heads.

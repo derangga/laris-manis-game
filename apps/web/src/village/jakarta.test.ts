@@ -148,3 +148,19 @@ test.each(SIZES)("at %i x %i the customer speaks under the sign", (width, height
   // Two lines end over the patience bar.
   expect(meter.y).toBeGreaterThanOrEqual(bubble.y + 58);
 });
+
+test.each(SIZES)("at %i x %i the name of a new customer is on them", (width, height) => {
+  const base = layoutFor(width, height, 2, 2);
+  const size = { width: base.scene, height: base.view.height };
+  for (const place of [BRANCH, JAKARTA]) {
+    const { meter, name } = villageLayout(base, model, place);
+    const [x, y] = place.station.at;
+    const matrix = viewProjection(viewsOf(model, place).work, size);
+    const chin = project(matrix, [x, 0.95, -y], size);
+    const end = base.scene - name!.right;
+    // It ends right of their middle and before the bar, under the face.
+    expect(end).toBeGreaterThan(chin.x);
+    expect(end).toBeLessThan(meter.x);
+    expect(base.view.height - name!.bottom - 30).toBeGreaterThan(chin.y - 12);
+  }
+});

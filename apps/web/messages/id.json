@@ -97,7 +97,6 @@
   "branch_label": "{item}, harga {price}, diskon {percent}%",
   "branch_syal": "Brrr... {goods}, ya!",
   "branch_dalang": "Borong {goods}, ya!",
-  "branch_puppet": "Banyak amat!",
   "branch_boxes": "1 kotak isi 10",
   "branch_group": "{boxes} kotak dan {loose} {item}",
   "branch_full": "{boxes} kotak {item}",

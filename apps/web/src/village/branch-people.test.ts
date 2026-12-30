@@ -38,7 +38,7 @@ const model = await readChain(
 );
 const FIVE = ["Syal", "Dalang", "Selancar", "Konten", "Cilik"];
 // Who has something in the hand that does not pay.
-const CARRIES = ["Dalang", "Konten", "Cilik"];
+const CARRIES = ["Konten", "Cilik"];
 const PLACE: Place = BRANCH;
 const wearing = (name: (look: number) => string): Place => ({
   ...PLACE,
@@ -71,7 +71,7 @@ describe("the bodies", () => {
     expect(model.people.get(name)!.part.count / 3).toBeLessThanOrEqual(4500);
     const at = standingUp(name);
     for (const [x, y, z] of at) {
-      // Dalang's puppet and the foot of its stick reach the furthest.
+      // Konten's phone and the foot of its stick reach the furthest.
       expect(Math.abs(x)).toBeLessThan(0.8);
       expect(y).toBeGreaterThan(-0.01);
       expect(y).toBeLessThan(1.65);
@@ -497,8 +497,7 @@ test.each(["Syal", ...CARRIES])(
   },
 );
 
-// What reaches out to the side of those who carry, and the puppet most of all, stays off every head
-// but their own.
+// What reaches out to the side of those who carry stays off every head but their own.
 test("nothing that is carried comes near another head", () => {
   const head = boneOf(model, "head");
   const [hx, hy, hz] = model.bones[head]!.head;

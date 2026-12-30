@@ -25,7 +25,7 @@ export const BRANCH: Place = {
   enters: { at: [-6.3, 1.6], turn: 90 },
   home: [-3.2, 1.1],
   table: present(BAKERY.table, "the table"),
-  // Further from the queue than the bakery has it, or a puppet goes through a head there.
+  // Further from the queue than the bakery has it, or what one carries goes through a head there.
   leaving: [MARKET.station.at, [-2.3, -0.9], [-5.3, -0.9]],
   // The belt and its goods are on the page.
   trays: undefined,
@@ -35,7 +35,7 @@ export const BRANCH: Place = {
   view: { day: "View_Day", evening: "View_Evening" },
   pairs: present(HYPERMARKET.pairs, "the twins"),
   hands: present(HYPERMARKET.hands, "the larger hands"),
-  carries: ["Dalang", "Konten", "Cilik"],
+  carries: ["Konten", "Cilik"],
   looks: {
     ...HYPERMARKET.looks,
     syal: "Syal",

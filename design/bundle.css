@@ -291,8 +291,6 @@ button.lm-item { padding: 0; cursor: pointer; position: relative; width: 96px; b
 .lm-step-dot { position: absolute; left: 2px; top: 5px; box-sizing: border-box; width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 50%; }
 .lm-step-n { width: 36px; padding-top: var(--nudge-4); }
 .lm-step-by { padding-top: var(--nudge-4); color: var(--block-2); }
-.lm-puppet { box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 11px 3px 7px; border: var(--outline) solid var(--ink); border-radius: 16px; background: var(--smile); font-size: 16px; line-height: 20px; white-space: nowrap; }
-.lm-puppet > span { padding-top: 2px; }
 .lm-ticket { box-sizing: border-box; display: flex; height: 74px; border: var(--outline) solid var(--ink); border-radius: 12px; background: var(--smile); overflow: hidden; transform: rotate(-3deg); }
 .lm-ticket-stub { flex: none; width: 58px; border-right: 3px dashed var(--ink); background: var(--cream); display: grid; place-items: center; }
 .lm-ticket-text { padding: 12px 10px 0; font-size: 16px; line-height: 20px; font-weight: 800; white-space: nowrap; }

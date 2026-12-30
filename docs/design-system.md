@@ -95,7 +95,6 @@ World 6 added these smaller parts:
 | `ShellGroups` | Nenek's third help with shells: groups of five |
 | `BoxRows` | Nenek's third help with full boxes: one row for each box |
 | `StepList` | Jumps from top to bottom, for counting back and for long jumps on a small phone |
-| `PuppetBubble` | What Pak Dalang's puppet says |
 | `Ticket` | The bus ticket in the profit report |
 
 `Customer` has five more looks, and Mbak Ayu and Mas Bagus in everyday clothes. A customer can hold up to five notes. `Goods` has eight more items and the empty box. `PromoSign` also shows a percentage, "1 kotak isi 10" and the value of a shell. `Receipt` can show a percentage, a subtraction and a price in shells, with the dots under the label so that three-digit sums fit.
@@ -154,7 +153,7 @@ Approved on 23 December 2026. The rules for multiplying and packing are in the [
 - Three small dots on the receipt show how many sums an order has, and which one is next.
 - The box has two groups of five places, so children can see how many are missing.
 - The box closes by itself at 10. Hapus takes back the last tray.
-- Each new customer comes first in their own stage, with a small yellow name sign. The sign is there only the first time.
+- Each new customer comes first in their own stage, with a small yellow name sign. The sign is there only the first time. It is on the customer's chest, beside the patience bar. Until 30 December 2026 it was on the bubble, where it read as the name of Nenek or of someone in the queue.
 - One order fills the counter at a time, and the money drawer keeps five slots.
 - In the wedding stage, customers use short names for the items: "sus", "cokelat" and "roti".
 - On a small phone, only one person waits behind the customer in the wedding stage, so the cake has room.
@@ -203,7 +202,7 @@ Approved on 24 December 2026. The rules for percentages, boxes, shells, payments
 - The amount that comes off is called "Potongan", and the price after it "Harga baru".
 - A price tag in shells is the color of sand. Every other tag stays white.
 - The customer says the amount when paying, because five notes in a fan are hard to count.
-- The puppet has its own yellow bubble. It speaks only once, and never explains a sum.
+- Pak Dalang has no mouse deer. The puppet on its stick, with a yellow bubble of its own, was removed on 30 December 2026: it shook when he waved, and there were too many bubbles. The mockups still draw it.
 - Stage 6-4 has the sign "Laris Manis Jakarta" under three cloths. One falls for each customer served.
 - All World 6 shifts are in daylight. A failed shift lowers a bamboo blind and gets dark, like every other stage.
 - The profit report keeps the number pad, so it feels like the shift, but it has no clock.

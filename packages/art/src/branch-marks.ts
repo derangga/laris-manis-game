@@ -54,16 +54,3 @@ export const shell: Drawing = {
     { d: "M-4.5 8H4.5L3 13H-3Z", fill: "seashell-shade" },
   ],
 };
-
-// The head of Pak Dalang's mouse deer puppet, in front of what it says.
-export const mouseDeer: Drawing = {
-  box: [-46, -58, 60, 60],
-  pivot: [-16, -28],
-  paths: [
-    { d: "M-14 8C-22 -6 -26 -22 -20 -34C-12 -42 4 -40 8 -30C10 -20 2 -10 4 4Z", fill: "puppet" },
-    { d: "M-20 -34C-32 -34 -42 -28 -44 -22C-40 -16 -28 -14 -18 -16Z", fill: "puppet" },
-    { d: "M-45.4 -23A3.4 3.4 0 1 0 -38.6 -23 3.4 3.4 0 1 0 -45.4 -23Z", fill: "ink" },
-    { d: "M-8 -38C-12 -52 -4 -60 4 -60C8 -52 6 -42 0 -36Z", fill: "puppet-shade" },
-    { d: "M-21 -27A4 5 0 1 0 -13 -27 4 5 0 1 0 -21 -27Z", fill: "ink" },
-  ],
-};

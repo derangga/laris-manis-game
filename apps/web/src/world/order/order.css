@@ -2,7 +2,7 @@
 .order-says {
   z-index: var(--layer-ui);
 }
-/* Over the top edge of the bubble. `rotate`, so that the pop keeps the tilt. */
+/* `rotate`, so that the pop keeps the tilt. */
 .lm.lm-name {
   z-index: calc(var(--layer-ui) + 1);
   height: 30px;

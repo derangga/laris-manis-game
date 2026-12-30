@@ -452,7 +452,7 @@ The register and the scanner never add anything up.
 - Once the new price is worked out, the item's tag shows it beside the old price, which is crossed out.
 - Full boxes and loose pieces are one group on the belt, with one tag for the price of one piece and a sign "1 kotak isi 10". One scan is enough.
 - The receipt shows the full boxes first, "20 × 6 =" with "2 kotak", then the loose pieces, "4 × 6 =" with "4 buah", then "120 + 24 =" with "Jumlah". The batik shirt is added last.
-- In 6-2 Pak Dalang says "Borong 24 bakpia, ya!". His puppet answers "Banyak amat!" on the first order of the shift only.
+- In 6-2 Pak Dalang says "Borong 24 bakpia, ya!".
 - A price in shells is on a `sand` tag, "40" and a shell, beside a sign with 1 coin, "= 5" and a shell. It is said as "40 kerang". The scanner shows no number for it.
 - For it the receipt shows "40 : 5 =" with "Harga". After that answer the tag shows the price in coins, and no screen, label or help shows that price before, and nothing says it. The bracelets are then added up as "4 × 8 =" with "Jumlah".
 - In 6-3 Bli Selancar says "4 gelang, Bli!".

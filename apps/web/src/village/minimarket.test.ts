@@ -112,6 +112,15 @@ describe.each(SIZES)("the choice between two queues at %i x %i", (width, height)
     rectBox({ x: x - wide / 2, y, width: wide, height: 24 });
   const { left, right } = queues.stands;
 
+  test("the name of a new customer leaves the bar of the other one", () => {
+    const { name, meter, scene, view: seen } = layout;
+    const end = scene - name!.right;
+    const top = seen.height - name!.bottom - 30;
+    // "Mbak Pantai", the longest one, or under both bars.
+    expect(end - 120 >= other.x + 36 || top >= other.y + 24).toBe(true);
+    expect(end).toBeLessThanOrEqual(meter.x);
+  });
+
   test("each button is large, covers its person's face, and leaves the other one", () => {
     for (const [queue, stand] of [left, right].entries()) {
       const rect = picks[queue]!;

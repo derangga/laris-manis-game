@@ -86,25 +86,6 @@ def dalang(loc,turn):
     ball('knot',(.085,.07,.075),(.07,.20,-.07),hair,H,seg=14)
     tube('braid',[(.11,.19,-.07),(.215,.10,-.115),(.262,.0,-.21),(.245,-.06,-.32),(.215,-.085,-.40)],[.045,.052,.046,.032,.004],hair,H,seg=10,n=14)
     tube('tie',[(.195,.125,-.103),(.228,.085,-.130)],.056,red,H,seg=10,n=1)
-    # the mouse deer on its stick, at the height of his shoulder
-    K=holds(P); tan=toon('kancil','#b06a30',shade=srgb('#8c5f8f')); tand=toon('kancil-d','#7d4520',shade=srgb('#8c5f8f')); spot=toon('kancil-spot','#ffdc8a'); ink=INK(); pink=toon('flower-pink','#ee5c9c',shade=srgb('#a878b8')); w=WHITE(); c=Vector((-.45,-.09,.80))
-    tube('palm',[GRIP+Vector((.012,0,-.055)),GRIP,c+Vector((.012,.01,-.03))],.0095,toon('leather-d','#70431f'),K,seg=6,n=4)
-    ball('palm',(.092,.048,.054),c,tan,K,seg=16)
-    for dx,dz in((-.035,.01),(.0,.026),(.035,.006),(-.008,-.012),(.052,-.014)): ball('palm',.0105,c+Vector((dx,-.047,dz)),spot,K,seg=8)
-    ball('palm',.022,c+Vector((.095,0,.016)),w,K,seg=10)
-    tube('palm',[c+Vector((-.055,0,.01)),c+Vector((-.085,0,.095))],[.032,.024],tan,K,seg=10,n=4)
-    h=c+Vector((-.092,0,.118)); ball('palm',(.05,.04,.042),h,tan,K,seg=14)
-    tube('palm',[h+Vector((-.025,0,-.006)),h+Vector((-.085,-.004,-.022))],[.028,.012],tan,K,seg=10,n=4)
-    ball('palm',.013,h+Vector((-.09,-.004,-.022)),ink,K,seg=8); ball('palm',.0105,h+Vector((-.022,-.038,.008)),ink,K,seg=8)
-    for x,top,m in((-.012,-.028,tan),(.022,.048,tand)):
-        tip=h+Vector((top,.004,.10)); tube('palm',[h+Vector((x,.004,.025)),h+Vector(((x+top)/2-.004,0,.07)),tip],[.014,.022,.003],m,K,seg=8,n=6,flatten=.45,up=(0,1,0))
-        tube('palm',[h+Vector(((x+top)/2,-.011,.052)),h+Vector(((x*.3+top*.7),-.011,.085))],[.009,.002],pink,K,seg=5,n=3)
-    tube('palm',[c+Vector((-.092,-.022,.062)),c+Vector((-.066,-.032,.052)),c+Vector((-.048,-.022,.07))],.0095,toon('tee-yellow','#ffca3a',shade=srgb('#c48f98')),K,seg=6,n=6)
-    for dx,k in((-.06,-.012),(-.03,.006),(.032,-.006),(.062,.014)):
-        foot=c+Vector((dx+k,0,-.125)); tube('palm',[c+Vector((dx,0,-.03)),foot],[.013,.0075],tand,K,seg=6,n=3); ball('palm',.012,foot,ink,K,seg=8)
-    big=Matrix.Translation(c)@Matrix.Scale(1.3,4)@Matrix.Translation(-c)
-    for o in list(K.children)[1:]: o.data.transform(big@o.matrix_basis); o.matrix_basis=Matrix()     # all but the stick
-    in_hand(K)
     return P
 def selancar(loc,turn):
     P=empty('Selancar',loc,turn,1.06); sk=skin('skin-selancar','#c48456','selancar'); s2=skin('skin-selancar-b','#c48456'); w=WHITE()

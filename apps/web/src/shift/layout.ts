@@ -224,6 +224,9 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     change: undefined as ChangeLayout | undefined,
     // Absent: the two are where the flat screen has them.
     sides: undefined as SidesLayout | undefined,
+    // Where the name of a new customer ends, from the right and the bottom of the scene. Absent: over
+    // their bubble.
+    name: undefined as { readonly right: number; readonly bottom: number } | undefined,
     // Nenek's left side, eyes and top in the profit report, which only 3D has.
     report: undefined as
       | { readonly left: number; readonly eyes: number; readonly top: number }

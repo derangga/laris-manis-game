@@ -199,7 +199,7 @@ export interface BranchSceneProps extends MarketSceneProps { city?: City; uncove
 export declare function BranchScene(props: BranchSceneProps): El;
 export interface BranchItem { kind: BranchGood | 'payung' | 'tas'; count?: number; price: number; percent?: Percent; boxed?: boolean; shells?: boolean; known?: boolean; sliding?: boolean }
 export interface BranchShiftScreenProps extends Omit<HypermarketShiftScreenProps, 'items' | 'deal' | 'paid' | 'sum' | 'announce' | 'arriving' | 'hurry' | 'shopClock'> {
-  items?: BranchItem[]; sum?: number; paid?: Payment; puppet?: boolean; uncovered?: number;
+  items?: BranchItem[]; sum?: number; paid?: Payment; uncovered?: number;
 }
 export declare function BranchShiftScreen(props: BranchShiftScreenProps): El;
 export interface BranchMapScreenProps extends Omit<MapScreenProps, 'onMarket'> { onHome?: Tap }
@@ -224,8 +224,6 @@ export interface BoxRowsProps { boxes?: 1 | 2 | 3; price?: number }
 export declare function BoxRows(props: BoxRowsProps): El;
 export interface StepListProps { numbers?: number[] }
 export declare function StepList(props: StepListProps): El;
-export interface PuppetBubbleProps { children?: React.ReactNode }
-export declare function PuppetBubble(props: PuppetBubbleProps): El;
 export interface TicketProps { to?: 'Yogyakarta' | 'Bali' | 'Jakarta' | 'Warung'; width?: number }
 export declare function Ticket(props: TicketProps): El;
 export interface PlayerButtonProps { who?: Player; onClick?: Tap }

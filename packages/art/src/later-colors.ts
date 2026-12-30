@@ -121,8 +121,6 @@ export const LATER_COLORS = {
   "seashell-shade": "#efc1a0",
   sogan: "#7d4a22",
   "sogan-shade": "#5c3416",
-  puppet: "#b0662f",
-  "puppet-shade": "#8a4b1e",
 } as const;
 
 Object.assign(colors, LATER_COLORS);

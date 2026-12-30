@@ -8,7 +8,6 @@ import { start } from "@laris/game/shift";
 import { scannerAt } from "../basket/belt";
 import { branchOrder } from "./branch";
 import { beltPrice, branchLabel, branchRow, isSolved, screenPrice } from "./belt";
-import { puppetSays } from "./puppet";
 
 test("every order of 6-1 stands before the scanner, one item beside the next", () => {
   for (let seed = 1; seed <= 100; seed++) {
@@ -73,19 +72,6 @@ test("a group of boxes says its boxes, its loose pieces and the price of one", (
   expect(branchLabel({ ...item, revealed: true }, false)).toBe(
     "2 kotak dan 4 bakpia, harga satu 6",
   );
-});
-
-test("the puppet speaks on the first order only, and not after a wrong answer", () => {
-  const shift = start("6-2", { players: "solo", timer: true, patient: false, guided: false }, 1, 0);
-  const says = (index: number, misses = 0) =>
-    puppetSays({ ...shift, index, customer: { ...shift.customer, misses } })?.toString();
-  const other = puppetSays({ ...shift, customer: { ...shift.customer, regular: "ibu" } });
-  expect([says(0), says(1), says(0, 1), other]).toEqual([
-    "Banyak amat!",
-    undefined,
-    undefined,
-    undefined,
-  ]);
 });
 
 test("five bracelets, a beach cloth and a shirt of 100 end where the scanner starts", () => {
