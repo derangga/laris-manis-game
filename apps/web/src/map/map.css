@@ -132,21 +132,32 @@
 .map-dot-walked {
   fill: var(--blue);
 }
-.map-kid {
+.map-kid,
+.map-kid-ground {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
 }
-/* The soft dark around their feet. No longer shadow, as it would lie over the button of a stage. */
-.map-kid::before {
+/* Their shadow, away from the sun of the pictures: what is 1 high lies 0.44 to the right and 0.48 up
+   (sunlight() in mapkit.py). It turns around the feet, FEET of VillageMap.tsx. */
+.map-kid-shade {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+  transform: matrix(1, 0, -0.44, 0.48, 0, 0);
+  transform-origin: 50% 89.3%;
+  filter: brightness(0) opacity(0.3);
+}
+/* The dark right under the shoes, where they touch the ground. */
+.map-kid-ground::before {
   content: "";
   position: absolute;
-  left: 14%;
-  bottom: -1%;
-  width: 72%;
-  height: 15%;
-  background: radial-gradient(closest-side, rgb(48 40 58 / 66%) 35%, transparent);
+  left: 31%;
+  bottom: 7%;
+  width: 40%;
+  height: 7%;
+  background: radial-gradient(closest-side, rgb(40 30 56 / 65%) 50%, transparent);
 }
 .map-kid-art {
   position: absolute;

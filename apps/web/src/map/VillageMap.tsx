@@ -15,8 +15,8 @@ import warungLarge from "./warung-large.webp";
 import warung from "./warung.webp";
 
 const CHILD = { bimo, tala } as const;
-// One picture of a child, and where their feet are in it.
-const [WIDTH, HEIGHT, FEET] = [76, 112, 0.945];
+// One picture of a child, and where the ground between their shoes is in it (kid_camera() in mapkit.py).
+const [WIDTH, HEIGHT, FEET] = [76, 112, 0.893];
 
 type Place = { art: readonly [left: number, top: number, width: number, height: number] };
 type Walk = ReturnType<typeof createWalk>;
@@ -47,6 +47,56 @@ export async function loadWalk(strips: Strips, player: Player) {
       image.src = strip.src[player];
       return image.decode();
     }),
+  );
+}
+
+type Child = {
+  player: Player;
+  strip: Strips;
+  road: VillageRoadWay;
+  place: Place;
+  walk: Walk;
+};
+
+// Where the feet of the child are, and how large the child is there.
+function spotOf({ place, road, walk }: Child) {
+  const [left, top, width] = place.art;
+  const { x, y, scale, slope } = road.at(walk.far());
+  const unit = width / 844;
+  return { left: left + x * unit, top: top + y * unit, size: scale * 0.95 * unit, slope };
+}
+
+function boxOf(child: Child) {
+  const { left, top, size } = spotOf(child);
+  return {
+    width: `${WIDTH}px`,
+    height: `${HEIGHT}px`,
+    transform: `translate(${left}px, ${top}px) scale(${size}) translate(-50%, ${-FEET * 100}%)`,
+  };
+}
+
+function artOf(child: Child) {
+  const walk = child.walk.walking();
+  if (!walk) {
+    return { "background-image": `url("${CHILD[child.player]}")` };
+  }
+  const { gait, picture, back } = walk;
+  const { src, columns, pictures } = child.strip[gait];
+  const rows = pictures / columns;
+  const row = blockOf(spotOf(child).slope, back) * rows + Math.floor(picture / columns);
+  return {
+    "background-image": `url("${src[child.player]}")`,
+    "background-size": `${columns * 100}% ${rows * 600}%`,
+    "background-position": `${-(picture % columns) * WIDTH}px ${-row * HEIGHT}px`,
+  };
+}
+
+/** Their shadow on the ground: the same picture, lying down. It goes under the buttons. */
+export function VillageShade(props: Child) {
+  return (
+    <div class="map-kid-ground" style={boxOf(props)} aria-hidden="true">
+      <div class="map-kid-shade" style={artOf(props)} />
+    </div>
   );
 }
 
@@ -115,44 +165,13 @@ export function VillageRoad(props: {
   );
 }
 
-export function VillageChild(props: {
-  player: Player;
-  strip: Strips;
-  road: VillageRoadWay;
-  place: Place;
-  walk: Walk;
-}) {
-  const spot = () => {
-    const [left, top, width] = props.place.art;
-    const { x, y, scale, slope } = props.road.at(props.walk.far());
-    const unit = width / 844;
-    return { left: left + x * unit, top: top + y * unit, size: scale * 0.95 * unit, slope };
-  };
-  const art = () => {
-    const walk = props.walk.walking();
-    if (!walk) {
-      return { "background-image": `url("${CHILD[props.player]}")` };
-    }
-    const { gait, picture, back } = walk;
-    const { src, columns, pictures } = props.strip[gait];
-    const rows = pictures / columns;
-    const row = blockOf(spot().slope, back) * rows + Math.floor(picture / columns);
-    return {
-      "background-image": `url("${src[props.player]}")`,
-      "background-size": `${columns * 100}% ${rows * 600}%`,
-      "background-position": `${-(picture % columns) * WIDTH}px ${-row * HEIGHT}px`,
-    };
-  };
+export function VillageChild(props: Child) {
   return (
-    <div
-      class="map-kid"
-      style={{
-        width: `${WIDTH}px`,
-        height: `${HEIGHT}px`,
-        transform: `translate(${spot().left}px, ${spot().top}px) scale(${spot().size}) translate(-50%, ${-FEET * 100}%)`,
-      }}
-    >
-      <div class={{ "map-kid-art": true, "lm-breathe": props.walk.arrived() }} style={art()} />
+    <div class="map-kid" style={boxOf(props)}>
+      <div
+        class={{ "map-kid-art": true, "lm-breathe": props.walk.arrived() }}
+        style={artOf(props)}
+      />
     </div>
   );
 }

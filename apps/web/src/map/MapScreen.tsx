@@ -27,7 +27,7 @@ import { PlayerButton } from "./PlayerButton";
 import { roadOf } from "./road";
 import { StageCard } from "./StageCard";
 import { stagesOf } from "./stages";
-import { loadWalk, scaleOf, VillageChild, VillageRoad } from "./VillageMap";
+import { loadWalk, scaleOf, VillageChild, VillageRoad, VillageShade } from "./VillageMap";
 import { createWalk } from "./walk";
 import "./map.css";
 
@@ -153,7 +153,22 @@ export function MapScreen(props: {
             ref={(element) => (region = element)}
           >
             {village && way && walk && (
-              <VillageRoad map={village} road={way} place={place()} screen={screen()} walk={walk} />
+              <>
+                <VillageRoad
+                  map={village}
+                  road={way}
+                  place={place()}
+                  screen={screen()}
+                  walk={walk}
+                />
+                <VillageShade
+                  player={props.player}
+                  strip={village.strip}
+                  road={way}
+                  place={place()}
+                  walk={walk}
+                />
+              </>
             )}
             <Show when={drawings()} keyed>
               {(drawn: Road) => (
