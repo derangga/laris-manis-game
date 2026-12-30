@@ -163,24 +163,35 @@ export function createMusic(context: BaseAudioContext, output: AudioNode) {
   return { set, tick };
 }
 
+// A metallophone. Two partials that almost meet make a slow wave, as a pair of bars does.
+const BARS: Array<[number, number, number]> = [
+  [1, 0.7, 0.45],
+  [1.006, 0.45, 0.45],
+  [2.76, 0.2, 0.18],
+  [5.4, 0.06, 0.05],
+];
+
 // One buffer for each instrument, at the pitch `midi`. Its loudness sets the mix.
 function renderInstruments(context: BaseAudioContext) {
-  const buffer = (seconds: number, wave: (t: number) => number) => {
+  const buffer = (seconds: number, wave: (t: number) => number, attack = 0.006, release = 0.05) => {
     const audio = context.createBuffer(1, Math.round(seconds * SAMPLE_RATE), SAMPLE_RATE);
     const samples = audio.getChannelData(0);
     for (let i = 0; i < samples.length; i++) {
       const t = i / SAMPLE_RATE;
       // In and out from zero, so no note clicks.
-      samples[i] = wave(t) * Math.min(1, t / 0.006, (seconds - t) / 0.05);
+      samples[i] = wave(t) * Math.min(1, t / attack, (seconds - t) / release);
     }
     return audio;
   };
   // Sine partials, each one with its own decay: [times the frequency, volume, seconds].
+  // A blown one comes in and goes out slower than a struck one.
   const struck = (
     midi: number,
     seconds: number,
     volume: number,
     partials: Array<[number, number, number]>,
+    attack?: number,
+    release?: number,
   ) => {
     const radians = 2 * Math.PI * 440 * 2 ** ((midi - 69) / 12);
     const wave = (t: number) =>
@@ -189,7 +200,7 @@ function renderInstruments(context: BaseAudioContext) {
           sum + level * Math.sin(radians * ratio * t) * Math.exp(-t / decay),
         0,
       ) * volume;
-    return { midi, buffer: buffer(seconds, wave) };
+    return { midi, buffer: buffer(seconds, wave, attack, release) };
   };
   let last = 0;
   return {
@@ -210,6 +221,35 @@ function renderInstruments(context: BaseAudioContext) {
       [2.76, 0.25, 0.12],
       [5.4, 0.08, 0.04],
     ]),
+    flute: struck(
+      72,
+      0.9,
+      0.056,
+      [
+        [1, 1, 0.9],
+        [2, 0.12, 0.6],
+        [3, 0.04, 0.4],
+      ],
+      0.06,
+      0.3,
+    ),
+    metal: struck(72, 1.5, 0.06, BARS),
+    // The smaller one of a pair, for the higher bars.
+    smallMetal: struck(84, 1.2, 0.092, BARS),
+    horn: struck(
+      60,
+      0.9,
+      0.042,
+      [
+        [1, 1, 0.9],
+        [2, 0.55, 0.6],
+        [3, 0.3, 0.45],
+        [4, 0.15, 0.3],
+        [5, 0.07, 0.2],
+      ],
+      0.05,
+      0.25,
+    ),
     shaker: {
       midi: 60,
       // The difference of two noise samples keeps only the high hiss.

@@ -9,8 +9,8 @@ import { money } from "@laris/game/money";
 import type { StageId } from "@laris/game/stages";
 import { BRANCH_BADGE } from "../badge/branch";
 import { m } from "../paraglide/messages.js";
-// shortcut: the hypermarket's music and sounds, until World 6 has its own (#118).
-import "../sound/hypermarket";
+import "../sound/branch";
+import { setTempo } from "../sound/sound";
 import { preloadSharp } from "../ui/sharp";
 import { branchMap } from "./branch-map";
 import { PICTURES } from "./branch/art";
@@ -81,7 +81,10 @@ export const branch: WorldSet = {
     people: ["syal", "selancar"],
     village: BRANCH_BADGE,
   },
-  music: "hypermarket",
+  music: "bandung",
+  tracks: { "6-2": "yogya", "6-3": "bali", "6-4": "jakarta" },
+  // Faster while three or more wait (docs/sound-design.md).
+  pace: (count) => setTempo(count >= 3 ? 112 : 100),
   change: branchChange,
   order: branchOrder,
   report: { ...profit, View: ProfitReport, Bubble: ProfitBubble },

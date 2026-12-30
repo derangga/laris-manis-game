@@ -3,6 +3,7 @@
 import { logo } from "@laris/art/logo";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import { play, playMusic } from "../sound/sound";
 import { preloadSharp } from "../ui/sharp";
 import type { Story } from "./before";
 import "./ending.css";
@@ -43,6 +44,12 @@ for (const picture of PICTURES) {
 
 export const story: Story = {
   name: "ending",
+  // The bus sets off, and the music of the first warung says where it goes. Only `storyAgain` plays
+  // this scene, so only that one calls this.
+  sounds: () => {
+    play("bus");
+    playMusic("home");
+  },
   pictures: stills(PICTURES, eyes, sheet),
   lines: [
     {

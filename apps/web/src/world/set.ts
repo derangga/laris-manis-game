@@ -194,7 +194,9 @@ export type WorldSet = {
     readonly village?: Still;
   };
   readonly music: TrackName;
-  // Sets the music's tempo for how many wait. Absent: no stage of this world has a crowd.
+  // The stages with a track of their own, in place of `music`.
+  readonly tracks?: Readonly<Partial<Record<StageId, TrackName>>>;
+  // Sets the music's tempo for how many wait. Absent: it never changes.
   readonly pace?: (waiting: number) => void;
   // Absent: the customers pay the exact total.
   readonly change?: typeof change & Partial<ChangeDrawings>;

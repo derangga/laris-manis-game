@@ -15,6 +15,7 @@ import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
 import { asked2d, onlySolid } from "./shift/view";
+import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
 import { blocked, watchTurn } from "./turn/portrait";
@@ -321,14 +322,14 @@ export function App() {
     },
   );
 
-  // A shift decides its own music.
-  createEffect(screen, (shown) => {
-    if (shown === "badge") {
-      playMusic(null);
-    } else if (!isStageId(shown)) {
-      playMusic("map");
-    }
-  });
+  createEffect(
+    () => musicOf(screen(), loading() > 0),
+    (track) => {
+      if (track !== undefined) {
+        playMusic(track);
+      }
+    },
+  );
 
   // Most children hold the phone sideways already, so it is not in the first download.
   const [turn, setTurn] = createSignal<typeof Turn>();

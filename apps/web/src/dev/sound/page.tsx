@@ -1,5 +1,6 @@
 import { For } from "solid-js";
 import "../../sound/bakery";
+import "../../sound/branch";
 import "../../sound/chicken";
 import "../../sound/hypermarket";
 import "../../sound/market";
@@ -31,13 +32,19 @@ const TRACKS: ReadonlyArray<TrackName> = [
   "market",
   "minimarket",
   "hypermarket",
+  "bandung",
+  "yogya",
+  "bali",
+  "jakarta",
+  "home",
 ];
-const TEMPOS = [66, 88, 96, 100, 104, 108, 112, 116, 120];
+const TEMPOS = [66, 80, 88, 96, 100, 104, 108, 112, 116, 120];
 const VALUES = [1, 2, 5, 10, 20];
 const MARKET_VOICES = ["ojek", "koki", "tante", "kakek", "adik"] as const;
 const MINIMARKET_VOICES = ["satpam", "dino", "lari", "koper", "pantai"] as const;
 
 const HYPERMARKET_VOICES = ["kupon", "kembar", "gamer", "kuat", "piyama"] as const;
+const BRANCH_VOICES = ["syal", "dalang", "selancar", "konten", "cilik"] as const;
 
 const CSS = `
   main { font: 18px system-ui, sans-serif; padding: 16px; }
@@ -180,6 +187,27 @@ export default function SoundPage() {
         <For each={["hello", "bye"] as const}>
           {(id) => (
             <For each={HYPERMARKET_VOICES}>
+              {(who) => (
+                <button type="button" onClick={() => play(id, who)}>
+                  {id} {who}
+                </button>
+              )}
+            </For>
+          )}
+        </For>
+      </div>
+      <h2>Branches</h2>
+      <div class="row">
+        <For each={["cloth", "ticket", "bus"] as const}>
+          {(id) => (
+            <button type="button" onClick={() => play(id)}>
+              {id}
+            </button>
+          )}
+        </For>
+        <For each={["hello", "bye"] as const}>
+          {(id) => (
+            <For each={BRANCH_VOICES}>
               {(who) => (
                 <button type="button" onClick={() => play(id, who)}>
                   {id} {who}

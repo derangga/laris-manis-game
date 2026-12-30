@@ -3,8 +3,10 @@ import "@laris/game/branch";
 import { customerAt, shells } from "@laris/game/customer";
 import type { Item } from "@laris/game/customer";
 import { money } from "@laris/game/money";
+import type { StageId } from "@laris/game/stages";
 import { start } from "@laris/game/shift";
 import { scannerAt } from "../basket/belt";
+import { branchOrder } from "./branch";
 import { beltPrice, branchLabel, branchRow, isSolved, screenPrice } from "./belt";
 import { puppetSays } from "./puppet";
 
@@ -160,4 +162,19 @@ test("in 6-4 three full boxes end at 194 with a jacket, and at 236 with a jacket
   // The tag of one box is wider than the box, and stays on the screen.
   const [one] = branchRow([{ count: 10 }, { percent: 50 }], false).places;
   expect([one!.x, one!.width]).toEqual([4, 62]);
+});
+
+test("a cloth falls in 6-4 for each of the first three who count", () => {
+  const cuesOf = (stage: StageId, served: number, counted: number) => {
+    const shift = {
+      ...start(stage, { players: "solo", timer: true, patient: false, guided: false }, 1, 0),
+      served,
+    };
+    return branchOrder.cues!(shift, { ...shift, served: served + counted }, 5);
+  };
+  expect([0, 1, 2].map((served) => cuesOf("6-4", served, 1))).toEqual(
+    Array.from({ length: 3 }, () => [{ id: "cloth", at: 5 }]),
+  );
+  // The sign has three cloths, and one whose answer was shown drops none.
+  expect([cuesOf("6-4", 3, 1), cuesOf("6-4", 1, 0), cuesOf("6-1", 0, 1)]).toEqual([[], [], []]);
 });

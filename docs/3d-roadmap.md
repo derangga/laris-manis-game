@@ -27,7 +27,7 @@ Worlds 3 and 4, the bakery and the minimarket, are built in the same look since 
 
 World 5, the hypermarket, is built since 27 December 2026, and it exists only in the village look. Its plan is [3d-world-5-plan.md](3d-world-5-plan.md). A slow phone does not get a 2D shift there, but the same 3D without outlines and moving shadows. The owner approved Claude's recommendations in advance, and has not seen the result yet.
 
-World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, and has its scenes. Its own sounds (#118) are still to come.
+World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, and has its scenes, its ending and its own sounds. Nobody has listened to the sounds yet.
 
 | Step | State in the village look |
 |---|---|
@@ -36,7 +36,7 @@ World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.
 | 3. Children compare | Not done. Still useful, because nobody knows yet if 3D helps children count. |
 | Decision | **3D for World 1**, for every player, and the title screen too. The owner chose this on 25 December 2026, before step 3. |
 | 4 to 6 | **Built for World 1:** the title, stages 1-1 to 1-4 and both result screens. All World 1 people, faces, money and bag exist. **Open:** a frame rate from a cheap phone, and the phone and tablet checks of #46 on 3D. |
-| 7. The other worlds | **World 2 is built:** the map, stages 2-1 to 2-4, both results and the badge. **Worlds 3 and 4 are built** in the same way, with packing, the wedding, the two queues and the holiday evening. **World 5 is built** straight in 3D, with discounts, the rush and the midnight sale. **World 6 is built** straight in 3D: the four branches, the profit report, the map and the badge. **Open:** your look at Worlds 5 and 6, your test of Worlds 2 to 6 on a phone, and the scenes, sounds and ending of World 6. |
+| 7. The other worlds | **World 2 is built:** the map, stages 2-1 to 2-4, both results and the badge. **Worlds 3 and 4 are built** in the same way, with packing, the wedding, the two queues and the holiday evening. **World 5 is built** straight in 3D, with discounts, the rush and the midnight sale. **World 6 is built** straight in 3D: the four branches, the profit report, the map and the badge. **Open:** your look at Worlds 5 and 6, their scenes and ending too, your test of Worlds 2 to 6 on a phone, and your ear on the sounds of World 6. |
 
 ## 1. Goal, today, and what we want
 

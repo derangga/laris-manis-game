@@ -2,6 +2,7 @@
 // import(), and the scene itself comes through the set of its world, so that the worker keeps it with
 // that world.
 import type { StageId } from "@laris/game/stages";
+import { onSettled } from "solid-js";
 import type { Component } from "solid-js";
 import { StoryScreen } from "../opening/StoryScreen";
 import type { Scene } from "../opening/StoryScreen";
@@ -12,6 +13,9 @@ import { due } from "./due";
 export type Story = Scene<number> & {
   // Kept in the save once seen, so it never changes.
   readonly name: string;
+  // Its own sounds, as it comes up. Only `storyAgain` plays them. Without them the music before it
+  // goes on.
+  readonly sounds?: () => void;
 };
 
 export async function storyBefore(
@@ -38,5 +42,8 @@ export async function storyAgain(
   load: () => Promise<{ readonly story: Story }>,
 ): Promise<Component<{ onDone: () => void }>> {
   const { story } = await load();
-  return (props) => <StoryScreen scene={story} onDone={props.onDone} />;
+  return (props) => {
+    onSettled(() => story.sounds?.());
+    return <StoryScreen scene={story} onDone={props.onDone} />;
+  };
 }

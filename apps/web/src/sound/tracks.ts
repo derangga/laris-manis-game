@@ -8,8 +8,22 @@ export type TrackName =
   | "bakery"
   | "market"
   | "minimarket"
-  | "hypermarket";
-export type Instrument = "marimba" | "pluck" | "shaker" | "bell";
+  | "hypermarket"
+  // The four versions of `branches`, one for each city, and the ending.
+  | "bandung"
+  | "yogya"
+  | "bali"
+  | "jakarta"
+  | "home";
+export type Instrument =
+  | "marimba"
+  | "pluck"
+  | "shaker"
+  | "bell"
+  | "flute"
+  | "metal"
+  | "smallMetal"
+  | "horn";
 export type Note = { beat: number; instrument: Instrument; midi: number };
 export type Track = { bpm: number; beats: number; notes: ReadonlyArray<Note> };
 
@@ -40,10 +54,13 @@ type Score = {
   strings: string;
   // Eighths of one bar: x a shake, o a lighter one.
   shaker?: string;
-  // The strings play the melody an octave down. "both": marimba, and strings under it on every second beat.
-  lead: "marimba" | "pluck" | "bell" | "both";
+  // Strings, horn and metallophone play the melody an octave down. "both": marimba, and strings under it
+  // on every second beat. "turns": two metallophones, a bar each, the second one smaller and higher.
+  lead: "marimba" | "pluck" | "bell" | "both" | "flute" | "metal" | "horn" | "turns";
   bars: ReadonlyArray<string>;
 };
+
+const LOW: ReadonlySet<Score["lead"]> = new Set(["pluck", "metal", "horn"] as const);
 
 export function track({ bpm, strings, shaker, lead, bars }: Score): Track {
   const notes: Array<Note> = [];
@@ -67,8 +84,10 @@ export function track({ bpm, strings, shaker, lead, bars }: Score): Track {
           if (step % 4 === 0) {
             add("pluck", pitch - 12);
           }
+        } else if (lead === "turns") {
+          add(b % 2 ? "smallMetal" : "metal", pitch + (b % 2) * 12);
         } else {
-          add(lead, pitch - (lead === "pluck" ? 12 : 0));
+          add(lead, pitch - (LOW.has(lead) ? 12 : 0));
         }
       }
       const string = present(strings[step], "a string sign");
@@ -93,22 +112,39 @@ export function track({ bpm, strings, shaker, lead, bars }: Score): Track {
   return { bpm, beats: bars.length * barBeats, notes };
 }
 
+// A A' B A'' C A'''
+// oxfmt-ignore
+const WARUNG_BARS = [
+  "C 3.5.8.6.", "Am 5..3....", "F 6.86.5..", "G 3.2.....",
+  "C 3.5.8.6.", "Am 9..8....", "F 6.86.53.", "C 2.1.....",
+  "F 8..8a.9.", "C 8.6.....", "Dm 9..98.6.", "G 5.......",
+  "C 3535.8..", "Am 6.5.3...", "F 6868.9..", "G 5.......",
+  "Am ....5.6.", "F 8.......", "C ....3.5.", "G 2.......",
+  "C 3.5.8.6.", "Am 5..3....", "F 6.8.9.a.", "C 8.......",
+];
+
+// The one melody of World 6, ours and no folk song. A A' B B' A'' C
+// oxfmt-ignore
+const BRANCH_BARS = [
+  "C 1.35.65.", "Am 8.65.3..", "F 4.68.a8.", "G 9.75.2..",
+  "C 1.35.65.", "Am 8.65.3..", "Dm 46.9.86.", "G 5...023.",
+  "F 88..6.4.", "C 55..3.1.", "F 4.6.8.a.", "G 97..5...",
+  "Am 66..8.6.", "Em 55..7.5.", "Dm 6.42.46.", "G 5.7.9...",
+  "C 1.35.65.", "Am 8.a8.6..", "F 4.68.a8.", "G 9.75.7..",
+  "C 8..9a.8.", "F 6..86.4.", "G 5.72..3.", "C 1.......",
+];
+
+// Only the lead tells the cities apart.
+const branches = (lead: Score["lead"]) =>
+  track({ bpm: 100, strings: "0.2.5.3.", shaker: "..x...o.", lead, bars: BRANCH_BARS });
+
 export const TRACKS: Record<TrackName, Track> = {
-  // A A' B A'' C A'''
   warung: track({
     bpm: 100,
     strings: "0.c.5.c.",
     shaker: ".o.x.o.x",
     lead: "marimba",
-    // oxfmt-ignore
-    bars: [
-      "C 3.5.8.6.", "Am 5..3....", "F 6.86.5..", "G 3.2.....",
-      "C 3.5.8.6.", "Am 9..8....", "F 6.86.53.", "C 2.1.....",
-      "F 8..8a.9.", "C 8.6.....", "Dm 9..98.6.", "G 5.......",
-      "C 3535.8..", "Am 6.5.3...", "F 6868.9..", "G 5.......",
-      "Am ....5.6.", "F 8.......", "C ....3.5.", "G 2.......",
-      "C 3.5.8.6.", "Am 5..3....", "F 6.8.9.a.", "C 8.......",
-    ],
+    bars: WARUNG_BARS,
   }),
   map: track({
     bpm: 88,
@@ -201,4 +237,10 @@ export const TRACKS: Record<TrackName, Track> = {
       "C a.85.3.5", "F 6.8a.86.", "G 975.420.", "C 1...8...",
     ],
   }),
+  bandung: branches("flute"),
+  yogya: branches("metal"),
+  bali: branches("turns"),
+  jakarta: branches("horn"),
+  // Only the strings, with no strum over the melody.
+  home: track({ bpm: 80, strings: "0.1.2.3.", lead: "pluck", bars: WARUNG_BARS }),
 };

@@ -1,7 +1,10 @@
+import "@laris/game/branch";
+import { customerAt } from "@laris/game/customer";
 import { expect, test } from "bun:test";
 import { EFFECT_IDS, playbackRate, renderEffect, twinRate } from "./effects";
 import type { EffectId } from "./effects";
 import "./bakery";
+import "./branch";
 import "./chicken";
 import "./hypermarket";
 import "./market";
@@ -13,6 +16,7 @@ const BAKERY = ["tray", "slide", "box", "tier"] as const;
 const MINIMARKET = ["scan", "nofind", "belt", "shelf"] as const;
 const HYPERMARKET = ["free", "speaker", "rush", "heavy"] as const;
 const MAP = ["cluck", "cheep"] as const;
+const BRANCH = ["cloth", "ticket", "bus"] as const;
 const RESULTS: ReadonlySet<EffectId> = new Set(["star", "gold", "fail", "badge"]);
 // From the lowest voice to the highest.
 const SPEAKERS = ["pos", "bapak", "pengantin", "kribo", "ibu", "guru", "mempelai", "kid"] as const;
@@ -34,7 +38,9 @@ function loudness(samples: Float32Array) {
 
 const slowest = (id: EffectId) => Math.min(...VARIANTS.map((v) => playbackRate(id, v, 0)));
 
-test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP, "drawer" as const])(
+const LATER = [...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP, ...BRANCH] as const;
+
+test.each([...EFFECT_IDS, ...LATER, "drawer" as const])(
   "%s is clean, in the family and repeatable",
   (id) => {
     const samples = renderEffect(id);
@@ -48,7 +54,7 @@ test.each([...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP, "dra
     expect(loudness(samples)).toBeGreaterThan(0.08);
     // The results are the moment of the shift, so they may stand a little above the rest.
     expect(loudness(samples)).toBeLessThanOrEqual(loudest * (RESULTS.has(id) ? 1.2 : 1));
-    if (!RESULTS.has(id)) {
+    if (!RESULTS.has(id) && id !== "bus") {
       expect(samples.length / SAMPLE_RATE / slowest(id)).toBeLessThan(0.5);
     }
     expect(renderEffect(id)).toEqual(samples);
@@ -60,10 +66,10 @@ test("the badge tune is about 2 seconds", () => {
 });
 
 test("only the sounds marked in the table vary", () => {
-  const varies = [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP].filter(
-    (id) => playbackRate(id, undefined, 0) !== 1,
+  const varies = [...EFFECT_IDS, ...LATER].filter((id) => playbackRate(id, undefined, 0) !== 1);
+  expect(varies.join()).toBe(
+    "tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide,cluck,cheep,cloth",
   );
-  expect(varies.join()).toBe("tap,key,price,nenek,bag,coin,hello,bye,meow,tray,slide,cluck,cheep");
 });
 
 test("each customer has a voice, each star and tier is higher and go is higher", () => {
@@ -84,7 +90,7 @@ test("each customer has a voice, each star and tier is higher and go is higher",
 test("every call succeeds where there is no AudioContext", () => {
   expect(typeof AudioContext !== "undefined").toBe(false);
   expect(() => {
-    for (const id of [...EFFECT_IDS, ...BAKERY, ...MINIMARKET, ...HYPERMARKET, ...MAP]) {
+    for (const id of [...EFFECT_IDS, ...LATER]) {
       play(id);
     }
     setEffects(false);
@@ -181,4 +187,54 @@ test("most of heavy is where a phone speaker can play", () => {
   const high = samples.map((s, i) => (out = keep * (out + s - (samples[i - 1] ?? 0))));
   const energy = (a: Float32Array) => a.reduce((sum, s) => sum + s * s, 0);
   expect(energy(high) / energy(samples)).toBeGreaterThan(0.5);
+});
+
+test("bus is at most 1 second, and no sound of World 6 starts with a bang", () => {
+  expect(renderEffect("bus").length / SAMPLE_RATE).toBeLessThanOrEqual(1);
+  for (const id of BRANCH) {
+    const samples = renderEffect(id);
+    expect(peak(samples.subarray(0, SAMPLE_RATE * 0.01))).toBeLessThan(peak(samples) / 2);
+  }
+});
+
+test("each new voice of the branches stays apart from those who queue beside it", () => {
+  const fresh = ["syal", "dalang", "selancar", "konten", "cilik"] as const;
+  const isFresh = new Set<string>(fresh);
+  // One at the station, two behind, and the one who leaves.
+  const pairs = new Set<string>();
+  for (const stage of ["6-1", "6-2", "6-3", "6-4"] as const) {
+    const queue = Array.from({ length: 30 }, (_, i) => customerAt(stage, 1, i).regular);
+    for (const [i, who] of queue.entries()) {
+      for (const other of queue.slice(Math.max(0, i - 3), i + 4)) {
+        if (isFresh.has(who) && other !== who) {
+          pairs.add(`${who} ${other}`);
+        }
+      }
+    }
+  }
+  for (const who of fresh) {
+    for (const other of fresh) {
+      if (other !== who) {
+        pairs.add(`${who} ${other}`);
+      }
+    }
+  }
+  for (const pair of pairs) {
+    const [who, other] = pair.split(" ") as [(typeof fresh)[number], (typeof fresh)[number]];
+    for (const id of ["hello", "bye"] as const) {
+      const apart =
+        playbackRate(id, who, 1) < playbackRate(id, other, 0) ||
+        playbackRate(id, who, 0) > playbackRate(id, other, 1);
+      expect(`${pair} ${apart}`).toBe(`${pair} true`);
+      expect(renderEffect(id).length / SAMPLE_RATE / playbackRate(id, who, 0)).toBeLessThan(0.5);
+    }
+  }
+  // Bos Cilik is the smallest.
+  for (const other of [...pairs].map((pair) => pair.split(" ")[1])) {
+    if (other !== "cilik") {
+      expect(playbackRate("hello", "cilik", 0.5)).toBeGreaterThan(
+        playbackRate("hello", other as (typeof fresh)[number], 0.5),
+      );
+    }
+  }
 });

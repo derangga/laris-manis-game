@@ -12,7 +12,7 @@ export type EffectId = (typeof EFFECT_IDS)[number] | Later;
 // first download.
 // oxfmt-ignore
 type Later = "drawer" | "tray" | "slide" | "box" | "tier" | "scan" | "nofind" | "belt" | "shelf"
-  | "free" | "speaker" | "rush" | "heavy" | "cluck" | "cheep";
+  | "free" | "speaker" | "rush" | "heavy" | "cluck" | "cheep" | "cloth" | "ticket" | "bus";
 
 type LaterVoice = Exclude<Look, Regular>;
 
@@ -22,7 +22,7 @@ export type Variant = Look | number;
 const VARIATION = 0.04;
 
 // oxfmt-ignore
-const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "bag", "coin", "hello", "bye", "meow", "tray", "slide", "cluck", "cheep"] as const);
+const VARIES: ReadonlySet<EffectId> = new Set(["tap", "key", "price", "nenek", "bag", "coin", "hello", "bye", "meow", "tray", "slide", "cluck", "cheep", "cloth"] as const);
 
 // Far enough apart that the variation never makes one customer sound like another.
 // oxfmt-ignore

@@ -105,7 +105,16 @@ test("the rush tempo comes and goes without a gap or a restart", () => {
   const waits = times.slice(1).map((time, i) => time - times[i]!);
   expect(Math.max(...waits)).toBeLessThanOrEqual(30 / 108 + 1e-6);
   // Every note once and in order: each pitch of the loop as often as it is written.
-  const bases = { marimba: 72, pluck: 48, shaker: 60, bell: 84 };
+  const bases = {
+    marimba: 72,
+    pluck: 48,
+    shaker: 60,
+    bell: 84,
+    flute: 72,
+    metal: 72,
+    smallMetal: 84,
+    horn: 60,
+  };
   const expected = notesBetween(TRACKS.hypermarket, 0, 200)
     .sort((a, b) => a.beat - b.beat)
     .slice(0, starts.length)
@@ -311,4 +320,51 @@ test("every music call succeeds where there is no AudioContext", () => {
     dispatchEvent(new Event("pointerup"));
     playMusic(null);
   }).not.toThrow();
+});
+
+const CITIES = ["bandung", "yogya", "bali", "jakarta"] as const;
+// The melody of a version: what is neither the strings nor the shaker.
+const leadOf = (name: TrackName) =>
+  TRACKS[name].notes.filter((n) => n.instrument !== "pluck" && n.instrument !== "shaker");
+
+test("the four cities share one melody, and each has its own lead", () => {
+  const melody = (name: TrackName) => leadOf(name).map((n) => [n.beat, n.midi % 12]);
+  expect(melody("bandung").length).toBeGreaterThan(80);
+  for (const name of CITIES) {
+    const { bpm, beats } = TRACKS[name];
+    expect(bpm).toBe(100);
+    expect((beats * 60) / 112).toBeGreaterThanOrEqual(45);
+    expect(melody(name)).toEqual(melody("bandung"));
+  }
+  expect(CITIES.map((name) => [...new Set(leadOf(name).map((n) => n.instrument))])).toEqual([
+    ["flute"],
+    ["metal"],
+    ["metal", "smallMetal"],
+    ["horn"],
+  ]);
+  // The two metallophones of Bali take a bar each.
+  expect(leadOf("bali").every((n) => (n.instrument === "metal") === n.beat % 8 < 4)).toBe(true);
+});
+
+test.each(CITIES)("%s is as loud as the other tracks", (city) => {
+  const shifts = ["warung", "market", "bakery", "minimarket", "hypermarket"] as const;
+  const others = shifts.map(mixdown);
+  const { peak, rms } = mixdown(city);
+  expect(peak).toBeLessThanOrEqual(Math.max(...others.map((o) => o.peak)));
+  expect(rms).toBeLessThanOrEqual(Math.max(...others.map((o) => o.rms)));
+  expect(rms).toBeGreaterThanOrEqual(Math.min(...others.map((o) => o.rms)));
+});
+
+test("home is the melody of warung on the strings at 80, and no louder than it", () => {
+  const { bpm, beats, notes } = TRACKS.home;
+  expect([bpm, beats]).toEqual([80, TRACKS.warung.beats]);
+  expect(new Set(notes.map((n) => n.instrument))).toEqual(new Set(["pluck"]));
+  const strings = new Set(notes.map((n) => `${n.beat} ${n.midi}`));
+  const melody = TRACKS.warung.notes.filter((n) => n.instrument === "marimba");
+  expect(melody.filter((n) => !strings.has(`${n.beat} ${n.midi - 12}`))).toEqual([]);
+  const home = mixdown("home");
+  const warung = mixdown("warung");
+  expect(home.peak).toBeLessThanOrEqual(warung.peak);
+  expect(home.rms).toBeLessThanOrEqual(warung.rms);
+  expect(home.rms).toBeGreaterThanOrEqual(mixdown("night").rms);
 });

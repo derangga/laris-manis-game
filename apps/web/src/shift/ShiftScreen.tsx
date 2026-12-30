@@ -296,12 +296,13 @@ export function ShiftScreen(props: {
     },
   );
 
-  // Music only while the shift runs: not in a pause, nor under "3, 2, 1". A set with a crowd
-  // is told how many wait, for its tempo.
+  // Music only while the shift runs: not in a pause, under "3, 2, 1" nor in the report. A set with a
+  // `pace` is told how many wait, for its tempo.
   createEffect(
     () => {
       const { shift } = view();
-      if (halt() !== "no") {
+      // In the report the child thinks.
+      if (halt() !== "no" || moments.reportAt !== undefined) {
         return -1;
       }
       // At 0:00 they go home.
@@ -311,7 +312,7 @@ export function ShiftScreen(props: {
       return line?.waiting(shift) ?? queued(shift, undefined, layout().queue.length);
     },
     (count) => {
-      playMusic(count < 0 ? null : set.music);
+      playMusic(count < 0 ? null : (set.tracks?.[stage] ?? set.music));
       set.pace?.(count);
     },
   );
@@ -469,6 +470,10 @@ export function ShiftScreen(props: {
           cues.push({ id: "nenek", at: now + 400 });
         }
         play(solved ? "right" : "again");
+        if (solved) {
+          // The bus ticket comes with the right profit.
+          play("ticket");
+        }
         update({ shift, typed: solved ? state.typed : "" });
         break;
       }

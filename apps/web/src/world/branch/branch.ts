@@ -44,6 +44,11 @@ export const branchOrder: OrderParts = {
   View: BranchView,
   Bubble: BranchBubble,
   looks: looksOf,
+  // Each of the first three who count drops a cloth from the sign of 6-4 (village/branch-place.ts).
+  cues: (before, after, now) =>
+    after.stage === "6-4" && after.served > before.served && after.served <= 3
+      ? [{ id: "cloth", at: now }]
+      : [],
   // The customer names the discounted item or the boxed one, and says the amount as they pay.
   said({ index, customer }: Shift) {
     if (customer.phase === "paying") {

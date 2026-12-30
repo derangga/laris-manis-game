@@ -84,7 +84,7 @@ All sounds of World 1 stay. Each new customer gets their own pitch for `hello` a
 | `speaker` | 5 | "Sebentar lagi ramai!" and "Fiuh, sepi lagi." | Three soft notes, like a shop speaker | No |
 | `rush` | 5 | "Serbu!" | A quick wooden roll going up | No |
 | `heavy` | 5 | A big item is put on the counter | Deep, soft thump | No |
-| `cloth` | 6 | A cloth falls from the sign in 6-4 | Light swoosh | Yes |
+| `cloth` | 6 | A cloth starts to fall from the sign in 6-4, once for each of the first three customers who count | Light swoosh | Yes |
 | `ticket` | 6 | The bus ticket appears | Paper tear, then a small bell | No |
 | `bus` | 6 | The first picture of the ending | Two soft horn notes, at most 1 second | No |
 
@@ -99,9 +99,10 @@ Every track uses the same sequencer. "Lead" is what plays the melody. The faster
 | `minimarket` | World 4 | A light bell over plucked strings | 104, or 116 |
 | `hypermarket` | World 5 | Marimba and strings together | 108, or 120 |
 | `branches` | World 6 | One lead for each city: a soft flute in Bandung, a metallophone in Yogyakarta, two metallophones that take turns in Bali, a round horn in Jakarta | 100, or 112 |
-| `home` | The ending | The melody of `warung`, played by the strings | 80 |
+| `home` | The ending, also from "Pulang" and "Lihat cerita" | The melody of `warung`, played by the strings an octave down | 80 |
 
-- The four versions of `branches` share one melody.
+- The four versions of `branches` share one melody. In the code they are the tracks `bandung`, `yogya`, `bali` and `jakarta`. Yogyakarta plays the metallophone an octave down. In Bali it plays one bar at the height of the melody, and a smaller one plays the next bar an octave up.
+- No stage of World 6 has three people waiting today, so its faster tempo is never heard.
 - The profit report plays no music, so the child can think.
 - 4-4 and 5-4 use the track of their world. Only a failed shift plays `night`.
 - Write new melodies. Do not copy a folk song or a known tune.
