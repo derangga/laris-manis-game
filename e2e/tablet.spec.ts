@@ -140,6 +140,7 @@ for (const viewport of TABLETS) {
           failsInARow: {},
           settings: { timer: true, sound: true, music: true },
           profileId: null,
+          seen: ["branches"],
         }),
       );
       await page.goto("/?look=2d");

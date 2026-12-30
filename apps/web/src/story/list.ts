@@ -25,6 +25,7 @@ export const SCENES: ReadonlyArray<Scene> = [
   { name: "minimarket", title: m.story_title_minimarket, at: { stage: "4-1", map: true } },
   { name: "hypermarket", title: m.story_title_hypermarket, at: { stage: "5-1", map: true } },
   { name: "grandopening", title: m.story_title_grandopening, at: { stage: "5-1" } },
+  { name: "branches", title: m.story_title_branches, at: { stage: "6-1", map: true } },
 ];
 
 // The scenes the child has reached: seen, or with a star on the stage it comes before, so that one

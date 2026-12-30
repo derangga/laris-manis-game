@@ -40,7 +40,7 @@ async function start(page: Page, more: Record<string, ReturnType<typeof earned>>
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["hypermarket", "grandopening"],
+    seen: ["hypermarket", "grandopening", "branches"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {

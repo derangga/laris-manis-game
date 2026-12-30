@@ -385,6 +385,61 @@ test.describe("the opening of the hypermarket before 5-1", () => {
   });
 });
 
+// 5-4 is passed, and World 5 has 8 stars. No star on 6-1.
+const BEFORE_BRANCHES = {
+  ...BEFORE_HYPERMARKET,
+  "5-1": TWO,
+  "5-2": TWO,
+  "5-3": TWO,
+  "5-4": TWO,
+};
+const branches = (page: Page) => region(page, "Dunia 6: Cabang");
+
+test("the scene of the branches plays once, before the map of World 6", async ({ page }) => {
+  await start(page, BEFORE_BRANCHES);
+  await tap(page, "Main");
+  await expect(page.locator(".opening-bubble")).toContainText("Barangnya bagus-bagus!");
+  await read(page, 5);
+  await expect(branches(page)).toBeFocused();
+  expect((await saved(page))["seen"]).toEqual(["branches"]);
+  await page.reload();
+  await tap(page, "Main");
+  await expect(branches(page)).toBeVisible();
+});
+
+test.describe("the scene of the branches with a download that fails", () => {
+  // The worker would answer in the place of the test.
+  test.use({ serviceWorkers: "block" });
+
+  test("without its pictures the scene can still be read and passed", async ({ page }) => {
+    await page.route(/scene-branches-[^/]*\.webp$/, (route) => route.abort());
+    await start(page, BEFORE_BRANCHES);
+    await tap(page, "Main");
+    await expect(page.locator(".opening-bubble")).toContainText("Barangnya bagus-bagus!");
+    await read(page, 5);
+    await expect(branches(page)).toBeVisible();
+  });
+
+  test("without the scene the child goes on to the map", async ({ page }) => {
+    let stopped = 0;
+    await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      const code = await response.text();
+      if (code.includes("scene-branches-1") && code.includes("name:`branches`")) {
+        stopped++;
+        return route.abort();
+      }
+      return route.fulfill({ response });
+    });
+    await start(page, BEFORE_BRANCHES);
+    await tap(page, "Main");
+    await expect(branches(page)).toBeVisible();
+    expect(stopped).toBeGreaterThan(0);
+    // Not seen, so it comes another time.
+    expect((await saved(page))["seen"]).toBeUndefined();
+  });
+});
+
 // The same with no real scene: the market's is moved to 2-1 in the build.
 test.describe("a scene before a shift", () => {
   // The worker would answer in the place of the test.
@@ -601,6 +656,7 @@ for (const viewport of [
       ["minimarket", BEFORE_MINIMARKET, (page: Page) => tap(page, "Main"), 8],
       ["hypermarket", BEFORE_HYPERMARKET, (page: Page) => tap(page, "Main"), 5],
       ["grandopening", BEFORE_HYPERMARKET, toShop, 4],
+      ["branches", BEFORE_BRANCHES, (page: Page) => tap(page, "Main"), 5],
     ] as const) {
       test(`no words of the ${name} scene leave the window or cover a face`, async ({
         page,

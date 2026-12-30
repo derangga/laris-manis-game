@@ -115,6 +115,7 @@ test("the maps and stage cards", async ({ page }) => {
       "5-3": THREE,
       "5-4": THREE,
     },
+    seen: ["branches"],
   });
   await tap(page, "Main");
   await check(page, "branch map");

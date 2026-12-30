@@ -45,8 +45,8 @@ async function start(page: Page, more: Record<string, ReturnType<typeof earned>>
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    // The scenes of World 5 have their own tests, in scene.spec.ts.
-    seen: ["hypermarket", "grandopening"],
+    // The scenes of Worlds 5 and 6 have their own tests, in scene.spec.ts.
+    seen: ["hypermarket", "grandopening", "branches"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {
