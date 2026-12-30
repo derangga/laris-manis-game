@@ -225,7 +225,7 @@ Approved on 24 December 2026.
 - On the World 6 map, and at stage 2-1, the child stands lower, so the city names and Nenek stay visible.
 - The face in an avatar has the color of the shirt behind it. Tala's is a lighter blue than her shirt, so her braid stands out.
 - The ending has five scenes, one for each picture of scene 9 in [the game story](game-story.md): the bus home, the warung with a photo of every shop, every customer, the new aprons, and the repaired calculator. It has one dot for each of its twelve lines, and the logo comes only after the last one.
-- The ending is in the look of the village, as every scene before it. Its pictures in `design/parts/EndingScreen` are drafts.
+- The ending is in the look of the village, as every scene before it. Its pictures are made by `storyending.py`, for the game and for `design/parts/EndingScreen`.
 - In ending 1 they ride in the bus. Ending 3 has only the customers, so that every face fits. In endings 4 and 5 they wear the new aprons.
 - The new apron is red with cream words, "Jagoan Laris Manis!", and is only for the ending. The old cream apron never changes color.
 - In ending 3 every customer's face is visible. Tall hats and props are in the back row. Mbak Ayu and Mas Bagus stand in front, in everyday clothes, with their wedding photo.

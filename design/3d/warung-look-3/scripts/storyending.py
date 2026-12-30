@@ -1,20 +1,39 @@
-# Draft pictures of the five scenes of the ending, for the design mockup EndingScreen only. The game does not
-# use them: its ending comes with #116 and its final art with #108.
+# The five pictures of the ending: the bus home, the warung with a photo of every shop, every customer, the new
+# aprons and the repaired calculator. And their shut eyes.
 # Run from this folder's parent:
-#   $B -b --factory-startup -P scripts/storyending.py -- /tmp/pulang ../../parts/EndingScreen
-# Writes the large pictures to the first folder and, with a second one, ending-1.webp to ending-5.webp there:
-# 1.5 pixels per unit, the lowest 500 of the 800 units, which is all that a phone shows. It needs ffmpeg.
-# ONLY_SCENE=3 renders one. It runs story.py up to its pictures, so the warung, the people and the calculator
-# are those of the opening.
-import os,sys
+#   $B -b --factory-startup -P scripts/storyending.py -- /tmp/pulang ../../../apps/web/src/story
+# Writes the large pictures to the first folder. With the second one, it also writes the files of the game
+# there, and ending-1.webp to ending-5.webp of the design part EndingScreen: 1.5 pixels per unit, the lowest
+# 500 of the 800 units, which is all that a phone shows. It needs ffmpeg. SCALE=1 makes a draft, without the
+# files. ONLY_SCENE=3 renders one, also without them. It runs story.py up to its pictures, so the warung, the
+# people and the calculator are those of the opening.
+import os,sys,json
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
+ONE=os.environ.get('ONLY_SCENE'); OUT=os.path.abspath(sys.argv[sys.argv.index('--')+1])+'/'
+
+# ---- the photos of the shops of World 6. branchbadge.py makes one of them, up to who cheers in it. They come
+# first, because each takes a scene of its own, and story.py then starts its own ----
+CITIES=('bandung','yogya','bali','jakarta')
+def city_photo(city):
+    code=open(HERE+'branchbadge.py').read()
+    for mark in('# ---- who cheers',"branch('jakarta')"): assert code.count(mark)==1,'branchbadge.py must have %r once'%mark
+    g={'__file__':HERE+'branchbadge.py'}; exec(code.split('# ---- who cheers')[0].replace("branch('jakarta')",'branch(%r)'%city),g)
+    if city=='jakarta':     # the sign of 6-4 without its cloths: the ending comes after it
+        e=next(o for o in g['D'] if o.type=='EMPTY' and o.name.startswith('sign-hang'))
+        for o in[e,*e.children_recursive]: o.hide_render=False
+    g['camera']('Photo',(-1.3,-10,2.6),(-1.3,3,1.1),16)
+    g['render'](OUT+'photo-%s.png'%city,'Photo',416,344)     # 4 for each of the 104 x 86 units of a photo
+if ONE in(None,'2'):
+    for city in CITIES: city_photo(city)
+
 MARK='PICTURES={'
 code=open(HERE+'story.py').read(); assert code.count(MARK)==1,'story.py must have %r once'%MARK
 exec(code.split(MARK)[0])
 T=HERE+'tex/'     # storykit.py takes the name, which the textures need
-for f in('marketpeople3','bakerypeople3','minimarketpeople3','hypermarketpeople3'): exec(open(HERE+f+'.py').read())
+for f in('marketpeople3','bakerypeople3','minimarketpeople3','hypermarketpeople3','branchpeople3'): exec(open(HERE+f+'.py').read())
 FONT=bpy.data.fonts.load(HERE+'../../../fonts/grandstander-latin-wght-normal.woff2')
 APP=HERE+'../../../../apps/web/src/'
+DESIGN=HERE+'../../../parts/EndingScreen/'
 
 # ---- words and photos ----
 def text_mesh(body_,size):
@@ -65,66 +84,45 @@ worn=apron; apron=new_apron
 for n,make in(('Bimo_New',bimo),('Tala_New',tala)): BASKET.clear(); rigged(make,n,1.,'People')
 apron=worn
 
-# ---- Mbak Ayu and Mas Bagus in everyday clothes, and the five of the branches, who have no model yet.
-# Drafts: each one a shape of their own, from the drawings in bundle.js ----
-def simple(name,skinhex,face,shirt,low,hair_,back=-.55,front_=.5,legs='#4a4560',skirt=None,more=None):
-    def make(loc,turn):
-        P=empty(name,loc,turn); sk=skin('skin-x-'+name,skinhex,face); s2=skin('skin-x-'+name+'-b',skinhex); cl=toon('x-'+name,shirt); hr=toon('x-hair-'+hair_,hair_,shade=srgb('#8f7fb4'))
-        for q in(-1,1): leg(P,q,s2,shoe=toon('x-shoe','#3a3f52'),trouser=None if skirt else toon('x-legs-'+legs,legs))
-        if skirt: lathe('wrap',[(.12,.19,.16),(.3,.17,.14),(.47,.132,.104)],toon('x-skirt-'+skirt,skirt),parent=P,seg=30)
-        torso(P,cl,low)
-        for q in(-1,1): arm(P,(q*.135,0,0),None,None,s2,cl,.8,r=(.065,.058,.052))
-        neck(P,s2); H=headroot(P); head(H,sk); scalp(H,hr,out=1.05,front=front_,side=-.2,back=back)
-        if more: more(P,H,hr,cl)
-        return P
-    return make
-BODY_=[(.38,.158,.13),(.46,.15,.122),(.58,.142,.112),(.70,.14,.104),(.76,.106,.082),(.80,.055,.052)]
-def ayu_more(P,H,hr,cl):
-    for q in(-1,1): lock('long',[on_head(q*65,.6,1.1),on_head(q*84,0,1.18),on_head(q*92,-.55,1.2),on_head(q*105,-.95,1.15)],.085,hr,H)
-    ball('clip',(.04,.025,.04),on_head(42,.62,1.14),toon('x-clip','#ee5c9c'),H,seg=10)
-    for x,z in((-.07,.52),(.07,.52),(-.04,.64),(.05,.42),(-.08,.40),(.09,.66)): ball('dot',.014,(x,-.135,z),toon('cream','#fff1cf'),P,seg=8)
-    lathe('collar',[(.755,.11,.086),(.80,.07,.062)],toon('cream','#fff1cf'),parent=P,seg=24)
-def bagus_more(P,H,hr,cl):
-    lathe('stripe',[(.56,.147,.118),(.61,.146,.116)],WHITE(),parent=P,seg=30); lathe('collar',[(.775,.09,.072),(.81,.062,.055)],WHITE(),parent=P,seg=24)
-    for a,z in((-30,.82),(0,.9),(30,.82)): ball('tuft',.075,on_head(a,z,1.04),hr,H,seg=12)
-def syal_more(P,H,hr,cl):
-    sh=toon('x-shawl','#e8619c'); cr=toon('cream','#fff1cf')
-    lathe('wrapshawl',[(.66,.19,.15),(.73,.175,.14),(.80,.11,.095),(.82,.06,.055)],sh,parent=P,seg=30)
-    box('end',(.12,.04,.28),(.07,-.15,.55),sh,.02,parent=P)
-    for z in(.47,.55,.63): box('check',(.125,.01,.025),(.07,-.173,z),cr,.003,parent=P)
-    bun(H,'bun',(.1,.04,.27),(.11,.1,.1),hr)
-def dalang_more(P,H,hr,cl):
-    bl=toon('x-blangkon','#6b3f2c',shade=srgb('#9a84b4')); gold=toon('gold','#f5c542')
-    lathe('blangkon',[(.08,.255,.245),(.16,.235,.228),(.23,.17,.165),(.26,0,0)],bl,parent=H,seg=30); lathe('brim',[(.08,.262,.252),(.11,.258,.248)],gold,parent=H,seg=30); ball('knot',.07,(0,.2,.14),bl,H,seg=12)
-    for x in(-.08,0,.08): tube('lurik',[front(BODY_,x,z,.01) for z in(.40,.5,.6,.7)],.008,gold,P,seg=5,n=6)
-    # the puppet on its rod, at the left
-    w=toon('x-puppet','#d9822b'); tube('rod',[(-.33,-.14,.35),(-.34,-.14,.78)],.012,toon('x-rod','#6b3f2c'),P,seg=6,n=2)
-    plate(P,'wayang',w,[(-.34+x,-.15,.74+z) for x,z in((0,0),(.09,.05),(.07,.17),(.13,.26),(.04,.25),(.02,.34),(-.05,.27),(-.11,.20),(-.06,.14),(-.09,.04))])
-def selancar_more(P,H,hr,cl):
-    b=toon('x-board','#ffd23f'); w=WHITE()
-    ball('board',(.13,.035,.62),(-.37,.02,.66),b,P,rot=(0,radians(-6),0),seg=24); box('boardline',(.03,.012,.9),(-.37,-.025,.66),w,.004,rot=(0,radians(-6),0),parent=P)
-    for a in(-55,-25,5,35,65): lock('wet',[on_head(a,.8,1.05),on_head(a+8,.96,1.2),on_head(a+22,.9,1.34)],.07,hr,H)
-    lathe('belt',[(.45,.156,.126),(.49,.153,.123)],toon('x-teal','#1fa39a'),parent=P,seg=30)
-def konten_more(P,H,hr,cl):
-    for q in(-1,1): lock('bob',[on_head(q*55,.62,1.12),on_head(q*82,.05,1.2),on_head(q*88,-.55,1.22),on_head(q*70,-.8,1.12)],.09,hr,H)
-    ball('flower',.04,on_head(40,.66,1.16),toon('gold','#f5c542'),H,seg=10)
-    tube('stick',[(-.22,-.14,.45),(-.36,-.14,.98)],.012,toon('x-stick','#50587a'),P,seg=6,n=2)
-    box('phone',(.115,.03,.2),(-.37,-.14,1.07),toon('x-phone','#33303f',gloss=.4),.014,parent=P); box('screen',(.09,.012,.16),(-.37,-.158,1.07),toon('x-screen','#bfe6f5'),.004,parent=P)
-def cilik_more(P,H,hr,cl):
-    w=WHITE(); red=red_(); br=toon('x-case','#96602c')
-    plate(P,'shirt',w,[tuple(front(BODY_,x,z,.008)) for x,z in((0,.55),(.05,.72),(.04,.78),(-.04,.78),(-.05,.72))])
-    for q in(-1,1): ball('bow',(.045,.02,.026),front(BODY_,q*.04,.755,.022),red,P,seg=8)
-    box('case',(.24,.09,.18),(-.27,-.08,.36),br,.02,parent=P); tube('handle',[(-.32,-.08,.45),(-.27,-.08,.50),(-.22,-.08,.45)],.012,br,P,seg=6,n=4)
-    lock('part',[on_head(-35,.8,1.08),on_head(10,.92,1.14),on_head(50,.74,1.1)],.08,hr,H)
-EXTRA=dict(
-    Ayu=(simple('Ayu','#edb98f','mempelai','#e0a526',BODY_,'#4b2c37',-.62,.55,skirt='#8a5a58',more=ayu_more),1.02),
-    Bagus=(simple('Bagus','#c4854f','pengantin','#2aa39b',BODY_,'#3a2826',-.45,.55,legs='#35507a',more=bagus_more),1.07),
-    Syal=(simple('Syal','#f6c49b','guru','#3f7fd4',BODY_,'#6b3f2c',-.6,.55,skirt='#50587a',more=syal_more),1.0),
-    Dalang=(simple('Dalang','#c98a5c','bapak','#8a5a3c',BODY_,'#8b8590',-.45,.55,more=dalang_more),1.04),
-    Selancar=(simple('Selancar','#b9784c','lari','#33405e',BODY_,'#7a4a22',-.4,.6,legs='#33405e',more=selancar_more),1.06),
-    Konten=(simple('Konten','#f0b98c','tala','#7fd3b4',BODY_,'#9a6fd8',-.65,.55,legs='#50587a',more=konten_more),1.0),
-    Cilik=(simple('Cilik','#eab48a','kid','#33405e',BODY_,'#3a2826',-.45,.55,legs='#33405e',more=cilik_more),.86))
-CAST={**MARKET,**{k:v for k,v in BAKERY.items() if k not in('Mempelai','Pengantin')},**MINIMARKET,**HYPERMARKET,**EXTRA}
+# ---- Mbak Ayu and Mas Bagus in everyday clothes. Only the ending has them so: the faces, the hair and the kain
+# of the wedding make them known ----
+def ayu(loc,turn):
+    P=empty('Ayu',loc,turn,1.02); sk=skin('skin-ayu','#edb98f','ayu'); s2=skin('skin-ayu-b','#edb98f'); hair=DARK(); gold=GOLD(); cr=toon('cream','#fff1cf')
+    top_=toon('ayu-blouse','#e0a526',shade=srgb('#b8788c')); topd=toon('ayu-blouse-d','#b57c22',shade=srgb('#b8788c')); pink=toon('flower-pink','#ee5c9c',shade=srgb('#a878b8'))
+    bat=tex('batik-mempelai','batik.png',(1,1),shade=srgb('#9a84b4'))
+    for s in(-1,1): ball('shoe',(.048,.08,.036),(s*.066,-.07,.034),toon('leather','#96602c'),P)
+    lathe('kain',[(.065,.148,.124),(.09,.150,.126),(.22,.146,.122),(.34,.150,.124),(.44,.146,.116),(.48,.134,.104)],bat,parent=P,seg=44,uv=(4,4))
+    B=[(.42,.168,.142),(.46,.150,.124),(.54,.130,.102),(.62,.138,.106),(.70,.138,.102),(.76,.104,.08),(.80,.055,.05)]
+    lathe('blouse',B,top_,parent=P,seg=44); lathe('hemb',[(.418,.173,.147),(.445,.166,.138)],topd,parent=P,seg=44)
+    tube('placket',[front(B,0,z,.008) for z in(.74,.64,.54,.44)],.011,topd,P,seg=6,n=10,flatten=.35,up=(0,-1,0))
+    for z in(.68,.60,.52): ball('btn',.012,front(B,0,z,.018),cr,P,seg=8)
+    for s in(-1,1): tube('collar',[(s*.008,-.082,.808),front(B,s*.05,.755,.016),front(B,s*.09,.752,.012)],[.012,.03,.008],cr,P,seg=7,n=8,flatten=.35,up=(0,-1,0))
+    for s in(-1,1): arm(P,(s*.13,0,0),None,None,s2,top_,.6,r=(.056,.05,.044),cuff=topd)
+    neck(P,s2); H=headroot(P); head(H,sk); scalp(H,hair,out=1.05,front=.57,side=-.3,back=-.58)
+    for s in(-1,1):
+        lock('wing',[on_head(s*2,.9,1.06),on_head(s*30,.72,1.11),on_head(s*55,.5,1.11),on_head(s*74,.12,1.09),on_head(s*86,-.3,1.06)],.048,hair,H)
+        ball('ering',(.026,.022,.026),(s*.246,-.012,-.095),gold,H,seg=10)
+    bun(H,'bun',(0,.055,.29),(.135,.115,.105),hair)
+    f=Vector((.13,-.05,.30))     # one flower of the wedding in her bun
+    for i in range(5): a=2*pi*i/5; ball('pin',(.028,.014,.028),f+Vector((sin(a)*.033,0,cos(a)*.033)),toon('jasmine','#fffdf4',shade=srgb('#b8c3a8')),H,seg=8)
+    ball('pin',.02,f+Vector((0,-.014,0)),pink,H,seg=8)
+    return P
+def bagus(loc,turn):
+    P=empty('Bagus',loc,turn,1.07); sk=skin('skin-bagus','#c4854f','pengantin'); s2=skin('skin-bagus-b','#c4854f'); hair=DARK(); gold=GOLD(); w=WHITE()
+    sh=toon('bagus-shirt','#2aa39b',shade=srgb('#7c86b8')); shd=toon('bagus-shirt-d','#1c7f79',shade=srgb('#7c86b8')); jeans=toon('jeans','#35507a')
+    for s in(-1,1): leg(P,s,s2,shoe=toon('leather-d','#70431f'),trouser=jeans,x=.078)
+    lathe('hips',[(.25,.09,.045),(.4,.14,.11),(.45,.14,.11)],jeans,parent=P,cap=True,seg=32)
+    B=[(.43,.164,.138),(.47,.152,.126),(.56,.146,.116),(.66,.160,.118),(.71,.156,.112),(.765,.116,.088),(.805,.060,.055)]
+    lathe('shirt',B,sh,parent=P,seg=44); lathe('belt',[(.428,.169,.143),(.455,.163,.136)],toon('leather','#96602c'),parent=P,seg=44)
+    tube('placket',[front(B,0,z,.008) for z in(.72,.62,.53,.46)],.012,shd,P,seg=6,n=10,flatten=.35,up=(0,-1,0))
+    for z in(.66,.58,.50): ball('btn',.012,front(B,0,z,.018),w,P,seg=8)
+    for s in(-1,1): tube('collar',[(s*.008,-.082,.815),front(B,s*.055,.755,.018),front(B,s*.10,.77,.012)],[.012,.032,.008],w,P,seg=7,n=8,flatten=.35,up=(0,-1,0))
+    star(P,'flower',w,front(B,.072,.655,.014),.028,.012); ball('flower-mid',.01,front(B,.072,.655,.024),gold,P,seg=8)
+    for s in(-1,1): arm(P,(s*.14,0,0),None,None,s2,sh,.62,r=(.07,.062,.054),cuff=shd)
+    neck(P,s2); H=headroot(P); head(H,sk); scalp(H,hair,out=1.03,front=.5,side=-.12,back=-.48); side_hair(H,hair,-.3,.3,.032,2)
+    for a in(-30,-5,22,48): lock('swept',[on_head(a*.5,.62,1.05),on_head(a,.82,1.12),on_head(a*1.7,.90,1.11),on_head(150 if a>0 else -150,.74,1.07)],.06,hair,H)
+    return P
+CAST={**MARKET,**{k:v for k,v in BAKERY.items() if k not in('Mempelai','Pengantin')},**MINIMARKET,**HYPERMARKET,**BRANCH,'Ayu':(ayu,1.02),'Bagus':(bagus,1.07)}
 for n,(f,sc) in CAST.items(): BASKET.clear(); rigged(f,n,sc)
 EVERYONE=[*FOLK,'Bimo_New','Tala_New',*CAST]
 SIZE={n:D[n].scale.z for n in EVERYONE}
@@ -138,8 +136,11 @@ def put_all(people):
 def head_at(n,px,py,y):
     "x, y and z that bring the middle of the head of `n` to a point of the screen"
     p=at(px,py,y); return p.x,y,p.z-lift(HZ)*SIZE[n]
+# happy, these already have their eyes shut in a smile
+SMILES=('Nenek','Bapak','Kakek')
 def heads(people):
     "people: name -> (px, py, y, turn, movement, mood)"
+    global BLINKS; BLINKS=[n for n,v in people.items() if not(v[-1]==1 and n in SMILES)]
     spots={n:head_at(n,px,py,y) for n,(px,py,y,*_) in people.items()}
     put_all({n:(*spots[n][:2],*v[3:]) for n,v in people.items()})
     for n,p in spots.items(): D[n].location.z=p[2]
@@ -183,46 +184,35 @@ def shop_photo(cx,cy,y,kind,name):
     k=unit(y); c=at(cx,cy,y); W_,H_=104*k,86*k; into('Ending')
     f=box('frame',(W_+9*k,.02,H_+24*k),c+Vector((0,.012,-7.5*k)),toon('x-frame','#fffaf0',rim=0,ao=0),.006); outline(f,.004)
     words(name,13*k,'#5b3320',c+Vector((0,-.01,-H_/2-10*k)))
-    if kind.startswith('#'):
-        plane(W_,H_,c+Vector((0,-.002,0)),flat('x-sky','#a9dff0'))
-        def part(x0,x1,z0,z1,colour,d): plane((x1-x0)*k,(z1-z0)*k,c+Vector(((x0+x1)/2*k,-.002-d,(z0+z1)/2*k)),flat('x-p'+colour,colour))
-        part(-56,56,-44,-32,'#d9b97e',.0015)
-        if name=='Bandung':
-            for i in range(7): part(-55+i*4,-7-i*4,-32+i*9,-23+i*9,'#5f9e6e',.001)
-        if name=='Yogyakarta': part(-52,-46,-32,30,'#ffffff',.001); part(-55,-43,30,38,'#e0a526',.001)
-        if name=='Bali':
-            for q in(-1,1):
-                for i in range(5): part(*sorted((q*42,q*(56-i*3))),-32+i*13,-19+i*13,'#a4553c',.001)
-        if name=='Jakarta': part(45,51,-32,32,'#ffffff',.001); part(41,55,-32,-20,'#ffffff',.001); part(44,52,32,42,'#f5c542',.001); part(-40,40,-34,18,'#fff1d8',.002); part(-46,46,18,32,kind,.003)
-        for i in range(7): part(-44+i*12.6,-44+(i+1)*12.6,4,18,kind if i%2==0 else '#fff6e2',.004)
-        part(-10,10,-34,-6,'#7a5c4a',.004); part(-34,-16,-22,-4,'#7fc4cf',.004); part(16,34,-22,-4,'#7fc4cf',.004)
-    else:
-        m,uv=photo_mat(APP+'badge/%s.webp'%kind,.2,60/800,.8,450/800*.92); plane(W_,H_,c+Vector((0,-.002,0)),m,uv)
+    if kind in CITIES: m,uv=photo_mat(OUT+'photo-%s.png'%kind,0,0,1,1)
+    else: m,uv=photo_mat(APP+'badge/%s.webp'%kind,.2,60/800,.8,450/800*.92)
+    plane(W_,H_,c+Vector((0,-.002,0)),m,uv)
 def photos():
     fresh(); look((-.25,-8,2.1),5.2,26)
     y=-.55
-    for i,(kind,name) in enumerate((('pasar','Pasar'),('bakery','Toko Roti'),('minimarket','Minimarket'),('hypermarket','Hypermarket'),('#d8392d','Bandung'),('#2aa39b','Yogyakarta'),('#ee8a2f','Bali'),('#7d4fb3','Jakarta'))):
-        shop_photo(64+116*(i%4),172+116*(i//4),y,kind,name)
+    for i,(kind,name) in enumerate((('pasar','Pasar'),('bakery','Toko Roti'),('minimarket','Minimarket'),('hypermarket','Hypermarket'),('bandung','Bandung'),('yogya','Yogyakarta'),('bali','Bali'),('jakarta','Jakarta'))):
+        shop_photo(64+116*(i%4),180+116*(i//4),y,kind,name)
     heads(dict(Nenek=(744,200,.45,-16,'StoryHand0',1)))
 
-# ---- 3. every customer comes. Four rows on steps, the tall hats at the back. In front at the left, Mbak Ayu and
-# Mas Bagus with their wedding photo ----
-ROWS=((('Lari','Kakek','Koki','Kembar','Kembar_2','Pantai','Dalang','Konten'),102,-.45,340),
-      (('Pos','Satpam','Kribo','Ojek','Gamer','Piyama','Kupon','Guru'),192,-.80,370),
-      (('Selancar','Bapak','Koper','Tante','Syal','Cilik','Kuat','Dino'),270,-1.15,340),
-      (('Ibu','Kid','Adik'),346,-1.50,308))
+# ---- 3. every customer comes. Four rows on steps, the tall hats at the back. That row is closer together and starts
+# farther right: Mbak Ayu's bubble on a small phone ends before the surfer at its end. In front at the left,
+# Mbak Ayu and Mas Bagus with their wedding photo ----
+ROWS=((('Selancar','Kakek','Koki','Kembar','Kembar_2','Pantai','Dalang','Konten'),112,-.45,390,55),
+      (('Pos','Satpam','Kribo','Ojek','Gamer','Piyama','Kupon','Guru'),202,-.80,344,61),
+      (('Lari','Bapak','Koper','Tante','Syal','Cilik','Kuat','Dino'),280,-1.15,340,61),
+      (('Ibu','Kid','Adik'),346,-1.50,308,61))
 def everyone():
     fresh(); coll('Goods').hide_render=True; coll('Lamp').hide_render=True; look((0,-8,2.3),6.5,45); into('Ending')
     assert sum(len(r[0]) for r in ROWS)+2==len(CAST)+3,'a customer is missing'
     people={}
-    for row,py,y,x0 in ROWS:
+    for row,py,y,x0,step in ROWS:
         for j,n in enumerate(row):
-            px=x0+j*61
+            px=x0+j*step
             people[n]=(px,py,y,-6 if px>600 else 6 if px<420 else 0,'Idle',1)
     people.update(Ayu=(72,212,-2.0,12,'Idle',1),Bagus=(226,212,-2.0,-12,'Idle',1))
     heads(people)
     wood_=toon('x-step','#b9713a')
-    for row,py,y,_ in ROWS[:3]:
+    for row,py,y,*_ in ROWS[:3]:
         z=min(D[n].location.z for n in row)
         if z>.02: box('step',(at(820,py,y).x-at(290,py,y).x,.34,z),((at(290,py,y).x+at(820,py,y).x)/2,y+.02,z/2),wood_,.02)
     # the wedding photo, held between them: a piece of the picture of scene 3
@@ -230,7 +220,7 @@ def everyone():
     f=box('frame',(118*k,.02,104*k),c+Vector((0,.012,0)),toon('gold','#f5c542'),.008); outline(f,.004)
     m,uv=photo_mat(APP+'story/scene-wedding-1.webp',.015,.04,.375,.415); plane(106*k,92*k,c+Vector((0,-.002,0)),m,uv)
     # their hands at its sides
-    for q,n in((-1,'skin-x-Ayu-b'),(1,'skin-x-Bagus-b')): ball('hand',(10*k,8*k,12*k),c+Vector((q*58*k,-.02,-12*k)),skin(n,'#edb98f' if q<0 else '#c4854f'),seg=14)
+    for q,n,tone in((-1,'skin-ayu-b','#edb98f'),(1,'skin-bagus-b','#c4854f')): ball('hand',(10*k,8*k,12*k),c+Vector((q*58*k,-.02,-12*k)),skin(n,tone),seg=14)
 
 # ---- 4. the new aprons ----
 def gift():
@@ -247,12 +237,18 @@ def repaired():
     bpy.context.view_layer.update()
     for o in words('12',.062,'#2f7d4a',(0,0,0)): o.location=CALC.matrix_world@Vector((o.location.x,-.042,.35-.085+o.location.z)); o.rotation_euler=CALC.matrix_world.to_euler(); o.rotation_euler[0]+=pi/2
 
-DEST=GAME; SCALE=float(os.environ.get('SCALE',1.5)); extra_=[]
+SCALE=float(os.environ.get('SCALE',4)); SPOTS={}
 for k,make in enumerate((bus,photos,everyone,gift,repaired),1):
-    if os.environ.get('ONLY_SCENE') not in(None,str(k)): continue
+    if ONE not in(None,str(k)): continue
     got=make()
     shot(OUT+'ending-%d.png'%k,W,ALL,SCALE)
+    if SCALE==4: SPOTS[str(k)]=blink(OUT+'ending-%d'%k,BLINKS,SCALE,W,H,TALL-H,BELOW)
     if got:     # the second Oyen of the bus
         for o in got[1]: D.remove(o)
     if k==5: CALC.scale=(1,)*3
-    if DEST: webp(OUT+'ending-%d.png'%k,DEST+'ending-%d.webp'%k,62,'crop=iw:%d:0:%d'%(round(500*SCALE),round(300*SCALE)))
+if GAME and SCALE==4 and not ONE:
+    shut(GAME+'scene-ending-shut.webp')
+    for k in SPOTS:
+        two_sizes(OUT+'ending-%s.png'%k,GAME+'scene-ending-'+k,54 if k=='3' else 60)     # every customer: more to draw, and the same limit of size
+        webp(OUT+'ending-%s.png'%k,DESIGN+'ending-%s.webp'%k,62,'crop=iw:%d:0:%d'%(500*4,300*4),'scale=%d:%d:flags=lanczos'%(W*1.5,500*1.5))
+    open(GAME+'scene-ending-eyes.json','w').write(json.dumps(SPOTS)+'\n')

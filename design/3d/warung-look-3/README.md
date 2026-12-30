@@ -95,7 +95,7 @@ Worlds 2 to 5:
 | `scripts/storyhypermarket.py` | Makes the two pictures of the scene before the World 5 map and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, and `minimarketbadge.py` up to its people. The places of the words are in `story/hypermarket.tsx`. |
 | `scripts/storygrandopening.py` | Makes the two pictures of the scene before stage 5-1 and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, and `hypermarketbadge.py` up to its people. The places of the words are in `story/grandopening.tsx`. |
 | `scripts/storybranches.py` | Makes the two pictures of the scene before the World 6 map and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, `hypermarketbadge.py` up to its people, and `hypermarketmap.py` for the bus station. The places of the words are in `story/branches.tsx`. |
-| `scripts/storyending.py` | Makes the draft pictures of the five scenes of the ending, `ending-1.webp` to `ending-5.webp` in `design/parts/EndingScreen`, for the mockup alone: the game does not use them. It runs `story.py` up to its pictures, so the warung, the people and the calculator are those of the opening, and builds the new aprons, the bus, the photos, and simple people for the five of World 6 and for Mbak Ayu and Mas Bagus in everyday clothes. The places of the words are in `EndingScreen` in `design/bundle.js`; a person who moves may need new ones. |
+| `scripts/storyending.py` | Makes the five pictures of the ending and their shut eyes, into `apps/web/src/story`, and `ending-1.webp` to `ending-5.webp` in `design/parts/EndingScreen`. It runs `story.py` up to its pictures, so the warung, the people and the calculator are those of the opening, and builds the new aprons, the bus, and Mbak Ayu and Mas Bagus in everyday clothes. The customers of World 6 are those of `branchpeople3.py`, and the photos of the four branches are their shops, set up as `branchbadge.py` does. The places of the words are in `EndingScreen` in `design/bundle.js`; a person who moves may need new ones. |
 | `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py`, `storywedding.py`, `storyminimarket.py`, `storyhypermarket.py`, `storygrandopening.py`, `storybranches.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 | `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
@@ -186,7 +186,7 @@ $B -b --factory-startup -P scripts/storyminimarket.py -- /tmp/pindai ../../../ap
 $B -b --factory-startup -P scripts/storyhypermarket.py -- /tmp/besar ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storygrandopening.py -- /tmp/buka ../../../apps/web/src/story
 $B -b --factory-startup -P scripts/storybranches.py -- /tmp/berangkat ../../../apps/web/src/story
-$B -b --factory-startup -P scripts/storyending.py -- /tmp/pulang ../../parts/EndingScreen      # drafts of the mockup
+$B -b --factory-startup -P scripts/storyending.py -- /tmp/pulang ../../../apps/web/src/story
 ```
 
 After a new `village.glb`, run `title.mjs`, or the title jumps when 3D arrives. A browser test, "3D comes to the title without a jump", fails if you forget.

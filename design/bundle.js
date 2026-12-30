@@ -2425,8 +2425,8 @@
         h(NumberPad, { canCheck: v.bisaCek, onKey: v.onTekan, style: { flex: "1" } })));
   }
 
-  /* The way home, in five pictures and twelve lines, then the logo. The player can skip it. The pictures are
-     drafts in the look of the village, made by 3d/warung-look-3/scripts/storyending.py. Each line: its picture,
+  /* The way home, in five pictures and twelve lines, then the logo. The player can skip it. The pictures, in the
+     look of the village, are made by 3d/warung-look-3/scripts/storyending.py. Each line: its picture,
      who speaks ('sign' for nobody), its words, and the tip of its tail on the 844 x 390 picture with the side
      the tail is on. */
   var ENDING = [

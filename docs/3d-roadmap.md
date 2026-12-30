@@ -189,7 +189,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The ending of World 6 is in the look of the village, as every scene before it: its draft pictures are in `design/parts/EndingScreen`, and #108 and #116 build it.
+- The ending of World 6 is in the look of the village, as every scene before it: its pictures are made (#108), and #116 plays it.
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models

@@ -30,6 +30,8 @@ const who={
  // the bakery. tache is a thick moustache in that color, grin a wider open mouth when happy
  pos:{e:{w:56,h:76,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",26],by:392,tache:"#2e1c18"}, guru:{glasses:1,e:{lash:1,w:50,h:68,iris:"#3a2417",light:"#7d4a2c"},b:["#3a211a",13],by:376,lip:"#c23a4c"},
  kribo:{e:{w:66,h:94,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",20],by:364,grin:1}, mempelai:{e:{lash:1,w:62,h:90,iris:"#4a2c1d"},b:["#3a211a",11],by:374,lip:"#d3283a",brides:1}, pengantin:{e:{w:56,h:78,iris:"#3a2417",light:"#7d4a2c"},b:["#2a1916",18],by:384},
+ // Mbak Ayu after the wedding, only in the ending: her face of the bakery without the mark on her forehead
+ ayu:{e:{lash:1,w:62,h:90,iris:"#4a2c1d"},b:["#3a211a",11],by:374,lip:"#c23a4c"},
  // only in the story of the bakery. old: lines of age, and a moustache with an edge, or white is lost on the skin
  opa:{old:1,e:{w:50,h:64,iris:"#3d2f2a",light:"#7a5a46"},b:["#f4f1ee",30],by:398,tache:"#fdfbf8"},
  // the minimarket
