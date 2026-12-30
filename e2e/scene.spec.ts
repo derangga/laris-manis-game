@@ -934,6 +934,8 @@ for (const viewport of [
   { width: 640, height: 360 },
   { width: 844, height: 390 },
   { width: 936, height: 390 },
+  // Chrome on an Android phone, with its address bar.
+  { width: 844, height: 291 },
   { width: 1024, height: 768 },
 ]) {
   test.describe(`at ${viewport.width} x ${viewport.height}`, () => {

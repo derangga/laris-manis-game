@@ -71,9 +71,12 @@ export function ShutEyes(
 export const [WIDTH, HEIGHT, BELOW] = [844, 800, 60];
 
 // A place in a picture, given from its left and its bottom, from the left and the bottom of the screen.
+// Up to 936 x 390 the feet and the words over the heads both fit. In a lower window, as beside the bars of
+// a browser, the picture sinks, so that the feet go out and not the words.
 export function placeIn({ view, wide }: Screen, x: number, y: number) {
   const unit = view.width / WIDTH;
-  return { left: x * unit, bottom: (y - (wide ? BELOW : 0)) * unit };
+  const sunk = Math.max(0, unit - 936 / WIDTH) * 390;
+  return { left: x * unit, bottom: (y - (wide ? BELOW : 0)) * unit - sunk };
 }
 
 export function VillagePicture(
