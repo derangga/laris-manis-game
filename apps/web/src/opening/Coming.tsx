@@ -61,64 +61,44 @@ const inPicture = ([left = 0, bottom = 0, width = 0, height = 0]: Place) => ({
   height: `${(height / HEIGHT) * 100}%`,
 });
 
-// Draws the picture that is due, on a canvas as large as one picture. Safari drops frames when it has a
-// whole strip on the screen, however little of it shows.
-function draw(
-  canvas: HTMLCanvasElement,
+// Shows a strip while it moves, on a canvas as large as one picture. Safari drops frames when it has a
+// whole strip on the screen, however little of it shows, and when an animation has a keyframe for each
+// picture: it goes through all of them again on every frame.
+function run(
+  strip: HTMLElement,
   src: string,
   shown: ReadonlyArray<Shown>,
+  width: number,
   [columns, rows]: readonly [number, number],
-  movement: Animation,
   delay: number,
 ) {
+  const movement = strip.animate(
+    { visibility: ["visible", "visible"] },
+    { duration: shown.length * PICTURE_MS, delay, fill: "backwards" },
+  );
+  const canvas = present(strip.querySelector("canvas"), "the canvas of a strip");
   const image = imageOf(src);
-  const [width, height] = [image.naturalWidth / columns, image.naturalHeight / rows];
+  const [wide, high] = [image.naturalWidth / columns, image.naturalHeight / rows];
   // A strip that did not load is not drawn.
-  const context = width ? canvas.getContext("2d") : null;
-  Object.assign(canvas, { width, height });
+  const context = wide ? canvas.getContext("2d") : null;
+  Object.assign(canvas, { width: wide, height: high });
   const tick = () => {
     const due = Math.floor((Number(movement.currentTime) - delay) / PICTURE_MS + 0.5);
-    const { picture } = present(shown[Math.min(shown.length - 1, Math.max(0, due))], "a picture");
+    const at = Math.min(shown.length - 1, Math.max(0, due));
+    const { picture, left } = present(shown[at], "a picture");
+    // With its picture, so that a foot stays where it landed.
+    strip.style.transform = `translateX(${(-left / width) * 100}%)`;
     if (canvas.dataset.picture !== `${picture}`) {
       canvas.dataset.picture = `${picture}`;
-      const [x, y] = [(picture % columns) * width, Math.floor(picture / columns) * height];
-      context?.clearRect(0, 0, width, height);
-      context?.drawImage(image, x, y, width, height, 0, 0, width, height);
+      const [x, y] = [(picture % columns) * wide, Math.floor(picture / columns) * high];
+      context?.clearRect(0, 0, wide, high);
+      context?.drawImage(image, x, y, wide, high, 0, 0, wide, high);
     }
     if (movement.playState !== "finished") {
       requestAnimationFrame(tick);
     }
   };
   tick();
-}
-
-// The same times for the picture and the place, so that a foot stays where it landed.
-function run(
-  strip: HTMLElement,
-  src: string,
-  shown: ReadonlyArray<Shown>,
-  width: number,
-  grid: readonly [number, number],
-  delay: number,
-) {
-  const play = (frame: (shown: Shown) => Keyframe) => {
-    const keyframes = shown.map((one, i) => ({
-      // Half a frame early, or a screen could show one picture twice and leave out the next.
-      offset: Math.max(0, i - 0.5) / shown.length,
-      easing: "step-end",
-      ...frame(one),
-    }));
-    return strip.animate([...keyframes, { ...keyframes.at(-1), offset: 1 }], {
-      duration: shown.length * PICTURE_MS,
-      delay,
-      fill: "backwards",
-    });
-  };
-  // On its own: in one animation with the movement, Safari moves nothing on the graphics processor.
-  const movement = play(({ left }) => ({ transform: `translateX(${(-left / width) * 100}%)` }));
-  play(() => ({ visibility: "visible" }));
-  const canvas = present(strip.querySelector("canvas"), "the canvas of a strip");
-  draw(canvas, src, shown, grid, movement, delay);
 }
 
 // Kept while the children walk, so that no strip is decoded again in the middle of it.

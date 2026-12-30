@@ -9,6 +9,7 @@
 /* Seen only while its animation runs. */
 .coming-strip {
   visibility: hidden;
+  will-change: transform;
 }
 .coming-strip canvas {
   display: block;

@@ -177,6 +177,7 @@ test("Bimo waits outside the picture, walks in and does not go back", async ({ p
     walk?.pause();
     for (const time of [0, 500, 1000, 1500, 2000, 2500, 3000, 4000]) {
       walk!.currentTime = time;
+      await new Promise(requestAnimationFrame);
       found.push(Math.round(one.getBoundingClientRect().left));
     }
     return found;
@@ -189,29 +190,21 @@ test("Bimo waits outside the picture, walks in and does not go back", async ({ p
 test("Bimo walks, stops and waves with a new picture 60 times per second", async ({ page }) => {
   await page.goto("/");
   await tap(page, "Main");
-  const { perSecond, same } = await page
-    .locator(".coming-ready .coming-bimo")
-    .evaluate(async (one) => {
-      const walks = one.getAnimations();
-      const effect = walks[0]!.effect!;
-      // The last keyframe only holds the one before it.
-      const count = (effect as KeyframeEffect).getKeyframes().length - 1;
-      const perPicture = Number(effect.getTiming().duration) / count;
-      const shown: Array<string | undefined> = [];
-      for (let i = 0; i < count; i += 1) {
-        for (const walk of walks) {
-          walk.pause();
-          walk.currentTime = i * perPicture;
-        }
-        await new Promise(requestAnimationFrame);
-        shown.push(one.querySelector("canvas")!.dataset.picture);
-      }
-      return {
-        perSecond: 1000 / perPicture,
-        same: shown.filter((it, i) => it === shown[i - 1]).length,
-      };
-    });
-  expect(perSecond).toBeCloseTo(60);
+  const { count, same } = await page.locator(".coming-ready .coming-bimo").evaluate(async (one) => {
+    const walk = one.getAnimations()[0]!;
+    const perPicture = 1000 / 60;
+    const count = Math.round(Number(walk.effect!.getTiming().duration) / perPicture);
+    const shown: Array<string | undefined> = [];
+    walk.pause();
+    for (let i = 0; i < count; i += 1) {
+      walk.currentTime = i * perPicture;
+      await new Promise(requestAnimationFrame);
+      shown.push(one.querySelector("canvas")!.dataset.picture);
+    }
+    return { count, same: shown.filter((it, i) => it === shown[i - 1]).length };
+  });
+  // The walk of 140, stopping and the wave.
+  expect(count).toBeGreaterThan(300);
   // Only as the wave starts and ends, where the hand is slow.
   expect(same).toBeLessThan(8);
 });
