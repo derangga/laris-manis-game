@@ -1,5 +1,6 @@
-// The scene told before a world's map or a shift. Loaded only with import(), and the scene itself comes through
-// the set of its world, so that the worker keeps it with that world.
+// The scene told before a world's map or a shift, and the ending after 6-4. Loaded only with
+// import(), and the scene itself comes through the set of its world, so that the worker keeps it with
+// that world.
 import type { StageId } from "@laris/game/stages";
 import type { Component } from "solid-js";
 import { StoryScreen } from "../opening/StoryScreen";

@@ -23,9 +23,8 @@ export function MapGate(props: {
   state: Gate;
   gate: WorldMap["gate"];
   boss: StageId;
-  // Absent: there is nothing to open behind the gate, so it stays shut.
-  // shortcut: "Pulang" of World 6 is shut also after 6-4, until #116 builds what it opens.
-  onNext: (() => void) | undefined;
+  // To the next world, or home from the last one.
+  onNext: () => void;
   place: { x: (x: number) => number; y: (y: number) => number };
   wide: boolean;
 }) {
@@ -45,7 +44,7 @@ export function MapGate(props: {
 
   return (
     <Show
-      when={props.state === "open" && props.onNext}
+      when={props.state === "open"}
       fallback={
         <div
           class="map-gate"
@@ -77,8 +76,8 @@ export function MapGate(props: {
         <button
           type="button"
           class="lm lm-gate"
-          aria-label={m.gate_open_label({ name: name() })}
-          onClick={press(() => props.onNext?.())}
+          aria-label={props.gate.open?.() ?? m.gate_open_label({ name: name() })}
+          onClick={press(() => props.onNext())}
         >
           <span>{name()}</span>
         </button>

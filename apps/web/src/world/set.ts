@@ -144,6 +144,8 @@ export type WorldMap = {
     readonly y: number;
     // Of the next world.
     readonly name: () => string;
+    // What the open button says to a screen reader. Absent: "Buka" and the name.
+    readonly open?: () => string;
     // Its width, and how far from the right edge of a small phone its left side stops.
     readonly box?: readonly [width: number, room: number];
     // The locked sign too stays inside a small phone.
@@ -173,9 +175,9 @@ export type WorldSet = {
   // Absent, as the next three: the warung's, which its screens have themselves.
   readonly map?: WorldMap;
   // The scenes of this world, as story/market.tsx. `map`: before the world's first visit. A stage:
-  // before the shift there, after "Mulai".
+  // before the shift there, after "Mulai". `end`: after the world's last stage.
   readonly scenes?: Readonly<
-    Partial<Record<"map" | StageId, () => Promise<{ readonly story: Story }>>>
+    Partial<Record<"map" | "end" | StageId, () => Promise<{ readonly story: Story }>>>
   >;
   // The color of the ropes the board hangs on.
   readonly rope?: "palm-trunk-shade" | "bake-wood-shade" | "tray-shade";

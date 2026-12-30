@@ -1,0 +1,14 @@
+/* The logo over the last picture of the ending, as lm-fade in design/bundle.css. Reduced motion shows
+   it at once (ui/parts.css). */
+.ending-logo {
+  position: absolute;
+  left: calc(50% - 100px);
+  top: 6px;
+  width: 200px;
+  animation: ending-fade 1.6s ease-out;
+}
+@keyframes ending-fade {
+  from {
+    opacity: 0;
+  }
+}

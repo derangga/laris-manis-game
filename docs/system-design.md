@@ -572,7 +572,6 @@ We calculate open stages from progress and never store them.
 - World 6 is the last world. Its gate says "Lulus 6-4 dulu", and needs no 6 stars. After 6-4 it is the button "Pulang", which plays the ending again.
 - The client plays the ending the first time 6-4 gets a star. It knows this from the progress before and after the shift, so nothing extra is stored.
 - The savings jar shows the stars of one world as coins, up to 12. It stands on the counter when a shift ends, and a failed shift never takes coins out. It is calculated from progress too.
-- Until #116 builds the ending, "Pulang" stays shut with "Lulus 6-4 dulu", also after 6-4.
 - 3 stars on all four stages of a world earn its badge: Jagoan Warung, Pasar, Toko Roti, Minimarket, Hypermarket or Cabang. When 6-4 earns both, the badge comes before the ending.
 - A gold star unlocks funny hats and shop decorations.
 - Solo and co-op share one star result for each stage. Co-op stars go to both accounts, and each account keeps its best. Stars saved further on start to count for a new world once the player reaches that stage.
@@ -676,9 +675,24 @@ App: a world's map or a stage is asked for
 ```
 
 - The clock of a shift starts after its scene.
-- No scene plays when a shift is left, or when it starts again from its own screens.
-- A scene is reached once it is seen, or once the stage it comes before has a star (a map: the world's first stage), so one that was passed before it came to the game is listed too. An open stage is not enough. Watching it again saves nothing.
-- A scene is in `apps/web/src/story`. Another one needs its lines, its pictures and its place in `scenes` in the set of its world (`apps/web/src/world`): `map`, or the stage. "Lihat cerita" lists it once it has its entry in `story/list.ts` and its title. The service worker then keeps it with that world. Without its pictures it can still be read.
+- No scene plays when a shift is left, except the ending below, or when it starts again from its own screens.
+- A scene is reached once it is seen, or once the stage it comes before has a star (a map: the world's first stage), so one that was passed before it came to the game is listed too. An open stage is not enough. Watching it again saves nothing. The ending comes after 6-4, and only the star on 6-4 counts for it.
+- A scene is in `apps/web/src/story`. Another one needs its lines, its pictures and its place in `scenes` in the set of its world (`apps/web/src/world`): `map`, the stage, or `end`. "Lihat cerita" lists it once it has its entry in `story/list.ts` and its title. The service worker then keeps it with that world. Without its pictures it can still be read.
+
+The ending is the one scene after a stage. It plays on the same story screen:
+
+```text
+finish a shift: the first star of 6-4 (none saved before, one or more now) -> the ending is due, and downloads ahead
+  -> leave the results or the pause for the map
+     -> the badge first, if it was earned too      E: download fails -> the ending
+     -> import() the ending                        E: download fails -> the map
+        -> twelve lines on five pictures -> the logo -> "Selesai" -> the map
+"Pulang" on the World 6 map -> the same ending -> the map
+                                                   E: download fails -> Nenek's card, "Coba lagi" or the map
+```
+
+- Nothing is saved for it. "Main lagi" and "Ulangi" keep it due. Closing the game before or during it only loses that it plays by itself: "Pulang" and "Lihat cerita" have it once 6-4 has a star.
+- "Lewati" also goes to the map. After the last line it is gone, and so are the dots and the bubble while the logo fades in. With reduced motion the logo is there at once.
 
 ### When a shift fails
 

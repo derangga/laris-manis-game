@@ -35,3 +35,8 @@ test("who passed World 3 before the scenes existed has scenes 1 to 3", () => {
   // Without a star on 3-4, its scene is not reached.
   expect(names(passed(...worlds.slice(0, -1)))).toEqual(["opening", "market", "bakery"]);
 });
+
+test("the ending is reached only by the star on 6-4", () => {
+  expect(names({}, ["ending"])).toEqual(["opening"]);
+  expect(names(passed("6-4"))).toContain("ending");
+});

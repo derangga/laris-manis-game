@@ -1,4 +1,5 @@
 // Choosing Bimo or Tala, as ChoosePlayerScreen of the mockup.
+import type { StageId } from "@laris/game/stages";
 import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { save } from "../save/app";
@@ -31,14 +32,14 @@ export function ChoosePlayerScreen(props: {
   onChoose: (player: Player) => void;
   // Back to the map, keeping the old child.
   onBack?: () => void;
-  // A scene again, offered with the way back.
-  onStory?: (load: () => Promise<Tale>) => void;
+  // A scene again, offered with the way back. `stage`: where in the game it is.
+  onStory?: (load: () => Promise<Tale>, stage: StageId | undefined) => void;
 }) {
   const press = tapGuard();
   const titleId = createUniqueId();
   const [chosen, setChosen] = createSignal(() => props.player);
   let choice!: HTMLElement;
-  const tell = (scene: Scene) => props.onStory?.(() => tale(scene));
+  const tell = (scene: Scene) => props.onStory?.(() => tale(scene), scene.at?.stage);
   // The scenes on the card, while it is up.
   const [listed, setListed] = createSignal<ReadonlyArray<Scene>>();
   const story = () => {

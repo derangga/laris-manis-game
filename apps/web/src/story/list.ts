@@ -12,8 +12,9 @@ export type Scene = {
   readonly name: string;
   // Its heading in docs/game-story.md, or its city.
   readonly title: () => string;
-  // The stage it comes before, and `map`: before the world's map, not the shift. Absent: the opening.
-  readonly at?: { readonly stage: StageId; readonly map?: true };
+  // The stage it comes before, and `map`: before the world's map, not the shift. `end`: it comes after
+  // that stage, not before. Absent: the opening.
+  readonly at?: { readonly stage: StageId; readonly map?: true; readonly end?: true };
 };
 
 // In the order of the story. Another one is its entry here, its title and the files of its scene.
@@ -30,13 +31,16 @@ export const SCENES: ReadonlyArray<Scene> = [
   { name: "yogya", title: m.city_yogya, at: { stage: "6-2" } },
   { name: "bali", title: m.city_bali, at: { stage: "6-3" } },
   { name: "jakarta", title: m.city_jakarta, at: { stage: "6-4" } },
+  { name: "ending", title: m.gate_home, at: { stage: "6-4", end: true } },
 ];
 
 // The scenes the child has reached: seen, or with a star on the stage it comes before, so that one
 // passed before the scene came to the game counts. An open stage is not enough: no title gives the
-// story away.
+// story away. A scene after a stage takes only the star.
 export function reached({ seen, progress }: SaveData) {
-  return SCENES.filter(({ name, at }) => !at || seen?.includes(name) || progress[at.stage]);
+  return SCENES.filter(
+    ({ name, at }) => !at || progress[at.stage] || (!at.end && seen?.includes(name)),
+  );
 }
 
 // A scene as it is told again, so nothing is saved.
@@ -49,5 +53,6 @@ export async function tale({ at }: Scene): Promise<Tale> {
     import("./before"),
   ]);
   const set = await loadMapSet(at.stage);
-  return storyAgain(present(set.scenes?.[at.map ? "map" : at.stage], "a scene"));
+  const before = at.map ? "map" : at.stage;
+  return storyAgain(present(set.scenes?.[at.end ? "end" : before], "a scene"));
 }

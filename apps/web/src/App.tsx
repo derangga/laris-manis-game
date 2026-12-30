@@ -49,6 +49,12 @@ const loadMap = (stage: StageId) => () =>
     onlySolid(stage) ? play.loadMapSet(stage) : play.loadSet(stage),
   );
 
+// Scene 9, after 6-4. Its set is in, or comes with it.
+const loadEnding = () =>
+  Promise.all([import("./story/before"), loadMap("6-4")()]).then(([{ storyAgain }, set]) =>
+    storyAgain(present(set.scenes?.end, "the ending")),
+  );
+
 // The card for a shop that cannot be drawn names its world.
 const cannotDraw = (stage: StageId) => (stage.startsWith("6-") ? "cannotDrawBranch" : "cannotDraw");
 // And World 6 may not speak of the first warung, which the card for no internet does.
@@ -184,8 +190,19 @@ export function App() {
       next,
     );
   };
+  // A scene on its own, and then `next`.
+  const play = (
+    load: () => Promise<Component<{ onDone: () => void }>>,
+    next: () => void,
+    failed?: () => void,
+  ) => void open({ load }, (Tale) => (setTold({ Tale, next }), setScreen("story")), failed);
+  // From the shift that first passes 6-4 until the ending or another stage is asked for. Nothing is
+  // saved.
+  let endingDue = false;
   // A shift needs the screen and the set of its world.
   const openStage = (stage: StageId) => {
+    // A tap past a slow badge gave up the ending too. It must not come after another shift.
+    endingDue = false;
     const opening = open(
       { load: loadWorld(stage) },
       () => after(playScreen.module?.setFor(stage)?.scenes?.[stage], stage, () => setScreen(stage)),
@@ -236,19 +253,34 @@ export function App() {
   const tell = () => void open(openingScreen, () => setScreen("opening"));
   const choose = () => void open(choosingScreen, () => setScreen("choosing"));
   // A scene from "Lihat cerita", and then the choice again.
-  const retell = (load: () => Promise<Component<{ onDone: () => void }>>) =>
-    void open(
-      { load },
-      (Tale) => (setTold({ Tale, next: choose }), setScreen("story")),
-      () => tellTrouble("offline"),
-    );
+  const retell = (
+    load: () => Promise<Component<{ onDone: () => void }>>,
+    stage: StageId | undefined,
+  ) => play(load, choose, () => tellTrouble(stage ? offline(stage) : "offline"));
+
+  // The ending, by itself once and again from "Pulang", and then the map.
+  const goHome = (failed?: () => void) => {
+    endingDue = false;
+    play(loadEnding, () => setScreen("map"), failed);
+  };
+  const pulang = () => goHome(() => tellTrouble("offlineBranch", pulang));
+  const endingIfDue = () => {
+    if (endingDue) {
+      goHome();
+    }
+  };
 
   // From the shift that earns the badge until its result is left.
   let badgeDue = false;
   const finish = (stage: StageId, outcome: Outcome) => {
     // Read first. A signal read is stale after the save, until Solid flushes.
     const earned = earnsBadge(data().progress, stage, outcome);
+    const home = stage === "6-4" && outcome.stars > 0 && !data().progress[stage];
     save.finishShift(stage, outcome);
+    if (home) {
+      endingDue = true;
+      void loadEnding().catch(() => {});
+    }
     if (earned) {
       badgeDue = true;
       void fetchScreen(badgeScreen).catch(() => {});
@@ -262,13 +294,14 @@ export function App() {
     // last one shown: a retry from the card waits for a newer version, and the child can go back a
     // world meanwhile.
     showMap(present(mapOf(stage), "the map of a world"));
-    if (due && badgeScreen.module) {
+    if (!due) {
+      return endingIfDue();
+    }
+    if (badgeScreen.module) {
       return void setScreen("badge");
     }
     // A badge that is slow or fails to download leaves the child on the map, never on the result.
-    if (due) {
-      void open(badgeScreen, () => setScreen("badge"));
-    }
+    void open(badgeScreen, () => setScreen("badge"), endingIfDue);
   };
 
   // The tester's button, only in a playtest. A failed download is tried again at the next map.
@@ -382,6 +415,7 @@ export function App() {
               onWorld={openMap}
               onPlayer={choose}
               onTitle={() => setScreen("title")}
+              onHome={pulang}
             />
           )}
         </Match>
@@ -389,7 +423,10 @@ export function App() {
           {(loaded: NonNullable<typeof badgeScreen.module>) => (
             <loaded.BadgeScreen
               set={playScreen.module?.setFor(map().world.stages[0])}
-              onDone={() => setScreen("map")}
+              onDone={() => {
+                setScreen("map");
+                endingIfDue();
+              }}
             />
           )}
         </Match>

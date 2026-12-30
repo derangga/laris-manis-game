@@ -26,11 +26,15 @@ export type Line<Picture> = {
   readonly place: (screen: Screen) => JSX.CSSProperties;
 };
 
+// What is drawn after the last line, over its picture, and the words for a screen reader.
+type Closing = { readonly words: () => string; readonly View: Component };
+
 export type Scene<Picture> = {
   readonly lines: ReadonlyArray<Line<Picture>>;
   // Stays for the whole scene, so a picture that two lines share does not start again.
   // `at` is the line, counted from 0, and `who` says it.
   readonly pictures: Component<{ picture: Picture; screen: Screen; at: number; who?: Speaker }>;
+  readonly closing?: Closing;
 };
 
 // What stands before the word at `i`.
@@ -49,10 +53,17 @@ const broken = (text: string, starts: ReadonlyArray<number>) =>
 export function StoryScreen<Picture>(props: { scene: Scene<Picture>; onDone: () => void }) {
   const textId = createUniqueId();
   const [at, setAt] = createSignal(0);
-  const line = () => present(props.scene.lines[at()], "a line");
+  const closed = () => at() === props.scene.lines.length;
+  // The closing part has no line of its own, and keeps the last picture.
+  const line = () =>
+    present(props.scene.lines[Math.min(at(), props.scene.lines.length - 1)], "a line");
   let story!: HTMLElement;
 
-  const { next, skip } = storySteps(props.scene.lines.length, setAt, () => props.onDone());
+  const { next, skip } = storySteps(
+    props.scene.lines.length + (props.scene.closing ? 1 : 0),
+    setAt,
+    () => props.onDone(),
+  );
 
   onSettled(() => story.focus({ preventScroll: true }));
 
@@ -71,7 +82,9 @@ export function StoryScreen<Picture>(props: { scene: Scene<Picture>; onDone: () 
             <p id={textId} class="lm-heard" aria-live="polite">
               {/* A new element for each line, or a line with the words of the one before is silent. */}
               <Show when={at() + 1} keyed>
-                {(_: number) => <span>{line().text()}</span>}
+                {(_: number) => (
+                  <span>{closed() ? props.scene.closing?.words() : line().text()}</span>
+                )}
               </Show>
             </p>
             <div class="opening-pictures" aria-hidden="true">
@@ -79,39 +92,50 @@ export function StoryScreen<Picture>(props: { scene: Scene<Picture>; onDone: () 
                 picture={line().picture}
                 screen={screen()}
                 at={at()}
-                who={line().who}
+                who={closed() ? undefined : line().who}
               />
               <Show
-                when={line().who}
+                when={!closed()}
                 fallback={
-                  <div class="opening-sign" style={line().place(screen())}>
-                    {words()}
-                  </div>
+                  <Show when={props.scene.closing} keyed>
+                    {({ View }: Closing) => <View />}
+                  </Show>
                 }
               >
-                <div class="lm-narrow opening-bubble" style={line().place(screen())}>
-                  <SpeechBubble speaker={line().who} tail={line().tail}>
-                    <span class="opening-said">{words()}</span>
-                  </SpeechBubble>
-                </div>
+                <Show
+                  when={line().who}
+                  fallback={
+                    <div class="opening-sign" style={line().place(screen())}>
+                      {words()}
+                    </div>
+                  }
+                >
+                  <div class="lm-narrow opening-bubble" style={line().place(screen())}>
+                    <SpeechBubble speaker={line().who} tail={line().tail}>
+                      <span class="opening-said">{words()}</span>
+                    </SpeechBubble>
+                  </div>
+                </Show>
               </Show>
             </div>
             {/* Not live: it names the dots, and the words above are all that is announced. */}
-            <div
-              class="opening-dots"
-              role="img"
-              aria-label={m.picture_count({ number: at() + 1, count: props.scene.lines.length })}
-            >
-              {props.scene.lines.map((_, i) => (
-                <span class={{ "opening-dot-on": i <= at() }} />
-              ))}
-            </div>
+            <Show when={!closed()}>
+              <div
+                class="opening-dots"
+                role="img"
+                aria-label={m.picture_count({ number: at() + 1, count: props.scene.lines.length })}
+              >
+                {props.scene.lines.map((_, i) => (
+                  <span class={{ "opening-dot-on": i <= at() }} />
+                ))}
+              </div>
+            </Show>
             <div class="opening-buttons">
               <Show when={at() < props.scene.lines.length - 1}>
                 <QuietButton onClick={skip}>{m.skip()}</QuietButton>
               </Show>
               <button type="button" class="lm lm-button" onClick={next}>
-                {m.next()}
+                {closed() ? m.finish() : m.next()}
               </button>
             </div>
           </section>

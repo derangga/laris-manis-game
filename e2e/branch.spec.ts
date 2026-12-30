@@ -1,7 +1,7 @@
 // From a finished hypermarket into the branches, which are only 3D.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { shiftToReport, solveReport, tapWhenReady } from "./play";
+import { endShift, shiftToReport, solveReport, tapWhenReady } from "./play";
 
 let errors: Array<string>;
 
@@ -40,7 +40,7 @@ async function start(page: Page, more: Record<string, ReturnType<typeof earned>>
     failsInARow: {},
     settings: { timer: true, sound: false, music: false },
     profileId: null,
-    seen: ["hypermarket", "grandopening", "branches", "bandung"],
+    seen: ["hypermarket", "grandopening", "branches", "bandung", "jakarta"],
   });
   // Once, so a reload keeps what was played.
   await page.addInitScript((value) => {
@@ -120,12 +120,173 @@ test("a reload during the report keeps the shift", async ({ page }) => {
   expect((await saved(page)).failsInARow["6-1"]).toBe(0);
 });
 
+// 6-1 to 6-3 passed with 3 stars, and no star on 6-4.
+const BEFORE_HOME = { ...FIVE, "6-1": earned(3), "6-2": earned(3), "6-3": earned(3) };
+const PULANG = "Pulang, lihat akhir cerita lagi";
+const pulang = (page: Page) => button(page, PULANG);
+const ending = (page: Page) => page.getByRole("img", { name: "Bagian 1 dari 12" });
+const scene = (page: Page) => page.locator(".opening");
+
+// Passes 6-4, through the report, to its result. 2 customers earn one star, 3 earn three.
+async function passHome(page: Page, customers: number) {
+  await playToReport(page, /^Jakarta 6-4, /, customers);
+  await solveReport(page);
+  await tapWhenReady(page, page.locator(".report-next button"));
+  await expect(button(page, "Main lagi")).toBeVisible();
+}
+
+// Real time, for the ending to open if it wrongly did: the page's own timers are stopped.
+async function noEnding(page: Page) {
+  await page.waitForTimeout(1000);
+  await expect(branches(page)).toBeVisible();
+  await expect(scene(page)).toHaveCount(0);
+}
+
+test("the first pass of 6-4 with one star plays the ending once", async ({ page }) => {
+  test.slow();
+  await start(page, BEFORE_HOME);
+  await expect(page.getByRole("img", { name: /^Pulang .*Lulus 6-4 dulu/ })).toBeVisible();
+  await passHome(page, 2);
+  await tap(page, "Lanjut");
+  await expect(ending(page)).toBeVisible();
+  await tap(page, "Lewati");
+  await expect(branches(page)).toBeFocused();
+  await expect(pulang(page)).toBeVisible();
+
+  await passHome(page, 2);
+  await tap(page, "Lanjut");
+  await noEnding(page);
+});
+
+test("a failed 6-4 plays no ending", async ({ page }) => {
+  await start(page, BEFORE_HOME);
+  await tap(page, /^Jakarta 6-4, /);
+  await tap(page, "Mulai");
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  await endShift(page);
+  await endShift(page);
+  await tap(page, "Peta");
+  await noEnding(page);
+  await expect(pulang(page)).toHaveCount(0);
+});
+
+test("a badge of the same shift comes before the ending", async ({ page }) => {
+  test.slow();
+  await start(page, BEFORE_HOME);
+  await passHome(page, 3);
+  await tap(page, "Lanjut");
+  await expect(page.getByRole("heading", { name: "Jagoan Cabang!" })).toBeVisible();
+  await expect(scene(page)).toHaveCount(0);
+  await tap(page, "Lanjut");
+  await expect(ending(page)).toBeVisible();
+});
+
+test("Main lagi keeps the ending for when the child leaves", async ({ page }) => {
+  test.slow();
+  await start(page, BEFORE_HOME);
+  await passHome(page, 2);
+  await tap(page, "Main lagi");
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(scene(page)).toHaveCount(0);
+  await tap(page, "Jeda");
+  await tap(page, "Peta");
+  await expect(ending(page)).toBeVisible();
+});
+
+test("a reload during the ending keeps the star and Pulang", async ({ page }) => {
+  test.slow();
+  await start(page, BEFORE_HOME);
+  await passHome(page, 2);
+  await tap(page, "Lanjut");
+  await expect(ending(page)).toBeVisible();
+  await page.reload();
+  await tap(page, "Main");
+  await expect(button(page, "Jakarta 6-4, sudah lulus, 1 bintang")).toBeVisible();
+  await expect(scene(page)).toHaveCount(0);
+  await tap(page, PULANG);
+  await expect(ending(page)).toBeVisible();
+});
+
+test.describe("the ending with a download that fails", () => {
+  // The worker would answer in the place of the test.
+  test.use({ serviceWorkers: "block" });
+
+  // Aborts the chunks that have all of `words`, and counts them.
+  async function lose(page: Page, ...words: Array<string>) {
+    const lost = { count: 0 };
+    await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      const code = await response.text();
+      if (words.every((word) => code.includes(word))) {
+        lost.count++;
+        return route.abort();
+      }
+      return route.fulfill({ response });
+    });
+    return lost;
+  }
+
+  test("leaves the child on the map", async ({ page }) => {
+    test.slow();
+    const lost = await lose(page, "scene-ending-1", "name:`ending`");
+    await start(page, BEFORE_HOME);
+    await passHome(page, 2);
+    await tap(page, "Lanjut");
+    await noEnding(page);
+    expect(lost.count).toBeGreaterThan(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(pulang(page)).toBeVisible();
+  });
+
+  test("of the badge still leads to the ending", async ({ page }) => {
+    test.slow();
+    const lost = await lose(page, "badge-board");
+    await start(page, BEFORE_HOME);
+    await passHome(page, 3);
+    await tap(page, "Lanjut");
+    await expect(ending(page)).toBeVisible();
+    expect(lost.count).toBeGreaterThan(0);
+  });
+
+  test("does not come after a later shift, once a tap gave up a slow badge", async ({ page }) => {
+    test.slow();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = 0;
+    await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      if ((await response.text()).includes("badge-board")) {
+        asked++;
+        await held;
+      }
+      await route.fulfill({ response });
+    });
+    await start(page, BEFORE_HOME);
+    await passHome(page, 3);
+    await tap(page, "Lanjut");
+    await page.getByRole("img", { name: "12 dari 12 bintang" }).click();
+    release();
+    await noEnding(page);
+    expect(asked).toBeGreaterThan(0);
+
+    await tap(page, /^Bandung 6-1, /);
+    await tap(page, "Mulai");
+    await expect(page.locator(".shift-solid")).toBeVisible();
+    await endShift(page);
+    await endShift(page);
+    await tap(page, "Peta");
+    await noEnding(page);
+  });
+});
+
 for (const leave of ["Ulangi", "Peta"]) {
   test(`the badge earned in 6-4 comes after "${leave}" in the report's pause`, async ({ page }) => {
     test.slow();
     await start(page, { ...FIVE, ...stagesOf([6], 3), "6-4": earned(2) });
-    // The way home stays shut until #116.
-    await expect(page.getByRole("img", { name: /^Pulang .*Lulus 6-4 dulu/ })).toBeVisible();
+    // 6-4 was passed before, so the way home is open and no ending plays by itself.
+    await expect(pulang(page)).toBeVisible();
     await playToReport(page, /^Jakarta 6-4, sudah lulus/, 3);
     await tap(page, "Jeda");
     await tap(page, leave);
@@ -133,7 +294,7 @@ for (const leave of ["Ulangi", "Peta"]) {
     await tap(page, "Lanjut");
     await expect(page.getByRole("img", { name: "Lencana Jagoan Cabang" })).toBeVisible();
     await expect(page.getByRole("img", { name: "12 dari 12 bintang" })).toBeVisible();
-    await expect(button(page, "Buka Pulang")).toHaveCount(0);
+    await noEnding(page);
   });
 }
 

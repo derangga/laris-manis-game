@@ -54,6 +54,13 @@ export const branchMap: WorldMap = {
   },
   // Beside the bus.
   badge: { art: branchBadge, label: m.badge_label_branch, spot: [88, 122] },
-  // The way home, which needs no stars. #116 builds what it opens.
-  gate: { x: 718, y: 60, name: m.gate_home, inside: true, box: [170, 178] },
+  // The way home, which needs no stars.
+  gate: {
+    x: 718,
+    y: 60,
+    name: m.gate_home,
+    open: m.gate_home_open,
+    inside: true,
+    box: [170, 178],
+  },
 };

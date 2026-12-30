@@ -689,7 +689,7 @@ test.describe("Lihat cerita", () => {
         ),
       );
       await tap(page, "Lihat cerita");
-      await expect(card(page).getByRole("listitem")).toHaveCount(12);
+      await expect(card(page).getByRole("listitem")).toHaveCount(13);
       await card(page).evaluate((dialog) =>
         Promise.all(dialog.getAnimations().map((one) => one.finished)),
       );
@@ -719,6 +719,17 @@ test.describe("Lihat cerita", () => {
     });
   });
 
+  test("has the ending as Pulang, which returns to the choice", async ({ page }) => {
+    await open(page, HOME);
+    const before = await raw(page);
+    await tap(page, "Lihat cerita");
+    await tap(page, "Pulang");
+    await expect(line(page, 1, 12)).toBeVisible();
+    await tap(page, "Lewati");
+    await expect(choice(page)).toBeVisible();
+    expect(await raw(page)).toBe(before);
+  });
+
   test("a card closed before the scene is in plays nothing", async ({ page }) => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -744,6 +755,22 @@ test.describe("Lihat cerita", () => {
     await expect(scene(page)).toHaveCount(0);
   });
 
+  test("a scene of World 6 that does not download does not name the warung", async ({ page }) => {
+    await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+      const response = await route.fetch();
+      const code = await response.text();
+      return code.includes("scene-ending-1") && code.includes("name:`ending`")
+        ? route.abort()
+        : route.fulfill({ response });
+    });
+    await open(page, HOME);
+    await tap(page, "Lihat cerita");
+    await tap(page, "Pulang");
+    await expect(
+      page.getByRole("dialog", { name: /^Internetnya putus\. Kamu masih bisa main di toko lain/ }),
+    ).toBeVisible();
+  });
+
   test("a scene that does not download gets Nenek's card, and the game goes on", async ({
     page,
   }) => {
@@ -766,17 +793,111 @@ test.describe("Lihat cerita", () => {
   });
 });
 
-// Words that reach past the window, or cover a face, the dots or a button.
-const faults = (page: Page) =>
-  page.evaluate(() => {
+// 6-4 is passed, so "Pulang" is open.
+const HOME = { ...BEFORE_BRANCHES, "6-1": TWO, "6-2": TWO, "6-3": TWO, "6-4": TWO };
+const pulang = (page: Page) => tap(page, "Pulang, lihat akhir cerita lagi");
+async function toEnding(page: Page) {
+  await tap(page, "Main");
+  await pulang(page);
+}
+
+test.describe("the ending from Pulang", () => {
+  test("has the logo after the last line only, and Selesai and Lewati lead to the map", async ({
+    page,
+  }) => {
+    await start(page, HOME);
+    await toEnding(page);
+    const before = await saved(page);
+    for (let at = 1; at <= 12; at++) {
+      await expect(line(page, at, 12)).toBeVisible();
+      await expect(page.locator(".ending-logo")).toHaveCount(0);
+      await tap(page, "Lanjut");
+    }
+    await expect(page.locator(".ending-logo")).toBeVisible();
+    await expect(page.locator(".opening [aria-live]")).toHaveText("Laris Manis");
+    await expect(page.locator(".opening-bubble, .opening-sign, .opening-dots")).toHaveCount(0);
+    await expect(page.locator(".opening").getByRole("button")).toHaveText(["Selesai"]);
+    await tap(page, "Selesai");
+    await expect(branches(page)).toBeFocused();
+
+    await pulang(page);
+    await tap(page, "Lewati");
+    await expect(branches(page)).toBeFocused();
+    expect(await saved(page)).toEqual(before);
+  });
+
+  test("with reduced motion has the logo at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await start(page, HOME);
+    await toEnding(page);
+    await read(page, 12);
+    await expect(page.locator(".ending-logo")).toHaveCSS("animation-name", "none");
+  });
+
+  test.describe("with a download that fails", () => {
+    // The worker would answer in the place of the test.
+    test.use({ serviceWorkers: "block" });
+
+    test("without its pictures the ending can still be read and passed", async ({ page }) => {
+      await page.route(/scene-ending-[^/]*\.webp$/, (route) => route.abort());
+      await start(page, HOME);
+      await toEnding(page);
+      await expect(page.locator(".opening-bubble")).toContainText("Nek, toko kita");
+      await read(page, 12);
+      await tap(page, "Selesai");
+      await expect(branches(page)).toBeVisible();
+    });
+
+    test("without the ending Nenek's card comes, with a retry", async ({ page }) => {
+      await page.route(/\/assets\/[^/]+\.js$/, async (route) => {
+        const response = await route.fetch();
+        const code = await response.text();
+        return code.includes("scene-ending-1") && code.includes("name:`ending`")
+          ? route.abort()
+          : route.fulfill({ response });
+      });
+      await start(page, HOME);
+      await toEnding(page);
+      await expect(
+        page.getByRole("dialog", {
+          name: /^Internetnya putus\. Kamu masih bisa main di toko lain/,
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toBeVisible();
+      await tap(page, "Peta");
+      await expect(branches(page)).toBeVisible();
+    });
+  });
+});
+
+// Words that reach past the window, or cover a face, the dots or a button. `more`: faces that do not
+// blink, by their eyes in the units of the picture.
+const faults = (page: Page, more: ReadonlyArray<readonly [number, number]> = []) =>
+  page.evaluate((more) => {
     const boxes = (selector: string) =>
       [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect());
     const eyes = boxes(".village-picture:not([hidden]) .shut-eyes");
+    const picture = boxes(".village-picture:not([hidden]) > div")[0]!;
+    const unit = picture.width / 844;
+    // As large as a pair of shut eyes.
+    eyes.push(
+      ...more.map(
+        ([x, y]) =>
+          new DOMRect(
+            picture.left + (x - 60) * unit,
+            picture.bottom - (y + 32) * unit,
+            120 * unit,
+            64 * unit,
+          ),
+      ),
+    );
     const kept = [...eyes, ...boxes(".opening-dots span"), ...boxes(".opening-buttons button")];
-    const found: Array<string> = eyes.length < 2 ? ["no eyes"] : [];
-    for (const element of document.querySelectorAll(".opening-bubble")) {
-      // With the tail, which hangs under the bubble.
-      for (const part of [element, ...element.querySelectorAll("*")]) {
+    const found: Array<string> = eyes.length < 2 && more.length === 0 ? ["no eyes"] : [];
+    const words = ".opening-bubble, .opening-sign, .ending-logo";
+    for (const element of document.querySelectorAll(words)) {
+      // With the tail, which hangs under the bubble. The logo's ropes reach out of the window.
+      const parts = element.matches(".ending-logo") ? [] : element.querySelectorAll("*");
+      for (const part of [element, ...parts]) {
         const { left, top, right, bottom } = part.getBoundingClientRect();
         if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) {
           found.push(`${element.textContent} is outside the window`);
@@ -789,7 +910,20 @@ const faults = (page: Page) =>
       }
     }
     return [...new Set(found)];
-  });
+  }, more);
+
+// Who does not blink in each picture of the ending: Oyen, and Nenek, who smiles with her eyes shut.
+const SMILING: Partial<Record<number, ReadonlyArray<readonly [number, number]>>> = {
+  1: [
+    [154, 262],
+    [600, 282],
+  ],
+  2: [[738, 244]],
+  4: [[400, 250]],
+  5: [[432, 268]],
+};
+// The picture of each line of the ending.
+const ENDING = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5];
 
 for (const viewport of [
   { width: 640, height: 360 },
@@ -808,6 +942,7 @@ for (const viewport of [
       ["hypermarket", BEFORE_HYPERMARKET, (page: Page) => tap(page, "Main"), 5],
       ["grandopening", BEFORE_HYPERMARKET, toShop, 4],
       ["branches", BEFORE_BRANCHES, (page: Page) => tap(page, "Main"), 5],
+      ["ending", HOME, toEnding, 12],
       ...CITIES.map(
         (city) => [city.scene, beforeCity(city), (page: Page) => toCity(page, city), 2] as const,
       ),
@@ -817,8 +952,10 @@ for (const viewport of [
       }, info) => {
         await start(page, progress);
         await open(page);
-        for (let at = 1; at <= of; at++) {
-          await expect(line(page, at, of)).toBeVisible();
+        const ending = name === "ending";
+        // The ending has one step more: the logo, without dots.
+        for (let at = 1; at <= of + (ending ? 1 : 0); at++) {
+          await expect(at > of ? page.locator(".ending-logo") : line(page, at, of)).toBeVisible();
           await expect
             .poll(() =>
               page
@@ -826,14 +963,15 @@ for (const viewport of [
                 .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
             )
             .toBe(true);
-          expect(await faults(page)).toEqual([]);
+          const picture = ENDING[Math.min(at, of) - 1];
+          expect(await faults(page, ending ? SMILING[picture!] : [])).toEqual([]);
           const shots = process.env["SHOTS"];
           if (shots && info.project.name === "chromium") {
             await page.screenshot({
               path: `${shots}/${name}-${viewport.width}x${viewport.height}-${at}.png`,
             });
           }
-          await tap(page, "Lanjut");
+          await tap(page, at > of ? "Selesai" : "Lanjut");
         }
       });
     }

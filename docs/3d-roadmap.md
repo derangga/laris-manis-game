@@ -27,7 +27,7 @@ Worlds 3 and 4, the bakery and the minimarket, are built in the same look since 
 
 World 5, the hypermarket, is built since 27 December 2026, and it exists only in the village look. Its plan is [3d-world-5-plan.md](3d-world-5-plan.md). A slow phone does not get a 2D shift there, but the same 3D without outlines and moving shadows. The owner approved Claude's recommendations in advance, and has not seen the result yet.
 
-World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, and has its scenes. Its own sounds (#118) and the ending (#116) are still to come.
+World 6, the four branches, has a plan since 29 December 2026: [3d-world-6-plan.md](3d-world-6-plan.md). Like World 5 it exists only in the village look. It is built and open since #115, and has its scenes. Its own sounds (#118) are still to come.
 
 | Step | State in the village look |
 |---|---|
@@ -189,7 +189,7 @@ If we choose 3D, the shift drawings of Worlds 4 to 6 would be made twice.
 ## 7. Not in this plan
 
 - Co-op screens in 3D. They have the same shop, so look at them after step 6.
-- The ending of World 6 is in the look of the village, as every scene before it: its pictures are made (#108), and #116 plays it.
+- The ending of World 6 is in the look of the village, as every scene before it: its pictures are made (#108), and the game plays it (#116).
 - Bimo and Tala as models. They are never in a solo shift.
 - A camera that the child can turn, real shadows, image textures, and WebGPU
 - Bought or generated models

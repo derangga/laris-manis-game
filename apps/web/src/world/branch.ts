@@ -68,6 +68,7 @@ export const branch: WorldSet = {
     "6-2": () => import("../story/yogya"),
     "6-3": () => import("../story/bali"),
     "6-4": () => import("../story/jakarta"),
+    end: () => import("../story/ending"),
   },
   rope: "tray-shade",
   // The mockup hangs it on the same gray strings as the minimarket's.

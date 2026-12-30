@@ -52,6 +52,8 @@ export function MapScreen(props: {
   onWorld: (stage: StageId) => void;
   onPlayer: () => void;
   onTitle: () => void;
+  // Behind the gate of the last world.
+  onHome: () => void;
 }) {
   // A double tap on Lanjut or Peta must not open a stage.
   const press = tapGuard();
@@ -232,7 +234,12 @@ export function MapScreen(props: {
               state={gate(props.progress, world())}
               gate={props.map.gate}
               boss={world().stages[3]}
-              onNext={after && (() => (walk ? walk.leave(after, () => goTo(after)) : goTo(after)))}
+              onNext={() => {
+                if (!after) {
+                  return props.onHome();
+                }
+                return walk ? walk.leave(after, () => goTo(after)) : goTo(after);
+              }}
               place={place()}
               wide={screen().wide}
             />
