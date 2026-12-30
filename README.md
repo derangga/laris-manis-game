@@ -1,33 +1,95 @@
 # Laris Manis
 
-**Bantu Nenek, jadi Jagoan Warung!**
+**Bantu Nenek, jadi Jagoan Warung!** (Help Grandma and become the star of the shop!)
 
-A web game for children aged 7 to 10. They help their grandma run her warung and do the math themselves, because the register never adds anything up. It plays alone, or later with a friend online.
+Laris Manis is a web game that helps children aged 7 to 10 practice math. They run a shop for Nenek, their grandma. The cash register never adds anything up, so the children do the math themselves.
 
-The solo game is built: a story, six worlds with four stages each, and an ending, all in 3D. Co-op and accounts come next. [Local development](docs/local-development.md) says how to run it.
+The game is in 3D and in Indonesian. It runs in the browser on a phone, a tablet, or a computer.
+
+## The six worlds
+
+Each world has four stages. A story connects the worlds, from Nenek's small warung to her shops in four cities.
+
+| World | Shop | What children practice |
+|---|---|---|
+| 1 | Warung, a small neighborhood shop | Adding prices |
+| 2 | Market stall | Giving change |
+| 3 | Bakery | Multiplying, and packing boxes of 10 |
+| 4 | Minimarket | Finding a missing price, and serving two queues |
+| 5 | Hypermarket | Discounts, and "buy two, get one free" |
+| 6 | Branches in four cities | Percentages, and counting in tens |
+
+After a child opens a world for the first time, it also works without internet.
+
+## What is ready
+
+- **Playing alone** is built, and we will release it first.
+- **Playing with a friend online** comes later. It is designed but not built.
+- **Accounts** also come later. Until then, the stars stay in the browser on that device.
+
+## Run the game on your computer
+
+You need [Bun](https://bun.sh). `package.json` names the version. If you use Nix, `nix develop` installs it for you.
+
+1. Install the packages:
+
+   ```sh
+   bun install
+   ```
+
+2. Copy the settings file. It works without changes.
+
+   ```sh
+   cp .env.example .env
+   ```
+
+3. Start the game:
+
+   ```sh
+   bun run dev
+   ```
+
+4. Open `http://localhost:5173`.
+
+To run the tests or play on a phone, read [local development](docs/local-development.md).
 
 ## Documents
 
-| Read | For |
-|---|---|
-| [Game story](docs/game-story.md) | The story, the characters and the script |
-| [Tech stack](docs/tech-stack.md) | Tools, project structure and build order |
-| [System design](docs/system-design.md) | The rules of the game as code, solo play, accounts, co-op and the API |
-| [Database design](docs/database-design.md) | Everything the game stores |
-| [Design system](docs/design-system.md) | Screens, parts and art rules |
-| [Design source](design/README.md) | Design rules, the values of the colors and sizes, and the 3D models with their scripts |
-| [Sound design](docs/sound-design.md) | Every effect and music track |
-| [Local development](docs/local-development.md) | How to run and test the game |
-| [Formal verification](docs/formal-verification.md) | What the TLA+ models in [`specs/`](specs) check |
-| [Release plan](docs/release-plan.md) | Previews, production and what to watch |
-| [Playtest plan](docs/playtest-plan.md) | How to test with children |
-| [Privacy and consent](docs/privacy-and-consent.md) | Texts for parents and the risk assessment |
-| [WebGPU test](docs/3d-webgpu-plan.md) | How we decide between WebGPU and WebGL2. It waits for the runs on two phones. |
+To work on the game:
 
-## Check the models
+| Read | To learn |
+|---|---|
+| [Local development](docs/local-development.md) | How to run and test the game |
+| [Tech stack](docs/tech-stack.md) | Which tools we use and why, and where the code is |
+| [System design](docs/system-design.md) | The rules of the game, and the plans for accounts and online play |
+| [WebGPU test](docs/3d-webgpu-plan.md) | How we will choose between two ways to draw the game |
+
+To change how it looks, sounds, or reads:
+
+| Read | To learn |
+|---|---|
+| [Game story](docs/game-story.md) | The story, the characters, and the script |
+| [Design system](docs/design-system.md) | What we decided for the screens of each world |
+| [Design source](design/README.md) | The colors, sizes, and art rules, and how we make the 3D models |
+| [Sound design](docs/sound-design.md) | Every sound effect and music track |
+
+To test and release it:
+
+| Read | To learn |
+|---|---|
+| [Playtest plan](docs/playtest-plan.md) | How to test the game with children |
+| [Release plan](docs/release-plan.md) | How a change reaches players |
+| [Privacy and consent](docs/privacy-and-consent.md) | What we tell parents, and the risk assessment |
+
+For accounts and online play, which come later:
+
+| Read | To learn |
+|---|---|
+| [Database design](docs/database-design.md) | What the game will store |
+| [Formal verification](docs/formal-verification.md) | How we check the design of online play for mistakes before we build it |
+
+To check that design, run this command. All 12 checks must pass.
 
 ```sh
 bunx everystate@0.4.14 test specs/suite.json
 ```
-
-All 12 checks must pass.

@@ -243,7 +243,6 @@ Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the w
 ## The owner's rules for this work
 
 - Commit only when the owner says so.
-- Work on branch `3d-warung` in this folder. Other sessions use the other folders of this project.
 - No paid tools and no downloaded models.
 - No three.js or other 3D library. No FBX: the game uses `.glb`.
 - The owner is new to Blender. Say exactly where to click.

@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 6, 24 December 2026. Step 0 is built: an empty client with the renderer and sound test pages. The rest is still the plan for how local development must work. Section 9 lists what to build and when. Once a command exists, this document becomes its guide.
+Draft 6, 24 December 2026. The solo game is built, and this is the guide to run and test it. What needs the Worker, the Room, D1 or a sign-in is still the plan for accounts and co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 
@@ -246,30 +246,7 @@ Never write a `fetch` call or a response type by hand.
 
 ## 9. What to build
 
-### Step 0: renderer test
-
-- [x] Repo with Nix, Bun, Vite, lint and type checks
-- [x] `bun run dev:solo` and `bun run dev:lan`
-- [x] `/dev/renderer` with placeholder shapes
-- [x] Frames per second display
-- [x] Drawing sideways, with `toGame()` for touches
-
-Finished when a new clone reaches the renderer page with only the steps in section 3.
-
-### Step 1: solo
-
-- [ ] `/dev/shift` with `stage`, `seed`, `speed` and `timer`
-- [ ] Dev panel with answers, results and unlock
-- [ ] The opening, choosing Bimo or Tala, and saving the choice
-- [ ] The guided first customer in 1-1
-- [ ] The service worker, the manifest and the icons, and `bun run preview`
-- [ ] The messages for problems
-- [ ] The tablet layout
-- [ ] The playtest log, only with `?playtest=1`
-- [ ] `/dev/art` with all World 1 art
-- [ ] `bun run test` for `packages/game`
-
-Finished when solo play works with Wi-Fi turned off.
+Steps 0 and 1, the renderer test and the solo game, are built.
 
 ### Step 2: accounts and co-op
 
