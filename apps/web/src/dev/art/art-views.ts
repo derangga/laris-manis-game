@@ -21,7 +21,6 @@ import { sum } from "../../opening/sum";
 import type { Text } from "../../opening/sum";
 import { present } from "../../present";
 import { jarDrawings as jar } from "../../result/SavingsJar";
-import { turnLayers } from "../../turn/art";
 import { at, fill } from "../../ui/layers";
 import type { Layer } from "../../ui/layers";
 import { oyenLayers } from "../../ui/Oyen";
@@ -153,15 +152,6 @@ function closedScreen(width: number, height: number): ArtView {
   };
 }
 
-function turnPhone(width: number, height: number): ArtView {
-  return {
-    label: `turn the phone ${width} x ${height}`,
-    width,
-    height,
-    layers: turnLayers(width, height, height > 740, true),
-  };
-}
-
 const WHO = ["bimo", "tala"] as const;
 const MOODS = ["calm", "determined"] as const;
 
@@ -233,11 +223,6 @@ export const artGroups: ReadonlyArray<ArtGroup> = [
         ...sum(0, 0, small),
       })),
     ],
-  },
-  {
-    title: "Turn the phone",
-    background: "wall",
-    views: [turnPhone(390, 844), turnPhone(360, 640)],
   },
   {
     title: "Screen icons",

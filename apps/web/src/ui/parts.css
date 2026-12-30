@@ -859,11 +859,6 @@ button.lm.lm-player-face {
   transform-origin: 50% -20%;
   animation: lm-swing 5s ease-in-out infinite;
 }
-.lm-turn {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: lm-turn 3.6s cubic-bezier(0.77, 0, 0.175, 1) infinite;
-}
 @keyframes lm-swing {
   0%,
   100% {
@@ -871,16 +866,6 @@ button.lm.lm-player-face {
   }
   50% {
     transform: rotate(0.6deg);
-  }
-}
-@keyframes lm-turn {
-  0%,
-  18% {
-    transform: rotate(-90deg);
-  }
-  42%,
-  100% {
-    transform: rotate(0);
   }
 }
 @keyframes lm-breathe {
@@ -966,7 +951,6 @@ button.lm.lm-player-face {
   .lm-pop,
   .lm-point,
   .lm-swing,
-  .lm-turn,
   .lm-star-in {
     animation: none !important;
   }

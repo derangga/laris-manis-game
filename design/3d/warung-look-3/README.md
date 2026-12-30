@@ -59,6 +59,7 @@ The film and the village of World 1:
 | `scripts/title.mjs` | Makes `village.webp` and `village-large.webp` in `apps/web/src/title`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
 | `scripts/map.py` | Makes the World 1 map in `apps/web/src/map`: `warung.webp`, both children standing, and `road.json`, the way they walk. Its first lines have the command. The circles of the stages are in `apps/web/src/map/spots.ts`; a stage that moves needs both. |
 | `scripts/story.py` | Makes the still pictures of the game: the four of the story, the choice of a child, the badge of World 1 and Nenek on her cards, with the shut eyes of everyone in them. In the first one Bimo and Tala walk in and wave, from a strip of pictures each (`Coming.tsx`). They go to `opening`, `title`, `badge` and `ui` in `apps/web/src`. Its first lines have the command. The places of the words are in `OpeningScreen.tsx`; a person who moves may need new ones, and `e2e/story.spec.ts` tells you if words cover a face. |
+| `scripts/turn.py` | Makes `turn.webp` in `apps/web/src/turn`, the picture behind the portrait screen: Oyen alone on the counter. It runs `story.py` up to its pictures. |
 
 Worlds 2 to 5:
 

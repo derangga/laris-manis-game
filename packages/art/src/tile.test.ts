@@ -15,7 +15,6 @@ import * as screenIcons from "./screen-icons";
 import * as stages from "./stages";
 import { confetti } from "./cheer";
 import { star, starEmpty, starGold } from "./stars";
-import * as turnPhone from "./turn-phone";
 import { goodsPool } from "./goods";
 import * as goods from "./goods";
 import * as icons from "./icons";
@@ -36,7 +35,7 @@ const drawings: Array<Drawing> = [
   faceHappy,
   ...Object.values(regulars).flatMap((parts) => Object.values(parts)),
   // The screens' art.
-  ...[closed, screenIcons, stages, turnPhone].flatMap((group) => Object.values(group)),
+  ...[closed, screenIcons, stages].flatMap((group) => Object.values(group)),
   badge,
   logo,
   confetti,

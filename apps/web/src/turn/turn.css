@@ -1,4 +1,4 @@
-/* The portrait screen. The numbers are the mockup's, in design/bundle.js. */
+/* The portrait screen. The numbers of the sign and the button are the mockup's, in design/bundle.js. */
 dialog.turn {
   position: fixed;
   inset: 0;
@@ -10,9 +10,19 @@ dialog.turn {
   border: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
-  background: var(--shop-wall);
+  /* The sky of the village, until the picture is in. */
+  background: #a9dff0;
   color: var(--ink);
   overflow: hidden;
+}
+/* Fills the screen, under the safe areas too. A wider window shows less of the top and the bottom. */
+.turn-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
 }
 .turn-fit {
   position: relative;

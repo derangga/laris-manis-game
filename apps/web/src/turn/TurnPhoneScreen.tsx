@@ -1,13 +1,13 @@
-// The only portrait screen, as TurnPhoneScreen of the mockup. A computer has nothing to turn, so there
-// it asks for a wider window.
+// The only portrait screen: Oyen at the warung under a sign that says what to do. A computer has nothing
+// to turn, so there it asks for a wider window.
 import { createSignal, createUniqueId, onSettled } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
-import { Layers } from "../ui/layers";
-import { turnLayers } from "./art";
 import { enterLandscape } from "./enter-landscape";
 import { blocked, drawSideways } from "./portrait";
+// Made by design/3d/warung-look-3/scripts/turn.py.
+import picture from "./turn.webp";
 import "./turn.css";
 
 // The page's active element is an HTML or SVG one, and both take the focus.
@@ -84,6 +84,7 @@ export function TurnPhoneScreen() {
       onCancel={(event) => event.preventDefault()}
       onClose={() => blocked() && dialog.showModal()}
     >
+      <img class="turn-picture" src={picture} alt="" />
       <div class="turn-fit" ref={(element) => (fit = element)}>
         <div
           class={["lm turn-view", { "turn-tall": view().tall }]}
@@ -93,7 +94,6 @@ export function TurnPhoneScreen() {
             transform: `scale(${view().scale})`,
           }}
         >
-          <Layers layers={turnLayers(view().width, view().height, view().tall, finger)} />
           <div class="turn-sign lm-swing">
             <span class="turn-rope" />
             <span class="turn-rope" />
