@@ -18,6 +18,7 @@ import { asked2d, onlySolid } from "./shift/view";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
+import { enterLandscape } from "./turn/enter-landscape";
 import { blocked, watchTurn } from "./turn/portrait";
 import type { Story } from "./story/before";
 import type * as Turn from "./turn/TurnPhoneScreen";
@@ -376,6 +377,10 @@ export function App() {
         <Match when={screen() === "title"}>
           <TitleScreen
             onPlay={() => {
+              // A phone or a tablet, as in TurnPhoneScreen.
+              if (matchMedia("(pointer: coarse)").matches) {
+                void enterLandscape();
+              }
               if (data().player) {
                 openNewest();
               } else {

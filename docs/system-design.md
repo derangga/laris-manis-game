@@ -617,7 +617,7 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 
 ### Portrait
 
-The game is not playable in portrait. A phone or a tablet shows Oyen turning a phone, "Putar HP-mu untuk main" and a big Play button. Only this button asks for fullscreen. A computer has no button, and a window that is higher than wide says "Lebarkan jendela untuk main". The game checks what the browser supports, not which phone it is.
+The game is not playable in portrait. A phone or a tablet shows Oyen under a sign, "Putar HP-mu untuk main", and a big Main button. On a phone or a tablet this button asks for fullscreen, and so does Main on the title, for a player who turned the device first. A computer never goes fullscreen. It has no button here, and a window that is higher than wide says "Lebarkan jendela untuk main". The game checks what the browser supports, not which phone it is.
 
 Players can add the game to their Home Screen, which hides the browser bar. This is optional, and there is no app store release for now.
 

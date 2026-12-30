@@ -65,14 +65,14 @@ test("portrait covers the title and an open dialog, and keeps what is under it",
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(turnScreen(page)).toBeVisible();
-  // Only this Main asks for fullscreen, not the one of the title.
   await turnScreen(page).getByRole("button", { name: "Main" }).waitFor();
   await page.clock.runFor(700);
   await turnScreen(page).getByRole("button", { name: "Main" }).tap();
   expect(await fullscreenAsks(page)).toBe(1);
   await sideways(page);
+  // And the one of the title, for a player who turned the phone first.
   await tap(page, "Main");
-  expect(await fullscreenAsks(page)).toBe(1);
+  expect(await fullscreenAsks(page)).toBe(2);
   await page.reload();
 
   await tap(page, "Pengaturan");
