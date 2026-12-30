@@ -1,5 +1,5 @@
 // Every position of the shift screen, in design units (CSS pixels on the approved phone).
-// The arithmetic is the mockup's: ShiftScreen in design/bundle.js.
+// The arithmetic is the mockup's: ShiftScreen.
 import type { Sprite } from "@laris/renderer/sprite";
 import { PANEL_WIDTH, screenFor } from "../ui/screen";
 

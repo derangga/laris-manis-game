@@ -65,7 +65,7 @@ Nix must have flakes turned on, and the official installer leaves them off. Add 
 
 4. Open `http://localhost:5173`.
 
-The art is SVG paths in `packages/art`, so you need no art program to run the game. Save a change there and the page updates. The game uses placeholder shapes until the final art exists.
+The models and pictures are in the repo, so you need no art program to run the game. To change one you need Blender, see [the 3D look](../design/3d/warung-look-3/README.md). Icons and other small drawings are SVG paths in `packages/art`. Save a change there and the page updates.
 
 ## 4. Settings
 
@@ -154,7 +154,7 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 Step 2 adds a delay to socket messages (such as 300 ms), a D1 failure, and the Room's sequence
 number.
 
-**Renderer test page:** `http://localhost:5173/dev/renderer` shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
+**Old 2D renderer:** `http://localhost:5173/dev/renderer` goes away with #156. It shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
 
 **Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 6 with their results are in 3D. To see Worlds 1 to 4 in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. Worlds 5 and 6 have no 2D look. To change the model, see `design/3d/warung-look-3/README.md`.
 

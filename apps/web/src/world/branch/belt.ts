@@ -14,7 +14,7 @@ const GROUP_TAG = 62;
 // How many full boxes of ten, and how many pieces beside them.
 export const boxesOf = (count: number) => ({ boxes: Math.floor(count / 10), loose: count % 10 });
 
-// The width of a loose piece, the four sizes of souvenirSize in design/bundle.js.
+// The width of a loose piece, the four sizes of souvenirSize.
 function pieceOf(boxes: number, loose: number, wide: boolean) {
   if (boxes) {
     return wide ? 42 : 30;
@@ -85,7 +85,7 @@ export function branchRow(
     if (wide) {
       return two ? 30 : 16;
     }
-    // Answer 6 of docs/3d-world-6-plan.md: a shirt of 100 after loose pieces needs 6, a percentage 8.
+    // A shirt of 100 after loose pieces needs 6, a percentage 8.
     if (!inShells && items.some(({ count }) => count) && !items.some(({ percent }) => percent)) {
       return 6;
     }

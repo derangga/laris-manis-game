@@ -69,7 +69,7 @@ if '-P' in sys.argv and os.path.basename(sys.argv[sys.argv.index('-P')+1])=='hyp
     r=s.render; r.resolution_x,r.resolution_y=320,328; r.image_settings.file_format='WEBP'; r.image_settings.color_mode='RGBA'; r.image_settings.quality=82; s.eevee.taa_render_samples=16
     def mat(name,c,**k): return _hy(name,c,**k)
     def path(d,n=8):
-        "the points of a path of design/bundle.js (M L H V C Z), in units: the 78 x 80 box stands on z=0"
+        "the points of a path of the mockup (M L H V C Z), in units: the 78 x 80 box stands on z=0"
         t=d.replace('Z',' ')
         for c in 'MLHVC': t=t.replace(c,' '+c+' ')
         t=t.split(); out=[]; i=0; cmd=''; x=y=0.

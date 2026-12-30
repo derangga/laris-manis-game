@@ -1,4 +1,4 @@
-/* The items on the belt and the scanner (design/bundle.css: lm-belt). */
+/* The items on the belt and the scanner (the mockup's lm-belt). */
 .basket-scanner {
   position: absolute;
   bottom: 50px;
@@ -166,7 +166,7 @@
   }
 }
 
-/* Two queues (design/bundle.css: lm-pick and lm-note). */
+/* Two queues (the mockup's lm-pick and lm-note). */
 .lm.lm-pick {
   z-index: var(--layer-ui);
   padding: 0;
@@ -224,7 +224,7 @@
   pointer-events: auto;
 }
 
-/* The price shelf (design: PriceShelf, bundle.css lm-price-shelf). It covers the scene, never the
+/* The price shelf (the mockup's PriceShelf). It covers the scene, never the
    top bar or the number panel. */
 .basket-shelf {
   display: contents;

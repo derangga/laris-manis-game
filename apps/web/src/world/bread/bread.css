@@ -1,4 +1,4 @@
-/* The groups of bread and the name sign (design/bundle.css: lm-group, lm-plate, lm-each). */
+/* The groups of bread and the name sign (the mockup's lm-group, lm-plate, lm-each). */
 .bread-row {
   position: absolute;
   left: 4px;
@@ -76,7 +76,7 @@
   background: var(--tag-hidden);
   box-shadow: none;
 }
-/* Nenek's rows and coins (design/bundle.css: lm-times). */
+/* Nenek's rows and coins (the mockup's lm-times). */
 .lm-times {
   display: flex;
   gap: var(--space-16);
@@ -151,7 +151,7 @@
     transform: none;
   }
 }
-/* Packing (design/bundle.css: lm-packing, lm-bread-tray, lm-dots). The drawings carry their own
+/* Packing (the mockup's lm-packing, lm-bread-tray, lm-dots). The drawings carry their own
    shadows and edges. */
 .pack-art {
   position: absolute;
@@ -255,7 +255,7 @@
 .shift:not(.shift-solid) .lm-scene:has(.bread-row) .shift-guide {
   translate: 0 40px;
 }
-/* The wedding cake (design/bundle.css: lm-tier). Its parts share one box and lie on each other. */
+/* The wedding cake (the mockup's lm-tier). Its parts share one box and lie on each other. */
 .bread-cake {
   aspect-ratio: 92 / 120;
   pointer-events: none;

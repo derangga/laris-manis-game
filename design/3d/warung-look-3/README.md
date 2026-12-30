@@ -4,10 +4,10 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 
 ## Where we are
 
-- The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it. The plan for 3D is in `docs/3d-roadmap.md`.
+- The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it.
 - The owner saw it and asked for something much better, with Story of Seasons: Grand Bazaar as the reference: a raised camera, whole characters, a village around the stall, textures, real light and shadow. We use our own Indonesian characters and places and copy none of their art.
 - Look 3 is the answer. The owner saw the video on 2026-12-25 and loves it.
-- All five worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. World 5 exists only in 3D, and a slow phone gets it lighter, without outlines and moving shadows. The plans are `docs/3d-world-1-plan.md` to `docs/3d-world-5-plan.md`, the code is `apps/web/src/village` and `packages/renderer/src/look3`.
+- All six worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. Worlds 5 and 6 exist only in 3D, and a slow phone gets them lighter, without outlines and moving shadows. The code is `apps/web/src/village` and `packages/renderer/src/look3`.
 - The game reads the models in `apps/web/src/world` as chains. Each file holds only what is new and borrows the rest from those before it: `village.ts` (`WORLDS`) names the chains, `scripts/ownkit.py` has the rules.
 
 | World | Files, in order |
@@ -38,8 +38,6 @@ World 6 has so far the file of its first five customers, `branch-people`, which 
 | `../warung-look-3-light.blend` | The same scene with 102,000 triangles, made by `scripts/light.py`. The game's model comes from it. |
 | `materials.blend` | All materials. They share one shader, the node group `Toon`. |
 | `skeleton.blend` | The one skeleton and the movements `Idle`, `Walk`, `Ask`, `Pay`, `Wave`, `Counter`. |
-| `../market-look.blend` | The market with its five new customers and its goods, to look around in. The game does not use it. |
-| `../warung-look-2.blend`, `../warung.blend` | Older models without use in the game: the first version of this look, without skeleton, and the first 3D shift. |
 | `scripts/tex` | The textures and faces. `faces3.mjs`, `bakerytex.mjs`, `branchtex.mjs`, `branch3.py` and `minimarketgoods.py` draw them. |
 
 The film and the village of World 1:
@@ -50,7 +48,6 @@ The film and the village of World 1:
 | `scripts/film.py`, `run3.py`, `final.py` | The film: its movements, the loading of the scene with the picture settings, and the writing of the `.blend` files. |
 | `scripts/part.py`, `cast.py`, `hits.py` | Render a part of the film, render everyone in a row, and report who walks through what in the film. |
 | `scripts/faces3.mjs` | Draws the faces and most textures into `scripts/tex`, with Node. A name after it draws one picture. |
-| `scripts/mock.mjs` | An old mock-up: the page over a render of a 3D shift. It wants a server on port 5196 and `count.png` in the folder you name. |
 | `scripts/light.py` | Writes the light copy of the scene that the game uses. |
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
 | `scripts/grounds.py` | Paints the sharp floor of a world in two sizes, with more detail than the picture inside its model. The game puts it over that one (`apps/web/src/village/ground.ts`). Needs `ffmpeg`. Run it again after a change to the light scene or to `ground()` in `village3.py`, and for a later world after a change to its place script: the floor also holds the soft dark under what stands on it. |
@@ -97,7 +94,7 @@ Worlds 2 to 5:
 | `scripts/storygrandopening.py` | Makes the two pictures of the scene before stage 5-1 and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, and `hypermarketbadge.py` up to its people. The places of the words are in `story/grandopening.tsx`. |
 | `scripts/storybranches.py` | Makes the two pictures of the scene before the World 6 map and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, `hypermarketbadge.py` up to its people, and `hypermarketmap.py` for the bus station. The places of the words are in `story/branches.tsx`. |
 | `scripts/storycities.py` | Makes the four pictures of the scenes before 6-1 to 6-4 and their shut eyes, into `apps/web/src/story`. It runs `storyminimarket.py` up to its pictures, for `cast()`, and `branchbadge.py` up to its people, once for each city, without the sign of 6-4. The places of the words are in `story/bandung.tsx`, `yogya.tsx`, `bali.tsx` and `jakarta.tsx`. |
-| `scripts/storyending.py` | Makes the five pictures of the ending and their shut eyes, into `apps/web/src/story`, and `ending-1.webp` to `ending-5.webp` in `design/parts/EndingScreen`. It runs `story.py` up to its pictures, so the warung, the people and the calculator are those of the opening, and builds the new aprons, the bus, and Mbak Ayu and Mas Bagus in everyday clothes. The customers of World 6 are those of `branchpeople3.py`, and the photos of the four branches are their shops, set up as `branchbadge.py` does. The places of the words are in `EndingScreen` in `design/bundle.js`; a person who moves may need new ones. |
+| `scripts/storyending.py` | Makes the five pictures of the ending and their shut eyes, into `apps/web/src/story`. It runs `story.py` up to its pictures, so the warung, the people and the calculator are those of the opening, and builds the new aprons, the bus, and Mbak Ayu and Mas Bagus in everyday clothes. The customers of World 6 are those of `branchpeople3.py`, and the photos of the four branches are their shops, set up as `branchbadge.py` does. The places of the words are in `story/ending.tsx`; a person who moves may need new ones. |
 | `scripts/storykit.py` | What `story.py`, `storymarket.py`, `storybakery.py`, `storywedding.py`, `storyminimarket.py`, `storyhypermarket.py`, `storygrandopening.py`, `storybranches.py`, `storycities.py` and the four badges share: the walk, the cheer, the cameras and the shut eyes. |
 | `scripts/life.py` | What moves on the maps: the chickens with joints, the people, Oyen and the wind. The five map scripts use it and write `life/NAME-life.webp`, `NAME-life-large.webp` and `NAME.json` in `apps/web/src/map`. See "Moving things" below. |
 
@@ -249,5 +246,4 @@ Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the w
 - Work on branch `3d-warung` in this folder. Other sessions use the other folders of this project.
 - No paid tools and no downloaded models.
 - No three.js or other 3D library. No FBX: the game uses `.glb`.
-- `design/rules.md` and `docs/tech-stack.md` still say flat 2.5D. The owner updates them.
 - The owner is new to Blender. Say exactly where to click.

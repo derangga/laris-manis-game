@@ -1,23 +1,12 @@
 # Design source
 
-A copy of the solo screens of all six worlds from the Laris Manis design system, taken on 25 December 2026. The original is a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ), so build from this folder.
-
 | Read | For |
 |---|---|
 | [`rules.md`](rules.md) | Layout sizes, motion times, colors, wording and art rules |
-| `pictures/<Part>.webp` | What a part or screen must look like, in all its states |
-| `parts/<Part>/README.md` | How that part behaves |
-| `parts/<Part>/preview.html` | The same part live. Open it in a browser, straight from disk. |
-| [`tokens.json`](tokens.json), [`tokens.css`](tokens.css) | Every value, and the same values as CSS variables |
-| [`bundle.css`](bundle.css) | Class rules that the game reuses |
-| [`art.json`](art.json) | SVG drawings by name. Colors are variables from `tokens.css`. |
-| [`bundle.js`](bundle.js) | The React mockup of every part. Find exact text and positions here, such as `function StageCard`. |
-| [`fonts/`](fonts) | Grandstander and its license |
+| [`tokens.json`](tokens.json) | Every color and size. `apps/web/src/ui/tokens.css` and `packages/art` hold the same values, and a test compares the colors. |
+| [`3d/warung-look-3`](3d/warung-look-3/README.md) | The 3D look: the models, the scripts that make them and every picture of the game, and how to run them |
+| [`fonts/`](fonts) | Grandstander and its license. The 3D scripts write signs with it. |
 
-- The game uses Solid. `bundle.js` and `lib/` are for looking things up and never ship.
-- The parts for accounts and co-op are not copied yet. `bundle.js` already holds them.
-- `docs/design-system.md` lists which parts belong to which world.
-- Some art in `art.json` has slots such as `{{p.brow}}`, or is one layer of a figure. The function that draws it in `bundle.js` shows how the layers fit together.
-- `parts/Customer/README.md` says in which world each customer first comes.
-- The pictures were taken with reduced motion on.
-- The rules of the game come from [`docs/`](../docs). When a mockup and a document differ on a rule, the document wins.
+The first design was a flat 2D mockup of every screen. It is no longer in this folder. The original is a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ), which also has the screens for accounts and co-op that are not built yet. "The mockup" in a comment of the code means that one.
+
+The rules of the game come from [`docs/`](../docs). When a design and a document differ on a rule, the document wins.

@@ -1,4 +1,4 @@
-/* The World 5 belt (design/bundle.css: lm-old-price, lm-free, lm-promo). */
+/* The World 5 belt (the mockup's lm-old-price, lm-free, lm-promo). */
 .deal-half {
   display: block;
   pointer-events: none;
@@ -79,7 +79,7 @@
   bottom: 135px;
   left: 360px;
 }
-/* Nenek's blocks for the discounts (design/bundle.css: lm-half-ten, lm-free-group). */
+/* Nenek's blocks for the discounts (the mockup's lm-half-ten, lm-free-group). */
 .deal-halves {
   display: flex;
   flex-direction: column;
@@ -166,7 +166,7 @@
 .deal-groups-compact .deal-piece {
   height: 26px;
 }
-/* The rush (design/bundle.css: lm-announce, lm-appear) and the clock on the wall (lm-shop-clock). */
+/* The rush (the mockup's lm-announce, lm-appear) and the clock on the wall (lm-shop-clock). */
 .deal-announce {
   position: absolute;
   z-index: var(--layer-ui);

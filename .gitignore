@@ -7,7 +7,8 @@ test-results
 .alchemy
 apps/web/src/paraglide
 apps/web/project.inlang/cache
+.DS_Store
 
-# What Blender writes beside design/3d/warung.blend: its backup and the export before packing.
+# What Blender writes beside the scenes in design/3d: its backup and the export before packing.
 design/3d/*.blend1
 design/3d/*.glb

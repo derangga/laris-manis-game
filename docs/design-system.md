@@ -1,123 +1,8 @@
 # Laris Manis: design system
 
-24 December 2026. The design system lives at https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ. It was made from the [solo shift mockup](https://claude.ai/artifact/PCD5j9GFo1Dr4kp3tSkPHF) and the approved [World 1 screens](https://claude.ai/artifact/4EB6jGd4jPD2JRZmagPXa2), [World 2 screens](https://claude.ai/artifact/WuNyE1QSdEVpUqtxbUmTLT), [World 3 screens](https://claude.ai/artifact/1hjCCTTRrwk1viLrwKJRKK), [World 4 screens](https://claude.ai/artifact/JQtKgMdm52HhD3MiG5bBDb), [World 5 screens](https://claude.ai/artifact/Uv2gpY84ESV4yaA6TYr96v), [World 6 screens](https://claude.ai/artifact/2vM17Bsu3djjfexJ76N64n), [Bimo and Tala](https://claude.ai/artifact/H7HWdEiwg6R2wrrzjZb7xg), and [opening and choosing](https://claude.ai/artifact/5VNwBPWFjdi5WxfNezS8hN). Use it for every new screen.
+The decisions behind the screens, and why they were made. The values and rules are in [`design/`](../design/README.md), and the look of the 3D models is in [its own handoff](../design/3d/warung-look-3/README.md).
 
-The last approved canvas is [accounts, co-op and World 1 additions](https://claude.ai/artifact/Jk1WTBoA9wi5sBPGwkpP9v).
-
-It holds the colors, type, spacing, corners, edges, layers and movements, 117 parts with live previews, and 193 SVG drawings. Its `README.md` has the full rules.
-
-## Screens
-
-All screens of the six worlds are parts in the design system, at 844 x 390 and 640 x 360. Parts in the "All" column show another world when they get a stage of that world, or `world: 2` to `6`.
-
-| Screen | World 1 | World 2 | World 3 | World 4 | World 5 | World 6 | All |
-|---|---|---|---|---|---|---|---|
-| Title | | | | | | | `TitleScreen` |
-| Opening | `OpeningScreen` | | | | | | |
-| Choosing Bimo or Tala | | | | | | | `ChoosePlayerScreen` |
-| World map | `MapScreen` | `MarketMapScreen` | `BakeryMapScreen` | `MinimarketMapScreen` | `HypermarketMapScreen` | `BranchMapScreen` | |
-| The card for a tapped stage | | | | | | | `StageCard` |
-| Shift | `ShiftScreen` | `MarketShiftScreen` | `BakeryShiftScreen` | `MinimarketShiftScreen` | `HypermarketShiftScreen` | `BranchShiftScreen` | |
-| Profit report | | | | | | `ProfitReportScreen` | |
-| Results: 1, 2 and 3 stars, and the gold star | | | | | | | `ResultScreen` |
-| Badge | | | | | | | `BadgeScreen` |
-| Ending | | | | | | `EndingScreen` | |
-| Failed, and help after two fails in a row | | | | | | | `ClosedScreen`, `HelpDialog` |
-| Pause and settings | | | | | | | `PauseDialog` |
-| 3, 2, 1 before a shift continues | | | | | | | `Countdown` |
-| Turn your phone, in portrait | | | | | | | `TurnPhoneScreen` |
-
-World 2 also added smaller parts:
-
-| Part | What it is |
-|---|---|
-| `MarketScene` | The market street, the green awning and the counter |
-| `Cash` | One coin or note with its number: 1, 2, 5, 10, 20, 50 or 100 |
-| `MoneyDrawer` | The drawer with five slots |
-| `ChangeTray` | Where the player lays the change |
-| `ChangeBlocks` | Nenek's third help with change |
-
-`Customer` has five new looks and `Goods` has six new items.
-
-World 3 added these smaller parts:
-
-| Part | What it is |
-|---|---|
-| `BakeryScene` | The bakery with bread shelves, the pink awning and the counter. It also has flowers for the wedding stage. |
-| `BreadGroup` | The pieces of one item on a tray, with boxes of 10 and the price tag |
-| `BreadTray` | One small tray with its number of pieces, for packing |
-| `PackingBox` | The open box with ten places |
-| `GiftBox` | The closed box with a bow |
-| `WeddingCake` | The cake, with 0 to 3 tiers |
-| `MultiplyBlocks` | Nenek's third help: rows of blocks with a running total |
-| `JumpLine` | Nenek's jumps by tens for change from a 50 or a 100, and for large additions |
-| `NameSign` | The small yellow sign with a new customer's name |
-
-`Customer` has five more looks, and `Goods` has five more items. `Receipt` can also show a multiplication, the box count and the three dots.
-
-World 4 added these smaller parts:
-
-| Part | What it is |
-|---|---|
-| `MinimarketScene` | The minimarket with white shelves, glass doors, the purple awning and the counter. It also has the evening before the holiday. |
-| `ConveyorBelt` | The belt on the counter |
-| `BeltItem` | One item or a bundle of 2 to 5 on the belt, with its price tag |
-| `Scanner` | The scanner, which shows one price or "?" |
-| `PriceShelf` | The shelf with six items and their prices, for a missing price |
-
-`Customer` has five more looks, and `Goods` has eight more items.
-
-World 5 added these smaller parts:
-
-| Part | What it is |
-|---|---|
-| `HypermarketScene` | The hypermarket with tall shelves, glass doors, balloons, the orange awning and the counter. It also has the night of the midnight sale. |
-| `DealItem` | One item or a bundle of 3 to 6 on the belt, with its discount: the old and new price, or "Gratis" ribbons |
-| `PromoSign` | The yellow sign "Setengah harga" or "Beli 2 gratis 1" |
-| `HalfMark` | The red ½ mark on a half price item |
-| `Announcement` | What the shop speaker says before, at the start of and after a rush |
-| `RushMark` | The lightning mark beside the patience bar in a rush |
-| `HalfBlocks` | Nenek's third help with a half price: two equal rows of blocks |
-| `FreeGroups` | Nenek's third help with free items: groups of three |
-
-`Customer` has five more looks and can hold two notes. `Goods` has eight more items. `Receipt` can also show a half price and the pieces to pay for.
-
-World 6 added these smaller parts:
-
-| Part | What it is |
-|---|---|
-| `BranchScene` | The branch in one of four cities, with the batik brown awning and the counter. It also has the covered sign of 6-4. |
-| `SouvenirItem` | One item, loose pieces or full boxes on the belt, with the price tag: old and new price, or a price in shells |
-| `SouvenirBox` | A full box of 10 souvenirs |
-| `PercentMark` | The red 10%, 25% or 50% mark |
-| `Shell` | The shell beside a price in Bali |
-| `PercentBar` | Nenek's third help with a percentage: a bar in 10, 4 or 2 parts |
-| `ShellGroups` | Nenek's third help with shells: groups of five |
-| `BoxRows` | Nenek's third help with full boxes: one row for each box |
-| `StepList` | Jumps from top to bottom, for counting back and for long jumps on a small phone |
-| `Ticket` | The bus ticket in the profit report |
-
-`Customer` has five more looks, and Mbak Ayu and Mas Bagus in everyday clothes. A customer can hold up to five notes. `Goods` has eight more items and the empty box. `PromoSign` also shows a percentage, "1 kotak isi 10" and the value of a shell. `Receipt` can show a percentage, a subtraction and a price in shells, with the dots under the label so that three-digit sums fit.
-
-Bimo and Tala added two parts:
-
-| Part | What it is |
-|---|---|
-| `Cousin` | Bimo or Tala, with four moods and five poses. The `map` pose is the whole body. |
-| `Avatar` | The face of Bimo or Tala in a circle |
-
-All six map screens have a `player` setting, `bimo` or `tala`. They show Bimo when it is left out.
-
-The opening and the choosing screen added these smaller parts:
-
-| Part | What it is |
-|---|---|
-| `PlayerCard` | The card with one child on the choosing screen. The whole card is the button. |
-| `PlayerButton` | The face of the chosen child on all six maps. It opens the choosing screen again. |
-| `ThoughtBubble` | What Nenek adds up in her head: an egg for 3 and a candy for 2 make 5 |
-| `Calculator` | Nenek's calculator, dead or repaired |
-
-`Cousin` can leave out the apron, and `Nenek` can be tired or hold up two aprons. Both are only for the opening.
+The screens were first approved as a flat 2D mockup, a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ). The game is 3D now, so the mockup counts only for places, words and the order of steps. The names in `code style` below are its parts. The screens for accounts and co-op are in [another one](https://claude.ai/artifact/Jk1WTBoA9wi5sBPGwkpP9v), and they are not built yet.
 
 ## Decisions from the World 1 screens
 
@@ -226,7 +111,7 @@ Approved on 24 December 2026.
 - On the World 6 map, and at stage 2-1, the child stands lower, so the city names and Nenek stay visible.
 - The face in an avatar has the color of the shirt behind it. Tala's is a lighter blue than her shirt, so her braid stands out.
 - The ending has five scenes, one for each picture of scene 9 in [the game story](game-story.md): the bus home, the warung with a photo of every shop, every customer, the new aprons, and the repaired calculator. It has one dot for each of its twelve lines, and the logo comes only after the last one.
-- The ending is in the look of the village, as every scene before it. Its pictures are made by `storyending.py`, for the game and for `design/parts/EndingScreen`.
+- The ending is in the look of the village, as every scene before it. Its pictures are made by `storyending.py`.
 - In ending 1 they ride in the bus. Ending 3 has only the customers, so that every face fits. In endings 4 and 5 they wear the new aprons.
 - The new apron is red with cream edges, a scalloped hem like the awning, and cream words, "Jagoan Laris Manis!", and is only for the ending. The old cream apron never changes color.
 - In ending 3 every customer's face is visible, and everyone stands on the ground or on a step, in four rows with free space between the people of a row. The short ones are in front, seen from head to shoes. Tall hats and hair are in the back row. Mbak Ayu and Mas Bagus stand in front, close together in everyday clothes, and each holds one side of their wedding photo with the outer hand.
@@ -284,7 +169,7 @@ The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`,
 
 ## Art rules
 
-- Flat 2.5D, drawn as SVG shapes.
+- 3D models of our own, in the look of the village. Maps, stories and badges are pictures of them.
 - Light comes from the upper left, with soft shadows.
 - Things you read or tap have a dark outline. Characters, items and scenery do not.
 - Colors get paler farther away.
@@ -293,17 +178,6 @@ The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`,
 - Speech bubbles sit close to the character who is speaking.
 - Customers hold money only when paying.
 - Everything works on a 640 x 360 phone screen.
-
-## Differences from the mockup
-
-| Part | Mockup | Design system | Why |
-|---|---|---|---|
-| Dialog button | No outline | 3px dark outline | Things you tap have a dark outline |
-| Nenek's counting blocks on a small phone | Cover her face when a price is 7 or more | Narrower blocks from 7 to 10 | Her face must stay visible |
-| Keyboard focus | None | 3px ring | Laptops come later |
-| Font | Loaded from Google Fonts | Shipped as a file | The game loads no fonts from other websites |
-
-The number keys and the receipt have no outline, as in the mockup. The dark panel behind them does that job.
 
 ## Not covered yet
 

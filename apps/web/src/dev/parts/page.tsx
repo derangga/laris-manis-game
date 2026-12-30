@@ -12,7 +12,6 @@ import { SpeechBubble } from "../../ui/SpeechBubble";
 import { StageSign } from "../../ui/StageSign";
 import { StatusPill } from "../../ui/StatusPill";
 
-// The backgrounds of design/parts/<Part>/preview.html, to compare with design/pictures.
 const CSS = `
   main { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 16px; }
   section { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px;

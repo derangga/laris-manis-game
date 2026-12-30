@@ -18,7 +18,7 @@ Draft 1, 24 December 2026. How the game gets from the repo to players. The stack
 
 ```
 pull request
-  -> CI: lint, types, tests, the 100 KB limit, and from step 2 the TLA+ checks
+  -> CI: lint, types, tests, the size limits, and from step 2 the TLA+ checks
   -> deploy a preview
   -> play stage 1-1 on a real phone
 merge to master
@@ -86,7 +86,7 @@ We watch the server, not the children.
 - `rangga.site` must be an active zone in the same Cloudflare account, with no CNAME record for `larismanis`. `alchemy.run.ts` connects the domain and Cloudflare makes the DNS record and the certificate.
 - Icons: 192 and 512 pixels, one maskable, and 180 pixels for iPhone.
 - Link preview: 1200 x 630, the logo, Nenek, Bimo and Tala, and the text "Bantu Nenek jaga warung sambil belajar berhitung."
-- The files are `apps/web/public/icons/` and `apps/web/public/link-preview.png`, Chromium screenshots of `design/parts/AppIcon` and `design/parts/LinkPreview`, reduced to 256 colors. `apps/web/public/screenshots/` is for the install screen of Chrome, which warns without them. The preview's address comes from `APP_ORIGIN` at build time.
+- The files are `apps/web/public/icons/` and `apps/web/public/link-preview.png`, Chromium screenshots of the parts `AppIcon` and `LinkPreview` of [the mockup](../design/README.md), reduced to 256 colors. `apps/web/public/screenshots/` is for the install screen of Chrome, which warns without them. The preview's address comes from `APP_ORIGIN` at build time.
 
 ## 6. Before each release to the public
 

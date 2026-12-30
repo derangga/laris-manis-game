@@ -3,8 +3,7 @@
 # Run from this folder's parent:
 #   $B -b --factory-startup -P scripts/storyending.py -- /tmp/pulang ../../../apps/web/src/story
 # Writes the large pictures to the first folder. With the second one, it also writes the files of the game
-# there, and ending-1.webp to ending-5.webp of the design part EndingScreen: 1.5 pixels per unit, the lowest
-# 500 of the 800 units, which is all that a phone shows. It needs ffmpeg. SCALE=1 makes a draft, without the
+# there. It needs ffmpeg. SCALE=1 makes a draft, without the
 # files. ONLY_SCENE=3 renders one, also without them. It runs story.py up to its pictures, so the warung, the
 # people and the calculator are those of the opening.
 import os,sys,json
@@ -33,7 +32,6 @@ T=HERE+'tex/'     # storykit.py takes the name, which the textures need
 for f in('marketpeople3','bakerypeople3','minimarketpeople3','hypermarketpeople3','branchpeople3'): exec(open(HERE+f+'.py').read())
 FONT=bpy.data.fonts.load(HERE+'../../../fonts/grandstander-latin-wght-normal.woff2')
 APP=HERE+'../../../../apps/web/src/'
-DESIGN=HERE+'../../../parts/EndingScreen/'
 
 # ---- words and photos ----
 def text_mesh(body_,size):
@@ -287,5 +285,4 @@ if GAME and SCALE==4 and not ONE:
     shut(GAME+'scene-ending-shut.webp')
     for k in SPOTS:
         two_sizes(OUT+'ending-%s.png'%k,GAME+'scene-ending-'+k,47 if k=='3' else 60)     # every customer: more to draw, and the same limit of size
-        webp(OUT+'ending-%s.png'%k,DESIGN+'ending-%s.webp'%k,62,'crop=iw:%d:0:%d'%(500*4,300*4),'scale=%d:%d:flags=lanczos'%(W*1.5,500*1.5))
     open(GAME+'scene-ending-eyes.json','w').write(json.dumps(SPOTS)+'\n')

@@ -10,7 +10,7 @@
   padding-top: 0;
   line-height: 17px;
 }
-/* The number on a full box (design/bundle.css: lm-box-ten). */
+/* The number on a full box (the mockup's lm-box-ten). */
 .lm.branch-ten {
   position: absolute;
   right: -3px;
@@ -64,7 +64,7 @@
 .branch-rate > .branch-five {
   font-size: 19px;
 }
-/* Nenek's bar, shells, boxes and steps (design/bundle.css: lm-percent-bar, lm-shell-groups,
+/* Nenek's bar, shells, boxes and steps (the mockup's lm-percent-bar, lm-shell-groups,
    lm-box-rows, lm-steps). */
 .lm.branch-bar {
   display: flex;

@@ -10,7 +10,7 @@ from math import sin,cos,pi,radians,hypot
 from mathutils import Vector
 def _br(name,hexc,**k): k.setdefault('ao',.35); return toon('br-'+name,hexc,**k)
 def _path(d,n=6):
-    "the points of a path of design/bundle.js (M L H V C Z), in units: the 78 x 80 box stands on z=0"
+    "the points of a path of the mockup (M L H V C Z), in units: the 78 x 80 box stands on z=0"
     t=d.replace('Z',' ')
     for c in 'MLHVC': t=t.replace(c,' '+c+' ')
     t=t.split(); out=[]; i=0; cmd=''; x=y=0.
@@ -115,7 +115,7 @@ def batik3(loc,turn=0,par=None):
     o.append(_paint('M29 8.500H49L39 21Z','#d99a6c',-.0505))
     return _made('batik',loc,turn,par,o)
 def _shell(cx,cy,k,y):
-    "the cowrie of design/bundle.js, its middle at (cx,cy) of the box, k times as large"
+    "the cowrie of the mockup, its middle at (cx,cy) of the box, k times as large"
     def at(d): return [(((x*100+39)*k+cx-39)/100,(77-(77-z*100)*k-cy)/100) for x,z in _path(d,8)]
     body=_br('seashell','#fbe3cf',shade=srgb('#dcae9e'),gloss=.3); edge=_br('seashell-shade','#efc1a0'); line=_br('seashell-line','#c07a55')
     o=[_slab(at('M-4.500 7H4.500L3.500 13H-3.500Z'),edge,y,.05,.012),

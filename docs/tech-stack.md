@@ -16,8 +16,8 @@ Draft 10, 24 December 2026. See also [the system design](system-design.md), [the
 | UI | Solid 2, Vite, plain CSS |
 | Client state | Solid signals. Effect loads only for accounts and co-op. |
 | Game rules | Plain TypeScript package, shared by the browser and the Room |
-| Rendering | Our own 2D sprite renderer. WebGL2 first, WebGPU later. |
-| Art | Flat 2.5D, drawn as vector shapes in code |
+| Rendering | Our own 3D renderer in WebGL2, without a 3D library |
+| Art | 3D models and pictures, made with Blender scripts. Icons are vector shapes in code. |
 | Sound | ZzFX for effects, a small Web Audio sequencer for music |
 | Sign-in | Google, for parents. Children get profiles under the parent. |
 | Languages | Paraglide JS. Only Indonesian until World 1 is tested, then English. |
@@ -57,7 +57,7 @@ A high-risk rating would mean our players could not have accounts at all.
 | D1 | From step 2 | Parents, sessions, child profiles, stage progress |
 | Rate Limiting | From step 2 | Sign-in, room creation, code guesses |
 | KV | No | Sessions fit in D1 |
-| R2 | No | Code generates the graphics and sound. Add it if we record many voice lines. |
+| R2 | No | The models and pictures are static assets, and code makes the sound. Add it if we record many voice lines. |
 | Queues | No | Nothing runs in the background yet |
 
 **Room codes.** The code is the Room's name, so no lookup table is needed. A 6-character code from 29 easy-to-read characters has about 595 million values. Rate limits and host approval cover the rest.
@@ -125,7 +125,7 @@ Solo play has no server, no messages to decode and nothing to retry, so it does 
 
 - Solo play and the map use Solid signals and `packages/game`.
 - Accounts and co-op load as separate chunks with `import()`. Effect Schema and the API client live there.
-- CI fails if stage 1-1 needs more than 100 KB of gzipped JavaScript.
+- CI fails if stage 1-1 needs more than 112 KB of gzipped JavaScript. The other limits, also for models and pictures, are in `scripts/size.ts`.
 
 Using Effect everywhere in the client would add about 50 KB to the first load.
 
@@ -133,46 +133,39 @@ The derived API client is about 69 KB gzipped, including the Effect code it need
 
 ## 6. Rendering
 
-### Art style: flat 2.5D
+### Art style: 3D, in the look of the village
 
-The game shows flat characters and items, seen from the front across the counter. Overlapping layers, soft shadows and small movements give it depth.
-
-We chose this over 3D because we can polish it better. 3D would also need models, lighting and character rigs. The player stays at one counter, so a 3D camera would add little.
-
-AI helps draw the assets as SVG shapes. We check each one and adjust it to match the others.
+The game was planned as flat 2.5D. On 25 December 2026 the owner chose 3D, after seeing the first village scene, and now every world is 3D. The camera looks down a little at the shop. The people are whole bodies with bones, and the light, the shadows and the thin outlines are drawn live.
 
 | Layer | Made with | Contents |
 |---|---|---|
-| Art | Canvas 2D and `Path2D`, once at load | Items, coins and body parts, painted into a texture atlas |
-| World | WebGL2, one instanced sprite batch | Shop, customers, items, bags, coins, particles |
-| Interface | Solid and CSS | Number pad, prices, hints, dialogs, map, settings, the opening and choosing Bimo or Tala |
+| Shop | WebGL2 and `.glb` models | The title, every shift and its result |
+| Pictures | `.webp`, rendered from the same models | Maps, stories, badges, choosing a child, and goods on the page |
+| Interface | Solid and CSS | Number pad, prices, hints, dialogs, settings |
 
-- **Art is SVG paths in TypeScript.** `Path2D` accepts SVG path strings. The game ships no image files, and the art stays sharp on every screen.
-- **One style guide for everything.** All art shares the same colors, outlines, corners and shadow direction, so it matches.
-- **Each world loads its own art.** The browser gets it when the player opens that world.
-- **Characters are cut-out puppets.** The head, body, arms and eyes are separate sprites that move together. Code animates walking, waving and impatience.
+- **Models come from scripts.** The scripts in `design/3d/warung-look-3` build everything in Blender. Its [README](../design/3d/warung-look-3/README.md) says how.
+- **Worlds share models.** A file of a world holds only what is new, and borrows the rest from the files before it.
+- **Each world loads its own art.** The browser gets it when the player opens that world, or a little earlier.
+- **A slow phone gets light 3D:** one pixel for each point, no outlines and no moving shadows. Worlds 1 to 4 still switch to the old 2D look instead. That goes away with #155 and #156.
 - **Numbers stay in the DOM where possible.** They are the point of the game, and the browser gives us sharp text, scaling and screen reader support.
 
-### GPU API: WebGL2 first, WebGPU later
+### GPU API: WebGL2
 
-Both sit behind one renderer interface.
+WebGPU ships in Chrome, Edge, Firefox and Safari. But on Android it needs version 12 or later with a Qualcomm or ARM GPU, and on iPhone it needs iOS 26 ([web.dev](https://web.dev/blog/webgpu-supported-major-browsers)). Older family phones will miss it, so WebGL2 has to be good in any case.
 
-WebGPU ships in Chrome, Edge, Firefox and Safari. But on Android it needs version 12 or later with a Qualcomm or ARM GPU, and on iPhone it needs iOS 26 ([web.dev](https://web.dev/blog/webgpu-supported-major-browsers)). Older family phones will miss it, so WebGL2 has to be good in any case. With a few hundred sprites, players will not see a difference.
-
-WebGPU can come later for effects such as compute-shader particles in the 3-star celebration.
+A test page draws the village with WebGPU too. [The WebGPU test](3d-webgpu-plan.md) says which result on two phones would make it worth a second renderer.
 
 ### What we build
 
-- Shader, buffer and texture helpers
-- The atlas painter
-- The sprite batch: position, rotation, scale, tint and atlas tile for each sprite
-- Puppets with parent transforms, plus easing and simple timelines
+- The reader for our models, which joins the files of a world
+- The renderer: toon light, shadows, bones, outlines and pictures
+- The camera and its moves
 - Hit testing for taps
 - Recovery when the browser drops the WebGL context
 
 The game has no dragging. Every action is a tap, in solo and in co-op. Two rules keep taps fast:
 
-- **Hit testing is synchronous.** The list of sprites stays on the main thread, so a tap gets its answer in the same event.
+- **Hit testing is synchronous.** The places of what can be tapped stay on the main thread, so a tap gets its answer in the same event.
 - **Drawing starts on the main thread.** The draw data is plain arrays, so it can move to a worker later if a real phone drops frames.
 
 ## 7. Sound
@@ -217,12 +210,13 @@ laris-manis/
 ├── alchemy.run.ts       the Cloudflare stack
 ├── apps/
 │   ├── web/             Solid: opening, choosing a child, map, shift screen, settings, sound
-│   └── worker/          Effect: routes, Room, D1
+│   └── worker/          Effect: routes, Room, D1. Planned for step 2.
 ├── packages/
-│   ├── art/             items, characters and shops as SVG paths. No dependencies.
+│   ├── art/             icons, stars, badges and other drawings as SVG paths. No dependencies.
 │   ├── game/            stages, customers, prices, stars. No dependencies.
-│   ├── renderer/        atlas, sprite batch, puppets. No dependencies.
-│   └── protocol/        the contract: API, errors and room messages. Uses effect and game.
+│   ├── renderer/        the 3D renderer. No dependencies.
+│   └── protocol/        the contract: API, errors and room messages. Uses effect and game. Planned for step 2.
+├── design/              design rules, and the 3D models with their scripts
 ├── specs/               TLA+ models of the Room, and suite.json
 └── e2e/                 Playwright
 ```
@@ -236,13 +230,13 @@ laris-manis/
 | 0. Renderer test | One counter scene: 10 items to tap, 3 puppet customers, coins and sound, also drawn sideways on an iPhone | It holds 60 fps on a cheap Android phone and an older iPhone |
 | 1. Solo | The opening, choosing Bimo or Tala, World 1, `packages/game`, saves in the browser, the service worker. The Worker only serves files. | A child finishes 1-1 without help |
 | 2. Accounts and co-op | D1, parent sign-in, profiles, Room, room codes, TLA+ checks in CI | Two phones finish a shift, including one disconnect, and the recorded run matches the model |
-| 3. More | Worlds 2 to 6, WebGPU | |
+| 3. More | Worlds 2 to 6, which are built, and maybe WebGPU | |
 
 The renderer comes first because it is the least certain part.
 
 ## 12. Risks
 
-- **Art will take time.** Six worlds need many items, and AI-made drawings need checking and cleanup. Expect this to take longer than the renderer.
+- **No cheap phone has run the 3D game yet.** Nobody knows its frame rate there. Issue #155 has the test. Worlds 2 to 6 also need a look on a real phone and a tablet, and nobody has listened to the sounds of World 6 yet.
 - **Effect's HTTP API modules are marked unstable.** A minor release can change them. Pin the exact version and read the release notes before an upgrade.
 - **Alchemy v2 is still in beta** (`2.0.0-beta.88`). Pin the exact version and upgrade on purpose. Its Cloudflare package, `effect` and the `@effect/platform-*` packages are pinned with it in the root `package.json`. It keeps the state of the stages in the Cloudflare account, see [the release plan](release-plan.md#3-secrets).
 - **everystate is new.** Its first npm version is from November 2026. It reads normal TLA+ files, so we can run the same models with TLC, the standard checker, if needed.

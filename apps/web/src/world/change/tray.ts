@@ -22,7 +22,7 @@ export function keyed(tray: Tray, key: PadKey) {
 const sum = (all: ReadonlyArray<number>) => all.reduce((a, b) => a + b, 0);
 
 // Where each piece lies in a tray `width` wide, in the order of the taps. A full tray overlaps
-// them. The numbers are the mockup's: ChangeTray in design/bundle.js.
+// them. The numbers are the mockup's: ChangeTray.
 export function spread(tray: Tray, width: number) {
   const room = width - 18;
   const widths = (size: number) =>

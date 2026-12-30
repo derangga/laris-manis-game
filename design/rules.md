@@ -2,7 +2,7 @@ Laris Manis is a cashier game for children aged 7 to 10. It is played in landsca
 
 ## The rules that never bend
 
-1. **Flat 2.5D, drawn as SVG shapes.** Depth comes from overlap, shade and soft shadows. No bitmaps, no 3D models.
+1. **3D, in the look of the village.** The shop, the people and the goods are our own 3D models, with toon light and real shadows. Maps, stories and badges are pictures of the same models. See [the 3D look](3d/warung-look-3/README.md).
 2. **Light comes from the upper left.** The right side of every shape is darker. Shadows on the counter fall slightly to the right and are soft.
 3. **Things you read or tap have a dark outline.** Use `ink` at `outline` (3px). Characters, items and scenery have none.
 4. **Colors get paler farther away.** `bush` is the strongest green, then `hill-near`, then `hill-far`, then the sky.
@@ -241,7 +241,7 @@ Pause, bag, clock and the tap hand belong to the shift. Settings, back, close, m
 
 ## Logo
 
-Two painted signs, one above the other. Use the Logo part or `logo.svg`, and see its rules in Components.
+Two painted signs, one above the other. The drawing is `packages/art/src/logo.ts`.
 
 ## Known limits
 
@@ -264,6 +264,4 @@ Two painted signs, one above the other. Use the Logo part or `logo.svg`, and see
 
 ## Using it in the game
 
-The game uses Solid, so take the values from `tokens.json` and the rules from `components/bundle.css`. The class names work with any framework. `components/bundle.js` is a React version of the same parts for mockups on the design canvas. Do not ship it in the game.
-
-The SVG files in Assets use plain hex colors and have their lettering turned into shapes, so their paths can go straight into `packages/art`.
+The game takes its values from `tokens.json`, through `apps/web/src/ui/tokens.css`. The rules for the parts of the screen are in `apps/web/src/ui/parts.css`.
