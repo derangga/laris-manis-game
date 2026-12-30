@@ -3,6 +3,7 @@
 # stands before it are right by themselves. The game reads the sheet and its NAME.json as
 # apps/web/src/map/life/life.ts says. Needs scene3.py and mapkit.py, and HERE, OUT, s. numpy as np.
 import gzip,time,hashlib
+from mathutils import Quaternion
 
 # ---- the chicken ----
 def chicken(x,y,turn,s=1,c='#fff3e0',chick=False,pitch=0,head=None,yaw=0,nod=0,roll=0,wing=0,shake=0,wag=0,jump=0,feet=None):
@@ -150,12 +151,17 @@ def freeze():
     bpy.context.view_layer.update()
 
 ARM=('upper_arm.R','forearm.R','hand.R')     # the arm at the left of the picture; the other one stays as it is
+HOLDS=('Konten','Kupon')     # who has something in that hand, and waves with the other one
+def mirrored(M):
+    "a pose of one arm for the other one, as in the game (figures.ts)"
+    a,q,_=M.decompose(); return Matrix.Translation((-a.x,a.y,a.z))@Quaternion((q.w,q.x,-q.y,-q.z)).to_matrix().to_4x4()
 def person_parts(o,label):
     "the poses of one person: their cells, and clips that use them"
     body=next(c for c in o.children if c.type=='MESH'); base={pb.name:pb.matrix_basis.copy() for pb in o.pose.bones}; mood=body['mood']; waving={}
     # 1 to 8: the arm goes up. 9 to 20: one wave, which repeats. It goes down as it came up
     for q in range(1,21):
         pose(o,'Wave',q,mood); waving[q]={n:o.pose.bones[n].matrix_basis.copy() for n in ARM}; o.animation_data.action=None
+        if o.name.split('.')[0] in HOLDS: waving[q]={n[:-1]+'L':mirrored(M) for n,M in waving[q].items()}
     def put_(key):
         for pb in o.pose.bones: pb.matrix_basis=base[pb.name]
         m=mood
@@ -221,6 +227,17 @@ def wind_mover(label,meshes,sway,rest,ms):
     m=Mover('wind',label,'rest',lambda key:sway(int(key.rsplit(' ',1)[1])/2 if key else 0.),meshes)
     m.clip('gust','rest',[[None if q==0 else '%s %d'%(label,q),round(ms*t)] for q,t in((0,1.8),(1,1.5),(2,.6),(2,1.6),(1,1.8))],blend=True)
     m.state('rest',rest,[['gust',1]]); return m
+def swell(steps,waves,ms):
+    "a few waves that grow and die away, as (step, ms): each frame goes to the step next to it, so that fading between two shows one thing and not two"
+    n=4000; at=[round(steps*1.18*sin(pi*i/n)**2*sin(2*pi*waves*i/n)) for i in range(n+1)]; out=[]; since=0
+    for i in range(1,n+1):
+        if at[i]!=at[i-1]: assert abs(at[i]-at[i-1])==1; out.append((at[i-1],round((i-since)*ms/n))); since=i
+    return [*out,(at[n],round((n-since)*ms/n))]
+def water_mover(label,meshes,sway,rest,steps=6):
+    "what floats: sway(k) as in wind_mover. It moves further than a leaf, so it has more pictures"
+    m=Mover('wind',label,'rest',lambda key:sway(int(key.rsplit(' ',1)[1])/steps if key else 0.),meshes)
+    m.clip('swell','rest',[[None if q==0 else '%s %d'%(label,q),t] for q,t in swell(steps,2.5,7600)],blend=True)
+    m.state('rest',rest,[['swell',1]]); return m
 def flags_mover(label,flags,rest=(1500,6500),reach=.075):
     "bunting and the flags of a gate: the tip of each one, its third corner, moves"
     was=[shape_of(o) for o in flags]
@@ -286,7 +303,12 @@ def grown(k,n):
 def cut(a,ref,origin):
     "what of `a` differs from `ref`, with a soft edge: (x, y, pixels) on multiples of 4, or None"
     k=np.abs(a[...,:3]-ref[...,:3]).max(2)>7/255
-    edge=24; k[:edge]=k[-edge:]=False; k[:,:edge]=k[:,-edge:]=False     # the rim of a crop sees less around it
+    # the rim of a crop sees less around it, but not where the map itself ends
+    edge=24; x,y=origin; h,w=k.shape
+    if y>0: k[:edge]=False
+    if y+h<BIG[1]: k[-edge:]=False
+    if x>0: k[:,:edge]=False
+    if x+w<BIG[0]: k[:,-edge:]=False
     # a pixel alone is noise
     n=sum(np.roll(np.roll(k,i,0),j,1).astype(np.int8) for i in(-1,0,1) for j in(-1,0,1)); k&=n>=3
     if not k.any(): return None
@@ -411,6 +433,11 @@ def life_files(name,movers,to,quality=45):
         first=len(pictures); ids={}; under=shade=None
         if m.ground:
             home=snap(boxes[0],48); m.ground.hide(False); still=crop(home); m.ground.hide(True)
+            # a bird that the still map does not have would vanish whenever it stands still
+            full=next((p for p in(OUT+name+'.png',OUT+'map.png') if os.path.exists(p)),None)
+            if full:
+                was=load(full)[home[1]:home[3],home[0]:home[2],:3]
+                if (np.abs(was-still[...,:3]).max(2)>.12).sum()>400: raise SystemExit('LIFE: %s is not in the still map as it stands: build() it before shot()'%m.label)
             under=add(cut(ground_part(ref_all,whole,home),still,home[:2]))
         for key,b in zip(m.keys(),boxes[1:]):
             m.pose(key)

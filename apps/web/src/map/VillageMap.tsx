@@ -100,6 +100,30 @@ export function VillageShade(props: Child) {
   );
 }
 
+const PUFFS = 12;
+
+// The smoke of a volcano: puffs on one path, each a part of the way behind the one before.
+function Smoke(props: { from: readonly [x: number, y: number]; unit: number }) {
+  return (
+    <div
+      class="map-smoke"
+      aria-hidden="true"
+      style={{
+        left: `${props.from[0] * props.unit}px`,
+        top: `${props.from[1] * props.unit}px`,
+        "--unit": `${props.unit}px`,
+      }}
+    >
+      <For each={Array.from({ length: PUFFS }, (_, i) => i)}>
+        {(i) => (
+          // The second one makes every puff a little larger or smaller, and wider or narrower of path.
+          <i style={{ "--part": `${i / PUFFS}`, "--own": `${Math.sin(i * 2.4)}` }} />
+        )}
+      </For>
+    </div>
+  );
+}
+
 export function VillageRoad(props: {
   map: VillageMapArt;
   road: VillageRoadWay;
@@ -145,6 +169,7 @@ export function VillageRoad(props: {
         onLoad={(event) => move(event.currentTarget)}
         onError={smallOnly}
       />
+      {props.map.smoke && <Smoke from={props.map.smoke} unit={props.place.art[2] / 844} />}
       <svg viewBox="0 0 844 390" aria-hidden="true">
         <For each={props.road.dots}>
           {(distance) => {

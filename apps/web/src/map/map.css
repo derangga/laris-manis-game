@@ -124,6 +124,61 @@
   aspect-ratio: 844 / 740;
   background: linear-gradient(#8fd4ea 25%, #8fc850 45%);
 }
+/* From the crater up, and away with the wind. Each puff grows and thins out on its way. */
+.map-smoke {
+  position: absolute;
+  pointer-events: none;
+}
+.map-smoke i {
+  --size: calc((19 + 4 * var(--own)) * var(--unit));
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 38%,
+    #fff 0 22%,
+    rgb(240 240 246 / 92%) 42%,
+    rgb(214 214 228 / 55%) 58%,
+    transparent 70%
+  );
+  /* Without motion, a plume that stands still. */
+  opacity: calc(0.9 - 0.9 * var(--part));
+  transform: translate(
+      calc(46 * var(--part) * var(--unit)),
+      calc((3 - 42 * var(--part)) * var(--unit))
+    )
+    scale(calc(0.4 + 1.2 * var(--part)));
+  animation: map-smoke 9s linear infinite;
+  animation-delay: calc(-9s * var(--part));
+}
+@keyframes map-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, calc(4 * var(--unit))) scale(0.35);
+  }
+  12% {
+    opacity: 0.95;
+    transform: translate(calc((1 + 2 * var(--own)) * var(--unit)), calc(-5 * var(--unit)))
+      scale(0.6);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translate(calc((9 + 3 * var(--own)) * var(--unit)), calc(-20 * var(--unit))) scale(1);
+  }
+  70% {
+    opacity: 0.5;
+    transform: translate(calc((25 + 5 * var(--own)) * var(--unit)), calc(-31 * var(--unit)))
+      scale(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((48 + 7 * var(--own)) * var(--unit)), calc(-40 * var(--unit)))
+      scale(1.8);
+  }
+}
 .map-dot {
   fill: #fff6dd;
   stroke: rgb(138 90 44 / 50%);

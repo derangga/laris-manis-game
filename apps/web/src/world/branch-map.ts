@@ -50,6 +50,8 @@ export const branchMap: WorldMap = {
     way,
     strip: STRIDES,
     life: () => import("../map/life/branch"),
+    // What volcano() of that script prints.
+    smoke: [414, 38],
     blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
   },
   // Beside the bus.

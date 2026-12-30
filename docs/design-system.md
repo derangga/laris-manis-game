@@ -207,6 +207,7 @@ Approved on 24 December 2026. The rules for percentages, boxes, shells, payments
 - All World 6 shifts are in daylight. A failed shift lowers a bamboo blind and gets dark, like every other stage.
 - The profit report keeps the number pad, so it feels like the shift, but it has no clock.
 - Each stage on the World 6 map has the name of its city. The gate is called "Pulang". It says "Lulus 6-4 dulu" until 6-4 is passed. After that it is a blue button that plays the ending again.
+- The World 6 map is four districts on one land since 30 December 2026: tea hills and a house for Bandung, a joglo before the volcano for Yogyakarta, a beach with the split gate for Bali, and a paved square with Monas for Jakarta. Each has one or two large landmarks, models with their own shadow, and one customer. The flat window shapes, the train, the horse cart and the lamps are not on it any more. The mockup still shows them.
 - On all six maps the child has a shadow on the ground, away from the sun of the picture. It lies under the buttons, so it covers no number and no star.
 - The road on the World 6 map ends behind trees, with only the red roof of the first warung in view. There is no name, window, Nenek, light or sign, so the map is the same before and after the ending and does not give away its surprise. The mockup shows the warung open, which counts for the place only. The sign "Laris Manis Jakarta" is not on the map either.
 - The ending changed later, when Bimo and Tala were added. See the next section.

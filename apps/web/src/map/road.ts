@@ -28,6 +28,8 @@ export type VillageMapArt = {
   readonly strip: Strips;
   // What moves on it, which gives back what stops it.
   readonly life?: () => Promise<{ default: (picture: HTMLImageElement) => () => void }>;
+  // The crater of a volcano, where smoke rises from.
+  readonly smoke?: readonly [x: number, y: number];
   // The background until the picture is in. Absent: sky and grass.
   readonly blank?: string;
 };
