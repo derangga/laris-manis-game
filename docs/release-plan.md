@@ -86,7 +86,8 @@ We watch the server, not the children.
 - `rangga.site` must be an active zone in the same Cloudflare account, with no CNAME record for `larismanis`. `alchemy.run.ts` connects the domain and Cloudflare makes the DNS record and the certificate.
 - Icons: 192 and 512 pixels, one maskable, and 180 pixels for iPhone.
 - Link preview: 1200 x 630, the logo, Nenek, Bimo and Tala, and the text "Bantu Nenek jaga warung sambil belajar berhitung."
-- The files are `apps/web/public/icons/` and `apps/web/public/link-preview.png`, Chromium screenshots of the parts `AppIcon` and `LinkPreview` of [the mockup](../design/README.md), reduced to 256 colors. `apps/web/public/screenshots/` is for the install screen of Chrome, which warns without them. The preview's address comes from `APP_ORIGIN` at build time.
+- The files are `apps/web/public/icons/` and `apps/web/public/link-preview.jpg`, made from the 3D models by `linkpreview.py` and `linkpreview.ts` of [the 3D scripts](../design/3d/warung-look-3/README.md). The preview stays under 300 KB, or a chat app may show no picture. `apps/web/public/screenshots/`, made by `screenshots.mjs`, is for the install screen of Chrome, which warns without them, and for `/tentang`. The preview's address comes from `APP_ORIGIN` at build time.
+- Search engines: `apps/web/public/robots.txt` and `sitemap.xml` name the domain, and a new page goes into the sitemap. `/tentang` tells parents and teachers what the game teaches, so change it when a world changes. After the first deploy, add the domain to Google Search Console and submit the sitemap.
 
 ## 6. Before each release to the public
 

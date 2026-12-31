@@ -37,7 +37,8 @@ The graphs shorten error names. `StageLocked` in a graph is `StageLockedError` i
 | Title | Laris Manis |
 | Subtitle, on the title screen and posters | Bantu Nenek, jadi Jagoan Warung! |
 | Tagline, for social media | Seru-Seruan Jaga Warung! |
-| Link preview and search description | Bantu Nenek jaga warung sambil belajar berhitung. |
+| Link preview | Bantu Nenek jaga warung sambil belajar berhitung. |
+| Search description | Game berhitung untuk anak 7 sampai 10 tahun. Bantu Nenek jaga warung sambil berlatih penjumlahan, kembalian, perkalian, dan diskon. Tanpa iklan. |
 
 The first version is only in Indonesian, and the settings show no language choice. English is written after the World 1 test, and then players can switch in the settings. All text lives in language files, so adding English does not change the game code. "Laris manis!", the badge names and the character names stay the same in both languages.
 

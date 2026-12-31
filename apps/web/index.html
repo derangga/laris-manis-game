@@ -3,14 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Laris Manis</title>
-    <meta name="description" content="Bantu Nenek jaga warung sambil belajar berhitung." />
+    <title>Laris Manis: game berhitung untuk anak</title>
+    <meta
+      name="description"
+      content="Game berhitung untuk anak 7 sampai 10 tahun. Bantu Nenek jaga warung sambil berlatih penjumlahan, kembalian, perkalian, dan diskon. Tanpa iklan."
+    />
+    <!-- The name on an iPhone's Home Screen, which would else be the title. -->
+    <meta name="apple-mobile-web-app-title" content="Laris Manis" />
     <meta name="theme-color" content="#fff4dc" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Laris Manis" />
     <meta property="og:title" content="Laris Manis" />
     <meta property="og:description" content="Bantu Nenek jaga warung sambil belajar berhitung." />
     <meta property="og:image:width" content="1200" />
@@ -145,6 +151,12 @@
         </div>
         <p id="loading-line" role="status">Sebentar, warungnya disiapkan dulu.</p>
         <button type="button" hidden onclick="location.reload()">Coba lagi</button>
+        <noscript>
+          <p>
+            Game ini butuh JavaScript. Nyalakan dulu di peramban, ya.
+            <a href="/tentang">Tentang Laris Manis</a>
+          </p>
+        </noscript>
       </div>
     </div>
     <script>

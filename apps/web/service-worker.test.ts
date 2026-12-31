@@ -42,8 +42,10 @@ test("the list has what the game needs, and changes with the content", () => {
       ".DS_Store",
       "fonts/OFL.txt",
       "fonts/a.woff2",
-      "link-preview.png",
+      "link-preview.jpg",
       "privasi.html",
+      "tentang.html",
+      "sitemap.xml",
     ].map((name) => [name, "x"]),
   );
   expect(list.map(([path]) => path)).toEqual(["/", "/assets/a.js", "/fonts/a.woff2"]);

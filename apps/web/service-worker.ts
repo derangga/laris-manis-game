@@ -8,8 +8,9 @@ import type { Plugin } from "vite";
 const PREFIX = "laris-";
 
 // Not needed to play: dot files (Vite's manifest too), source maps, licences and pictures for sharing.
-// The privacy page too: hosts redirect /privasi.html, so it always comes from the network.
-const LEFT_OUT = /(^|\/)\.|\.(map|txt)$|^link-preview\.png$|^screenshots\/|^privasi\.html$/;
+// The privacy and about pages too: hosts redirect /privasi.html, so it always comes from the network.
+const LEFT_OUT =
+  /(^|\/)\.|\.(map|txt|xml)$|^link-preview\.|^screenshots\/|^(privasi|tentang)\.html$/;
 
 // Kept once the game asks for them.
 const ASKED = /\.glb$|-(walk|large|life|ground)-[\w-]{8}\.webp$/;

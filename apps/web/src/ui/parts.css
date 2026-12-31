@@ -712,7 +712,7 @@ button.lm-gate.lm {
 .lm-pause-actions .lm-quiet::after,
 .result-buttons .lm-quiet::after,
 .settings-close::after,
-.settings-privacy::after {
+.settings-link::after {
   content: "";
   position: absolute;
   inset: -6px;

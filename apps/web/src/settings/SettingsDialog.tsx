@@ -1,6 +1,6 @@
 // The settings from the title and the map, as SettingsScreen of the mockup.
 import { iconBack, iconClose } from "@laris/art/screen-icons";
-import { createUniqueId, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
@@ -50,10 +50,21 @@ export function SettingsDialog(props: { scale: number; onClose: () => void }) {
             </div>
           </Show>
           <div class="settings-foot">
-            <a class="lm lm-quiet settings-privacy" href="/privasi">
-              <span>{m.settings_privacy()}</span>
-              <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
-            </a>
+            <div class="settings-links">
+              <For
+                each={[
+                  ["/tentang", m.settings_about()],
+                  ["/privasi", m.settings_privacy()],
+                ]}
+              >
+                {([href, name]) => (
+                  <a class="lm lm-quiet settings-link" href={href}>
+                    <span>{name}</span>
+                    <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
+                  </a>
+                )}
+              </For>
+            </div>
             <p class="settings-version">{m.settings_version({ version: __VERSION__ })}</p>
           </div>
         </>

@@ -45,9 +45,9 @@ export default defineConfig({
     // Saves 669 bytes of the first download. On a first visit a screen that loads later may need one
     // more round trip. After that the service worker has every file.
     modulePreload: false,
-    // The privacy page is a second page of the site, without the game.
+    // The privacy and the about page are pages of the site without the game.
     rolldownOptions: {
-      input: ["index.html", "privasi.html"].map((page) =>
+      input: ["index.html", "privasi.html", "tentang.html"].map((page) =>
         fileURLToPath(new URL(page, import.meta.url)),
       ),
     },
