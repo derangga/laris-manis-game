@@ -614,6 +614,7 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 
 - A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it. Each file is downloaded once, and a new version downloads only the files that changed.
 - It never answers `/api`, `/auth` or `/ws`. These always go to the network.
+- While a stage or a map downloads, a note says so. A second tap on the same button leaves that download running, and after a tap on anything else it no longer opens by itself.
 - A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card activates a waiting version and reloads at once, unless the game is open in a second tab. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
 - A co-op room that needs a newer version shows "Muat ulang". That reload activates the waiting version first.
 - `manifest.webmanifest` sets the name, the icons, `display: fullscreen` and `orientation: landscape`.
@@ -630,6 +631,7 @@ Nenek says when something goes wrong and what to do. A message never appears dur
 
 | Problem | Text | Buttons |
 |---|---|---|
+| A stage of World 1 does not download | "Internetnya putus. Yuk, coba lagi." | Coba lagi, Peta |
 | Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di sini. Kamu masih bisa main, tapi jangan tutup dulu, ya." | Oke |
 | The save is damaged | "Aduh, catatan bintangnya rusak. Yuk, mulai dari awal lagi." | Oke |
 | No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |

@@ -106,3 +106,127 @@ test("30 minutes that end in a shift are told on the map, after it", async ({ pa
   await page.clock.fastForward("01:00");
   await expect(card(page, REST)).toBeVisible();
 });
+
+test.describe("while a shop downloads", () => {
+  // A worker would answer before the page's routes do.
+  test.use({ serviceWorkers: "block" });
+
+  const earned = { stars: 3, gold: false };
+  // The stages of the first worlds passed, so that the title leads to the world after them.
+  async function openGame(page: Page, passed: ReadonlyArray<string>) {
+    const save = JSON.stringify({
+      version: 1,
+      player: "tala",
+      progress: Object.fromEntries(passed.map((id) => [id, earned])),
+      failsInARow: {},
+      settings: { timer: true, sound: false, music: false },
+      profileId: null,
+      seen: ["market", "hypermarket", "grandopening"],
+    });
+    await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
+    await page.goto("/");
+  }
+  const worlds = (last: number) =>
+    Array.from({ length: last }, (_, at) => at + 1).flatMap((world) =>
+      [1, 2, 3, 4].map((at) => `${world}-${at}`),
+    );
+  const note = (page: Page) =>
+    page.getByRole("status").filter({ hasText: "Sebentar, tokonya disiapkan dulu." });
+  // Holds back the files of `url` until the call of what it returns.
+  async function holdBack(page: Page, url: RegExp) {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(url, async (route) => {
+      await held;
+      await route.continue();
+    });
+    return release;
+  }
+  const shift = (page: Page) => page.locator(".shift");
+
+  test("Mulai tapped again and again starts the shift as soon as one tap", async ({ page }) => {
+    // Never in, so the shift comes in 2D, 4 seconds after it was asked for.
+    await holdBack(page, /\/market(-people)?-[\w-]{8}\.glb$/);
+    await openGame(page, [...worlds(1), "2-1"]);
+    await tap(page, "Main");
+    await page.clock.runFor(5000);
+    await tap(page, /^Pasar 2-2, /);
+    // From here the time only passes when the test says so.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await tap(page, "Mulai");
+    await page.clock.runFor(1000);
+    await expect(note(page)).toBeVisible();
+    await note(page).evaluate((element) => element.setAttribute("data-first", ""));
+
+    await page.clock.runFor(1000);
+    await button(page, "Mulai").tap();
+    await page.clock.runFor(1500);
+    // The same note, so a screen reader hears it once.
+    await expect(note(page)).toHaveAttribute("data-first", "");
+    await button(page, "Mulai").tap();
+    // 5.5 seconds after the first tap. A wait that started at a later tap would not be over before 7.5.
+    await page.clock.runFor(2000);
+    await expect(shift(page)).toBeVisible();
+    await expect(note(page)).toHaveCount(0);
+  });
+
+  test("a closed stage card calls off what Mulai asked for twice", async ({ page }) => {
+    const release = await holdBack(page, /\/hypermarket(-people)?-[\w-]{8}\.glb$/);
+    await openGame(page, worlds(4));
+    await tap(page, "Main");
+    await tap(page, /^Hypermarket 5-1, /);
+    await tap(page, "Mulai");
+    await page.clock.runFor(1000);
+    await expect(note(page)).toBeVisible();
+    await button(page, "Mulai").tap();
+    await tap(page, "Tutup");
+    await expect(note(page)).toHaveCount(0);
+
+    const model = page.waitForResponse(/\/hypermarket-[\w-]{8}\.glb$/);
+    release();
+    await (await model).finished();
+    // The models are read after that, in real time.
+    await page.waitForTimeout(2000);
+    await page.clock.runFor(1000);
+    await expect(shift(page)).toHaveCount(0);
+    await tap(page, /^Hypermarket 5-1, /);
+    await tap(page, "Mulai");
+    await expect(shift(page)).toBeVisible();
+  });
+
+  test("Main tapped twice goes on to the map of a later world", async ({ page }) => {
+    const release = await holdBack(page, /\/assets\/market-[\w-]{8}\.js$/);
+    await openGame(page, worlds(1));
+    await tap(page, "Main");
+    await page.clock.runFor(1000);
+    await expect(note(page)).toBeVisible();
+    await note(page).evaluate((element) => element.setAttribute("data-first", ""));
+    await button(page, "Main").tap();
+    await page.clock.runFor(1000);
+    await expect(note(page)).toHaveAttribute("data-first", "");
+
+    release();
+    await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+    await expect(note(page)).toHaveCount(0);
+  });
+
+  test("without the files of World 1, Nenek offers to try again", async ({ page }) => {
+    const files = /\/village(-people)?-[\w-]{8}\.glb$|\/assets\/flat-[\w-]{8}\.js$/;
+    await page.route(files, (route) => route.abort());
+    await openGame(page, ["1-1"]);
+    await tap(page, "Main");
+    await tap(page, /^Warung 1-2, /);
+    await tap(page, "Mulai");
+    const trouble = card(page, /^Internetnya putus\. Yuk, coba lagi\.$/);
+    await expect(trouble).toBeVisible();
+    await expect(button(page, "Peta")).toBeVisible();
+
+    await page.unroute(files);
+    await tap(page, "Coba lagi");
+    await expect(shift(page)).toBeVisible();
+    // The browser names each file it could not download.
+    errors = errors.filter((error) => !error.startsWith("Failed to load resource"));
+  });
+});

@@ -1,6 +1,5 @@
 // Nenek's card, as MessageCard of the mockup.
 import { iconMap } from "@laris/art/screen-icons";
-import type { StageId } from "@laris/game/stages";
 import { createUniqueId, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
@@ -23,22 +22,8 @@ const TEXT = {
   cannotDraw: m.message_hypermarket_cannot,
   cannotDrawBranch: m.message_branch_cannot,
   offlineBranch: m.message_branch_offline,
+  offlineWarung: m.message_warung_offline,
 };
-
-// The note while the hypermarket or a branch is on its way, under the stage card or else at the foot of the map.
-// Returns how to take it away. It is not a card, so that any tap still reaches what is under it.
-export function waitNote(stage: StageId) {
-  const note = document.createElement("p");
-  note.className = "lm wait-note";
-  note.setAttribute("role", "status");
-  (document.querySelector("dialog[open]:not(.turn)") ?? document.querySelector(".map"))?.append(
-    note,
-  );
-  // Written after it is in the page, so that a screen reader hears it.
-  const wait = stage.startsWith("6-") ? m.message_branch_wait : m.message_hypermarket_wait;
-  setTimeout(() => (note.textContent = wait()), 50);
-  return () => note.remove();
-}
 
 // A page older than the last deploy cannot download a world, so a waiting version takes over and the
 // page reloads. False when there is none, or it does not take over.

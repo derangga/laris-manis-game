@@ -32,26 +32,3 @@
 .message-body .lm-button {
   min-width: 150px;
 }
-
-.lm.wait-note {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: 8px;
-  translate: -50% 0;
-  width: max-content;
-  margin: 0;
-  padding: calc(2px + var(--nudge-4)) 16px 2px;
-  border: var(--outline) solid var(--ink);
-  border-radius: var(--radius-pill);
-  background: var(--cream);
-  color: var(--ink);
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 800;
-}
-/* On the lower edge of the stage card: a screen reader is inside that, and 360 px has no room under it. */
-.lm.map-card > .wait-note {
-  top: calc(100% - 8px);
-  bottom: auto;
-}

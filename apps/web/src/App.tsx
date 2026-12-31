@@ -9,6 +9,7 @@ import { MapScreen } from "./map/MapScreen";
 import { preloadMap } from "./map/VillageMap";
 import type * as Card from "./message/MessageCard";
 import { Messages } from "./message/Messages";
+import { waitNote } from "./message/wait-note";
 import { playtest } from "./playtest/playtest";
 import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
@@ -61,12 +62,17 @@ const loadEnding = () =>
 const cannotDraw = (stage: StageId) => (stage.startsWith("6-") ? "cannotDrawBranch" : "cannotDraw");
 // And World 6 may not speak of the first warung, which the card for no internet does.
 const offline = (stage: StageId) => (stage.startsWith("6-") ? "offlineBranch" : "offline");
+// A World 1 stage that did not download leaves no warung to play at.
+const offlineStage = (stage: StageId) =>
+  stage.startsWith("1-") ? "offlineWarung" : offline(stage);
 
 type Screen = "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
 
 const NOTE_AFTER_MS = 800;
+// The last tap that asked for what is on its way. A later tap gives it up.
+type Wish = { asked: number };
 
 // A click or a close reaches the window from an element.
 const isElement = (target: EventTarget | null): target is Element =>
@@ -89,13 +95,49 @@ export function App() {
 
   // Every tap and closed card, so that a slow download opens its screen only if neither came after.
   let taps = 0;
-  // Takes away the note of a stage that is on its way.
-  let hideNote: (() => void) | undefined;
+  // The one stage or map on its way, by what was asked for.
+  let pending: (Wish & { readonly key: string; hideNote?: () => void }) | undefined;
+  // Once it is shown, has failed or is given up.
+  const forget = () => {
+    pending?.hideNote?.();
+    pending = undefined;
+  };
+  const forgetGivenUp = () => {
+    if (pending && pending.asked !== taps) {
+      forget();
+    }
+  };
   // Not the turn-phone screen's: turning the phone takes back nothing that was asked for.
   const count = (event: Event) => {
     if (!(isElement(event.target) && event.target.closest(".turn"))) {
       taps++;
-      hideNote?.();
+      // After the button's own handler, which may ask for the same again.
+      setTimeout(forgetGivenUp);
+    }
+  };
+  // Starts what `key` names, and says so if it takes long. Asked for again while on its way, it goes
+  // on as before: a new start would wait from the beginning.
+  const request = async (key: string, start: (wish: Wish) => void | Promise<void>) => {
+    // Only this tap came since, and it asks for the same.
+    if (pending?.key === key && pending.asked === taps - 1) {
+      pending.asked = taps;
+      return;
+    }
+    forget();
+    const mine: NonNullable<typeof pending> = { key, asked: taps };
+    pending = mine;
+    const late = setTimeout(() => {
+      if (pending === mine) {
+        mine.hideNote = waitNote();
+      }
+    }, NOTE_AFTER_MS);
+    try {
+      await start(mine);
+    } finally {
+      clearTimeout(late);
+      if (pending === mine) {
+        forget();
+      }
     }
   };
 
@@ -105,23 +147,23 @@ export function App() {
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
   const open = async <T,>(
     lazy: LazyScreen<T>,
-    show: (loaded: T) => void,
+    show: (loaded: T) => Screen | void | Promise<void>,
     failed?: (why: string) => void,
+    wish: Wish = { asked: taps },
   ) => {
-    const asked = taps;
     setLoading((count) => count + 1);
     try {
       let loaded: T;
       try {
         loaded = await fetchScreen(lazy);
       } catch (error) {
-        if (taps === asked) {
+        if (taps === wish.asked) {
           failed?.(String(error));
         }
         return;
       }
-      if (taps === asked) {
-        show(loaded);
+      if (taps === wish.asked) {
+        await show(loaded);
       }
     } finally {
       setLoading((count) => count - 1);
@@ -130,12 +172,12 @@ export function App() {
 
   // Nenek's card for a world that did not download, or that cannot be drawn here.
   const [trouble, setTrouble] = createSignal<{
-    message: ReturnType<typeof offline | typeof cannotDraw>;
+    message: ReturnType<typeof offlineStage | typeof cannotDraw>;
     retry?: () => void;
     loaded: typeof Card;
   }>();
   const tellTrouble = (
-    message: ReturnType<typeof offline | typeof cannotDraw>,
+    message: ReturnType<typeof offlineStage | typeof cannotDraw>,
     retry?: () => void,
   ) => {
     const asked = taps;
@@ -148,29 +190,6 @@ export function App() {
       () => {},
     );
   };
-  // A stage without 2D has no time limit, so a child who waits reads why.
-  const noteWhileOpening = (stage: StageId, opening: Promise<void>) => {
-    const asked = taps;
-    let over = false;
-    const late = setTimeout(() => {
-      void import("./message/MessageCard").then(
-        ({ waitNote }) => {
-          if (!over && taps === asked) {
-            hideNote = waitNote(stage);
-          }
-        },
-        () => {},
-      );
-    }, NOTE_AFTER_MS);
-    void opening.finally(() => {
-      over = true;
-      clearTimeout(late);
-      // After a tap the note is gone, and the one there now is another stage's.
-      if (taps === asked) {
-        hideNote?.();
-      }
-    });
-  };
   // The scene on the way to a map or a shift.
   const [told, setTold] = createSignal<{
     Tale: Component<{ onDone: () => void }>;
@@ -181,15 +200,17 @@ export function App() {
     scene: (() => Promise<{ readonly story: Story }>) | undefined,
     stage: StageId,
     next: () => void,
+    wish: Wish,
   ) => {
     // With a star there, nothing is downloaded.
     if (!scene || data().progress[stage]) {
       return next();
     }
-    void open(
+    return open(
       { load: async () => (await import("./story/before")).storyBefore(stage, scene) },
       (Tale) => (Tale ? (setTold({ Tale, next }), setScreen("story")) : next()),
       next,
+      wish,
     );
   };
   // A scene on its own, and then `next`.
@@ -205,20 +226,23 @@ export function App() {
   const openStage = (stage: StageId) => {
     // A tap past a slow badge gave up the ending too. It must not come after another shift.
     endingDue = false;
-    const opening = open(
-      { load: loadWorld(stage) },
-      () => after(playScreen.module?.setFor(stage)?.scenes?.[stage], stage, () => setScreen(stage)),
-      // World 1 is in the first download, and its stages only wait for the next tap.
-      stage.startsWith("1-")
-        ? undefined
-        : (why) =>
-            why === "CannotDraw"
-              ? tellTrouble(cannotDraw(stage))
-              : tellTrouble(offline(stage), () => openStage(stage)),
+    void request(stage, (wish) =>
+      open(
+        { load: loadWorld(stage) },
+        () =>
+          after(
+            playScreen.module?.setFor(stage)?.scenes?.[stage],
+            stage,
+            () => setScreen(stage),
+            wish,
+          ),
+        (why) =>
+          why === "CannotDraw"
+            ? tellTrouble(cannotDraw(stage))
+            : tellTrouble(offlineStage(stage), () => openStage(stage)),
+        wish,
+      ),
     );
-    if (onlySolid(stage)) {
-      noteWhileOpening(stage, opening);
-    }
   };
 
   // The world whose map is shown, or was last.
@@ -228,27 +252,30 @@ export function App() {
     setScreen("map");
   };
   // A world's map, after its scene if that is due.
-  const arrive = (shown: WorldMap) => {
+  const arrive = (shown: WorldMap, wish: Wish) => {
     const first = shown.world.stages[0];
-    after(playScreen.module?.setFor(first)?.scenes?.map, first, () => showMap(shown));
+    return after(playScreen.module?.setFor(first)?.scenes?.map, first, () => showMap(shown), wish);
   };
   // The map of the world a stage is in.
   const openMap = (stage: StageId): void => {
-    const known = mapOf(stage);
-    if (known) {
-      return arrive(known);
-    }
-    void open(
-      { load: loadMap(stage) },
-      (set) => arrive(present(set.map, "the map of a world")),
-      () => {
-        // World 1's map is behind the card, so the child can always play.
-        if (screen() !== "map") {
-          showMap(WARUNG_MAP);
-        }
-        tellTrouble(offline(stage), () => openMap(stage));
-      },
-    );
+    void request(`map ${stage}`, (wish) => {
+      const known = mapOf(stage);
+      if (known) {
+        return arrive(known, wish);
+      }
+      return open(
+        { load: loadMap(stage) },
+        (set) => arrive(present(set.map, "the map of a world"), wish),
+        () => {
+          // World 1's map is behind the card, so the child can always play.
+          if (screen() !== "map") {
+            showMap(WARUNG_MAP);
+          }
+          tellTrouble(offline(stage), () => openMap(stage));
+        },
+        wish,
+      );
+    });
   };
   const openNewest = () => openMap(newestWorld(data().progress).stages[0]);
 

@@ -320,7 +320,7 @@ test.describe("when a branch cannot open", () => {
     await page.route(/\/bandung-[\w-]{8}\.glb$/, () => {});
     await open(page);
     await page.clock.runFor(1000);
-    await expect(page.getByText("Sebentar, cabangnya disiapkan dulu.")).toBeVisible();
+    await expect(page.getByText("Sebentar, tokonya disiapkan dulu.")).toBeVisible();
     await nothingSaved(page);
   });
 
