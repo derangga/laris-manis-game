@@ -45,8 +45,11 @@ const sideways = async (page: Page) => {
 const fullscreenAsks = (page: Page) =>
   page.evaluate(() => (window as unknown as { asked: { fullscreen: number } }).asked.fullscreen);
 // The turn-phone screen is on top, and the focus cannot leave it.
-const covers = (page: Page) =>
-  page.evaluate(() => {
+const covers = async (page: Page) => {
+  // While the loading screen is up, nothing under it takes the focus anyway. As it leaves, WebKit's
+  // focus() on a button under the dialog can drop the focus to the page.
+  await expect(page.locator("#loading")).toHaveCount(0);
+  return page.evaluate(() => {
     const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.closest(".turn");
     const outside = [...document.querySelectorAll("button")].filter((b) => !b.closest(".turn"));
     for (const other of outside) {
@@ -54,12 +57,13 @@ const covers = (page: Page) =>
     }
     return !!top && !!document.activeElement!.closest(".turn");
   });
+};
 
 test("portrait covers the title and an open dialog, and keeps what is under it", async ({
   page,
 }) => {
   await page.setViewportSize(PORTRAIT);
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await expect(turnScreen(page)).toBeVisible();
   expect(await covers(page)).toBe(true);
   await page.keyboard.press("Escape");
@@ -92,7 +96,7 @@ test.describe("on a computer", () => {
   }) => {
     const widen = page.getByRole("dialog", { name: "Lebarkan jendela untuk main" });
     await page.setViewportSize(PORTRAIT);
-    await page.goto("/?look=2d");
+    await page.goto("/");
     await expect(widen).toBeVisible();
     expect(await covers(page)).toBe(true);
     await expect(widen.getByRole("button")).toHaveCount(0);
@@ -110,7 +114,7 @@ test.describe("on a computer", () => {
 
 // From an empty save to the first customer of 1-1, with its clock running.
 async function startShift(page: Page) {
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await tap(page, "Main");
   await tap(page, "Lewati");
   await tap(page, "Tala");

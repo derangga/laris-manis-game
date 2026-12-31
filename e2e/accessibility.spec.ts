@@ -63,7 +63,7 @@ async function start(page: Page, save: Partial<SaveData> = {}) {
     ...save,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), text);
-  await page.goto("/?look=2d");
+  await page.goto("/");
 }
 
 async function play(page: Page, stage: string) {
@@ -335,7 +335,7 @@ test("the minimarket's closed shop", async ({ page }) => {
 
 test("Nenek's message about a damaged save", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("larismanis.save", "{"));
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "damaged");
 });
@@ -346,7 +346,7 @@ test("Nenek's messages about saving and resting", async ({ page }) => {
       throw new Error("full");
     };
   });
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await tap(page, "Main");
   await tap(page, "Lewati");
   await tap(page, "Tala");
@@ -361,7 +361,7 @@ test("Nenek's messages about saving and resting", async ({ page }) => {
 
 test("the turn-phone screen, sideways mode and the privacy page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "turn the phone");
   // A browser that cannot lock landscape draws the game sideways.
@@ -396,16 +396,19 @@ async function tabTo(page: Page, name: string | RegExp) {
 
 // A screen that takes the focus to be read has no ring. A control has one.
 async function focusIsSeen(page: Page) {
-  const focus = page.locator(":focus");
-  await expect(focus).toBeInViewport();
-  if (await focus.and(page.locator("button")).count()) {
-    await expect(focus).toHaveCSS("outline-width", "3px");
-    await expect(focus).toHaveCSS("outline-style", "solid");
-  }
+  await expect(page.locator(":focus")).toBeInViewport();
+  // In one read, because a screen that arrives takes the focus from the button.
+  const ring = await page.evaluate(() => {
+    const at = document.activeElement!;
+    const { outlineWidth, outlineStyle } = getComputedStyle(at);
+    return at.matches("button") ? `${outlineWidth} ${outlineStyle}` : "3px solid";
+  });
+  expect(ring).toBe("3px solid");
 }
 
 async function enter(page: Page, name: string | RegExp) {
-  // Past the guard of a new screen.
+  // Past the guard of a new screen, which starts when the screen has arrived.
+  await expect(button(page, name).first()).toBeVisible();
   await page.clock.runFor(700);
   await tabTo(page, name);
   await page.keyboard.press("Enter");
@@ -447,7 +450,7 @@ test("pause, Lanjut and a digit show no ring", async ({ page }) => {
 });
 
 test("stage 1-1 from the title to the map with only the keyboard", async ({ page }) => {
-  await page.goto("/?look=2d");
+  await page.goto("/");
   await enter(page, "Main");
   for (let picture = 1; picture <= 6; picture++) {
     await enter(page, "Lanjut");

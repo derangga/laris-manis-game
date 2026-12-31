@@ -74,7 +74,7 @@ for (const viewport of TABLETS) {
     test.use({ viewport });
 
     test("the way from the title to a result fits", async ({ page }) => {
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await expect(button(page, "Main")).toBeVisible();
       await fits(page, "title");
       await tap(page, "Pengaturan");
@@ -143,7 +143,7 @@ for (const viewport of TABLETS) {
           seen: ["branches"],
         }),
       );
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await tap(page, "Main");
       // The gate of the hypermarket is open, so Main leads to the branches.
       await fits(page, "new branch map");
@@ -174,7 +174,7 @@ for (const viewport of TABLETS) {
     });
 
     test("the closed screen and Nenek's help fit", async ({ page }) => {
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await tap(page, "Main");
       await tap(page, "Lewati");
       await tap(page, "Tala");
@@ -224,7 +224,7 @@ for (const viewport of TABLETS) {
           seen: ["minimarket"],
         }),
       );
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await tap(page, "Main");
       // 3-4 is passed with every star, so Main leads on to the minimarket.
       await tap(page, "Kembali ke Dunia 3");
@@ -276,7 +276,7 @@ for (const viewport of TABLETS) {
           seen: ["hypermarket"],
         }),
       );
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await tap(page, "Main");
       // With every stage passed, Main leads on to the hypermarket.
       await tap(page, "Kembali ke Dunia 4");
@@ -302,7 +302,7 @@ for (const viewport of TABLETS) {
 
     test("a message card fits", async ({ page }) => {
       await saved(page, "broken");
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await expect(button(page, "Oke")).toBeVisible();
       await fits(page, "message card");
     });
@@ -314,7 +314,7 @@ for (const viewport of UPRIGHT) {
     test.use({ viewport });
 
     test("the turn-phone screen fits", async ({ page }) => {
-      await page.goto("/?look=2d");
+      await page.goto("/");
       await expect(page.getByRole("dialog", { name: "Putar HP-mu untuk main" })).toBeVisible();
       await expect(page.locator(".turn button")).toBeVisible();
       await fits(page, "turn the phone");

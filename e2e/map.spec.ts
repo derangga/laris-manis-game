@@ -8,8 +8,15 @@ let errors: Array<string>;
 test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  // The shift is 2D, which a runner without a graphics card draws faster. The map is the same.
-  await page.route("**/*.glb", (route) => route.abort());
+  await page.addInitScript(() => {
+    const { decodes } = Object.assign(window, { decodes: [] }) as unknown as Decodes;
+    const { decode } = HTMLImageElement.prototype;
+    HTMLImageElement.prototype.decode = function () {
+      const done = decode.call(this);
+      decodes.push(done);
+      return done;
+    };
+  });
   await page.clock.install();
 });
 test.afterEach(() => expect(errors).toEqual([]));
@@ -20,6 +27,16 @@ const child = (page: Page) => page.locator(".map-kid");
 const hand = (page: Page) => page.locator(".map-over .lm-point");
 const walking = (page: Page) => page.locator('.map-kid-art[style*="-walk-"]');
 
+// From a result to the map with the clock stopped, and the pictures of the walk in. With a running
+// clock a slow machine gives up on them, or the walk is over before it is seen.
+async function leaveResult(page: Page) {
+  await expect(button(page, /^Lanjut$/)).toBeVisible();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await tap(page, /^Lanjut$/);
+  await page.evaluate(() => Promise.allSettled((window as unknown as Decodes).decodes));
+}
+type Decodes = { decodes: Array<Promise<void>> };
+
 // Where the child stands, from the left of the screen.
 async function feet(page: Page) {
   const box = (await child(page).boundingBox())!;
@@ -27,7 +44,7 @@ async function feet(page: Page) {
 }
 
 // Passes 1-2, and gives where the child stood before.
-async function passStage(page: Page, address = "/") {
+async function passStage(page: Page) {
   const save = JSON.stringify({
     version: 1,
     player: "bimo",
@@ -37,14 +54,14 @@ async function passStage(page: Page, address = "/") {
     profileId: null,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
-  await page.goto(address);
+  await page.goto("/");
   await tap(page, /^Main$/);
   await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
-  const before = (await child(page).count()) ? await feet(page) : 0;
+  const before = await feet(page);
   await tap(page, /^Warung 1-2/);
   await tap(page, /^Mulai$/);
   await passShift(page);
-  await tap(page, /^Lanjut$/);
+  await leaveResult(page);
   await expect(button(page, /^Warung 1-3, main berikutnya/)).toBeVisible();
   return before;
 }
@@ -80,6 +97,8 @@ test("after a passed stage the child walks to the next one, once", async ({ page
 test("the next stage can be started while the child walks", async ({ page }) => {
   await passStage(page);
   await expect(hand(page)).toHaveCount(0);
+  // The card of a tapped stage opens when the child is there.
+  await page.clock.resume();
   await tap(page, /^Warung 1-3/);
   await tap(page, /^Mulai$/);
   await expect(page.getByLabel(/^0 dari \d+ pelanggan terlayani$/)).toBeVisible();
@@ -93,27 +112,6 @@ test.describe("with reduced motion", () => {
     await expect(hand(page)).toBeVisible();
     expect(await feet(page)).toBeGreaterThan(before + 60);
   });
-});
-
-test("a walk that does not download leaves the child at the next stage", async ({ page }) => {
-  await page.route("**/*-walk-*.webp", (route) => route.abort());
-  const before = await passStage(page);
-  await expect(hand(page)).toBeVisible();
-  expect(await feet(page)).toBeGreaterThan(before + 60);
-});
-
-test("the address of 2D shows the drawn map, without the pictures", async ({ page }) => {
-  const pictures: Array<string> = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith(".webp")) {
-      pictures.push(request.url());
-    }
-  });
-  await passStage(page, "/?look=2d");
-  await expect(page.locator(".map-village")).toHaveCount(0);
-  await expect(child(page)).toHaveCount(0);
-  await expect(hand(page)).toBeVisible();
-  expect(pictures).toEqual([]);
 });
 
 const THREE = { stars: 3, gold: true };
@@ -165,7 +163,7 @@ async function passStageOf(
     await world.serve(page);
   }
   await endShift(page);
-  await tap(page, /^Lanjut$/);
+  await leaveResult(page);
   return before;
 }
 
@@ -245,7 +243,7 @@ const facesLeft = async (page: Page) => {
 // Opens the map of the newest world with these stages passed, then stops the clock, so only `runFor`
 // moves the time.
 // `settled` is false for a test that keeps a picture waiting.
-async function openWith(page: Page, passed: ReadonlyArray<string>, address = "/", settled = true) {
+async function openWith(page: Page, passed: ReadonlyArray<string>, settled = true) {
   const save = JSON.stringify({
     version: 1,
     player: "bimo",
@@ -256,7 +254,7 @@ async function openWith(page: Page, passed: ReadonlyArray<string>, address = "/"
     seen: ["minimarket", "hypermarket"],
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
-  await page.goto(address);
+  await page.goto("/");
   await tap(page, /^Main$/);
   await expect(page.getByRole("region", { name: /^Dunia / })).toBeVisible();
   if (settled) {
@@ -422,6 +420,18 @@ test.describe("without a service worker", () => {
     expect(refused).toBeGreaterThan(0);
   });
 
+  test("a walk that does not download leaves the child at the next stage", async ({ page }) => {
+    let refused = 0;
+    await page.route("**/*-walk-*.webp", (route) => {
+      refused++;
+      return route.abort();
+    });
+    const before = await passStage(page);
+    await expect(hand(page)).toBeVisible();
+    expect(await feet(page)).toBeGreaterThan(before + 60);
+    expect(refused).toBeGreaterThan(0);
+  });
+
   // Holds back the pictures of the walk, until what it gives back is called.
   async function holdPictures(page: Page) {
     const { promise: late, resolve: send } = Promise.withResolvers<void>();
@@ -436,7 +446,7 @@ test.describe("without a service worker", () => {
     page,
   }) => {
     const send = await holdPictures(page);
-    await openWith(page, THREE_STAGES, "/", false);
+    await openWith(page, THREE_STAGES, false);
     await page.clock.runFor(700);
     await go(page, "1-1");
     await page.clock.runFor(900);
@@ -456,7 +466,7 @@ test.describe("without a service worker", () => {
 
   test("pictures within that second start the walk then, at its own speed", async ({ page }) => {
     const send = await holdPictures(page);
-    await openWith(page, THREE_STAGES, "/", false);
+    await openWith(page, THREE_STAGES, false);
     await page.clock.runFor(700);
     await go(page, "1-1");
     await page.clock.runFor(500);
@@ -488,7 +498,7 @@ test.describe("without a service worker", () => {
   test("Back during a walk to a stage opens no card", async ({ page }) => {
     const send = await holdWorld2(page);
     // Main leads to World 3, which has not loaded World 2.
-    await openWith(page, PASSED.slice(0, 11), "/", false);
+    await openWith(page, PASSED.slice(0, 11), false);
     await page.clock.runFor(700);
     await stageButton(page, "3-1").tap();
     await page.clock.runFor(500);
@@ -505,7 +515,7 @@ test.describe("without a service worker", () => {
   }) => {
     const send = await holdWorld2(page);
     // Main leads to World 4, and Back to World 3 with its sign open.
-    await openWith(page, PASSED, "/", false);
+    await openWith(page, PASSED, false);
     await page.clock.runFor(700);
     await button(page, /^Kembali ke Dunia 3$/).tap();
     await expect(region(page, "Dunia 3: Toko Roti")).toBeVisible();
@@ -536,50 +546,26 @@ test("Enter on a stage opens its card, and the focus goes back to the stage", as
   await expect(stageButton(page, "1-1")).toBeFocused();
 });
 
-for (const [look, address, reducedMotion] of [
-  ["reduced motion", "/", "reduce"],
-  ["2D", "/?look=2d", "no-preference"],
-] as const) {
-  test.describe(look, () => {
-    test.use({ contextOptions: { reducedMotion } });
+test.describe("reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-    test(`${look} opens the card and the next map at once, with no walk`, async ({ page }) => {
-      const pictures: Array<string> = [];
-      page.on("request", (request) => {
-        if (/-walk-.*\.webp$/.test(request.url())) {
-          pictures.push(request.url());
-        }
-      });
-      await openWith(page, ["1-1", "1-2", "1-3", "1-4", "2-1"], address);
-      await page.clock.runFor(700);
-      await button(page, /^Kembali ke Dunia 1$/).tap();
-      await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
-      await page.clock.runFor(700);
-      await go(page, "1-1");
-      await expect(card(page, "1-1")).toBeVisible();
-      await closeCard(page);
-      await button(page, /^Buka Pasar/).tap();
-      await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
-      expect(pictures).toEqual([]);
+  test("reduced motion opens the card and the next map at once, with no walk", async ({ page }) => {
+    const pictures: Array<string> = [];
+    page.on("request", (request) => {
+      if (/-walk-.*\.webp$/.test(request.url())) {
+        pictures.push(request.url());
+      }
     });
+    await openWith(page, ["1-1", "1-2", "1-3", "1-4", "2-1"]);
+    await page.clock.runFor(700);
+    await button(page, /^Kembali ke Dunia 1$/).tap();
+    await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
+    await page.clock.runFor(700);
+    await go(page, "1-1");
+    await expect(card(page, "1-1")).toBeVisible();
+    await closeCard(page);
+    await button(page, /^Buka Pasar/).tap();
+    await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+    expect(pictures).toEqual([]);
   });
-}
-
-test("World 5 in 2D is the village picture, with no walk and nothing that moves", async ({
-  page,
-}) => {
-  const asked: Array<string> = [];
-  page.on("request", (request) => {
-    if (/-(walk|life)-.*\.webp$/.test(request.url())) {
-      asked.push(request.url());
-    }
-  });
-  const passed = [1, 2, 3, 4].flatMap((world) => [1, 2, 3, 4].map((stage) => `${world}-${stage}`));
-  await openWith(page, [...passed, "5-1"], "/?look=2d");
-  await expect(page.locator(".map-village img")).toBeVisible();
-  await page.clock.runFor(700);
-  await page.getByRole("button", { name: /^\S+ 5-1,/ }).tap();
-  await expect(card(page, "5-1")).toBeVisible();
-  await expect(page.locator(".map-life")).toHaveCount(0);
-  expect(asked).toEqual([]);
 });

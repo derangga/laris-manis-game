@@ -26,7 +26,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 const life = (page: Page) => page.locator(".map-life");
 const tap = (page: Page, name: RegExp) => tapWhenReady(page, page.getByRole("button", { name }));
 
-async function openMap(page: Page, address = "/", sound = false) {
+async function openMap(page: Page, sound = false) {
   const save = JSON.stringify({
     version: 1,
     player: "bimo",
@@ -36,7 +36,7 @@ async function openMap(page: Page, address = "/", sound = false) {
     profileId: null,
   });
   await page.addInitScript((value) => localStorage.setItem("larismanis.save", value), save);
-  await page.goto(address);
+  await page.goto("/");
   await tap(page, /^Main$/);
   await expect(page.getByRole("region", { name: "Dunia 1: Warung" })).toBeVisible();
 }
@@ -133,7 +133,7 @@ for (const [sound, times] of [
   }) => {
     await still(page);
     await listen(page);
-    await openMap(page, "/", sound);
+    await openMap(page, sound);
     await moving(page);
     const spot = await hen(page);
     await page.clock.runFor(100);
@@ -150,7 +150,7 @@ for (const [sound, times] of [
 test("a tap on the face of Oyen makes him look up", async ({ page }) => {
   await still(page);
   await listen(page);
-  await openMap(page, "/", true);
+  await openMap(page, true);
   await moving(page);
   await page.clock.runFor(100);
   const look = warung.movers.find(({ kind }) => kind === "oyen")!.clips.look!;
@@ -259,13 +259,6 @@ test.describe("with reduced motion", () => {
     await expect(life(page)).toHaveCount(0);
     expect(asked).toEqual([]);
   });
-});
-
-test("the address of 2D asks for nothing of the moving map", async ({ page }) => {
-  await openMap(page, "/?look=2d");
-  await page.clock.runFor(3000);
-  await expect(page.locator(".map-village")).toHaveCount(0);
-  expect(asked).toEqual([]);
 });
 
 test.describe("without a service worker", () => {
