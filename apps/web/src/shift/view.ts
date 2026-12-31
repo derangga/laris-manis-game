@@ -136,7 +136,13 @@ const loadWorld = (world: SolidWorld): Promise<void> => {
   freeSolid();
   const load = async () => {
     const { loadSolid } = await import("../village/village");
-    mine.view = await loadSolid(world);
+    const view = await loadSolid(world);
+    // One that was dropped meanwhile would keep its pictures in memory.
+    if (solid === mine) {
+      mine.view = view;
+    } else {
+      view.solid?.free();
+    }
   };
   const mine: NonNullable<typeof solid> = { world, coming: load() };
   solid = mine;

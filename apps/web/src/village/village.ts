@@ -95,7 +95,7 @@ function villageView(
 
   const build = () => {
     try {
-      if (!renderer) {
+      if (!renderer && !freed) {
         renderer = createLook3(canvas, model, pictures, place.site);
         if (sharp) {
           renderer?.ground(sharp);
@@ -182,6 +182,10 @@ function villageView(
       sharp = undefined;
       renderer?.dispose();
       renderer = undefined;
+      // After the renderer, which needs them to build again after lost graphics.
+      for (const picture of pictures) {
+        picture.close();
+      }
     },
   };
 

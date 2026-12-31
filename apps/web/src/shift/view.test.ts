@@ -6,9 +6,11 @@ let asked: Array<string> = [];
 let model: "in" | "missing" | "late" = "in";
 let draws = true;
 let arrive = () => {};
+// The worlds whose memory was given back.
+let freed: Array<string> = [];
 
 const solid = (world: string) => ({
-  solid: { prepare: () => draws, free: () => {} },
+  solid: { prepare: () => draws, free: () => freed.push(world) },
   world,
 });
 await mock.module("../village/village", () => ({
@@ -63,6 +65,7 @@ beforeEach(() => {
   asked = [];
   model = "in";
   draws = true;
+  freed = [];
 });
 
 test("slow in World 1: its next shifts are 2D, and World 5 is light", async () => {
@@ -125,6 +128,38 @@ test("a late model: World 1 goes 2D after 4 s, and World 5 waits", async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+test("a model that arrives after a 2D stage opened is freed", async () => {
+  const view = await visit("?look=2d");
+  await view.loadView("1-1");
+  model = "late";
+  const opening = rejection(view.loadView("5-1"));
+  while (asked.length === 1) {
+    await Promise.resolve();
+  }
+  view.viewFor("1-1");
+  arrive();
+  // Whoever waited for it has no view, as before.
+  expect(await opening).toBe("Error");
+  expect(freed).toEqual(["5"]);
+});
+
+test("a model that arrives after a newer world was asked for is freed", async () => {
+  const view = await visit();
+  model = "late";
+  const first = view.loadView("1-1");
+  while (asked.length === 0) {
+    await Promise.resolve();
+  }
+  const arriveFirst = arrive;
+  model = "in";
+  await view.loadView("5-1");
+  arriveFirst();
+  await first;
+  expect(freed).toEqual(["1"]);
+  expect(asked).toEqual(["model 1", "model 5", "flat 1-1"]);
+  expect(drawnBy(view, "5-1")).toBe("5");
 });
 
 test("a model that does not download rejects, and the next try loads it", async () => {
