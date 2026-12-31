@@ -1,6 +1,6 @@
-import { apply, DRAWER } from "@laris/game/apply";
+import { apply } from "@laris/game/apply";
 import type { Action } from "@laris/game/apply";
-import { changeDue, currentLine, isReady, totalOf } from "@laris/game/customer";
+import { currentLine, isReady, totalOf } from "@laris/game/customer";
 import { money } from "@laris/game/money";
 import type { Money } from "@laris/game/money";
 import { outcome } from "@laris/game/progress";
@@ -15,7 +15,6 @@ import { createToGame } from "@laris/renderer/to-game";
 import { createEffect, createSignal, flush, For, onSettled, Show, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { offer } from "../dev/panel/hooks";
-import type { Offers } from "../dev/panel/hooks";
 import { m } from "../paraglide/messages.js";
 import { record } from "../playtest/playtest";
 import { present } from "../present";
@@ -35,6 +34,7 @@ import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
 import { setFor } from "../world/load";
+import { createAutoplay } from "./autoplay";
 import { holdBack } from "./back";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
@@ -713,71 +713,22 @@ export function ShiftScreen(props: {
     }
   };
 
-  // The dev panel plays through the same calls as a finger, so the rules stay in charge.
-  const fill: NonNullable<Offers["fill"]> = (answer) => {
-    if (line && choosing(state.shift)) {
-      pickQueue(line.toPick(state.shift, answer(0) === 0));
-      return;
-    }
-    if (state.shift.customer.phase === "packing") {
-      // One tray for each press.
-      const action = set.order?.solve?.(state.shift.customer, answer(0) === 0);
-      if (action) {
-        act("items", action);
-      }
-      return;
-    }
-    if (state.shift.customer.phase === "change") {
-      let left = answer(changeDue(state.shift.customer));
-      const pieces: Array<Money> = [];
-      for (const piece of DRAWER.toReversed()) {
-        for (; left >= piece; left -= piece) {
-          pieces.push(piece);
-        }
-      }
-      // On the tray first, so that it shows what was given.
-      update({ tray: pieces });
-      act("money", { kind: "giveChange", pieces });
-      return;
-    }
-    state.shift.customer.items.forEach((item, i) => {
-      const { missing } = state.shift.customer;
-      // A second scan of an item with no price would open the shelf in the middle of this.
-      if (!item.revealed && !(missing?.item === i && missing.noPrice)) {
-        reveal(i);
-      }
-    });
-    const { missing, items } = state.shift.customer;
-    const sought = missing && items[missing.item];
-    if (missing && sought && !sought.revealed) {
-      reveal(missing.item);
-      const right = missing.shelf.findIndex(({ kind }) => kind === sought.kind);
-      const wrong = answer(0) !== 0;
-      act("items", { kind: "lookUp", item: wrong ? (right + 1) % missing.shelf.length : right });
-      if (wrong) {
-        return;
-      }
-    }
-    const { customer } = state.shift;
-    // A reveal was refused, so digits typed now could belong to nobody.
-    if (customer.phase !== "asking" || !isReady(customer)) {
-      return;
-    }
-    for (const _ of state.typed) {
-      press("del");
-    }
-    for (const digit of String(answer(currentLine(state.shift.customer).answer))) {
-      press(present(DIGIT_KEYS[Number(digit)], "a digit key"));
-    }
-  };
-  // Only where change is given, and only while it is due.
-  const change: NonNullable<Offers["change"]> = (answer) => {
-    if (state.shift.customer.phase === "change") {
-      fill(answer);
-    }
-  };
   if (import.meta.env.DEV) {
-    onSettled(() => offer({ fill, ...(set.change && { change }) }));
+    onSettled(() =>
+      offer(
+        createAutoplay({
+          state: () => state,
+          line,
+          set,
+          reveal,
+          act,
+          pickQueue,
+          digits: DIGIT_KEYS,
+          press,
+          update,
+        }),
+      ),
+    );
   }
 
   onSettled(() => {
