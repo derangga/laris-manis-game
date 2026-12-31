@@ -38,6 +38,7 @@ import { setFor } from "../world/load";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { endingOf } from "./ending";
+import { watchGraphics } from "./graphics";
 import { guideFor } from "./guide";
 import { answerLine, helpFor, isHelping, priceSaid } from "./help";
 import { SMALLEST, targetsOf } from "./layout";
@@ -58,7 +59,7 @@ import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { queued, waitingNow } from "./people";
 import "./shift.css";
-import { dropSolid, onlySolid, viewFor } from "./view";
+import { dropSolid, freeSolid, onlySolid, viewFor } from "./view";
 import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
@@ -68,6 +69,8 @@ const EXIT_MS = 1200;
 const DIGITS = 3;
 // A pressed item stays up this long.
 const PRESS_MS = 120;
+// How long lost graphics are waited for.
+const GRAPHICS_MS = 5000;
 const DIGIT_KEYS: ReadonlyArray<PadKey> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const box = ({ x, y, width, height }: Rect) => ({
@@ -201,7 +204,7 @@ export function ShiftScreen(props: {
   // An object, because two items may have the same name and price, and both are said.
   const [newPrice, setNewPrice] = createSignal<{ said: string }>();
   // The game clock stands whenever this is not "no", and the handlers ask the clock.
-  // "waiting" stands without a dialog, until the page can be seen in landscape.
+  // "waiting" stands without a dialog, until the page can be seen in landscape, with its graphics.
   type Halt = "no" | "paused" | "counting" | "waiting";
   const [halt, setHalt] = createSignal<Halt>("no");
   // The same, read by the handlers: a signal read lags its write.
@@ -216,6 +219,17 @@ export function ShiftScreen(props: {
   const canvas = shiftView.solid?.canvas ?? document.createElement("canvas");
   // Draws the current state now. Set once the renderer is there.
   let draw = noDraw;
+  // Set once the renderer is there, and then tells when the browser takes its graphics away.
+  let graphics: ReturnType<typeof watchGraphics> | undefined;
+  let graphicsLimit: ReturnType<typeof setTimeout> | undefined;
+  // Not watching yet counts as gone: handlers run only after open(), so none is watching only when
+  // the canvas never drew.
+  const lost = () => graphics?.gone() !== false;
+  // Set while this shift has given up on 3D. `next`: what follows, once the 2D download has ended.
+  type GivenUp = { next?: () => void };
+  let givenUp: GivenUp | undefined;
+  // While that download runs.
+  const [fetching, setFetching] = createSignal(false);
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
@@ -347,6 +361,60 @@ export function ShiftScreen(props: {
     },
   );
 
+  // Once, and not behind a pause card or on a hidden page: Lanjut, or the page shown, comes here again.
+  const fallBack = () => {
+    const next = givenUp?.next;
+    if (next && halted !== "paused" && document.visibilityState !== "hidden") {
+      givenUp = undefined;
+      next();
+    }
+  };
+  // What a phone without graphics gets: at the start, or when they do not come back.
+  const noPicture = () => {
+    if (onlySolid(stage)) {
+      deadline.stop();
+      // Or the next try would draw on the dead graphics.
+      freeSolid();
+      // Later, as leaving takes this screen away.
+      queueMicrotask(props.onNoPicture);
+    } else if (shiftView.solid) {
+      if (givenUp) {
+        return;
+      }
+      deadline.stop();
+      const mine: GivenUp = {};
+      givenUp = mine;
+      setFetching(true);
+      const after = (next: () => void) => () => {
+        mine.next = next;
+        // Not when the graphics came back meanwhile, or the screen was left.
+        if (givenUp === mine) {
+          setFetching(false);
+          fallBack();
+        }
+      };
+      void dropSolid().then(
+        after(props.onNoSolid),
+        after(() => setBlind(true)),
+      );
+    } else {
+      setBlind(true);
+    }
+  };
+  // Only time on a visible page counts, as a browser often drops the graphics of a hidden one on
+  // purpose. A pause card stays, and Lanjut starts the limit.
+  const limitGraphics = () => {
+    clearTimeout(graphicsLimit);
+    if (graphics?.gone() && halted !== "paused" && document.visibilityState !== "hidden") {
+      graphicsLimit = setTimeout(() => {
+        // A finished shift needs no picture for its result, but its report cannot go on without one.
+        if (!isOver(state.shift) || moments.reportAt !== undefined) {
+          noPicture();
+        }
+      }, GRAPHICS_MS);
+    }
+  };
+
   // The CSS transitions that a pause holds still.
   let held: Array<Animation> = [];
   // A shift that is over has only its goodbye left. A pause there would offer to throw away a
@@ -378,6 +446,16 @@ export function ShiftScreen(props: {
     if (halted === "no" || halted === "counting") {
       stand(to);
     }
+    // A card stops the limit.
+    limitGraphics();
+  };
+  const onPauseButton = () => {
+    play("tap");
+    // A wait for lost graphics has no way out of its own, so the card comes over it.
+    if (halted === "waiting" && lost()) {
+      stand("paused");
+    }
+    pause();
   };
   // Without graphics there is no shift to look at.
   const keepAwake = () => {
@@ -399,8 +477,12 @@ export function ShiftScreen(props: {
   };
   const count = () => {
     // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
-    if (document.visibilityState === "hidden" || blocked()) {
-      return stand("waiting");
+    if (document.visibilityState === "hidden" || blocked() || lost()) {
+      stand("waiting");
+      // The 2D files may have come while a card or a hidden page held the shift.
+      fallBack();
+      limitGraphics();
+      return;
     }
     // The report has no time to get ready for.
     if (moments.reportAt !== undefined) {
@@ -415,7 +497,10 @@ export function ShiftScreen(props: {
     }
   };
   const onVisibility = () => {
+    limitGraphics();
     if (document.visibilityState !== "hidden") {
+      // A shift that never had a picture runs on a hidden page, so count() is not asked for it.
+      fallBack();
       if (halted === "waiting") {
         count();
       }
@@ -435,6 +520,23 @@ export function ShiftScreen(props: {
     if (blocked()) {
       pause("waiting");
     } else if (halted === "waiting") {
+      count();
+    }
+  };
+  const onGraphics = () => {
+    if (graphics?.gone()) {
+      pause("waiting");
+      // pause() leaves a finished shift alone, and its report may still need the limit.
+      limitGraphics();
+      return;
+    }
+    clearTimeout(graphicsLimit);
+    givenUp = undefined;
+    setFetching(false);
+    setBlind(false);
+    // count() reads blind(), for the wake lock.
+    flush();
+    if (halted === "waiting") {
       count();
     }
   };
@@ -727,6 +829,8 @@ export function ShiftScreen(props: {
     const unwatch = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       unwatchTurn();
+      // A screen that was left waits for nothing.
+      givenUp = undefined;
     };
     // The phone may have turned while the shift was downloading. Later, because pause() flushes.
     if (blocked()) {
@@ -737,16 +841,7 @@ export function ShiftScreen(props: {
     const open = screen;
     if (!open) {
       // A shift always has a picture: without 3D it starts again in 2D, or it is left.
-      if (onlySolid(stage)) {
-        deadline.stop();
-        // Later, as leaving takes this screen away.
-        queueMicrotask(props.onNoPicture);
-      } else if (shiftView.solid) {
-        deadline.stop();
-        void dropSolid().then(props.onNoSolid, () => setBlind(true));
-      } else {
-        setBlind(true);
-      }
+      noPicture();
       return () => {
         unwatch();
         wake.release();
@@ -754,6 +849,17 @@ export function ShiftScreen(props: {
       };
     }
     wake.hold();
+    // After open(), so that the renderer has built itself again before the shift hears of it.
+    const watched = watchGraphics(
+      canvas,
+      canvas.getContext("webgl2")?.isContextLost() === true,
+      onGraphics,
+    );
+    graphics = watched;
+    if (watched.gone()) {
+      // Later, as for a turned phone.
+      queueMicrotask(onGraphics);
+    }
     const paint = (time: number) => open.draw(state.shift, moments, time, reducedMotion.matches);
     draw = () => paint(clock.now());
 
@@ -821,6 +927,8 @@ export function ShiftScreen(props: {
       unwatch();
       wake.release();
       deadline.stop();
+      clearTimeout(graphicsLimit);
+      watched.dispose();
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);
       observer.disconnect();
@@ -1014,12 +1122,7 @@ export function ShiftScreen(props: {
               />
             )}
             <div class="lm-top">
-              <PauseButton
-                onClick={() => {
-                  play("tap");
-                  pause();
-                }}
-              />
+              <PauseButton onClick={onPauseButton} />
               <StageSign>{sign()}</StageSign>
               <div style={{ flex: "1" }} />
               <Show when={!report()}>
@@ -1253,6 +1356,25 @@ export function ShiftScreen(props: {
               </span>
             )}
           </Show>
+          {/* Always there, so a screen reader hears it. */}
+          <div role="status">
+            <Show when={fetching()}>
+              <div
+                class="lm-abs shift-ready"
+                style={{
+                  left: `${layout().scene / 2}px`,
+                  top: `${layout().view.height / 2}px`,
+                  translate: "-50% -50%",
+                  "white-space": "nowrap",
+                  // At 20px it is wider than the shop on a small phone.
+                  "font-size": "17px",
+                  "z-index": "var(--layer-ui)",
+                }}
+              >
+                {m.graphics_wait()}
+              </div>
+            </Show>
+          </div>
           <Show when={halt() === "counting"}>
             <Countdown onDone={go} />
           </Show>

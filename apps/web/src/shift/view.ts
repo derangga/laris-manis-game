@@ -109,7 +109,7 @@ const solidFor = (stage: StageId) =>
 // The stage of the last shift.
 let playing: StageId | undefined;
 
-const freeSolid = () => {
+export const freeSolid = () => {
   // Or the last shift would keep its model in memory.
   if (shown && shown === solid?.view) {
     shown = undefined;

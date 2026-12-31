@@ -214,6 +214,7 @@
   "change_give": "jadi {paid}. Beri:",
   "drawer_take_next": "Ambil {value} sekarang",
   "no_graphics": "Gambarnya tidak bisa muncul di sini. Coba HP atau tablet lain, ya.",
+  "graphics_wait": "Sebentar, gambarnya disiapkan dulu.",
   "guide_first": "Ketuk barangnya, yuk. Berapa harganya?",
   "guide_first_short": "Ketuk barangnya. Harganya?",
   "guide_second": "Nah, sekarang yang ini.",

@@ -593,7 +593,8 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
   -> start(stage, solo, seed, now)
 -> play, once for each tap or deadline
   -> apply() or expire()                              E: Rejected -> escape: show the "try again" reaction
-  -> draw the new state                R: Renderer    E: graphics context lost -> retry: rebuild the graphics
+  -> draw the new state                R: Renderer    E: graphics context lost -> retry: the shift stands and the graphics are rebuilt
+                                                      E: not back in 5 s -> escape: 2D, or Nenek's card
   -> play sounds                       R: Audio       E: no audio -> escape: play in silence
 -> finish the shift
   -> outcome(shift)
@@ -605,7 +606,9 @@ Solo code uses plain functions and Solid signals. It does not load Effect.
 
 The shift pauses when the page is hidden, the phone turns to portrait, or the player taps pause. A "3, 2, 1" countdown plays before it continues, after every pause.
 
-A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, the shift is gone. It is not a fail and changes nothing in the save.
+It also stands while the browser has taken the graphics away, and goes on by itself when they are back. If they are not back after 5 seconds on a visible page, the child gets what a phone without graphics gets: the shift starts again in 2D, or a world without 2D closes with Nenek's card. The 5 seconds do not run behind the pause card. While the 2D pictures download, a note says so, and the pause button still leads to Ulangi and Peta.
+
+A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, or the graphics do not come back, the shift is gone. It is not a fail and changes nothing in the save.
 
 ### Without internet
 
@@ -623,7 +626,7 @@ Players can add the game to their Home Screen, which hides the browser bar. This
 
 ### Messages for problems
 
-Nenek says when something goes wrong and what to do. A message never appears during a shift, except when the connection drops in co-op. After 30 minutes of play she suggests a rest on the map: "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan." The game never uses daily rewards, streaks, notifications or limited-time events to bring children back.
+Nenek says when something goes wrong and what to do. A message never appears during a shift, except when the graphics do not come back, or when the connection drops in co-op. After 30 minutes of play she suggests a rest on the map: "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan." The game never uses daily rewards, streaks, notifications or limited-time events to bring children back.
 
 | Problem | Text | Buttons |
 |---|---|---|

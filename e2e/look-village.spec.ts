@@ -849,3 +849,190 @@ test("a way through all four worlds and back keeps one drawing", async ({ page }
   await expect.poll(() => [...new Set(sharp)].toSorted()).toEqual(names);
   expect((await floors(page)).slice(-2)).toEqual([1536, 3072]);
 });
+
+// The browser takes the graphics of the newest drawing, as a phone short of memory does.
+async function loseGraphics(page: Page) {
+  await page.evaluate(() => {
+    const extension = globalThis.drawings.at(-1)!.getExtension("WEBGL_lose_context")!;
+    Object.assign(globalThis, { bringBack: () => extension.restoreContext() });
+    extension.loseContext();
+  });
+}
+const bringBack = (page: Page) => page.evaluate("bringBack()");
+const still = (page: Page) => page.locator(".shift-still");
+const countdown = (page: Page) => page.locator(".shift-countdown");
+const clockOf = (page: Page) => page.getByLabel(/^Sisa waktu /).getAttribute("aria-label");
+// The clock of the shift does not move for some seconds.
+async function stands(page: Page) {
+  await expect(still(page)).toBeVisible();
+  const before = await clockOf(page);
+  await page.clock.runFor(3000);
+  expect(await clockOf(page)).toBe(before);
+}
+// 3, 2, 1, and then the clock moves.
+async function goesOn(page: Page) {
+  await expect(countdown(page)).toBeVisible();
+  const before = await clockOf(page);
+  await page.clock.runFor(3000);
+  await expect(still(page)).toHaveCount(0);
+  await page.clock.runFor(2000);
+  expect(await clockOf(page)).not.toBe(before);
+}
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((hidden) => {
+    if (hidden) {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    } else {
+      delete (document as { visibilityState?: string }).visibilityState;
+    }
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+
+test("a shift stands while the phone has dropped the graphics, and goes on by itself", async ({
+  page,
+}) => {
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  await loseGraphics(page);
+  await stands(page);
+  // A hidden page does not count towards giving up.
+  await setHidden(page, true);
+  await page.clock.runFor(8000);
+  await setHidden(page, false);
+  await stands(page);
+  await bringBack(page);
+  await goesOn(page);
+
+  // A pause card stays, however long it takes, and Lanjut waits for the graphics.
+  await page.getByRole("button", { name: "Jeda" }).tap();
+  await loseGraphics(page);
+  await page.clock.runFor(8000);
+  await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
+  await stands(page);
+  await expect(countdown(page)).toHaveCount(0);
+  await bringBack(page);
+  await goesOn(page);
+
+  // Lost on the map, before the shift opens.
+  await mapFromPause(page);
+  await loseGraphics(page);
+  await openFromMap(page, /^Warung 1-2/);
+  await stands(page);
+  await bringBack(page);
+  await goesOn(page);
+});
+
+// The 2D look, whose files wait until `letGo`.
+async function holdFlat(page: Page) {
+  const file = /\/flat-[\w-]{8}\.js$/;
+  const late = Promise.withResolvers<void>();
+  await page.route(file, async (route) => {
+    await late.promise;
+    await route.continue();
+  });
+  return async () => {
+    const response = page.waitForResponse(file);
+    late.resolve();
+    await (await response).finished();
+    // The page reads the file in real time.
+    await page.waitForTimeout(500);
+  };
+}
+const preparing = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Sebentar, gambarnya disiapkan dulu." });
+const pauseCard = (page: Page) => page.getByRole("heading", { name: "Istirahat dulu" });
+// Loses the graphics of 1-2 for longer than the shift waits for them.
+async function giveUp(page: Page) {
+  await loseGraphics(page);
+  await expect(still(page)).toBeVisible();
+  await page.clock.runFor(5500);
+  await expect(preparing(page)).toBeInViewport();
+}
+
+test("graphics that do not come back give a shift in 2D, unless they are back first", async ({
+  page,
+}) => {
+  const letGo = await holdFlat(page);
+  await open(page, /^Warung 1-2/);
+  await serveCustomer(page);
+  await giveUp(page);
+  await bringBack(page);
+  await expect(preparing(page)).toHaveCount(0);
+  await goesOn(page);
+
+  // Lost again, and the download of the first loss ends: it says nothing about this one.
+  await page.getByRole("button", { name: "Jeda" }).tap();
+  await loseGraphics(page);
+  await letGo();
+  await expect(pauseCard(page)).toBeVisible();
+  await expect(served(page, 1)).toBeVisible();
+
+  await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
+  // The wait for this loss starts here, and the download of the first one is forgotten.
+  await page.clock.runFor(2000);
+  await expect(solidShift(page)).toBeVisible();
+  await page.clock.runFor(3500);
+  await expect(solidShift(page)).toHaveCount(0);
+  await serveCustomer(page);
+  await expect(served(page, 1)).toBeVisible();
+});
+
+test("while the 2D files download, the shift says so and can be left", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const letGo = await holdFlat(page);
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  await giveUp(page);
+  await mapFromPause(page);
+  await letGo();
+  await expect(page.getByRole("button", { name: /^Warung 1-2/ })).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+});
+
+test("a pause card stays when the 2D files arrive, and Lanjut goes on to them", async ({
+  page,
+}) => {
+  const letGo = await holdFlat(page);
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  await giveUp(page);
+  await page.getByRole("button", { name: "Jeda" }).tap();
+  await letGo();
+  await expect(pauseCard(page)).toBeVisible();
+  await expect(solidShift(page)).toBeVisible();
+  await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
+  // At once, and not after another wait for the graphics.
+  await expect(solidShift(page)).toHaveCount(0, { timeout: 2000 });
+});
+
+test("a shift in 2D says that the graphics are gone, until they are back", async ({ page }) => {
+  await open(page, /^Warung 1-2/, "/?look=2d");
+  await expect(served(page, 0)).toBeVisible();
+  await loseGraphics(page);
+  await stands(page);
+  await page.clock.runFor(2500);
+  await expect(page.getByRole("alert")).toContainText("Gambarnya tidak bisa muncul di sini.");
+  await bringBack(page);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await goesOn(page);
+});
+
+test("graphics that do not come back close the hypermarket, and the next tap opens it", async ({
+  page,
+}) => {
+  // With 5-1 passed, Main leads to its map and no scene comes first.
+  await start(page, "/", { ...EVERY, "4-4": passed, "5-1": passed });
+  await openFromMap(page, /^Hypermarket 5-1/);
+  await expect(solidShift(page)).toBeVisible();
+  await loseGraphics(page);
+  await expect(still(page)).toBeVisible();
+  await page.clock.runFor(5500);
+  await expect(page.getByText("Hypermarket belum bisa dibuka di sini.")).toBeVisible();
+  await tapWhenReady(page, page.getByRole("button", { name: "Oke", exact: true }));
+  await openFromMap(page, /^Hypermarket 5-1/);
+  await expect(solidShift(page)).toBeVisible();
+  expect((await drawings(page)).at(-1)).toMatchObject({ lost: false });
+  const before = await clockOf(page);
+  await page.clock.runFor(3000);
+  expect(await clockOf(page)).not.toBe(before);
+});
