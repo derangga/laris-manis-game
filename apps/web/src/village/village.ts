@@ -7,6 +7,7 @@ import { present } from "../present";
 import { layoutFor } from "../shift/layout";
 import { dropSolid, lightFor, onlySolid } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
+import { blocked } from "../turn/portrait";
 import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
 import bali from "../world/bali.glb?url";
@@ -82,12 +83,15 @@ function villageView(
   // The sharp ground, once it is in. After free() it is not kept.
   let sharp: ImageBitmap | undefined;
   let freed = false;
+  // For a floor that comes late: a shift draws nothing by itself while its clock stands.
+  let repaint: (() => void) | undefined;
   void floor.then((picture) => {
     if (freed) {
       picture?.close();
     } else if (picture) {
       sharp = picture;
       renderer?.ground(picture);
+      repaint?.();
     }
   });
   // The screen that draws now.
@@ -113,11 +117,13 @@ function villageView(
     }
     const me = Symbol("a screen");
     user = me;
+    repaint = undefined;
     const leave = () => {
       // The next screen may have it already, or take it in this same moment.
       queueMicrotask(() => {
         if (user === me) {
           user = undefined;
+          repaint = undefined;
           // On the map nobody sees it. One pixel frees the memory of its picture.
           canvas.width = 1;
           canvas.height = 1;
@@ -157,7 +163,8 @@ function villageView(
         request = requestAnimationFrame(frame);
         const now = performance.now();
         // A little early is on time, or a screen of 60 would draw only 20.
-        if (now - last > FRAME_MS - 4) {
+        // Behind the turn-phone screen nobody sees it.
+        if (!blocked() && now - last > FRAME_MS - 4) {
           last = now;
           paint();
         }
@@ -214,14 +221,16 @@ function villageView(
         draw(shift, moments, time, still) {
           const camera = cameraAt(cameras, shift, moments, time, still);
           const drawn = things(layout, shift, moments, time, still, camera === cameras.work);
-          scene.draw(camera, drawn, duskOf(place, stage));
+          const paint = () => scene.draw(camera, drawn, duskOf(place, stage));
+          repaint = paint;
+          paint();
           // The game clock stands in a pause, so frames of the same time count for nothing.
           if (!slow && pace(performance.now(), time !== last)) {
             // A monitor may have more pixels than it needs, which go first.
             if (scene.dropPixels()) {
               pace = createPace();
               scene.resize();
-              scene.draw(camera, drawn, duskOf(place, stage));
+              paint();
               last = time;
               return;
             }
@@ -233,7 +242,7 @@ function villageView(
               scene.light(true);
               // Resizing clears the canvas.
               scene.resize();
-              scene.draw(camera, drawn, duskOf(place, stage));
+              paint();
             }
           }
           last = time;

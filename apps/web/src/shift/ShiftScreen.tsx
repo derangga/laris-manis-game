@@ -464,6 +464,8 @@ export function ShiftScreen(props: {
     }
   };
   const go = () => {
+    // One more frame of the standing clock, or the light setting counts the pause as a slow frame.
+    draw();
     clock.go();
     deadline.set(state.shift);
     // One that was replaced or cancelled meanwhile is not paused, and must not start again.
@@ -536,6 +538,8 @@ export function ShiftScreen(props: {
     setBlind(false);
     // count() reads blind(), for the wake lock.
     flush();
+    // The frame loop paints nothing while the clock stands.
+    draw();
     if (halted === "waiting") {
       count();
     }
@@ -911,10 +915,13 @@ export function ShiftScreen(props: {
         state = { ...state, hud };
         setView(state);
       }
-      paint(time);
-      // Not while the clock stands: a paused shift starts nothing.
+      // A standing picture is drawn by whatever changes it, and a paused shift starts nothing.
       if (clock.stopped()) {
         return;
+      }
+      // A shift that is over is never paused, so its clock runs behind the turn-phone screen too.
+      if (!blocked()) {
+        paint(time);
       }
       const sounds = dueCues(cues, time);
       cues = sounds.pending;

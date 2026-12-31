@@ -23,6 +23,8 @@ declare global {
   var drawings: Array<WebGL2RenderingContext>;
   // How wide each picture of the ground was that a drawing was given.
   var floors: Array<number>;
+  // How many draw calls WebGL got.
+  var calls: number;
 }
 
 let errors: Array<string>;
@@ -56,6 +58,19 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     globalThis.drawings = [];
     globalThis.floors = [];
+    globalThis.calls = 0;
+    const webgl = globalThis.WebGL2RenderingContext?.prototype;
+    for (const name of ["drawElements", "drawArrays", "drawArraysInstanced"] as const) {
+      const draw = webgl?.[name] as ((...asked: Array<unknown>) => void) | undefined;
+      if (draw) {
+        Object.assign(webgl, {
+          [name](this: WebGL2RenderingContext, ...asked: Array<unknown>) {
+            globalThis.calls++;
+            draw.apply(this, asked);
+          },
+        });
+      }
+    }
     const give = globalThis.WebGL2RenderingContext?.prototype.texStorage3D;
     if (give) {
       WebGL2RenderingContext.prototype.texStorage3D = function (...asked) {
@@ -1035,4 +1050,107 @@ test("graphics that do not come back close the hypermarket, and the next tap ope
   const before = await clockOf(page);
   await page.clock.runFor(3000);
   expect(await clockOf(page)).not.toBe(before);
+});
+
+// The draw calls of the next `ms`.
+async function drawnIn(page: Page, ms: number) {
+  const calls = () => page.evaluate(() => globalThis.calls);
+  const before = await calls();
+  await page.clock.runFor(ms);
+  return (await calls()) - before;
+}
+
+const pauseShift = async (page: Page) => {
+  await tapWhenReady(page, page.getByRole("button", { name: "Jeda" }));
+  await expect(pauseCard(page)).toBeVisible();
+  await page.clock.runFor(500);
+};
+const turnUpright = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("dialog", { name: "Putar HP-mu untuk main" })).toBeVisible();
+  await page.clock.runFor(500);
+};
+const turnBack = (page: Page) => page.setViewportSize({ width: 844, height: 390 });
+
+test("a shift that stands draws nothing, under a card, a countdown or a turned phone", async ({
+  page,
+}) => {
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  expect(await drawnIn(page, 1000)).toBeGreaterThan(0);
+  await pauseShift(page);
+  expect(await drawnIn(page, 3000)).toBe(0);
+  await turnUpright(page);
+  expect(await drawnIn(page, 3000)).toBe(0);
+  await turnBack(page);
+  await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
+  await expect(page.locator(".shift-count")).toBeVisible();
+  expect(await drawnIn(page, 1000)).toBe(0);
+  await page.clock.runFor(2000);
+  expect(await drawnIn(page, 1000)).toBeGreaterThan(0);
+  // Turned while it runs, with no card.
+  await turnUpright(page);
+  expect(await drawnIn(page, 3000)).toBe(0);
+});
+
+test("the title behind the turn-phone screen draws nothing", async ({ page }) => {
+  await page.goto("/");
+  await expect(village(page)).toBeVisible();
+  expect(await drawnIn(page, 1000)).toBeGreaterThan(0);
+  await turnUpright(page);
+  expect(await drawnIn(page, 3000)).toBe(0);
+  await turnBack(page);
+  expect(await drawnIn(page, 1000)).toBeGreaterThan(0);
+});
+
+test("under a pause card the shop is there after a new size and after lost graphics", async ({
+  page,
+  browserName,
+}) => {
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  await pauseShift(page);
+  // Left of the card, where the shop is seen. An empty picture makes a small file.
+  const detail = async () =>
+    (await page.screenshot({ clip: { x: 0, y: 60, width: 100, height: 300 } })).length;
+  const first = await detail();
+  // A larger phone, where the card still leaves the shop to be seen.
+  await page.setViewportSize({ width: 932, height: 430 });
+  await expect.poll(detail).toBeGreaterThan(first * 0.8);
+  // As many pixels as its new box takes.
+  const fits = (it: HTMLCanvasElement) =>
+    it.width === Math.round(it.clientWidth * Math.max(devicePixelRatio, 2));
+  await expect.poll(() => page.locator(".shift canvas").evaluate(fits)).toBe(true);
+  await page.clock.runFor(500);
+  const whole = await detail();
+
+  await loseGraphics(page);
+  await expect.poll(async () => (await drawings(page)).at(-1)).toMatchObject({ lost: true });
+  // Safari keeps the last picture.
+  if (browserName === "chromium") {
+    await expect.poll(detail).toBeLessThan(whole / 2);
+  }
+  const before = await page.evaluate(() => globalThis.calls);
+  await bringBack(page);
+  await expect.poll(() => page.evaluate(() => globalThis.calls)).toBeGreaterThan(before);
+  await expect.poll(detail).toBeGreaterThan(whole * 0.8);
+  expect(await drawnIn(page, 3000)).toBe(0);
+  await expect(pauseCard(page)).toBeVisible();
+});
+
+test("a sharp floor that comes under a pause card is painted", async ({ page }) => {
+  const late = Promise.withResolvers<void>();
+  await page.route("**/village-ground*.webp", async (route) => {
+    await late.promise;
+    await route.continue();
+  });
+  await open(page, /^Warung 1-2/);
+  await expect(served(page, 0)).toBeVisible();
+  await pauseShift(page);
+  expect(await drawnIn(page, 1000)).toBe(0);
+  const before = await page.evaluate(() => globalThis.calls);
+  late.resolve();
+  await expect.poll(() => floors(page)).toEqual([1536, 3072]);
+  expect(await page.evaluate(() => globalThis.calls)).toBeGreaterThan(before);
+  expect(await drawnIn(page, 1000)).toBe(0);
 });
