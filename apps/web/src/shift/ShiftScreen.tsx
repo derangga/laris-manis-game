@@ -57,6 +57,7 @@ import {
   observe,
 } from "./moments";
 import type { Moments } from "./moments";
+import { createPause } from "./pause";
 import { PauseDialog } from "./PauseDialog";
 import { queued, waitingNow } from "./people";
 import "./shift.css";
@@ -70,8 +71,6 @@ const EXIT_MS = 1200;
 const DIGITS = 3;
 // A pressed item stays up this long.
 const PRESS_MS = 120;
-// How long lost graphics are waited for.
-const GRAPHICS_MS = 5000;
 const DIGIT_KEYS: ReadonlyArray<PadKey> = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const box = ({ x, y, width, height }: Rect) => ({
@@ -194,16 +193,6 @@ export function ShiftScreen(props: {
   // The price that was just checked. A screen reader hears it, wherever its focus is.
   // An object, because two items may have the same name and price, and both are said.
   const [newPrice, setNewPrice] = createSignal<{ said: string }>();
-  // The game clock stands whenever this is not "no", and the handlers ask the clock.
-  // "waiting" stands without a dialog, until the page can be seen in landscape, with its graphics.
-  type Halt = "no" | "paused" | "counting" | "waiting";
-  const [halt, setHalt] = createSignal<Halt>("no");
-  // The same, read by the handlers: a signal read lags its write.
-  let halted: Halt = "no";
-  const stand = (next: Halt) => {
-    halted = next;
-    setHalt(next);
-  };
   let root!: HTMLElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
@@ -212,10 +201,6 @@ export function ShiftScreen(props: {
   let draw = noDraw;
   // Set once the renderer is there, and then tells when the browser takes its graphics away.
   let graphics: ReturnType<typeof watchGraphics> | undefined;
-  let graphicsLimit: ReturnType<typeof setTimeout> | undefined;
-  // Not watching yet counts as gone: handlers run only after open(), so none is watching only when
-  // the canvas never drew.
-  const lost = () => graphics?.gone() !== false;
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
@@ -280,6 +265,46 @@ export function ShiftScreen(props: {
   const deadline = createDeadline(clock, () =>
     update({ shift: expire(state.shift, clock.now()).shift }),
   );
+  const {
+    halt,
+    onPauseButton,
+    onBack,
+    count,
+    go,
+    onVisibility,
+    onTurn,
+    onGraphics,
+    stop: stopPause,
+  } = createPause({
+    clock,
+    wake,
+    blocked,
+    hidden: () => document.visibilityState === "hidden",
+    graphics: () => graphics,
+    expire: () => {
+      const due = expire(state.shift, clock.now()).shift;
+      if (due !== state.shift) {
+        update({ shift: due });
+      }
+    },
+    over: () => isOver(state.shift),
+    reported: () => moments.reportAt !== undefined,
+    ended: () => ending.ended,
+    end: () => ending.end(),
+    refresh: () => update({}),
+    draw: () => draw(),
+    setDeadline: () => deadline.set(state.shift),
+    animations: () => fit.getAnimations({ subtree: true }),
+    // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
+    // the dialog's button.
+    focusPause: () => {
+      if (!fit.contains(document.activeElement)) {
+        root.querySelector<HTMLElement>(".lm-pause")?.focus();
+      }
+    },
+    closeCard: () => root.querySelector("dialog")?.close(),
+    noPicture: () => noPicture(),
+  });
 
   createEffect(
     () => props.options.timer,
@@ -355,152 +380,6 @@ export function ShiftScreen(props: {
     // Later, as leaving takes this screen away.
     queueMicrotask(props.onNoPicture);
   };
-  // Only time on a visible page counts, as a browser often drops the graphics of a hidden one on
-  // purpose. A pause card stays, and Lanjut starts the limit.
-  const limitGraphics = () => {
-    clearTimeout(graphicsLimit);
-    if (graphics?.gone() && halted !== "paused" && document.visibilityState !== "hidden") {
-      graphicsLimit = setTimeout(() => {
-        // A finished shift needs no picture for its result, but its report cannot go on without one.
-        if (!isOver(state.shift) || moments.reportAt !== undefined) {
-          noPicture();
-        }
-      }, GRAPHICS_MS);
-    }
-  };
-
-  // The CSS transitions that a pause holds still.
-  let held: Array<Animation> = [];
-  // A shift that is over has only its goodbye left. A pause there would offer to throw away a
-  // result that is already decided, so there is none. The report after it has one, to leave by.
-  const pause = (to: "paused" | "waiting" = "paused") => {
-    const due = expire(state.shift, clock.now()).shift;
-    if (due !== state.shift) {
-      update({ shift: due });
-    }
-    if (isOver(state.shift) && moments.reportAt === undefined) {
-      return;
-    }
-    clock.stop();
-    wake.release();
-    // Brings the screen up to this moment, so no later frame starts a transition. Also takes the
-    // timer away.
-    update({});
-    // Not with `transition: none` in CSS, which would jump to the end.
-    for (const animation of fit.getAnimations({ subtree: true })) {
-      if ("transitionProperty" in animation && animation.playState === "running") {
-        animation.pause();
-        // pause() alone takes hold only at the next frame, a step further on.
-        const { currentTime } = animation;
-        animation.currentTime = currentTime;
-        held.push(animation);
-      }
-    }
-    // A shift that stands already keeps the way it stands.
-    if (halted === "no" || halted === "counting") {
-      stand(to);
-    }
-    // A card stops the limit.
-    limitGraphics();
-  };
-  // The card, as the pause button and Back open it.
-  const openPause = () => {
-    // A wait for lost graphics has no way out of its own, so the card comes over it.
-    if (halted === "waiting" && lost()) {
-      stand("paused");
-    }
-    pause();
-  };
-  const onPauseButton = () => {
-    play("tap");
-    openPause();
-  };
-  // Back does not leave a shift.
-  const onBack = () => {
-    // The turn-phone screen covers everything.
-    if (blocked()) {
-      return;
-    }
-    if (halted === "paused") {
-      // As Escape does: the card's `close` then goes on with the shift.
-      root.querySelector("dialog")?.close();
-    } else {
-      openPause();
-    }
-  };
-  const go = () => {
-    // One more frame of the standing clock, or the light setting counts the pause as a slow frame.
-    draw();
-    clock.go();
-    deadline.set(state.shift);
-    // One that was replaced or cancelled meanwhile is not paused, and must not start again.
-    for (const animation of held) {
-      if (animation.playState === "paused") {
-        animation.play();
-      }
-    }
-    held = [];
-    stand("no");
-  };
-  const count = () => {
-    // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
-    if (document.visibilityState === "hidden" || blocked() || lost()) {
-      stand("waiting");
-      limitGraphics();
-      return;
-    }
-    // The report has no time to get ready for.
-    if (moments.reportAt !== undefined) {
-      return go();
-    }
-    stand("counting");
-    wake.hold();
-    // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
-    // the dialog's button.
-    if (!fit.contains(document.activeElement)) {
-      root.querySelector<HTMLElement>(".lm-pause")?.focus();
-    }
-  };
-  const onVisibility = () => {
-    limitGraphics();
-    if (document.visibilityState !== "hidden") {
-      if (halted === "waiting") {
-        count();
-      }
-      // A shift that came up on a hidden page was refused its lock, and runs without a pause.
-      else if (!ending.ended && !clock.stopped()) {
-        wake.hold();
-      }
-      return;
-    }
-    pause();
-    // A hidden page may be closed for good, so a finished shift gives its result now.
-    if (isOver(state.shift)) {
-      ending.end();
-    }
-  };
-  const onTurn = () => {
-    if (blocked()) {
-      pause("waiting");
-    } else if (halted === "waiting") {
-      count();
-    }
-  };
-  const onGraphics = () => {
-    if (graphics?.gone()) {
-      pause("waiting");
-      // pause() leaves a finished shift alone, and its report may still need the limit.
-      limitGraphics();
-      return;
-    }
-    clearTimeout(graphicsLimit);
-    // The frame loop paints nothing while the clock stands.
-    draw();
-    if (halted === "waiting") {
-      count();
-    }
-  };
-
   // The one way to the rules. A rejected action changes nothing.
   const act = (seat: Seat, action: Action) => {
     if (clock.stopped()) {
@@ -841,7 +720,7 @@ export function ShiftScreen(props: {
       unwatch();
       wake.release();
       deadline.stop();
-      clearTimeout(graphicsLimit);
+      stopPause();
       watched.dispose();
       cancelAnimationFrame(request);
       root.removeEventListener("pointerdown", onPointerDown);

@@ -1,5 +1,5 @@
 /* While the game clock stands, so do the animations of the shift, except the countdown's own.
-   ShiftScreen holds the transitions. Its buttons do not answer either, apart from the pause button. */
+   pause.ts holds the transitions. The buttons of the shift do not answer either, apart from the pause button. */
 .shift-still .shift-fit *:not(.shift-countdown, .shift-countdown *),
 .shift-still .shift-fit *::before,
 .shift-still .shift-fit *::after {
