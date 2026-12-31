@@ -8,7 +8,7 @@ The solo game is built and comes out first: six worlds of four stages. Accounts 
 
 ## What
 
-A Bun workspace in TypeScript, with Solid 2, Vite and our own WebGL2 renderer. The whole game is 3D. The 2D renderer is only a fallback that #155 and #156 remove, so build new things in 3D.
+A Bun workspace in TypeScript, with Solid 2, Vite and our own WebGL2 renderer. The whole game is 3D, and there is no 2D fallback.
 
 - `packages/game`: the rules (stages, customers, prices, stars), without a screen
 - `packages/renderer`: `look3/` draws the 3D shop
