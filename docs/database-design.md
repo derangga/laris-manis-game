@@ -250,6 +250,7 @@ One key, `larismanis.save`, holds the solo save:
 }
 ```
 
+- Two open copies of the game share this save. Each save writes only its own changes on top of what is stored, so a choice made in the other copy stays.
 - `player` is `"bimo"`, `"tala"` or `null`. It is `null` until the child chooses.
 - The opening plays when `player` is `null`, so we do not store separately that it was seen. If a child closes the game before choosing, the opening plays again.
 - Changing `player` never changes `progress`.

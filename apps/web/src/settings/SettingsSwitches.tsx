@@ -5,7 +5,6 @@ import { Show } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { save } from "../save/app";
-import type { Settings } from "../save/save";
 import { tapGuard } from "../ui/guard";
 import "./settings.css";
 
@@ -43,7 +42,6 @@ const settings = () => save.state().data.settings;
 
 export function SettingsSwitches() {
   const press = tapGuard();
-  const change = (part: Partial<Settings>) => save.setSettings({ ...settings(), ...part });
 
   return (
     <>
@@ -51,13 +49,13 @@ export function SettingsSwitches() {
         icon={iconSound}
         label={m.settings_sound()}
         on={settings().sound}
-        onToggle={press(() => change({ sound: !settings().sound }))}
+        onToggle={press(() => save.setSettings({ sound: !settings().sound }))}
       />
       <SettingRow
         icon={iconMusic}
         label={m.settings_music()}
         on={settings().music}
-        onToggle={press(() => change({ music: !settings().music }))}
+        onToggle={press(() => save.setSettings({ music: !settings().music }))}
       />
       {/* The switch is about having no timer, so it is on when the timer is off. */}
       <SettingRow
@@ -65,7 +63,7 @@ export function SettingsSwitches() {
         label={m.settings_no_timer()}
         note={m.settings_no_timer_note()}
         on={!settings().timer}
-        onToggle={press(() => change({ timer: !settings().timer }))}
+        onToggle={press(() => save.setSettings({ timer: !settings().timer }))}
       />
     </>
   );

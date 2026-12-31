@@ -1,4 +1,4 @@
-import { merge, WORLDS } from "@laris/game/progress";
+import { merge } from "@laris/game/progress";
 import type { Outcome } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal } from "solid-js";
@@ -18,16 +18,14 @@ export type SaveState = {
   readonly damaged: boolean;
 };
 
-const PLAYABLE = new Set<string>(WORLDS.flatMap(({ stages }) => stages));
-
 type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
 type Change = (data: SaveData) => SaveData;
 
 // `open` is a function because reading `localStorage` itself can throw.
 export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
-  // Changes made before the stored save was ever read, to apply on top of it. Then undefined.
-  let unread: Array<Change> | undefined = [];
+  // Changes of this game that the stored save does not have yet.
+  let pending: Array<Change> = [];
   let current: SaveState = { data: fresh(), cannotSave: false, damaged: false };
 
   // Throws when storage cannot be used, so nothing is written over a save we did not see.
@@ -47,20 +45,18 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
     }
   }
 
-  // Another open instance may have saved since, so its stars are merged in.
+  // Another open instance may have saved since, so only our pending changes go on top of its save.
   function sync() {
     const stored = load();
-    if (stored) {
-      const ours = unread ? unread.reduce((data, change) => change(data), stored) : current.data;
-      const progress = merge(stored.progress, current.data.progress);
-      // This version never changes a stage it cannot open, so the stored count is the newest.
-      const later = Object.entries(stored.failsInARow).filter(([id]) => !PLAYABLE.has(id));
-      const failsInARow = { ...ours.failsInARow, ...Object.fromEntries(later) };
-      const seen = [...new Set([...(stored.seen ?? []), ...(ours.seen ?? [])])];
-      const data = { ...ours, progress, failsInARow, ...(seen.length > 0 && { seen }) };
-      current = { ...current, data };
+    if (!stored) {
+      return;
     }
-    unread = undefined;
+    const ours = pending.reduce((data, change) => change(data), stored);
+    // Stars and scenes also come from memory, so nothing earned is lost.
+    const progress = merge(stored.progress, current.data.progress);
+    const seen = [...new Set([...(ours.seen ?? []), ...(current.data.seen ?? [])])];
+    const data = { ...ours, progress, ...(seen.length > 0 && { seen }) };
+    current = { ...current, data };
   }
 
   try {
@@ -74,10 +70,11 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
   // `current` is the truth: a signal read is stale until Solid flushes.
   function write(change: Change) {
     current = { ...current, data: change(current.data) };
-    unread?.push(change);
+    pending.push(change);
     try {
       sync();
       open().setItem(KEY, JSON.stringify({ version: VERSION, ...current.data }));
+      pending = [];
       current = { ...current, cannotSave: false };
     } catch {
       // Full or blocked: the game goes on with what is in memory.
@@ -104,7 +101,9 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
       });
     },
     setPlayer: (player: Player) => write((data) => ({ ...data, player })),
-    setSettings: (settings: Settings) => write((data) => ({ ...data, settings })),
+    // Takes only the switches that were turned, so the others stay as another instance left them.
+    setSettings: (part: Partial<Settings>) =>
+      write((data) => ({ ...data, settings: { ...data.settings, ...part } })),
     seeScene: (name: string) =>
       write((data) => ({ ...data, seen: [...new Set([...(data.seen ?? []), name])] })),
     // With what another open instance has saved since.

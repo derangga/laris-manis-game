@@ -97,6 +97,63 @@ test("a second open instance never replaces a better result", () => {
   }
 });
 
+test("a second open instance keeps the child and the settings chosen in the other", () => {
+  const storage = fake(stored({ player: "bimo" }));
+  const a = createSave(() => storage);
+  const b = createSave(() => storage);
+  b.setPlayer("tala");
+  b.setSettings({ timer: false, sound: false, music: false });
+  a.finishShift("1-1", result(2));
+  const both = {
+    ...fresh(),
+    player: "tala",
+    progress: { "1-1": { stars: 2, gold: false } },
+    failsInARow: { "1-1": 0 },
+    settings: { timer: false, sound: false, music: false },
+  } as const;
+  expect(read(a).data).toEqual(both);
+  expect(read(createSave(() => storage)).data).toEqual(both);
+
+  b.setSettings({ music: true });
+  a.setSettings({ sound: true });
+  expect(read(createSave(() => storage)).data.settings).toEqual({
+    timer: false,
+    sound: true,
+    music: true,
+  });
+});
+
+test("each failed shift of two instances is counted once, whatever fails in between", () => {
+  const faults = ["none", "read", "write"] as const;
+  const orders = faults.flatMap((first) => faults.map((second) => [first, second]));
+  for (const blockedAtStart of [false, true]) {
+    for (const order of orders) {
+      const storage = fake(stored());
+      let blocked = blockedAtStart;
+      const a = createSave(() => {
+        if (blocked) {
+          throw new Error("SecurityError");
+        }
+        return storage;
+      });
+      const b = createSave(() => storage);
+      for (const fault of order) {
+        blocked = fault === "read";
+        storage.full = fault === "write";
+        a.finishShift("1-1", result(0));
+        a.latest();
+        blocked = false;
+        storage.full = false;
+        b.finishShift("1-1", result(0));
+      }
+      a.setPlayer("bimo");
+      a.setPlayer("bimo");
+      expect(read(a).data.failsInARow).toEqual({ "1-1": 4 });
+      expect(read(createSave(() => storage)).data.failsInARow).toEqual({ "1-1": 4 });
+    }
+  }
+});
+
 test("a save that could not be read at first is kept, with the changes on top", () => {
   const storage = fake(
     stored({
