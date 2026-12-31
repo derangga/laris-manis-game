@@ -35,6 +35,7 @@ import { SpeechBubble } from "../ui/SpeechBubble";
 import { StageSign } from "../ui/StageSign";
 import { StatusPill } from "../ui/StatusPill";
 import { setFor } from "../world/load";
+import { holdBack } from "./back";
 import { createClock, createDeadline } from "./clock";
 import { Countdown } from "./Countdown";
 import { endingOf } from "./ending";
@@ -402,13 +403,30 @@ export function ShiftScreen(props: {
     // A card stops the limit.
     limitGraphics();
   };
-  const onPauseButton = () => {
-    play("tap");
+  // The card, as the pause button and Back open it.
+  const openPause = () => {
     // A wait for lost graphics has no way out of its own, so the card comes over it.
     if (halted === "waiting" && lost()) {
       stand("paused");
     }
     pause();
+  };
+  const onPauseButton = () => {
+    play("tap");
+    openPause();
+  };
+  // Back does not leave a shift.
+  const onBack = () => {
+    // The turn-phone screen covers everything.
+    if (blocked()) {
+      return;
+    }
+    if (halted === "paused") {
+      // As Escape does: the card's `close` then goes on with the shift.
+      root.querySelector("dialog")?.close();
+    } else {
+      openPause();
+    }
   };
   const go = () => {
     // One more frame of the standing clock, or the light setting counts the pause as a slow frame.
@@ -768,9 +786,11 @@ export function ShiftScreen(props: {
     root.addEventListener("keydown", onKeyDown);
     document.addEventListener("visibilitychange", onVisibility);
     const unwatchTurn = watchTurn(onTurn);
+    const letGo = holdBack(onBack);
     const unwatch = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       unwatchTurn();
+      letGo();
     };
     // The phone may have turned while the shift was downloading. Later, because pause() flushes.
     if (blocked()) {

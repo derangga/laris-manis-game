@@ -15,6 +15,7 @@ import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
+import { dropOldEntry } from "./shift/back";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -79,7 +80,7 @@ const mapOf = (stage: StageId) =>
 
 // The game: the title, the opening, the choice of a child, a world's map, a scene before a map or a shift,
 // one stage being played, or the badge.
-// There is no router and no history.
+// There is no router. Only a shift adds to the history, so that Back does not leave it.
 export function App() {
   const [screen, setScreen] = createSignal<Screen>("title");
   const [upright, setUpright] = createSignal(blocked());
@@ -391,6 +392,7 @@ export function App() {
 
   onSettled(() => {
     loadTurn();
+    dropOldEntry();
     // Fetched before they are asked for, so that nobody waits for them. After the title is in, so that
     // its model has the connection first.
     void globalThis.titleIn.then(() => {

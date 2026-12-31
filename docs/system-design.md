@@ -612,6 +612,8 @@ Every shop is in 3D on every phone. On a slow phone a shift goes on lighter, and
 
 A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, or the graphics do not come back, the shift is gone. It is not a fail and changes nothing in the save.
 
+Back, on Android or by a swipe from the edge of the screen, does not leave a shift or its profit report. It opens the pause card, and with the card open it closes it, as Lanjut does. In the last goodbye of a finished shift, and while the phone is held upright, it does nothing. On the title, a map or a result it leaves the game.
+
 ### Without internet
 
 - A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it. Each file is downloaded once, and a new version downloads only the files that changed.
