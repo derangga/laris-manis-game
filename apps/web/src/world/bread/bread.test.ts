@@ -10,6 +10,9 @@ await mock.module("./BreadView", () => ({ BreadView: () => null }));
 await mock.module("../order/Bubble", () => ({ OrderBubble: () => null }));
 await mock.module("../order/dots", () => ({ dots: () => null }));
 await mock.module("./PackingView", () => ({ PackingView: () => null }));
+await mock.module("./NenekBlocks", () => ({ NenekBlocks: () => null }));
+await mock.module("./WeddingCake", () => ({ WeddingCake: () => null }));
+await mock.module("./solid-art", () => ({ solidBreadArt: {} }));
 const { bread } = await import("./bread");
 
 const first = start("3-2", { players: "solo", timer: true, patient: false, guided: false }, 1, 0);

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import "@laris/game/branch";
 import { customerAt, shells } from "@laris/game/customer";
 import type { Item } from "@laris/game/customer";
@@ -6,8 +6,15 @@ import { money } from "@laris/game/money";
 import type { StageId } from "@laris/game/stages";
 import { start } from "@laris/game/shift";
 import { scannerAt } from "../basket/belt";
-import { branchOrder } from "./branch";
 import { beltPrice, branchLabel, branchRow, isSolved, screenPrice } from "./belt";
+
+// Run from the root, bun test reads no JSX setting and would take the drawings for React's.
+await mock.module("./art", () => ({ branchArt: {} }));
+await mock.module("./BranchBlocks", () => ({ BranchBlocks: () => null }));
+await mock.module("./Bubble", () => ({ BranchBubble: () => null }));
+await mock.module("./BranchView", () => ({ BranchView: () => null }));
+await mock.module("../order/dots", () => ({ dots: () => null }));
+const { branchOrder } = await import("./branch");
 
 test("every order of 6-1 stands before the scanner, one item beside the next", () => {
   for (let seed = 1; seed <= 100; seed++) {

@@ -26,6 +26,7 @@ import { readChain } from "./models";
 import { lengthOf, onTrail, walkMsOf } from "./places";
 import type { Place, Stand } from "./places";
 import { played } from "./played";
+import type { Played } from "./played";
 import { createThings } from "./things";
 
 const model = await readChain(
@@ -255,24 +256,58 @@ const outside = ({ x, y }: { x: number; y: number }) => {
   return across < -12 || across > layout.scene + 12;
 };
 
-// Plays from `from` to `until` and checks every frame.
+// An upset that was applied does not yet mean that somebody gave up.
+const cameTrue = (kind: Upset, hit: Shift, shift: Shift) => {
+  if (kind === "counter") {
+    return shift.customer.phase === "gaveUp";
+  }
+  if (kind === "clock") {
+    return shift.clock.kind === "closing";
+  }
+  const queue = kind === "left" ? 0 : 1;
+  return shift.queues!.fronts[queue]?.index !== hit.queues!.fronts[queue]!.index;
+};
+
+const momentAt = (kind: Upset, when: number) => {
+  const upset = upsetAt(kind, when);
+  let at = Infinity;
+  let hit: Shift | undefined;
+  return {
+    upset: (shift: Shift, now: number) => {
+      const next = upset(shift, now);
+      if (next !== shift) {
+        // The one at the counter has half a second left, and may be served in it.
+        at = kind === "counter" ? now + 500 : now;
+        hit = next;
+      }
+      return next;
+    },
+    reached: ({ shift, now }: Played) => now === at && cameTrue(kind, hit!, shift),
+  };
+};
+
+// Plays from `from` to `until` and checks every frame. True if a checked frame was `reached`.
 function watch(
   stage: StageId,
   pick: 0 | 1 | "turns",
   upset: (shift: Shift, now: number) => Shift,
   from: number,
   until: number,
+  reached: (frame: Played) => boolean = () => false,
 ) {
+  let seenIt = false;
   const things = createThings(model, stage, MINIMARKET);
   let before: ReturnType<typeof standing> | undefined;
   let sorrySince = Infinity;
-  for (const { shift, moments, now } of played(FRAME, stage, 0, Infinity, { pick, upset })) {
+  for (const frame of played(FRAME, stage, 0, Infinity, { pick, upset })) {
+    const { shift, moments, now } = frame;
     if (now < from) {
       continue;
     }
     if (now > until) {
-      return;
+      break;
     }
+    seenIt ||= reached(frame);
     const all = standing(model, things(layout, shift, moments, now, false));
     const at = `${stage} ${pick} from ${from + 100} at ${now}`;
     for (const [i, one] of all.entries()) {
@@ -358,12 +393,36 @@ function watch(
       expect(sad.length, `sorry, ${at}`).toBeGreaterThan(0);
     }
   }
+  return seenIt;
 }
 
 // Every 250 ms of the first customers somebody gives up, or the time ends.
 const MOMENTS = Array.from({ length: 160 }, (_, i) => i * 250);
+const PICKS = [0, 1, "turns"] as const;
+const AFTER = 4500;
+
+// Many MOMENTS come to the same frame or to none, so each frame is drawn once.
+function momentsOf(stage: StageId, kind: Upset) {
+  const found = new Map<string, { pick: (typeof PICKS)[number]; first: number; last: number }>();
+  for (const [i, when] of MOMENTS.entries()) {
+    const pick = PICKS[i % 3]!;
+    const { upset, reached } = momentAt(kind, when);
+    for (const frame of played(FRAME, stage, 0, Infinity, { pick, upset })) {
+      if (frame.now > when + AFTER) {
+        break;
+      }
+      if (reached(frame)) {
+        const key = `${pick} ${frame.now}`;
+        found.set(key, { pick, first: found.get(key)?.first ?? when, last: when });
+        break;
+      }
+    }
+  }
+  return [...found.values()];
+}
+
 describe.each(["4-3", "4-4"] as const)("the two queues of %s", (stage) => {
-  test.each([0, 1, "turns"] as const)(
+  test.each(PICKS)(
     "picking %p, nobody walks into anybody, the counter or the table, and nobody jumps",
     (pick) => {
       watch(stage, pick, (shift) => shift, 0, 200_000);
@@ -373,10 +432,13 @@ describe.each(["4-3", "4-4"] as const)("the two queues of %s", (stage) => {
 
   test.each(["left", "right", "counter", "clock"] as const)(
     "also when %s gives up or ends at any moment",
-    (upset) => {
-      for (const [i, when] of MOMENTS.entries()) {
-        const pick = ([0, 1, "turns"] as const)[i % 3]!;
-        watch(stage, pick, upsetAt(upset, when), when - 100, when + 4500);
+    (kind) => {
+      const found = momentsOf(stage, kind);
+      expect(found.length).toBeGreaterThan(0);
+      for (const { pick, first, last } of found) {
+        const { upset, reached } = momentAt(kind, last);
+        const seenIt = watch(stage, pick, upset, first - 100, last + AFTER, reached);
+        expect(seenIt, `${pick} at ${last}`).toBe(true);
       }
     },
     120_000,
