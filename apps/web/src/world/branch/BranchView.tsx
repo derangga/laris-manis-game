@@ -4,11 +4,12 @@ import { percentMark, shell } from "@laris/art/branch-marks";
 import type { Item } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
-import { createMemo, For, onSettled, Show } from "solid-js";
+import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
 import { m } from "../../paraglide/messages.js";
 import { play } from "../../sound/sound";
 import { scannerAt } from "../basket/belt";
+import { scannedLast, tapHandlers } from "../basket/scan";
 import { Cash } from "../change/ChangeView";
 import "../basket/basket.css";
 import "../deal/deal.css";
@@ -75,23 +76,15 @@ function BranchItem(props: {
   const old = () => !!props.item.percent && props.solved && props.item.revealed;
   const price = () => (old() ? newPrice(props.item) : beltPrice(props.item, props.solved));
   const shelled = () => props.item.revealed && !!props.item.shells && !props.solved;
+  const tap = tapHandlers(() => props.onTap());
   return (
     <button
       type="button"
       class="lm lm-belt-item"
       style={{ width: `${props.place.width}px` }}
       aria-label={branchLabel(props.item, props.solved)}
-      onPointerDown={(event) => {
-        if (event.button === 0) {
-          props.onTap();
-        }
-      }}
-      // A keyboard or a screen reader only clicks, with no count.
-      onClick={(event) => {
-        if (event.detail === 0) {
-          props.onTap();
-        }
-      }}
+      onPointerDown={tap.onPointerDown}
+      onClick={tap.onClick}
     >
       <span
         class={["lm-belt-art", { "lm-belt-slide": props.item.revealed }]}
@@ -234,19 +227,7 @@ export function BranchView(props: {
 }) {
   const customer = () => props.now.shift.customer;
   const asking = () => customer().phase === "asking" && props.now.hud.stocked;
-  // The item scanned last, of this customer.
-  const scanned = createMemo(
-    (before?: { index: number; seen: ReadonlyArray<boolean>; item: number | undefined }) => {
-      const { index } = props.now.shift;
-      const same = before?.index === index ? before : undefined;
-      const fresh = customer().items.findIndex((item, i) => item.revealed && !same?.seen[i]);
-      return {
-        index,
-        seen: customer().items.map((item) => item.revealed),
-        item: fresh < 0 ? same?.item : fresh,
-      };
-    },
-  );
+  const scanned = scannedLast(() => props.now.shift);
   const reading = () => {
     const { item } = scanned();
     if (item === undefined) {

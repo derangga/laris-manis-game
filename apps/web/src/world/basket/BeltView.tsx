@@ -11,6 +11,7 @@ import { basketArt } from "./art";
 import type { BasketArt } from "./art";
 import { beltRow, scannerAt, searching } from "./belt";
 import { nameIn } from "./goods";
+import { tapHandlers } from "./scan";
 import { Shelf } from "./Shelf";
 import "./basket.css";
 
@@ -41,6 +42,15 @@ function BeltItem(props: {
       ? m.item_price({ item, price })
       : m.bread_price({ count, item, price });
   };
+  const tap = tapHandlers(
+    () => props.onTap(),
+    (event) => {
+      // The shelf comes under the finger, and the browser's own focus would miss it.
+      if (props.search) {
+        event.preventDefault();
+      }
+    },
+  );
   return (
     <button
       type="button"
@@ -48,21 +58,8 @@ function BeltItem(props: {
       style={{ width: `${props.place.width}px` }}
       aria-label={label()}
       data-missing={props.missing ? "" : undefined}
-      onPointerDown={(event) => {
-        if (event.button === 0) {
-          // The shelf comes under the finger, and the browser's own focus would miss it.
-          if (props.search) {
-            event.preventDefault();
-          }
-          props.onTap();
-        }
-      }}
-      // A keyboard or a screen reader only clicks, with no count.
-      onClick={(event) => {
-        if (event.detail === 0) {
-          props.onTap();
-        }
-      }}
+      onPointerDown={tap.onPointerDown}
+      onClick={tap.onClick}
     >
       {/* The class comes once, with the first scan, so a known item never slides again. */}
       <span
