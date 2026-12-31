@@ -145,6 +145,19 @@ const drawings = (page: Page) =>
 const served = (page: Page, count: number) =>
   page.getByLabel(`${count} dari 4 pelanggan terlayani`);
 const floors = (page: Page) => page.evaluate(() => globalThis.floors);
+// The note while a shop downloads, and Nenek's cards for one that cannot open.
+const note = (page: Page) =>
+  page.getByRole("status").filter({ hasText: "Sebentar, tokonya disiapkan dulu." });
+const cannot = (page: Page) =>
+  page.getByRole("dialog", { name: /^Gambarnya belum bisa muncul di sini\./ });
+const offline = (page: Page) =>
+  page.getByRole("dialog", { name: /^Internetnya putus\. Kamu tetap bisa main di warung\./ });
+const offlineWarung = (page: Page) =>
+  page.getByRole("dialog", { name: /^Internetnya putus\. Yuk, coba lagi\./ });
+const again = (page: Page) =>
+  tapWhenReady(page, page.getByRole("button", { name: "Coba lagi", exact: true }));
+const withoutWebGL2 = (page: Page) =>
+  page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
 
 test("stage 1-2 is played in the village, from the first customer to the result", async ({
   page,
@@ -325,16 +338,18 @@ test("3D comes to the title without a jump", async ({ page }) => {
   }
 });
 
-test("a phone without WebGL2 keeps the picture, asks for no model and plays in 2D", async ({
+test("a phone without WebGL2 keeps the picture, asks for no model and is told in World 1", async ({
   page,
 }) => {
-  await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
+  await withoutWebGL2(page);
   await page.goto("/");
   await expect(page.locator(".title-picture")).toBeVisible();
   await open(page, /^Warung 1-2/);
-  await expect(served(page, 0)).toBeVisible();
-  await expect(handInPage(page)).toHaveCount(0);
+  await expect(cannot(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
   expect(models).toEqual([]);
+  await tapWhenReady(page, page.getByRole("button", { name: "Oke", exact: true }));
+  await expect(page.getByRole("button", { name: /^Warung 1-2/ })).toBeVisible();
 });
 
 test("Nenek guides a new player through the first customer in the village", async ({ page }) => {
@@ -411,21 +426,23 @@ test("the address of 2D asks for no model", async ({ page }) => {
   expect(sharp).toEqual([]);
 });
 
-test("a village that does not download gives a shift in 2D", async ({ page }) => {
+test("a village that does not download shows Nenek's card, and Coba lagi plays in 3D", async ({
+  page,
+}) => {
   await page.route("**/*.glb", (route) => route.abort());
   await page.goto("/");
   await expect(page.locator(".title-picture")).toBeVisible();
   await open(page, /^Warung 1-2/);
+  await expect(offlineWarung(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+  await page.unroute("**/*.glb");
+  await again(page);
+  await expect(page.locator(".shift-solid")).toBeVisible();
   await serveCustomer(page);
   await expect(served(page, 1)).toBeVisible();
-  await expect(handInPage(page)).toHaveCount(0);
-  await endShift(page);
-  await expect(page.locator(".result-nenek")).toBeVisible();
-  await expect(village(page)).toHaveCount(0);
-  expect(models).toContain("village");
 });
 
-test("a village that is late gives a shift in 2D, and the next one is 3D without a new download", async ({
+test("a village that is late is waited for with a note, and then the shift is 3D", async ({
   page,
 }) => {
   const late = Promise.withResolvers<void>();
@@ -435,21 +452,14 @@ test("a village that is late gives a shift in 2D, and the next one is 3D without
   });
   await start(page, "/", {}, true);
   await openFromMap(page, /^Warung 1-2/);
-  await page.clock.runFor(4100);
+  await page.clock.runFor(10_000);
+  await expect(note(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+  late.resolve();
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(note(page)).toHaveCount(0);
   await serveCustomer(page);
   await expect(served(page, 1)).toBeVisible();
-  await expect(handInPage(page)).toHaveCount(0);
-
-  const model = page.waitForResponse("**/*.glb");
-  late.resolve();
-  await (await model).finished();
-  await tapWhenReady(page, page.getByRole("button", { name: "Jeda" }));
-  await tapWhenReady(page, page.getByRole("button", { name: "Peta", exact: true }));
-  await openFromMap(page, /^Warung 1-2/);
-  const total = await checkPrices(page);
-  await typeTotal(page, total);
-  await expect(page.getByRole("button", { name: "Ambil uang" })).toBeVisible();
-  await expect(handInPage(page)).toBeVisible();
   expect(models).toEqual(["village"]);
 });
 
@@ -596,46 +606,57 @@ test("the market comes back after the phone dropped the graphics", async ({
   await expect.poll(detail).toBeGreaterThan(whole * 0.8);
 });
 
-for (const [name, address, webgl] of [
-  ["the address of 2D", "/?look=2d", true],
-  ["a phone without WebGL2", "/", false],
-] as const) {
-  test(`${name} plays the market in 2D and asks for no model`, async ({ page }) => {
-    if (!webgl) {
-      await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
-    }
-    const flat = drawingsOf(page);
-    await openMarket(page, /^Pasar 2-2/, address);
-    const sum = await checkPrices(page);
-    await typeTotal(page, sum);
-    const note = page.getByRole("button", { name: /^Ambil uang/ });
-    const due = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - sum;
-    await note.tap();
-    await expect(flatNote(page)).toBeVisible();
-    expect(models).toEqual([]);
-    expect(flat).toHaveLength(1);
-    // The 2D stall of the result has the drawings too.
-    await page.clock.runFor(1500);
-    await fillTray(page, due);
-    await page.getByRole("button", { name: "Oke, beri kembalian", exact: true }).tap();
-    await page.clock.runFor(4000);
-    await endShift(page);
-    await expect(page.locator(".result-nenek")).toBeVisible();
-  });
-}
-
-test("a market that does not download gives a shift in 2D", async ({ page }) => {
-  await page.route(/\/market-[\w-]+\.glb$/, (route) => route.abort());
-  await openMarket(page);
-  const total = await checkPrices(page);
-  await typeTotal(page, total);
-  await page.getByRole("button", { name: /^Ambil uang/ }).tap();
+test("the address of 2D plays the market in 2D and asks for no model", async ({ page }) => {
+  const flat = drawingsOf(page);
+  await openMarket(page, /^Pasar 2-2/, "/?look=2d");
+  const sum = await checkPrices(page);
+  await typeTotal(page, sum);
+  const note = page.getByRole("button", { name: /^Ambil uang/ });
+  const due = Number((await note.getAttribute("aria-label"))!.match(/\d+$/)![0]) - sum;
+  await note.tap();
   await expect(flatNote(page)).toBeVisible();
+  expect(models).toEqual([]);
+  expect(flat).toHaveLength(1);
+  // The 2D stall of the result has the drawings too.
   await page.clock.runFor(1500);
-  await expect(page.locator(".change-drawer")).toBeVisible();
+  await fillTray(page, due);
+  await page.getByRole("button", { name: "Oke, beri kembalian", exact: true }).tap();
+  await page.clock.runFor(4000);
+  await endShift(page);
+  await expect(page.locator(".result-nenek")).toBeVisible();
 });
 
-test("a market that is late gives a shift in 2D, and the next one is 3D", async ({ page }) => {
+test("a phone without WebGL2 sees the market's map, and is told at a stage", async ({ page }) => {
+  await withoutWebGL2(page);
+  const flat = drawingsOf(page);
+  await start(page, "/", market);
+  await openFromMap(page, /^Pasar 2-2/);
+  await expect(cannot(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+  expect(models).toEqual([]);
+  expect(flat).toEqual([]);
+});
+
+test("a market that does not download shows Nenek's card, and Coba lagi plays in 3D", async ({
+  page,
+}) => {
+  const file = /\/market-[\w-]+\.glb$/;
+  await page.route(file, (route) => route.abort());
+  await start(page, "/", market);
+  await openFromMap(page, /^Pasar 2-2/);
+  await expect(offline(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+  await page.unroute(file);
+  await again(page);
+  await expect(page.locator(".shift-solid")).toBeVisible();
+  await takeNote(page);
+  await expect(flatNote(page)).toHaveCount(0);
+  await expect(page.locator(".change-on-tray")).toBeVisible();
+});
+
+test("a market that is late is waited for with a note, and then the shift is 3D", async ({
+  page,
+}) => {
   const late = Promise.withResolvers<void>();
   await page.route(/\/market-[\w-]+\.glb$/, async (route) => {
     await late.promise;
@@ -643,18 +664,36 @@ test("a market that is late gives a shift in 2D, and the next one is 3D", async 
   });
   await start(page, "/", market);
   await openFromMap(page, /^Pasar 2-2/);
-  await page.clock.runFor(4100);
-  await serveMarket(page);
-  const files = [/\/market-people-[\w-]+\.glb$/, /\/market-(?!people)[\w-]+\.glb$/];
-  const both = Promise.all(files.map((file) => page.waitForResponse(file)));
+  await page.clock.runFor(10_000);
+  await expect(note(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
   late.resolve();
-  await Promise.all((await both).map((file) => file.finished()));
-  await mapFromPause(page);
-  await openFromMap(page, /^Pasar 2-2/);
+  await expect(page.locator(".shift-solid")).toBeVisible();
   await takeNote(page);
   await expect(flatNote(page)).toHaveCount(0);
   await expect(page.locator(".change-on-tray")).toBeVisible();
   expect(asked()).toEqual(["market", "market-people", "village"]);
+});
+
+test("the title stays while the map of World 2 downloads, and no model comes with it", async ({
+  page,
+}) => {
+  const set = /\/assets\/market-[\w-]{8}\.js$/;
+  const late = Promise.withResolvers<void>();
+  await page.route(set, async (route) => {
+    await late.promise;
+    await route.continue();
+  });
+  await start(page, "/", market);
+  await page.clock.runFor(2000);
+  await expect(note(page)).toBeVisible();
+  await expect(village(page)).toBeVisible();
+  const [drawn] = await drawings(page);
+  expect(drawn!.lost).toBe(false);
+  expect(drawn!.size[0]).toBeGreaterThan(1);
+  late.resolve();
+  await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
+  expect(models).toEqual(["village"]);
 });
 
 test("a pause holds the change on its way to the hand", async ({ page }) => {
@@ -713,12 +752,15 @@ const LATER = [
 ] as const;
 
 for (const { world, stage, serve, models: own } of LATER) {
-  const open = async (page: Page, address = "/") => {
+  const toStage = async (page: Page, address = "/") => {
     await start(page, address, EVERY);
     if (world === "bakery") {
       await back(page, 3);
     }
     await openFromMap(page, stage);
+  };
+  const open = async (page: Page, address = "/") => {
+    await toStage(page, address);
     await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
   };
   // What only 2D draws of this world.
@@ -780,20 +822,16 @@ for (const { world, stage, serve, models: own } of LATER) {
   });
 
   for (const file of [world, `${world}-people`]) {
-    test(`without ${file}.glb the ${world} is 2D, and the next shift is 3D again`, async ({
+    test(`without ${file}.glb the ${world} shows Nenek's card, and Coba lagi plays it`, async ({
       page,
     }) => {
       const blocked = new RegExp(`/${file}-[\\w-]{8}\\.glb$`);
       await page.route(blocked, (route) => route.abort());
-      await open(page);
-      await serve(page);
-      await expect(solidShift(page)).toHaveCount(0);
-      await endShift(page);
-      await expect(page.locator(".result-nenek")).toBeVisible();
-      await expect(village(page)).toHaveCount(0);
+      await toStage(page);
+      await expect(offline(page)).toBeVisible();
+      await expect(page.locator(".shift")).toHaveCount(0);
       await page.unroute(blocked);
-      await tapWhenReady(page, page.getByRole("button", { name: /^(Peta|Lanjut)$/ }));
-      await openFromMap(page, stage);
+      await again(page);
       await expect(solidShift(page)).toBeVisible();
       await serve(page);
       await expect(flatNote(page)).toHaveCount(0);
@@ -937,87 +975,48 @@ test("a shift stands while the phone has dropped the graphics, and goes on by it
   await goesOn(page);
 });
 
-// The 2D look, whose files wait until `letGo`.
-async function holdFlat(page: Page) {
-  const file = /\/flat-[\w-]{8}\.js$/;
-  const late = Promise.withResolvers<void>();
-  await page.route(file, async (route) => {
-    await late.promise;
-    await route.continue();
-  });
-  return async () => {
-    const response = page.waitForResponse(file);
-    late.resolve();
-    await (await response).finished();
-    // The page reads the file in real time.
-    await page.waitForTimeout(500);
-  };
-}
-const preparing = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "Sebentar, gambarnya disiapkan dulu." });
 const pauseCard = (page: Page) => page.getByRole("heading", { name: "Istirahat dulu" });
-// Loses the graphics of 1-2 for longer than the shift waits for them.
-async function giveUp(page: Page) {
-  await loseGraphics(page);
-  await expect(still(page)).toBeVisible();
-  await page.clock.runFor(5500);
-  await expect(preparing(page)).toBeInViewport();
-}
 
-test("graphics that do not come back give a shift in 2D, unless they are back first", async ({
+test("graphics that do not come back close the village, unless they are back first", async ({
   page,
 }) => {
-  const letGo = await holdFlat(page);
   await open(page, /^Warung 1-2/);
   await serveCustomer(page);
-  await giveUp(page);
+  await loseGraphics(page);
+  await stands(page);
   await bringBack(page);
-  await expect(preparing(page)).toHaveCount(0);
   await goesOn(page);
 
-  // Lost again, and the download of the first loss ends: it says nothing about this one.
+  // A pause card stays, and the wait starts at Lanjut.
   await page.getByRole("button", { name: "Jeda" }).tap();
   await loseGraphics(page);
-  await letGo();
+  await page.clock.runFor(8000);
   await expect(pauseCard(page)).toBeVisible();
-  await expect(served(page, 1)).toBeVisible();
-
   await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
-  // The wait for this loss starts here, and the download of the first one is forgotten.
   await page.clock.runFor(2000);
   await expect(solidShift(page)).toBeVisible();
   await page.clock.runFor(3500);
-  await expect(solidShift(page)).toHaveCount(0);
+  await expect(cannot(page)).toBeVisible();
+  await expect(page.locator(".shift")).toHaveCount(0);
+
+  // The next tap opens it again.
+  await tapWhenReady(page, page.getByRole("button", { name: "Oke", exact: true }));
+  await openFromMap(page, /^Warung 1-2/);
   await serveCustomer(page);
   await expect(served(page, 1)).toBeVisible();
 });
 
-test("while the 2D files download, the shift says so and can be left", async ({ page }) => {
+test("while a shift waits for its graphics, the pause button leads out", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  const letGo = await holdFlat(page);
   await open(page, /^Warung 1-2/);
   await expect(served(page, 0)).toBeVisible();
-  await giveUp(page);
+  await loseGraphics(page);
+  await page.clock.runFor(2000);
   await mapFromPause(page);
-  await letGo();
+  await page.clock.runFor(6000);
   await expect(page.getByRole("button", { name: /^Warung 1-2/ })).toBeVisible();
   await expect(page.locator(".shift")).toHaveCount(0);
-});
-
-test("a pause card stays when the 2D files arrive, and Lanjut goes on to them", async ({
-  page,
-}) => {
-  const letGo = await holdFlat(page);
-  await open(page, /^Warung 1-2/);
-  await expect(served(page, 0)).toBeVisible();
-  await giveUp(page);
-  await page.getByRole("button", { name: "Jeda" }).tap();
-  await letGo();
-  await expect(pauseCard(page)).toBeVisible();
-  await expect(solidShift(page)).toBeVisible();
-  await tapWhenReady(page, page.getByRole("button", { name: "Lanjut", exact: true }));
-  // At once, and not after another wait for the graphics.
-  await expect(solidShift(page)).toHaveCount(0, { timeout: 2000 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a shift in 2D says that the graphics are gone, until they are back", async ({ page }) => {
@@ -1026,7 +1025,7 @@ test("a shift in 2D says that the graphics are gone, until they are back", async
   await loseGraphics(page);
   await stands(page);
   await page.clock.runFor(2500);
-  await expect(page.getByRole("alert")).toContainText("Gambarnya tidak bisa muncul di sini.");
+  await expect(page.getByRole("alert")).toContainText("Gambarnya belum bisa muncul di sini.");
   await bringBack(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await goesOn(page);
@@ -1042,7 +1041,7 @@ test("graphics that do not come back close the hypermarket, and the next tap ope
   await loseGraphics(page);
   await expect(still(page)).toBeVisible();
   await page.clock.runFor(5500);
-  await expect(page.getByText("Hypermarket belum bisa dibuka di sini.")).toBeVisible();
+  await expect(cannot(page)).toBeVisible();
   await tapWhenReady(page, page.getByRole("button", { name: "Oke", exact: true }));
   await openFromMap(page, /^Hypermarket 5-1/);
   await expect(solidShift(page)).toBeVisible();
@@ -1153,4 +1152,53 @@ test("a sharp floor that comes under a pause card is painted", async ({ page }) 
   await expect.poll(() => floors(page)).toEqual([1536, 3072]);
   expect(await page.evaluate(() => globalThis.calls)).toBeGreaterThan(before);
   expect(await drawnIn(page, 1000)).toBe(0);
+});
+
+// How many pixels of the shift's canvas make one point of it.
+const sharpness = (page: Page) =>
+  page.locator(".shift canvas").evaluate((it: HTMLCanvasElement) => it.width / it.clientWidth);
+
+test.describe("on a screen of 2 pixels for each point", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("a slow phone goes light in the same shift of 1-2, and starts light in the next", async ({
+    page,
+  }) => {
+    await open(page, /^Warung 1-2/);
+    await serveCustomer(page);
+    expect(await sharpness(page)).toBe(2);
+    // A frame only every 50 ms, which is 20 a second.
+    await expect(async () => {
+      await page.clock.fastForward(50);
+      expect(await sharpness(page)).toBe(1);
+    }).toPass({ intervals: [0] });
+    await expect(served(page, 1)).toBeVisible();
+    await serveCustomer(page);
+    await expect(served(page, 2)).toBeVisible();
+
+    await mapFromPause(page);
+    await openFromMap(page, /^Warung 1-2/);
+    await expect(served(page, 0)).toBeVisible();
+    expect(await sharpness(page)).toBe(1);
+    expect(models).toEqual(["village"]);
+  });
+});
+
+test.describe("on a screen of 3 pixels for each point", () => {
+  test.use({ deviceScaleFactor: 3 });
+
+  test("2-4 is a shop in 3D on a chip that holds 4096 pixels", async ({ page }) => {
+    await page.addInitScript(() => {
+      const webgl = WebGL2RenderingContext.prototype;
+      const { getParameter } = webgl;
+      webgl.getParameter = function (name) {
+        return name === this.MAX_TEXTURE_SIZE ? 4096 : (getParameter.call(this, name) as unknown);
+      };
+    });
+    await openMarket(page, /^Pasar 2-4/, "/", { "2-2": passed, "2-3": passed });
+    await serveMarket(page);
+    await expect(page.locator(".shift-solid")).toBeVisible();
+    expect((await drawings(page)).at(-1)).toMatchObject({ lost: false });
+    await mapFromPause(page);
+  });
 });

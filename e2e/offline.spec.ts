@@ -222,26 +222,6 @@ test("after one visit to the market, its scene plays without internet", async ({
   await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
 });
 
-test("without internet the market is still played in 2D where 3D fails", async ({
-  page,
-  context,
-  browserName,
-}) => {
-  test.skip(browserName === "webkit", "Playwright's WebKit does not reload a page offline.");
-  test.slow();
-  await openMarketOnce(page);
-  await context.setOffline(true);
-  // No 3D from here on, as on a phone that ran out of graphics memory.
-  await page.addInitScript(() => {
-    Reflect.deleteProperty(window, "WebGL2RenderingContext");
-  });
-  await page.reload();
-  await openStage(page);
-  await serveMarket(page);
-  await expect(page.locator(".village canvas")).toHaveCount(0);
-  await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
-});
-
 const WORLD_2 = { "2-1": passed, "2-2": passed, "2-3": passed, "2-4": passed };
 const WORLD_3 = { "3-1": passed, "3-2": passed, "3-3": passed, "3-4": passed };
 const WORLD_4 = { "4-1": passed, "4-2": passed, "4-3": passed, "4-4": passed };

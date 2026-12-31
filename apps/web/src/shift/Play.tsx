@@ -54,7 +54,7 @@ export function Play(props: {
   // Called once for each finished shift. True when it earned the badge.
   onFinish: (outcome: Outcome) => boolean;
   onMap: () => void;
-  // A stage without 2D could not draw. Absent: to the map.
+  // The stage could not be drawn. Absent: to the map.
   onNoPicture?: () => void;
 }) {
   const [round, setRound] = createSignal<Round>({ seed: untrack(() => props.seed) ?? newSeed() });
@@ -175,8 +175,6 @@ export function Play(props: {
               speed={props.speed ?? 1}
               onOver={over}
               onEnd={end}
-              // The same seed and help, on a fresh canvas.
-              onNoSolid={() => setRound({ ...shift })}
               onNoPicture={() => (props.onNoPicture ?? props.onMap)()}
               // In the report the shift is saved, so it starts as from the results.
               onRestart={() => (finished ? again() : restart())}

@@ -146,7 +146,7 @@ The game was planned as flat 2.5D. On 25 December 2026 the owner chose 3D, after
 - **Models come from scripts.** The scripts in `design/3d/warung-look-3` build everything in Blender. Its [README](../design/3d/warung-look-3/README.md) says how.
 - **Worlds share models.** A file of a world holds only what is new, and borrows the rest from the files before it.
 - **Each world loads its own art.** The browser gets it when the player opens that world, or a little earlier.
-- **A slow phone gets light 3D:** one pixel for each point, no outlines and no moving shadows. Worlds 1 to 4 still switch to the old 2D look instead. That goes away with #155 and #156.
+- **A slow phone gets light 3D:** one pixel for each point, no outlines and no moving shadows. Every world does this, from the same shift on. A phone counts as slow under 40 frames a second over 5 seconds, which is still a guess. A late model is waited for, and a phone that cannot draw 3D gets a card that says so. No phone gets 2D: `?look=2d` still shows Worlds 1 to 4 in it, until #156 removes it.
 - **Numbers stay in the DOM where possible.** They are the point of the game, and the browser gives us sharp text, scaling and screen reader support.
 
 ### GPU API: WebGL2
@@ -236,7 +236,7 @@ The renderer comes first because it is the least certain part.
 
 ## 12. Risks
 
-- **No cheap phone has run the 3D game yet.** Nobody knows its frame rate there. Issue #155 has the test. Worlds 2 to 6 also need a look on a real phone and a tablet, and nobody has listened to the sounds of World 6 yet.
+- **No cheap phone has run the 3D game yet.** Nobody knows its frame rate there. On 31 December 2026 the owner chose to skip that test. Worlds 2 to 6 also need a look on a real phone and a tablet, and nobody has listened to the sounds of World 6 yet.
 - **Effect's HTTP API modules are marked unstable.** A minor release can change them. Pin the exact version and read the release notes before an upgrade.
 - **Alchemy v2 is still in beta** (`2.0.0-beta.88`). Pin the exact version and upgrade on purpose. Its Cloudflare package, `effect` and the `@effect/platform-*` packages are pinned with it in the root `package.json`. It keeps the state of the stages in the Cloudflare account, see [the release plan](release-plan.md#3-secrets).
 - **everystate is new.** Its first npm version is from November 2026. It reads normal TLA+ files, so we can run the same models with TLC, the standard checker, if needed.

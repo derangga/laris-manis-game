@@ -5,7 +5,7 @@ import { createLook3 } from "@laris/renderer/look3/renderer";
 import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
 import { layoutFor } from "../shift/layout";
-import { dropSolid, lightFor, onlySolid } from "../shift/view";
+import { lightFor, slowDown } from "../shift/view";
 import type { ShiftView, Solid, SolidWorld } from "../shift/view";
 import { blocked } from "../turn/portrait";
 import bakeryPeople from "../world/bakery-people.glb?url";
@@ -106,7 +106,7 @@ function villageView(
         }
       }
     } catch {
-      // A shader that does not build here. The screen is drawn in 2D, or the world stays closed.
+      // A shader that does not build here. The shop stays closed, and a title or a result goes without.
     }
     return renderer;
   };
@@ -235,15 +235,11 @@ function villageView(
               return;
             }
             slow = true;
-            // This shift goes on in 3D, and the next one is 2D. Without a network it stays 3D.
-            dropSolid().catch(() => {});
-            // A world without 2D goes light at once.
-            if (onlySolid(stage)) {
-              scene.light(true);
-              // Resizing clears the canvas.
-              scene.resize();
-              paint();
-            }
+            slowDown();
+            scene.light(true);
+            // Resizing clears the canvas.
+            scene.resize();
+            paint();
           }
           last = time;
         },

@@ -14,12 +14,12 @@ import {
 import { confetti, nenekCheer } from "@laris/art/cheer";
 import { nenek } from "@laris/art/nenek";
 import type { StageId } from "@laris/game/stages";
-import { createSignal, createUniqueId, onSettled, Show, untrack } from "solid-js";
+import { createUniqueId, onSettled, Show, untrack } from "solid-js";
 import type { Element } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { present } from "../present";
-import { dropSolid, endOf } from "../shift/view";
+import { endOf } from "../shift/view";
 import type { Solid } from "../shift/view";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
@@ -36,6 +36,8 @@ import { SavingsJar } from "./SavingsJar";
 import "./result.css";
 
 const TOP = "xMidYMin slice";
+// A village that cannot draw leaves the board without a shop behind it, and both buttons go on.
+const noShop = () => {};
 // The warung's evening, by name: the market shares this art, and a namespace would cost a chunk.
 const WARUNG_EVENING = {
   closedSign,
@@ -76,24 +78,12 @@ export function Stall(props: {
   let board!: HTMLElement;
   // The shift before it had the set.
   const stage = untrack(() => props.stage);
-  // Read again when it draws: a set that was 3D gets its drawings on the way to 2D.
-  const drawn = () => present(setFor(stage), "the set of the stage");
-  const set = drawn();
-  const dusk = () => drawn().evening ?? WARUNG_EVENING;
+  const set = present(setFor(stage), "the set of the stage");
+  const dusk = set.evening ?? WARUNG_EVENING;
   const rope = set.rope && `var(--${set.rope})`;
 
-  const [solid, setSolid] = createSignal(endOf(untrack(() => props.stage)));
-  // It cannot draw, so this result is 2D, and the next shift too.
-  const fail = () => {
-    // The 2D stall needs its drawings. A world that is 3D has to wait for them.
-    if (drawn().shop) {
-      setSolid(undefined);
-    }
-    dropSolid().then(
-      () => setSolid(undefined),
-      () => {},
-    );
-  };
+  // Absent only with `?look=2d`, which draws the stall in 2D.
+  const solid = endOf(stage);
 
   // A screen reader hears the title and the result, and Tab goes on to the buttons.
   onSettled(() => board.focus({ preventScroll: true }));
@@ -115,7 +105,7 @@ export function Stall(props: {
         const nenekLeft = () => sized(props.party ? [514, 678] : [512, 662]);
         const oyenWidth = () => (wide() ? 104 : 92);
         const spots = () =>
-          solid()?.resultLayout(screen()) ?? {
+          solid?.resultLayout(screen()) ?? {
             bubble: {
               left: wide() ? 486 : 376,
               bottom: wide() ? 176 : 158,
@@ -125,11 +115,11 @@ export function Stall(props: {
             sign: { left: stageLeft() + (wide() ? 692 : 524), top: 26 },
           };
         // In 2D the bubble is under it.
-        const aside = () => (solid() && props.badge ? sized([28, 38]) : 0);
+        const aside = () => (solid && props.badge ? sized([28, 38]) : 0);
         return (
           <>
             <Show
-              when={solid()}
+              when={solid}
               keyed
               fallback={
                 <Layers
@@ -137,8 +127,8 @@ export function Stall(props: {
                     screen().view.width,
                     screen().view.height,
                     behind() + lift(),
-                    props.closing ? dusk() : false,
-                    drawn().endShops?.[stage] ?? drawn().shop,
+                    props.closing ? dusk : false,
+                    set.endShops?.[stage] ?? set.shop,
                   )}
                 />
               }
@@ -150,7 +140,7 @@ export function Stall(props: {
                   screen={screen()}
                   stage={props.stage}
                   served={props.served}
-                  onFail={fail}
+                  onFail={noShop}
                 />
               )}
             </Show>
@@ -172,7 +162,7 @@ export function Stall(props: {
                 class="result-closed-sign"
                 style={{ left: `${spots().sign.left}px`, top: `${spots().sign.top}px` }}
               >
-                <Layers layers={[at([set.closedSign ?? dusk().closedSign], 0, 0)]} />
+                <Layers layers={[at([set.closedSign ?? dusk.closedSign], 0, 0)]} />
                 <span>{m.closed_sign()}</span>
               </div>
             </Show>
@@ -211,7 +201,7 @@ export function Stall(props: {
                 </h1>
                 {props.children(wide)}
               </section>
-              <Show when={!solid()}>
+              <Show when={!solid}>
                 <div
                   class="result-nenek"
                   style={{
@@ -250,7 +240,7 @@ export function Stall(props: {
               >
                 <SpeechBubble speaker="nenek">{props.line}</SpeechBubble>
               </div>
-              <Show when={!solid()}>
+              <Show when={!solid}>
                 <div class="lm-abs" style={{ right: `${wide() ? 26 : 8}px`, bottom: "14px" }}>
                   <Oyen width={oyenWidth()} />
                 </div>

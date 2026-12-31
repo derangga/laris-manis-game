@@ -1,6 +1,6 @@
 // The village behind the title: a still picture at once, and then the same view in 3D over it.
 import { createSignal, onSettled, Show, untrack } from "solid-js";
-import { dropSolid, loadTitleSolid, titleSolid } from "../shift/view";
+import { loadTitleSolid, titleSolid } from "../shift/view";
 import type { Solid } from "../shift/view";
 import type { Screen } from "../ui/screen";
 import { sharpOn, smallOnly } from "../ui/sharp";
@@ -28,10 +28,9 @@ export function TitleVillage(props: { screen: Screen }) {
     load();
     return () => (gone = true);
   });
-  // The picture stays, and the shifts are 2D.
+  // The picture stays.
   const fail = () => {
     setSolid(undefined);
-    dropSolid().catch(() => {});
     globalThis.loaded?.("title");
   };
 

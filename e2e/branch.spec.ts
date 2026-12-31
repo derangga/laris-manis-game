@@ -334,10 +334,12 @@ test.describe("when a branch cannot open", () => {
     await nothingSaved(page);
   });
 
-  test("without WebGL2 the card names the branches", async ({ page }) => {
+  test("without WebGL2 the card says that the pictures cannot come", async ({ page }) => {
     await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
     await open(page);
-    await expect(page.getByRole("dialog", { name: /^Cabang belum bisa dibuka/ })).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: /^Gambarnya belum bisa muncul di sini\./ }),
+    ).toBeVisible();
     await tap(page, "Oke");
     await nothingSaved(page);
   });

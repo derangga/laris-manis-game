@@ -594,7 +594,7 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
 -> play, once for each tap or deadline
   -> apply() or expire()                              E: Rejected -> escape: show the "try again" reaction
   -> draw the new state                R: Renderer    E: graphics context lost -> retry: the shift stands and the graphics are rebuilt
-                                                      E: not back in 5 s -> escape: 2D, or Nenek's card
+                                                      E: not back in 5 s -> escape: Nenek's card
   -> play sounds                       R: Audio       E: no audio -> escape: play in silence
 -> finish the shift
   -> outcome(shift)
@@ -606,7 +606,9 @@ Solo code uses plain functions and Solid signals. It does not load Effect.
 
 The shift pauses when the page is hidden, the phone turns to portrait, or the player taps pause. A "3, 2, 1" countdown plays before it continues, after every pause.
 
-It also stands while the browser has taken the graphics away, and goes on by itself when they are back. If they are not back after 5 seconds on a visible page, the child gets what a phone without graphics gets: the shift starts again in 2D, or a world without 2D closes with Nenek's card. The 5 seconds do not run behind the pause card. While the 2D pictures download, a note says so, and the pause button still leads to Ulangi and Peta.
+It also stands while the browser has taken the graphics away, and goes on by itself when they are back. If they are not back after 5 seconds on a visible page, the child gets what a phone without graphics gets: the shop closes, and the map shows Nenek's card. The 5 seconds do not run behind the pause card, and until they are over the pause button still leads to Ulangi and Peta.
+
+Every shop is in 3D on every phone. On a slow phone a shift goes on lighter, and so does every later shift until the game is closed. A shop that is slow to download is waited for. A phone that cannot draw 3D still shows the maps, and each stage shows Nenek's card.
 
 A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, or the graphics do not come back, the shift is gone. It is not a fail and changes nothing in the save.
 
@@ -627,11 +629,12 @@ Players can add the game to their Home Screen, which hides the browser bar. This
 
 ### Messages for problems
 
-Nenek says when something goes wrong and what to do. A message never appears during a shift, except when the graphics do not come back, or when the connection drops in co-op. After 30 minutes of play she suggests a rest on the map: "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan." The game never uses daily rewards, streaks, notifications or limited-time events to bring children back.
+Nenek says when something goes wrong and what to do. A message never appears during a shift, except when the connection drops in co-op. When the graphics do not come back, the shift closes first and the card comes on the map. After 30 minutes of play she suggests a rest on the map: "Warungnya istirahat dulu, yuk. Minum air dan regangkan tangan." The game never uses daily rewards, streaks, notifications or limited-time events to bring children back.
 
 | Problem | Text | Buttons |
 |---|---|---|
 | A stage of World 1 does not download | "Internetnya putus. Yuk, coba lagi." | Coba lagi, Peta |
+| A shop cannot be drawn on this phone | "Gambarnya belum bisa muncul di sini. Nanti coba lagi, atau pakai HP atau tablet lain, ya." | Oke |
 | Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di sini. Kamu masih bisa main, tapi jangan tutup dulu, ya." | Oke |
 | The save is damaged | "Aduh, catatan bintangnya rusak. Yuk, mulai dari awal lagi." | Oke |
 | No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |

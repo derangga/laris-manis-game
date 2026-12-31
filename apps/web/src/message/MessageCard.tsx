@@ -16,8 +16,7 @@ const TEXT = {
   cannotSave: m.message_cannot_save,
   rest: m.message_rest,
   offline: m.message_no_internet_world,
-  cannotDraw: m.message_hypermarket_cannot,
-  cannotDrawBranch: m.message_branch_cannot,
+  cannotDraw: m.no_graphics,
   offlineBranch: m.message_branch_offline,
   offlineWarung: m.message_warung_offline,
 };

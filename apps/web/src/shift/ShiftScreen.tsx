@@ -59,7 +59,7 @@ import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { queued, waitingNow } from "./people";
 import "./shift.css";
-import { dropSolid, freeSolid, onlySolid, viewFor } from "./view";
+import { freeSolid, viewFor } from "./view";
 import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
@@ -115,9 +115,7 @@ export function ShiftScreen(props: {
   onOver: (outcome: Outcome) => void;
   // Then, or at the end of the profit report: on to the results.
   onEnd: () => void;
-  // The 3D view could not draw, and the 2D one is in: the same shift starts again.
-  onNoSolid: () => void;
-  // It could not draw, and the stage has no 2D view.
+  // The 3D view could not draw.
   onNoPicture: () => void;
   // From the pause dialog. Neither one ends the shift with a result.
   onRestart: () => void;
@@ -225,11 +223,6 @@ export function ShiftScreen(props: {
   // Not watching yet counts as gone: handlers run only after open(), so none is watching only when
   // the canvas never drew.
   const lost = () => graphics?.gone() !== false;
-  // Set while this shift has given up on 3D. `next`: what follows, once the 2D download has ended.
-  type GivenUp = { next?: () => void };
-  let givenUp: GivenUp | undefined;
-  // While that download runs.
-  const [fetching, setFetching] = createSignal(false);
 
   const relayout = () => {
     const { length } = state.shift.customer.items;
@@ -361,42 +354,14 @@ export function ShiftScreen(props: {
     },
   );
 
-  // Once, and not behind a pause card or on a hidden page: Lanjut, or the page shown, comes here again.
-  const fallBack = () => {
-    const next = givenUp?.next;
-    if (next && halted !== "paused" && document.visibilityState !== "hidden") {
-      givenUp = undefined;
-      next();
-    }
-  };
   // What a phone without graphics gets: at the start, or when they do not come back.
   const noPicture = () => {
-    if (onlySolid(stage)) {
+    if (shiftView.solid) {
       deadline.stop();
       // Or the next try would draw on the dead graphics.
       freeSolid();
       // Later, as leaving takes this screen away.
       queueMicrotask(props.onNoPicture);
-    } else if (shiftView.solid) {
-      if (givenUp) {
-        return;
-      }
-      deadline.stop();
-      const mine: GivenUp = {};
-      givenUp = mine;
-      setFetching(true);
-      const after = (next: () => void) => () => {
-        mine.next = next;
-        // Not when the graphics came back meanwhile, or the screen was left.
-        if (givenUp === mine) {
-          setFetching(false);
-          fallBack();
-        }
-      };
-      void dropSolid().then(
-        after(props.onNoSolid),
-        after(() => setBlind(true)),
-      );
     } else {
       setBlind(true);
     }
@@ -481,8 +446,6 @@ export function ShiftScreen(props: {
     // Lanjut reaches here a moment late, when the page may be gone or the phone turned.
     if (document.visibilityState === "hidden" || blocked() || lost()) {
       stand("waiting");
-      // The 2D files may have come while a card or a hidden page held the shift.
-      fallBack();
       limitGraphics();
       return;
     }
@@ -501,8 +464,6 @@ export function ShiftScreen(props: {
   const onVisibility = () => {
     limitGraphics();
     if (document.visibilityState !== "hidden") {
-      // A shift that never had a picture runs on a hidden page, so count() is not asked for it.
-      fallBack();
       if (halted === "waiting") {
         count();
       }
@@ -533,8 +494,6 @@ export function ShiftScreen(props: {
       return;
     }
     clearTimeout(graphicsLimit);
-    givenUp = undefined;
-    setFetching(false);
     setBlind(false);
     // count() reads blind(), for the wake lock.
     flush();
@@ -833,8 +792,6 @@ export function ShiftScreen(props: {
     const unwatch = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       unwatchTurn();
-      // A screen that was left waits for nothing.
-      givenUp = undefined;
     };
     // The phone may have turned while the shift was downloading. Later, because pause() flushes.
     if (blocked()) {
@@ -844,7 +801,7 @@ export function ShiftScreen(props: {
     screen = shiftView.open(canvas, set, stage, liveLayout);
     const open = screen;
     if (!open) {
-      // A shift always has a picture: without 3D it starts again in 2D, or it is left.
+      // A shift always has a picture: without one it is left, or in 2D says why not.
       noPicture();
       return () => {
         unwatch();
@@ -1363,25 +1320,6 @@ export function ShiftScreen(props: {
               </span>
             )}
           </Show>
-          {/* Always there, so a screen reader hears it. */}
-          <div role="status">
-            <Show when={fetching()}>
-              <div
-                class="lm-abs shift-ready"
-                style={{
-                  left: `${layout().scene / 2}px`,
-                  top: `${layout().view.height / 2}px`,
-                  translate: "-50% -50%",
-                  "white-space": "nowrap",
-                  // At 20px it is wider than the shop on a small phone.
-                  "font-size": "17px",
-                  "z-index": "var(--layer-ui)",
-                }}
-              >
-                {m.graphics_wait()}
-              </div>
-            </Show>
-          </div>
           <Show when={halt() === "counting"}>
             <Countdown onDone={go} />
           </Show>

@@ -190,10 +190,10 @@ test.describe("the pictures of a world", () => {
       // The loading screen waits 8 s for the model of World 1.
       await page.clock.fastForward(8000);
       await tap(page, "Main");
+      // Once the market is asked for, nobody waits for World 1 any more.
+      const asked = page.waitForRequest(/\/market[\w-]+\.glb$/);
       await play(page, /^Pasar 2-2/);
-      // The market is asked for, and the shift gives up on it for now.
-      await page.clock.runFor(4100);
-      await expect(served(page)).toBeVisible();
+      await asked;
 
       // World 1 comes in first, with its sharp floor.
       sendVillage();
@@ -206,6 +206,7 @@ test.describe("the pictures of a world", () => {
       const now = await widths(page);
       expect(now.slice(0, village).filter((width) => width > 0)).toEqual([]);
       expect(now.slice(village)).not.toContain(0);
+      await expect(served(page)).toBeVisible();
     });
   });
 });

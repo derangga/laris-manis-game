@@ -68,63 +68,43 @@ beforeEach(() => {
   freed = [];
 });
 
-test("slow in World 1: its next shifts are 2D, and World 5 is light", async () => {
+test("slow in World 1: it stays 3D, and every later shift starts light", async () => {
   const view = await visit();
   await view.loadView("1-1");
   expect(drawnBy(view, "1-1")).toBe("1");
-  await view.dropSolid();
-  await view.loadView("1-1");
-  expect(drawnBy(view, "1-1")).toBe("flat");
   expect(view.lightFor("1-1")).toBe(false);
+  view.slowDown();
+  expect(view.lightFor("1-1")).toBe(true);
+  await view.loadView("1-1");
+  expect(drawnBy(view, "1-1")).toBe("1");
   await view.loadView("5-1");
   expect(drawnBy(view, "5-1")).toBe("5");
-  expect(view.lightFor("5-1")).toBe(true);
-});
-
-test("slow in World 5: no 2D look then, World 5 goes on light, and World 1 is 2D", async () => {
-  const view = await visit();
-  await view.loadView("5-1");
-  expect(drawnBy(view, "5-1")).toBe("5");
-  expect(view.lightFor("5-1")).toBe(false);
-  expect(await rejection(view.dropSolid())).toBe("Error");
-  expect(asked).toEqual(["model 5"]);
   expect(view.lightFor("5-1")).toBe(true);
   expect(view.endOf("5-1")).toBeDefined();
-  await view.loadView("1-1");
-  // Asked twice, and downloaded once.
-  expect(asked).toEqual(["model 5", "flat 1-1", "flat 1-1"]);
-  expect(drawnBy(view, "1-1")).toBe("flat");
-  await view.loadView("5-2");
-  expect(drawnBy(view, "5-1")).toBe("5");
-  expect(asked).toEqual(["model 5", "flat 1-1", "flat 1-1", "model 5"]);
+  expect(asked).toEqual(["model 1", "model 5"]);
 });
 
-test("a late model: World 1 goes 2D after 4 s, and World 5 waits", async () => {
+test("a late model is waited for, in World 1 as in World 5", async () => {
   jest.useFakeTimers();
   try {
     const view = await visit();
     model = "late";
-    let opened = false;
-    const opening = view.loadView("5-1").then(() => (opened = true));
-    // The import of the village is not on the fake clock.
-    while (asked.length === 0) {
+    for (const stage of ["1-1", "5-1"] as const) {
+      const before = asked.length;
+      let opened = false;
+      const opening = view.loadView(stage).then(() => (opened = true));
+      // The import of the village is not on the fake clock.
+      while (asked.length === before) {
+        await Promise.resolve();
+      }
+      jest.advanceTimersByTime(60_000);
       await Promise.resolve();
+      expect(opened).toBe(false);
+      arrive();
+      await opening;
+      expect(drawnBy(view, stage)).toBe(stage[0]!);
     }
-    jest.advanceTimersByTime(60_000);
-    await Promise.resolve();
-    expect(opened).toBe(false);
-    arrive();
-    await opening;
-    expect(drawnBy(view, "5-1")).toBe("5");
-
-    const one = view.loadView("1-1");
-    while (asked.length === 1) {
-      await Promise.resolve();
-    }
-    jest.advanceTimersByTime(4000);
-    await one;
-    expect(asked).toEqual(["model 5", "model 1", "flat 1-1"]);
-    arrive();
+    expect(asked).toEqual(["model 1", "model 5"]);
   } finally {
     jest.useRealTimers();
   }
@@ -148,7 +128,7 @@ test("a model that arrives after a 2D stage opened is freed", async () => {
 test("a model that arrives after a newer world was asked for is freed", async () => {
   const view = await visit();
   model = "late";
-  const first = view.loadView("1-1");
+  const first = rejection(view.loadView("1-1"));
   while (asked.length === 0) {
     await Promise.resolve();
   }
@@ -156,44 +136,59 @@ test("a model that arrives after a newer world was asked for is freed", async ()
   model = "in";
   await view.loadView("5-1");
   arriveFirst();
-  await first;
+  // Whoever waited for it has no view.
+  expect(await first).toBe("Error");
   expect(freed).toEqual(["1"]);
-  expect(asked).toEqual(["model 1", "model 5", "flat 1-1"]);
+  expect(asked).toEqual(["model 1", "model 5"]);
   expect(drawnBy(view, "5-1")).toBe("5");
 });
 
-test("a model that does not download rejects, and the next try loads it", async () => {
-  const view = await visit();
-  model = "missing";
-  expect(await rejection(view.loadView("5-1"))).toBe("Error");
-  model = "in";
-  await view.loadView("5-1");
-  expect(drawnBy(view, "5-1")).toBe("5");
-  expect(asked).toEqual(["model 5", "model 5"]);
-});
+test.each(["1-1", "5-1"] as const)(
+  "a model of %s that does not download rejects, and the next try loads it",
+  async (stage) => {
+    const view = await visit();
+    model = "missing";
+    expect(await rejection(view.loadView(stage))).toBe("Error");
+    model = "in";
+    await view.loadView(stage);
+    expect(drawnBy(view, stage)).toBe(stage[0]!);
+    expect(asked).toEqual([`model ${stage[0]}`, `model ${stage[0]}`]);
+  },
+);
 
-test("without WebGL2 World 5 cannot be drawn, and asks for no model", async () => {
-  const view = await visit("", false);
-  expect(await rejection(view.loadView("5-1"))).toBe("CannotDraw");
-  expect(asked).toEqual([]);
-});
+test.each(["1-1", "5-1"] as const)(
+  "without WebGL2 %s cannot be drawn, and asks for no model",
+  async (stage) => {
+    const view = await visit("", false);
+    expect(await rejection(view.loadView(stage))).toBe("CannotDraw");
+    expect(asked).toEqual([]);
+  },
+);
 
-test("a shader that does not build: World 5 cannot be drawn, until it can", async () => {
-  const view = await visit();
-  draws = false;
-  expect(await rejection(view.loadView("5-1"))).toBe("CannotDraw");
-  draws = true;
-  await view.loadView("5-1");
-  expect(drawnBy(view, "5-1")).toBe("5");
-  // The memory of the first one was given back.
-  expect(asked).toEqual(["model 5", "model 5"]);
-});
+test.each(["1-1", "5-1"] as const)(
+  "a shader that does not build: %s cannot be drawn, until it can",
+  async (stage) => {
+    const view = await visit();
+    draws = false;
+    expect(await rejection(view.loadView(stage))).toBe("CannotDraw");
+    draws = true;
+    await view.loadView(stage);
+    expect(drawnBy(view, stage)).toBe(stage[0]!);
+    // The memory of the first one was given back.
+    expect(asked).toEqual([`model ${stage[0]}`, `model ${stage[0]}`]);
+  },
+);
 
-test("the address of 2D still draws World 5 in 3D", async () => {
-  const view = await visit("?look=2d");
+test("the address of 2D draws World 1 in 2D, even without WebGL2, and World 5 in 3D", async () => {
+  const view = await visit("?look=2d", false);
+  expect(view.flatFor("1-1")).toBe(true);
+  expect(view.flatFor("5-1")).toBe(false);
   await view.loadView("1-1");
   expect(drawnBy(view, "1-1")).toBe("flat");
-  await view.loadView("5-1");
-  expect(drawnBy(view, "5-1")).toBe("5");
+  view.slowDown();
+  expect(view.lightFor("1-1")).toBe(false);
+  const three = await visit("?look=2d");
+  await three.loadView("5-1");
+  expect(drawnBy(three, "5-1")).toBe("5");
   expect(asked).toEqual(["flat 1-1", "model 5"]);
 });

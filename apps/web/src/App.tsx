@@ -15,7 +15,7 @@ import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
-import { asked2d, onlySolid } from "./shift/view";
+import { asked2d, flatFor } from "./shift/view";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -46,10 +46,10 @@ const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
 const loadWorld = (stage: StageId) => () =>
   fetchScreen(playScreen).then((play) => play.loadSet(stage));
 
-// A map needs only the set, and a phone that cannot draw a world without 2D still shows its map.
+// A map needs only the set, and a phone that cannot draw in 3D still shows its map.
 const loadMap = (stage: StageId) => () =>
   fetchScreen(playScreen).then((play) =>
-    onlySolid(stage) ? play.loadMapSet(stage) : play.loadSet(stage),
+    flatFor(stage) ? play.loadSet(stage) : play.loadMapSet(stage),
   );
 
 // Scene 9, after 6-4. Its set is in, or comes with it.
@@ -58,9 +58,7 @@ const loadEnding = () =>
     storyAgain(present(set.scenes?.end, "the ending")),
   );
 
-// The card for a shop that cannot be drawn names its world.
-const cannotDraw = (stage: StageId) => (stage.startsWith("6-") ? "cannotDrawBranch" : "cannotDraw");
-// And World 6 may not speak of the first warung, which the card for no internet does.
+// World 6 may not speak of the first warung, which the card for no internet does.
 const offline = (stage: StageId) => (stage.startsWith("6-") ? "offlineBranch" : "offline");
 // A World 1 stage that did not download leaves no warung to play at.
 const offlineStage = (stage: StageId) =>
@@ -95,6 +93,7 @@ export function App() {
 
   // Every tap and closed card, so that a slow download opens its screen only if neither came after.
   let taps = 0;
+  const isWanted = ({ asked }: Wish) => asked === taps;
   // The one stage, map or ending on its way, by what was asked for.
   let pending: (Wish & { readonly key: string; hideNote?: () => void }) | undefined;
   // Once it is shown, has failed or is given up.
@@ -112,7 +111,11 @@ export function App() {
     if (!(isElement(event.target) && event.target.closest(".turn"))) {
       taps++;
       // After the button's own handler, which may ask for the same again.
-      setTimeout(forgetGivenUp);
+      setTimeout(() => {
+        forgetGivenUp();
+        // A download that hangs must not keep the music and Nenek's messages away.
+        setLoading((wishes) => (wishes.every(isWanted) ? wishes : wishes.filter(isWanted)));
+      });
     }
   };
   // Starts what `key` names, and says so if it takes long. Asked for again while on its way, it goes
@@ -151,7 +154,7 @@ export function App() {
   };
 
   // Screens on their way.
-  const [loading, setLoading] = createSignal(0);
+  const [loading, setLoading] = createSignal<ReadonlyArray<Wish>>([]);
 
   // The screen before stays until the download is in. After a failed one, the next tap tries again.
   const open = async <T,>(
@@ -160,7 +163,7 @@ export function App() {
     failed?: (why: string) => void,
     wish: Wish = { asked: taps },
   ) => {
-    setLoading((count) => count + 1);
+    setLoading((wishes) => [...wishes, wish]);
     try {
       let loaded: T;
       try {
@@ -175,18 +178,18 @@ export function App() {
         await show(loaded);
       }
     } finally {
-      setLoading((count) => count - 1);
+      setLoading((wishes) => wishes.filter((other) => other !== wish));
     }
   };
 
   // Nenek's card for a world that did not download, or that cannot be drawn here.
   const [trouble, setTrouble] = createSignal<{
-    message: ReturnType<typeof offlineStage | typeof cannotDraw>;
+    message: ReturnType<typeof offlineStage> | "cannotDraw";
     retry?: (reload: Card.Reload) => void;
     loaded: typeof Card;
   }>();
   const tellTrouble = (
-    message: ReturnType<typeof offlineStage | typeof cannotDraw>,
+    message: ReturnType<typeof offlineStage> | "cannotDraw",
     retry?: (reload: Card.Reload) => void,
   ) => {
     const asked = taps;
@@ -250,7 +253,7 @@ export function App() {
             ),
           (why) =>
             why === "CannotDraw"
-              ? tellTrouble(cannotDraw(stage))
+              ? tellTrouble("cannotDraw")
               : tellTrouble(offlineStage(stage), (again) => openStage(stage, again)),
           wish,
         ),
@@ -373,7 +376,7 @@ export function App() {
   );
 
   createEffect(
-    () => musicOf(screen(), loading() > 0),
+    () => musicOf(screen(), loading().length > 0),
     (track) => {
       if (track !== undefined) {
         playMusic(track);
@@ -505,14 +508,14 @@ export function App() {
                 onMap={() => leaveShift(stage)}
                 onNoPicture={() => {
                   leaveShift(stage);
-                  tellTrouble(cannotDraw(stage));
+                  tellTrouble("cannotDraw");
                 }}
               />
             );
           }}
         </Match>
       </Switch>
-      <Messages screen={screen()} upright={upright()} loading={loading() > 0} />
+      <Messages screen={screen()} upright={upright()} loading={loading().length > 0} />
       <Show when={trouble()} keyed>
         {({ message, retry, loaded }: NonNullable<ReturnType<typeof trouble>>) => (
           <loaded.MessageCard

@@ -146,9 +146,17 @@ test.describe("while a shop downloads", () => {
   }
   const shift = (page: Page) => page.locator(".shift");
 
-  test("Mulai tapped again and again starts the shift as soon as one tap", async ({ page }) => {
-    // Never in, so the shift comes in 2D, 4 seconds after it was asked for.
-    await holdBack(page, /\/market(-people)?-[\w-]{8}\.glb$/);
+  test("Mulai tapped again and again starts nothing new, and the shift comes with the model", async ({
+    page,
+  }) => {
+    const files = /\/market(-people)?-[\w-]{8}\.glb$/;
+    const release = await holdBack(page, files);
+    const asked: Array<string> = [];
+    page.on("request", (request) => {
+      if (files.test(request.url())) {
+        asked.push(request.url());
+      }
+    });
     await openGame(page, [...worlds(1), "2-1"]);
     await tap(page, "Main");
     await page.clock.runFor(5000);
@@ -166,10 +174,14 @@ test.describe("while a shop downloads", () => {
     // The same note, so a screen reader hears it once.
     await expect(note(page)).toHaveAttribute("data-first", "");
     await button(page, "Mulai").tap();
-    // 5.5 seconds after the first tap. A wait that started at a later tap would not be over before 7.5.
     await page.clock.runFor(2000);
+    await expect(note(page)).toHaveAttribute("data-first", "");
+    await expect(shift(page)).toHaveCount(0);
+    release();
     await expect(shift(page)).toBeVisible();
     await expect(note(page)).toHaveCount(0);
+    // One download of each of the two files, for three taps.
+    expect(asked).toHaveLength(2);
   });
 
   test("a closed stage card calls off what Mulai asked for twice", async ({ page }) => {
@@ -196,6 +208,19 @@ test.describe("while a shop downloads", () => {
     await expect(shift(page)).toBeVisible();
   });
 
+  test("a download that hangs, once given up, keeps no message away", async ({ page }) => {
+    await holdBack(page, /\/hypermarket(-people)?-[\w-]{8}\.glb$/);
+    await openGame(page, worlds(4));
+    await tap(page, "Main");
+    await tap(page, /^Hypermarket 5-1, /);
+    await tap(page, "Mulai");
+    await page.clock.runFor(1000);
+    await expect(note(page)).toBeVisible();
+    await tap(page, "Tutup");
+    await page.clock.fastForward("30:00");
+    await expect(card(page, REST)).toBeVisible();
+  });
+
   test("Main tapped twice goes on to the map of a later world", async ({ page }) => {
     const release = await holdBack(page, /\/assets\/market-[\w-]{8}\.js$/);
     await openGame(page, worlds(1));
@@ -213,7 +238,7 @@ test.describe("while a shop downloads", () => {
   });
 
   test("without the files of World 1, Nenek offers to try again", async ({ page }) => {
-    const files = /\/village(-people)?-[\w-]{8}\.glb$|\/assets\/flat-[\w-]{8}\.js$/;
+    const files = /\/village(-people)?-[\w-]{8}\.glb$/;
     await page.route(files, (route) => route.abort());
     await openGame(page, ["1-1"]);
     await tap(page, "Main");

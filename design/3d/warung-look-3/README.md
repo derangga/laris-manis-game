@@ -7,7 +7,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 - The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it.
 - The owner saw it and asked for something much better, with Story of Seasons: Grand Bazaar as the reference: a raised camera, whole characters, a village around the stall, textures, real light and shadow. We use our own Indonesian characters and places and copy none of their art.
 - Look 3 is the answer. The owner saw the video on 2026-12-25 and loves it.
-- All six worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. Worlds 5 and 6 exist only in 3D, and a slow phone gets them lighter, without outlines and moving shadows. The code is `apps/web/src/village` and `packages/renderer/src/look3`.
+- All six worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. Worlds 5 and 6 exist only in 3D. A slow phone gets every world lighter, without outlines and moving shadows. The code is `apps/web/src/village` and `packages/renderer/src/look3`.
 - The game reads the models in `apps/web/src/world` as chains. Each file holds only what is new and borrows the rest from those before it: `village.ts` (`WORLDS`) names the chains, `scripts/ownkit.py` has the rules.
 
 | World | Files, in order |
