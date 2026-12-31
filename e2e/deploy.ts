@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +28,8 @@ export async function deploy() {
   const changed = new Map<string, string | null>();
   // How often the file of each path was sent. A 304 has no file in it.
   const sent = new Map<string, number>();
+  // The answers that are held back.
+  const held = new Map<string, Promise<void>>();
   let version = 0;
 
   function read(path: string) {
@@ -38,9 +41,22 @@ export async function deploy() {
     return statSync(built, { throwIfNoEntry: false })?.isFile() ? readFileSync(built) : undefined;
   }
 
-  const server = createServer((request, response) => {
+  // A new version: these files changed, and a sw.js with their hashes and another cache.
+  function update(files: Record<string, string> = {}) {
+    let worker = String(read("/sw.js"));
+    for (const [path, content] of Object.entries(files)) {
+      worker = worker.replaceAll(hash(read(path)!), hash(content));
+      changed.set(path, content);
+    }
+    const cache = `laris-${String(++version).padStart(12, "0")}`;
+    changed.set("/sw.js", worker.replaceAll(/laris-[0-9a-f]{12}/g, cache));
+    return cache;
+  }
+
+  async function answer(request: IncomingMessage, response: ServerResponse) {
     const { pathname } = new URL(request.url!, "http://localhost");
     const path = pathname === "/" ? "/index.html" : pathname;
+    await held.get(path);
     const file = read(path);
     // A 404 under /assets/ is kept as long, as on Cloudflare.
     response.setHeader(
@@ -63,7 +79,9 @@ export async function deploy() {
     response
       .writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream" })
       .end(file);
-  });
+  }
+
+  const server = createServer((request, response) => void answer(request, response));
   await new Promise<void>((resolve) => {
     server.listen(0, "localhost", resolve);
   });
@@ -80,16 +98,45 @@ export async function deploy() {
         changed.set(path, content);
       }
     },
-    // A new version: these files changed, and a sw.js with their hashes and another cache.
-    update(files: Record<string, string> = {}) {
+    // Holds back the answers for this path until the call of what it returns.
+    hold(path: string) {
+      let release!: () => void;
+      held.set(
+        path,
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      );
+      return release;
+    },
+    update,
+    // A new version in which this file has a new name, as after a change of it, and so has every
+    // script that names it. The old ones are gone.
+    rename(path: string) {
       let worker = String(read("/sw.js"));
-      for (const [path, content] of Object.entries(files)) {
-        worker = worker.replaceAll(hash(read(path)!), hash(content));
-        changed.set(path, content);
+      const scripts = [...worker.matchAll(/["'`](\/assets\/[^"'`]+\.js)["'`]/g)].map((m) => m[1]!);
+      const name = (file: string) => file.slice(file.lastIndexOf("/") + 1);
+      const renamed = new Set([path]);
+      // A Set is walked to its end, with what is added on the way.
+      for (const one of renamed) {
+        for (const script of scripts) {
+          if (String(read(script)).includes(name(one))) {
+            renamed.add(script);
+          }
+        }
       }
-      const cache = `laris-${String(++version).padStart(12, "0")}`;
-      changed.set("/sw.js", worker.replaceAll(/laris-[0-9a-f]{12}/g, cache));
-      return cache;
+      const moved = (file: string) => file.replace(/\.js$/, "-new.js");
+      const point = (text: string) =>
+        [...renamed].reduce((all, file) => all.replaceAll(name(file), name(moved(file))), text);
+      worker = point(worker);
+      for (const file of renamed) {
+        const content = point(String(read(file)));
+        worker = worker.replaceAll(hash(read(file)!), hash(content));
+        changed.set(moved(file), content);
+        changed.set(file, null);
+      }
+      changed.set("/sw.js", worker);
+      return update({ "/index.html": point(String(read("/index.html"))) });
     },
     close() {
       server.closeAllConnections();

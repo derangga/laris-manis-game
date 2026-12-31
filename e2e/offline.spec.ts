@@ -435,3 +435,154 @@ test("a new version downloads only what changed, and then plays without internet
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
   expect(missing).toEqual([]);
 });
+
+// The game is open, and then a new version goes live: the market has a new name, and its old file is
+// gone. Main asks for that file, and Nenek says that it did not come.
+async function deployUnderOpenGame(page: Page) {
+  const server = await deploy();
+  await open(page, WORLD_1, undefined, server.url);
+  const market = /\/assets\/market-[\w-]{8}\.js/.exec(await workerCode(page, server.url))![0];
+  const cache = server.rename(market);
+  // Gone after a reload.
+  await page.evaluate(() => Object.assign(window, { before: true }));
+  return { server, cache };
+}
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
+const noInternet = (page: Page) => page.getByRole("dialog", { name: /^Internetnya putus/ });
+const sameDocument = (page: Page) => page.evaluate(() => "before" in window);
+const waiting = (page: Page) =>
+  page.evaluate(
+    async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state ?? "none",
+  );
+
+async function failToOpenMarket(page: Page) {
+  await tapWhenReady(page, button(page, "Main"));
+  await expect(noInternet(page)).toBeVisible();
+}
+
+test("after a deploy during an open game, one Coba lagi loads the new version", async ({
+  page,
+}) => {
+  test.slow();
+  const { server, cache } = await deployUnderOpenGame(page);
+  await failToOpenMarket(page);
+
+  const reloaded = page.waitForEvent("load");
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await reloaded;
+  await expect(page.locator(".village canvas")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([cache]);
+  await openStage(page);
+  server.close();
+});
+
+test("a new version that is slow to take over is loaded by the next Coba lagi", async ({
+  page,
+}) => {
+  test.slow();
+  const { server } = await deployUnderOpenGame(page);
+  // The old worker is busy with a file, so the new one cannot take over from it yet.
+  const busy = /\/assets\/bakery-[\w-]{8}\.glb/.exec(await workerCode(page, server.url))![0];
+  const release = server.hold(busy);
+  await page.evaluate((path) => void fetch(path), busy);
+  await failToOpenMarket(page);
+
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await expect(noInternet(page)).toBeHidden();
+  await expect(noInternet(page)).toBeVisible();
+  expect(await sameDocument(page)).toBe(true);
+
+  release();
+  await expect.poll(() => waiting(page)).toBe("none");
+  const reloaded = page.waitForEvent("load");
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await reloaded;
+  server.close();
+});
+
+test("with a second tab open, Coba lagi keeps both on their version", async ({ page, context }) => {
+  test.slow();
+  const server = await deploy();
+  await open(page, WORLD_1, undefined, server.url);
+  const other = await context.newPage();
+  await other.goto(server.url);
+  await expect(other.locator(".village canvas")).toBeVisible();
+  server.rename(/\/assets\/market-[\w-]{8}\.js/.exec(await workerCode(page, server.url))![0]);
+  for (const one of [page, other]) {
+    await one.evaluate(() => Object.assign(window, { before: true }));
+  }
+  await page.bringToFront();
+  await failToOpenMarket(page);
+
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await expect(noInternet(page)).toBeHidden();
+  await expect(noInternet(page)).toBeVisible();
+  expect(await waiting(page)).toBe("installed");
+  expect(await sameDocument(page)).toBe(true);
+  expect(await sameDocument(other)).toBe(true);
+
+  // A tap while the new version is asked to take over calls the retry off.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await page.clock.runFor(1000);
+  await tapWhenReady(page, button(page, /^Warung 1-1, /));
+  await page.clock.runFor(10_000);
+  await page.clock.resume();
+  // The download that must not come would fail in this time.
+  await page.waitForTimeout(2000);
+  await expect(noInternet(page)).toHaveCount(0);
+  await expect(button(page, "Mulai")).toBeVisible();
+  server.close();
+});
+
+test("with a bad connection or none, Coba lagi brings the card back", async ({ page }) => {
+  test.slow();
+  const { server } = await deployUnderOpenGame(page);
+  await failToOpenMarket(page);
+
+  // The look for a new version never ends.
+  server.hold("/sw.js");
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await expect(noInternet(page)).toBeHidden();
+  await expect(noInternet(page)).toBeVisible({ timeout: 8000 });
+
+  // Without internet the next card may be up before the last one is seen to go.
+  await noInternet(page).evaluate((card) => card.setAttribute("data-first", ""));
+  server.close();
+  await tapWhenReady(page, button(page, "Coba lagi"));
+  await expect(page.locator("dialog.message:not([data-first])")).toBeVisible({ timeout: 3000 });
+  expect(await sameDocument(page)).toBe(true);
+});
+
+for (const { doing, held } of [
+  { doing: "looks for a new version", held: "/sw.js" },
+  { doing: "installs the new version", held: "/index.html" },
+]) {
+  test(`a tap on something else while Coba lagi ${doing} calls it off`, async ({ page }) => {
+    test.slow();
+    const { server } = await deployUnderOpenGame(page);
+    await failToOpenMarket(page);
+    const release = server.hold(held);
+    // From here the time only passes when the test says so.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await tapWhenReady(page, button(page, "Coba lagi"));
+    const note = page.getByRole("status").filter({ hasText: "Sebentar, tokonya disiapkan dulu." });
+    await page.clock.runFor(1000);
+    await expect(note).toBeVisible();
+    await tapWhenReady(page, button(page, /^Warung 1-1, /));
+    await page.clock.runFor(100);
+    await expect(note).toHaveCount(0);
+
+    release();
+    await expect.poll(() => waiting(page)).toBe("installed");
+    await page.clock.runFor(10_000);
+    await page.clock.resume();
+    // The reload that must not come would be over in this time.
+    await page.waitForTimeout(2000);
+    expect(await sameDocument(page)).toBe(true);
+    await expect(button(page, "Mulai")).toBeVisible();
+    await expect(noInternet(page)).toHaveCount(0);
+    server.close();
+  });
+}

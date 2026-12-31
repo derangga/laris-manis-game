@@ -614,8 +614,8 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 
 - A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it. Each file is downloaded once, and a new version downloads only the files that changed.
 - It never answers `/api`, `/auth` or `/ws`. These always go to the network.
-- While a stage or a map downloads, a note says so. A second tap on the same button leaves that download running, and after a tap on anything else it no longer opens by itself.
-- A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card activates a waiting version and reloads at once, unless the game is open in a second tab. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
+- While a stage, a map or the ending downloads, or "Coba lagi" looks for a new version, a note says so. A second tap on the same button leaves that download running, and after a tap on anything else it no longer opens by itself.
+- A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card looks for a new version and reloads into it, on the title, unless the game is open in a second tab. Without a new version or internet it tries the download again, and a tap on anything else calls it off. If the new version was already taking over, the page then goes on without a reload until the next "Coba lagi". It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
 - A co-op room that needs a newer version shows "Muat ulang". That reload activates the waiting version first.
 - `manifest.webmanifest` sets the name, the icons, `display: fullscreen` and `orientation: landscape`.
 

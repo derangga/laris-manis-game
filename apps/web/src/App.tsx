@@ -95,7 +95,7 @@ export function App() {
 
   // Every tap and closed card, so that a slow download opens its screen only if neither came after.
   let taps = 0;
-  // The one stage or map on its way, by what was asked for.
+  // The one stage, map or ending on its way, by what was asked for.
   let pending: (Wish & { readonly key: string; hideNote?: () => void }) | undefined;
   // Once it is shown, has failed or is given up.
   const forget = () => {
@@ -117,7 +117,13 @@ export function App() {
   };
   // Starts what `key` names, and says so if it takes long. Asked for again while on its way, it goes
   // on as before: a new start would wait from the beginning.
-  const request = async (key: string, start: (wish: Wish) => void | Promise<void>) => {
+  // `reload`: given by "Coba lagi", and tried first. It is part of what is asked for, so it has the
+  // same note and a later tap calls it off.
+  const request = async (
+    key: string,
+    start: (wish: Wish) => void | Promise<void>,
+    reload?: Card.Reload,
+  ) => {
     // Only this tap came since, and it asks for the same.
     if (pending?.key === key && pending.asked === taps - 1) {
       pending.asked = taps;
@@ -131,8 +137,11 @@ export function App() {
         mine.hideNote = waitNote();
       }
     }, NOTE_AFTER_MS);
+    const wanted = () => taps === mine.asked;
     try {
-      await start(mine);
+      if (!reload || (!(await reload(wanted)) && wanted())) {
+        await start(mine);
+      }
     } finally {
       clearTimeout(late);
       if (pending === mine) {
@@ -173,12 +182,12 @@ export function App() {
   // Nenek's card for a world that did not download, or that cannot be drawn here.
   const [trouble, setTrouble] = createSignal<{
     message: ReturnType<typeof offlineStage | typeof cannotDraw>;
-    retry?: () => void;
+    retry?: (reload: Card.Reload) => void;
     loaded: typeof Card;
   }>();
   const tellTrouble = (
     message: ReturnType<typeof offlineStage | typeof cannotDraw>,
-    retry?: () => void,
+    retry?: (reload: Card.Reload) => void,
   ) => {
     const asked = taps;
     void import("./message/MessageCard").then(
@@ -218,30 +227,34 @@ export function App() {
     load: () => Promise<Component<{ onDone: () => void }>>,
     next: () => void,
     failed?: () => void,
-  ) => void open({ load }, (Tale) => (setTold({ Tale, next }), setScreen("story")), failed);
+    wish?: Wish,
+  ) => open({ load }, (Tale) => (setTold({ Tale, next }), setScreen("story")), failed, wish);
   // From the shift that first passes 6-4 until the ending or another stage is asked for. Nothing is
   // saved.
   let endingDue = false;
   // A shift needs the screen and the set of its world.
-  const openStage = (stage: StageId) => {
+  const openStage = (stage: StageId, reload?: Card.Reload) => {
     // A tap past a slow badge gave up the ending too. It must not come after another shift.
     endingDue = false;
-    void request(stage, (wish) =>
-      open(
-        { load: loadWorld(stage) },
-        () =>
-          after(
-            playScreen.module?.setFor(stage)?.scenes?.[stage],
-            stage,
-            () => setScreen(stage),
-            wish,
-          ),
-        (why) =>
-          why === "CannotDraw"
-            ? tellTrouble(cannotDraw(stage))
-            : tellTrouble(offlineStage(stage), () => openStage(stage)),
-        wish,
-      ),
+    void request(
+      stage,
+      (wish) =>
+        open(
+          { load: loadWorld(stage) },
+          () =>
+            after(
+              playScreen.module?.setFor(stage)?.scenes?.[stage],
+              stage,
+              () => setScreen(stage),
+              wish,
+            ),
+          (why) =>
+            why === "CannotDraw"
+              ? tellTrouble(cannotDraw(stage))
+              : tellTrouble(offlineStage(stage), (again) => openStage(stage, again)),
+          wish,
+        ),
+      reload,
     );
   };
 
@@ -257,25 +270,29 @@ export function App() {
     return after(playScreen.module?.setFor(first)?.scenes?.map, first, () => showMap(shown), wish);
   };
   // The map of the world a stage is in.
-  const openMap = (stage: StageId): void => {
-    void request(`map ${stage}`, (wish) => {
-      const known = mapOf(stage);
-      if (known) {
-        return arrive(known, wish);
-      }
-      return open(
-        { load: loadMap(stage) },
-        (set) => arrive(present(set.map, "the map of a world"), wish),
-        () => {
-          // World 1's map is behind the card, so the child can always play.
-          if (screen() !== "map") {
-            showMap(WARUNG_MAP);
-          }
-          tellTrouble(offline(stage), () => openMap(stage));
-        },
-        wish,
-      );
-    });
+  const openMap = (stage: StageId, reload?: Card.Reload): void => {
+    void request(
+      `map ${stage}`,
+      (wish) => {
+        const known = mapOf(stage);
+        if (known) {
+          return arrive(known, wish);
+        }
+        return open(
+          { load: loadMap(stage) },
+          (set) => arrive(present(set.map, "the map of a world"), wish),
+          () => {
+            // World 1's map is behind the card, so the child can always play.
+            if (screen() !== "map") {
+              showMap(WARUNG_MAP);
+            }
+            tellTrouble(offline(stage), (again) => openMap(stage, again));
+          },
+          wish,
+        );
+      },
+      reload,
+    );
   };
   const openNewest = () => openMap(newestWorld(data().progress).stages[0]);
 
@@ -285,17 +302,22 @@ export function App() {
   const retell = (
     load: () => Promise<Component<{ onDone: () => void }>>,
     stage: StageId | undefined,
-  ) => play(load, choose, () => tellTrouble(stage ? offline(stage) : "offline"));
+  ) => void play(load, choose, () => tellTrouble(stage ? offline(stage) : "offline"));
 
   // The ending, by itself once and again from "Pulang", and then the map.
-  const goHome = (failed?: () => void) => {
+  const goHome = (failed?: () => void, wish?: Wish) => {
     endingDue = false;
-    play(loadEnding, () => setScreen("map"), failed);
+    return play(loadEnding, () => setScreen("map"), failed, wish);
   };
-  const pulang = () => goHome(() => tellTrouble("offlineBranch", pulang));
+  const pulang = (reload?: Card.Reload) =>
+    void request(
+      "home",
+      (wish) => goHome(() => tellTrouble("offlineBranch", (again) => pulang(again)), wish),
+      reload,
+    );
   const endingIfDue = () => {
     if (endingDue) {
-      goHome();
+      void goHome();
     }
   };
 
@@ -448,7 +470,7 @@ export function App() {
               onWorld={openMap}
               onPlayer={choose}
               onTitle={() => setScreen("title")}
-              onHome={pulang}
+              onHome={() => pulang()}
             />
           )}
         </Match>

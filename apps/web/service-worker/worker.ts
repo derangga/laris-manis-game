@@ -1,5 +1,5 @@
 // Built into /sw.js. An open page keeps its own version: skipWaiting only when the page asks for it,
-// from the no-internet card, and reloads at once.
+// from the no-internet card. It then reloads, unless the child tapped something else meanwhile.
 import { answerFor } from "./answer";
 
 declare const __FILES__: Array<[path: string, integrity: string]>;
@@ -194,18 +194,23 @@ async function answer(request: Request, path: string) {
 
 // The rest of a world that the player opens, such as what only 2D draws, in case 3D fails offline.
 // After what the game asks for by itself. A worker that is stopped before tries again when it runs.
+// A newer version fetches the world itself, and takes over only once this wait is over.
 const REST_MS = 5000;
 const filled = new Set<string>();
+const newer = () => registration.installing ?? registration.waiting;
 async function fillUp(path: string) {
   const world = worldOf(path);
-  if (!world || filled.has(world)) {
+  if (!world || filled.has(world) || newer()) {
     return;
   }
   filled.add(world);
   await new Promise((resolve) => {
     setTimeout(resolve, REST_MS);
+    registration.addEventListener("updatefound", resolve, { once: true });
   });
-  await fetchLeft(await inTurn(copyOver));
+  if (!newer()) {
+    await fetchLeft(await inTurn(copyOver));
+  }
 }
 
 addEventListener("fetch", (event) => {
