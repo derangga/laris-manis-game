@@ -24,8 +24,13 @@ declare function addEventListener(
   on: (event: Waits & { data: string }) => void,
 ): void;
 
-const files = new Set([...__FILES__, ...__LATER__].map(([path]) => path));
-const later = new Map(__LATER__.map(([path, integrity, worlds]) => [path, { integrity, worlds }]));
+// Vite writes a whole list wherever its name stands, so each name stands only here.
+const FILES = __FILES__;
+const LATER = __LATER__;
+type Listed = ReadonlyArray<readonly [path: string, integrity: string, worlds?: Array<string>]>;
+
+const files = new Set([...FILES, ...LATER].map(([path]) => path));
+const later = new Map(LATER.map(([path, integrity, worlds]) => [path, { integrity, worlds }]));
 // The world that a file belongs to alone. A file that worlds share does not say which one was opened,
 // but a model names its own world first.
 const worldOf = (path: string) => {
@@ -37,6 +42,9 @@ const worldOf = (path: string) => {
 // an error page too.
 const fresh = (path: string, integrity: string) =>
   new Request(path, { cache: "reload", integrity });
+// The page may have downloaded it already. The browser's copy will do, if it is the right file.
+const download = (path: string, integrity: string) =>
+  fetch(new Request(path, { integrity })).catch(() => fetch(fresh(path, integrity)));
 
 // Kept in a cache to say that the player has this world.
 const marker = (world: string) => `/__world/${world}`;
@@ -45,48 +53,71 @@ const mark = (cache: Cache, worlds: ReadonlyArray<string>) =>
 
 // The later worlds the player has, in this version or an older one, and their files.
 async function had() {
-  const all = [...new Set(__LATER__.flatMap(([, , worlds]) => worlds))];
+  const all = [...new Set(LATER.flatMap(([, , worlds]) => worlds))];
   const found = await Promise.all(all.map((world) => caches.match(marker(world))));
   const worlds = all.filter((_, i) => found[i]);
-  const theirs = __LATER__.filter(([, , of]) => of.some((world) => worlds.includes(world)));
+  const theirs = LATER.filter(([, , of]) => of.some((world) => worlds.includes(world)));
   return { worlds, theirs };
+}
+
+// True when the cache has the file without the network. Names under /assets/ hold a hash of the
+// content, so a file of that name in an older cache is the same file, and is copied.
+async function copied(cache: Cache, path: string) {
+  if (await cache.match(path, { ignoreVary: true })) {
+    return true;
+  }
+  const copy = path.startsWith("/assets/")
+    ? await caches.match(path, { ignoreVary: true })
+    : undefined;
+  if (copy) {
+    await cache.put(path, copy);
+  }
+  return Boolean(copy);
+}
+
+// Every file is tried, so that the next try has less to do, and one that is missing fails the list.
+async function keep(cache: Cache, list: Listed) {
+  const tried = await Promise.allSettled(
+    list.map(async ([path, integrity]) => {
+      if (await copied(cache, path)) {
+        return;
+      }
+      const response = await download(path, integrity);
+      if (!response.ok) {
+        throw new Error(path);
+      }
+      await cache.put(path, response);
+    }),
+  );
+  const failed = tried.find((one) => one.status === "rejected");
+  if (failed) {
+    throw failed.reason;
+  }
 }
 
 async function install() {
   const { worlds, theirs } = await had();
   const cache = await caches.open(__CACHE__);
-  // addAll keeps all or nothing, so an update never leaves half a world and calls it done.
-  await cache.addAll([...__FILES__, ...theirs].map(([path, integrity]) => fresh(path, integrity)));
+  await keep(cache, [...FILES, ...theirs]);
+  // Only after every file is in, so an update never leaves half a world and calls it done.
   await mark(cache, worlds);
 }
 
 // A world first opened under an older version, after this one was installed: its files that an older
-// cache has too are copied, and what is left to fetch is returned. Names hold a hash of the content,
-// so a file of the same name is the same file.
+// cache has too are copied, and what is left to fetch is returned.
 async function copyOver() {
   const { worlds, theirs } = await had();
   const cache = await caches.open(__CACHE__);
   await mark(cache, worlds);
   const left = await Promise.all(
-    theirs.map(async ([path, integrity]) => {
-      if (await cache.match(path, { ignoreVary: true })) {
-        return [];
-      }
-      const copy = await caches.match(path, { ignoreVary: true });
-      if (!copy) {
-        return [fresh(path, integrity)];
-      }
-      await cache.put(path, copy);
-      return [];
-    }),
+    theirs.map(async (file) => ((await copied(cache, file[0])) ? [] : [file])),
   );
   return left.flat();
 }
 
 // shortcut: internet lost in the seconds before this fetch, with a changed file, leaves the world
 // missing offline until it is opened online again.
-const fetchLeft = async (left: Array<Request>) =>
-  (await caches.open(__CACHE__)).addAll(left).catch(() => {});
+const fetchLeft = async (left: Listed) => keep(await caches.open(__CACHE__), left).catch(() => {});
 
 // Install, activate and the copying run one at a time, so that none reads or deletes a cache that
 // another is still filling or copying from.
@@ -142,10 +173,7 @@ async function answer(request: Request, path: string) {
       return cached;
     }
     if (world) {
-      // The page may have downloaded it already. The browser's copy will do, if it is the right file.
-      const response = await fetch(new Request(path, { integrity: world.integrity })).catch(() =>
-        fetch(fresh(path, world.integrity)),
-      );
+      const response = await download(path, world.integrity);
       if (response.ok) {
         // A full storage still gives the player the file.
         const own = worldOf(path);

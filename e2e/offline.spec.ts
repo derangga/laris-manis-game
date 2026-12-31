@@ -1,6 +1,7 @@
 // The service worker keeps the game, and the village with it.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { deploy } from "./deploy";
 import {
   newPlayer,
   serveBasket,
@@ -117,11 +118,12 @@ async function openStage(page: Page, stage = /^Pasar 2-1/) {
 const passed = { stars: 3, gold: false };
 const WORLD_1 = { "1-1": passed, "1-2": passed, "1-3": passed, "1-4": passed };
 
-// Opens the title with these stages passed. Gives back what says whether a file is kept.
+// Opens the title with these stages passed, from the server of the tests or another. Gives back what says whether a file is kept.
 async function open(
   page: Page,
   progress: Record<string, typeof passed>,
   seen = ["market", "bakery", "minimarket", "hypermarket", "grandopening"],
+  url = "/",
 ) {
   const save = JSON.stringify({
     version: 1,
@@ -140,7 +142,7 @@ async function open(
       return all.flat().some(({ url }) => new RegExp(source).test(url));
     }, end.source);
   await page.clock.install();
-  await page.goto("/");
+  await page.goto(url);
   await expect(page.locator(".village canvas")).toBeVisible();
   await expect.poll(() => kept(/village-[\w-]+\.glb$/)).toBe(true);
   return kept;
@@ -309,3 +311,127 @@ for (const { name, stage, serve, before, files, picture } of [
     expect(missing).toEqual([]);
   });
 }
+
+const workerCode = async (page: Page, url: string) =>
+  (await page.request.get(`${url}sw.js`)).text();
+
+const NO_HTTP_CACHE = "Playwright's WebKit does not keep a file in its HTTP cache.";
+
+test("the first visit downloads each file once, and sw.js lists each once", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", NO_HTTP_CACHE);
+  const server = await deploy();
+  const kept = await open(page, {}, [], server.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  await expect.poll(() => kept(/village-ground-[\w-]{8}\.webp$/)).toBe(true);
+  const twice = [...server.sent].filter(
+    ([path, times]) => path.startsWith("/assets/") && times > 1,
+  );
+  expect(twice).toEqual([]);
+
+  const listed = (await workerCode(page, server.url)).match(/["'`]\/assets\/[^"'`]+["'`]/g) ?? [];
+  expect(listed.length).toBeGreaterThan(0);
+  expect(listed).toEqual([...new Set(listed)]);
+  server.close();
+});
+
+test("a wrong file in the browser's cache is refused and fetched again", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", NO_HTTP_CACHE);
+  const server = await deploy();
+  // A page of the same site that starts no worker.
+  await page.goto(`${server.url}privasi.html`);
+  // A picture of the first list, where no worlds follow the hash.
+  const first = /["'`](\/assets\/[^"'`]+\.webp)["'`],["'`]sha256-[^"'`]+["'`]\]/;
+  const path = first.exec(await workerCode(page, server.url))![1]!;
+  const asked = () => page.evaluate(async (url) => (await fetch(url)).text(), path);
+  server.serve(path, "wrong");
+  await asked();
+  server.serve(path);
+  expect(await asked()).toBe("wrong");
+
+  await page.goto(server.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  const kept = await page.evaluate(
+    async (url) => (await caches.match(url, { ignoreVary: true }))?.text(),
+    path,
+  );
+  expect(kept).toBeDefined();
+  expect(kept).not.toBe("wrong");
+  expect(server.sent.get(path)).toBe(2);
+  server.close();
+});
+
+test("a new version downloads only what changed, and then plays without internet", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit does not reload a page offline.");
+  test.slow();
+  const server = await deploy();
+  const kept = await open(page, WORLD_1, undefined, server.url);
+  await openStage(page);
+  await expect.poll(() => kept(/market-drawings-[\w-]+\.js$/)).toBe(true);
+
+  // Until the new version is in, or given up.
+  const update = () =>
+    page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+      const worker = registration.installing ?? registration.waiting!;
+      while (worker.state === "installing") {
+        await new Promise((resolve) => {
+          worker.addEventListener("statechange", resolve, { once: true });
+        });
+      }
+      return worker.state;
+    });
+  const changed = "/manifest.webmanifest";
+  const cache = server.update({ [changed]: "{}" });
+  server.serve(changed, null);
+  server.sent.clear();
+  expect(await update()).toBe("redundant");
+  // A version with a missing file says of no world that the player has it.
+  const marks = await page.evaluate(async (name) => {
+    const keys = await (await caches.open(name)).keys();
+    return keys.filter(({ url }) => url.includes("__world")).length;
+  }, cache);
+  expect(marks).toBe(0);
+
+  server.serve(changed, "{}");
+  expect(await update()).toBe("installed");
+  expect([...server.sent.keys()].toSorted()).toEqual([changed, "/sw.js"]);
+
+  // As "Coba lagi" on the no-internet card does.
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    registration.waiting!.postMessage("take over");
+  });
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([cache]);
+  expect(await kept(/market-drawings-[\w-]+\.js$/)).toBe(true);
+
+  server.close();
+  const missing: Array<string> = [];
+  page.on("requestfailed", (request) => {
+    const left = request.failure()?.errorText === "net::ERR_ABORTED";
+    if (!left && !/-(walk|life)-|manifest/.test(request.url())) {
+      missing.push(request.url());
+    }
+  });
+  await page.reload();
+  await expect(page.locator(".village canvas")).toBeVisible();
+  // The market is the world that the title opens now.
+  const tap = (name: string | RegExp) =>
+    tapWhenReady(page, page.getByRole("button", { name, exact: true }));
+  await tap("Main");
+  await tap("Kembali ke Dunia 1");
+  await tap(/^Warung 1-1, /);
+  await tap("Mulai");
+  await serveCustomer(page);
+  await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
+  expect(missing).toEqual([]);
+});

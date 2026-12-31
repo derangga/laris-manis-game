@@ -609,7 +609,7 @@ A solo shift is kept only in memory. If the child closes or reloads the page, or
 
 ### Without internet
 
-- A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it, and a new version fetches them again.
+- A service worker keeps the files for the title, the map, World 1 and the fonts after the first visit. It keeps the files of another world when the player first opens it. Each file is downloaded once, and a new version downloads only the files that changed.
 - It never answers `/api`, `/auth` or `/ws`. These always go to the network.
 - A new version loads in the background and takes over the next time the game opens. When a world does not download, "Coba lagi" on that card activates a waiting version and reloads at once, unless the game is open in a second tab. It never reloads a running shift. File names contain a hash, so old and new files cannot mix.
 - A co-op room that needs a newer version shows "Muat ulang". That reload activates the waiting version first.
