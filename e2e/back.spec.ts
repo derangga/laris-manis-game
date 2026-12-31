@@ -219,6 +219,8 @@ test("Back opens the pause of the profit report", async ({ page }) => {
   await opens(page);
   await page.goBack();
   await expect(pause(page)).toHaveCount(0);
+  // The report goes on a moment after its card is gone.
+  await expect(page.locator(".shift-still")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Pesanan terbesar" })).toBeVisible();
   await opens(page);
 });
