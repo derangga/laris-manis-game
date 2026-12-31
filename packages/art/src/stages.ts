@@ -1,9 +1,8 @@
 import type { Drawing } from "./format";
 
-// In the 84 x 96 spot of a stage, without its number and stars. The pivot is the circle's center.
+// In the 84 x 96 spot of a stage, without its number and stars.
 export const stagePlayed: Drawing = {
   box: [0, 0, 84, 96],
-  pivot: [42.0, 42.0],
   paths: [
     {
       d: "M4 71A46 15 0 1 0 96 71A46 15 0 1 0 4 71Z",
@@ -28,7 +27,6 @@ export const stagePlayed: Drawing = {
 
 export const stageNext: Drawing = {
   box: [0, 0, 84, 96],
-  pivot: [42.0, 42.0],
   paths: [
     {
       d: "M4 71A46 15 0 1 0 96 71A46 15 0 1 0 4 71Z",
@@ -53,7 +51,6 @@ export const stageNext: Drawing = {
 
 export const stageLocked: Drawing = {
   box: [0, 0, 84, 96],
-  pivot: [42.0, 42.0],
   paths: [
     {
       d: "M4 71A46 15 0 1 0 96 71A46 15 0 1 0 4 71Z",

@@ -12,9 +12,6 @@
   position: absolute;
   inset: 0;
 }
-.opening-stage {
-  position: absolute;
-}
 .opening-sum {
   position: absolute;
   transform: translateX(-50%);
@@ -80,17 +77,4 @@
 }
 .opening-buttons .lm-button {
   min-width: 150px;
-}
-
-.opening .lm-breathe {
-  animation-delay: var(--beat, 0s);
-}
-.opening-beat-1 {
-  --beat: -0.8s;
-}
-.opening-beat-2 {
-  --beat: -1.6s;
-}
-.opening-beat-3 {
-  --beat: -2.4s;
 }

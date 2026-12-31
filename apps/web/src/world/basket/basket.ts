@@ -6,7 +6,7 @@ import { isWaiting } from "../../shift/moments";
 import { breadHelp } from "../bread/help";
 import { NenekBlocks } from "../bread/NenekBlocks";
 import { OrderBubble } from "../order/Bubble";
-import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
+import { askFor, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { searching } from "./belt";
 import { BeltView } from "./BeltView";
@@ -14,7 +14,7 @@ import { nameIn } from "./goods";
 import { basketGuide } from "./guide";
 import { QueueView } from "./QueueView";
 import { lineUp } from "./queues";
-import { solidBasketArt } from "./solid-art";
+import { basketPictures } from "./picture-art";
 
 // The new faces with words of their own (design: MinimarketShiftScreen).
 const WORDS: Partial<Record<Look, typeof m.basket_satpam>> = {
@@ -27,7 +27,6 @@ const WORDS: Partial<Record<Look, typeof m.basket_satpam>> = {
 export const basket: OrderParts = {
   View: BeltView,
   Bubble: OrderBubble,
-  looks: looksOf,
   // The customer names only the bundle. Undefined where they say what every customer says.
   said({ index, customer }: Shift) {
     const [bundle] = customer.items;
@@ -51,5 +50,5 @@ export const basket: OrderParts = {
   sum: sumOfLine,
   scan: "scan",
   queues: { lineUp, View: QueueView },
-  solidArt: solidBasketArt,
+  art: basketPictures,
 };

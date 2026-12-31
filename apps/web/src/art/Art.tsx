@@ -51,32 +51,16 @@ function Paint(props: { id: string; fill: Gradient }) {
   );
 }
 
-function TilePath(props: { path: Path; box: Box }) {
+function TilePath(props: { path: Path }) {
   const id = createUniqueId();
-  const { d, fill, stroke, blur } = props.path;
-  const [x, y, width, height] = props.box;
+  const { d, fill, stroke } = props.path;
   const gradient = isGradient(fill);
   return (
     <>
       {gradient && <Paint id={`${id}-fill`} fill={fill} />}
-      {/* In drawing units, so a flat line still has room to blur. */}
-      {!!blur && (
-        <filter
-          id={`${id}-blur`}
-          filterUnits="userSpaceOnUse"
-          x={x - 3 * blur}
-          y={y - 3 * blur}
-          width={width + 6 * blur}
-          height={height + 6 * blur}
-          color-interpolation-filters="sRGB"
-        >
-          <feGaussianBlur stdDeviation={blur} />
-        </filter>
-      )}
       <path
         d={d}
         fill={gradient ? `url(#${id}-fill)` : (fill ?? "none")}
-        filter={blur ? `url(#${id}-blur)` : undefined}
         opacity={props.path.opacity}
         stroke={stroke?.color}
         stroke-width={stroke?.width}
@@ -89,37 +73,7 @@ function TilePath(props: { path: Path; box: Box }) {
 }
 
 function Layer(props: { drawing: Drawing }) {
-  const id = createUniqueId();
-  const { box, clip, dim } = props.drawing;
-  const paths = () => (
-    <For each={toTile(props.drawing).paths}>{(path) => <TilePath path={path} box={box} />}</For>
-  );
-  return (
-    <>
-      {clip && (
-        <clipPath id={`${id}-clip`}>
-          <path d={clip} />
-        </clipPath>
-      )}
-      {/* An SVG filter, because Safari ignores CSS filter functions on SVG elements. */}
-      {dim && (
-        <filter id={`${id}-dim`} color-interpolation-filters="sRGB">
-          <feComponentTransfer>
-            <feFuncR type="linear" slope={dim.brightness} />
-            <feFuncG type="linear" slope={dim.brightness} />
-            <feFuncB type="linear" slope={dim.brightness} />
-          </feComponentTransfer>
-          <feColorMatrix type="saturate" values={String(dim.saturation)} />
-        </filter>
-      )}
-      <g
-        clip-path={clip ? `url(#${id}-clip)` : undefined}
-        filter={dim ? `url(#${id}-dim)` : undefined}
-      >
-        {paths()}
-      </g>
-    </>
-  );
+  return <For each={toTile(props.drawing).paths}>{(path) => <TilePath path={path} />}</For>;
 }
 
 // Drawings in one inline SVG, the first at the back. Its view is the box around them, and shapes may
@@ -145,6 +99,7 @@ export function Art(props: {
       aria-label={props.label}
       aria-hidden={props.label ? undefined : "true"}
     >
+      {/* By drawing, so that a change of one leaves the paths of the others. */}
       <For each={props.drawings}>{(drawing) => <Layer drawing={drawing} />}</For>
     </svg>
   );

@@ -4,8 +4,8 @@ import type { ItemKind, StageId } from "@laris/game/stages";
 import { present } from "../../present";
 import nenek from "../../ui/nenek.webp";
 import type { BasketArt } from "../basket/art";
-import { solidBasketArt } from "../basket/solid-art";
-import { belt, scannerPictures } from "../basket/solid-pictures";
+import { basketPictures } from "../basket/picture-art";
+import { belt, scannerPictures } from "../basket/picture-files";
 import payung from "../deal/pictures/payung.webp";
 import tas from "../deal/pictures/tas.webp";
 import type { branchGoods } from "./goods";
@@ -51,7 +51,7 @@ function Picture(props: { src: string; width: number }) {
   // The box of the drawing is 78 x 80.
   return (
     <img
-      class="basket-solid-piece"
+      class="basket-piece"
       src={props.src}
       alt=""
       style={{ width: `${props.width}px`, height: `${(props.width * 80) / 78}px` }}
@@ -70,6 +70,6 @@ export function BranchPiece(props: { kind: ItemKind; width: number; stage: Stage
 }
 
 export const branchArt: BasketArt = {
-  ...solidBasketArt,
+  ...basketPictures,
   Piece: (props) => <Picture src={pictureOf(props.kind)} width={props.width} />,
 };

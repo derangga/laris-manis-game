@@ -6,7 +6,7 @@ import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
 import { layoutFor } from "../shift/layout";
 import { lightFor, slowDown } from "../shift/view";
-import type { ShiftView, Solid, SolidWorld } from "../shift/view";
+import type { Village, VillageWorld } from "../shift/view";
 import { blocked } from "../turn/portrait";
 import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
@@ -46,9 +46,9 @@ const SHOP = [
   branchPeople,
 ];
 
-// The files of each world that is 3D, in the order in which each borrows from those before it, and the
+// The files of each world, in the order in which each borrows from those before it, and the
 // places of its people. A new world also needs its id in ../shift/view.ts.
-const WORLDS: Partial<Record<SolidWorld, { files: ReadonlyArray<string>; place: Place }>> = {
+const WORLDS: Partial<Record<VillageWorld, { files: ReadonlyArray<string>; place: Place }>> = {
   "1": { files: [village], place: WARUNG },
   "2": { files: [village, marketPeople, market], place: MARKET },
   "3": { files: [village, marketPeople, bakeryPeople, bakery], place: BAKERY },
@@ -71,12 +71,12 @@ globalThis.loaded?.("village");
 // The title and the results move little, so they save the battery.
 const FRAME_MS = 1000 / 30;
 
-function villageView(
+function villageOf(
   model: Look3Model,
   pictures: ReadonlyArray<ImageBitmap>,
   place: Place,
   floor: Promise<ImageBitmap | undefined>,
-): ShiftView {
+): Village {
   const cameras = viewsOf(model, place);
   const canvas = document.createElement("canvas");
   let renderer: Look3Renderer | undefined;
@@ -133,7 +133,7 @@ function villageView(
     return { scene, leave };
   };
 
-  const solid: Solid = {
+  return {
     canvas,
     openBackdrop(backdrop, stage, served) {
       const taken = take();
@@ -194,10 +194,6 @@ function villageView(
         picture.close();
       }
     },
-  };
-
-  return {
-    solid,
     walkMs: place.queues && walkMsOf(place.queues),
     layoutFor: (...screen) => villageLayout(layoutFor(...screen), model, place),
     open(_canvas, set, stage, first) {
@@ -211,7 +207,7 @@ function villageView(
       let layout = first;
       let last: number | undefined;
       // A light shift that is slow goes on as it is.
-      let slow = lightFor(stage);
+      let slow = lightFor();
       scene.light(slow);
       return {
         resize(next) {
@@ -294,12 +290,12 @@ const fetchOnce = (file: string): Promise<ArrayBuffer> => {
   return model;
 };
 
-const worldOf = (world: SolidWorld) => present(WORLDS[world], "the models of a world");
+const worldOf = (world: VillageWorld) => present(WORLDS[world], "the models of a world");
 
-export const fetchWorld = (world: SolidWorld) => Promise.all(worldOf(world).files.map(fetchOnce));
+export const fetchWorld = (world: VillageWorld) => Promise.all(worldOf(world).files.map(fetchOnce));
 
 // Rejects when a model does not download or cannot be read.
-export async function loadSolid(world: SolidWorld): Promise<ShiftView> {
+export async function loadVillage(world: VillageWorld): Promise<Village> {
   let joined: Look3Model | undefined;
   for (const file of await fetchWorld(world)) {
     joined = readLook3(file, joined);
@@ -307,5 +303,5 @@ export async function loadSolid(world: SolidWorld): Promise<ShiftView> {
   const model = present(joined, "a model");
   // Never awaited, and asked for once the model is in, so that it takes none of its time.
   const floor = loadGround(world, fetchOnce);
-  return villageView(model, await decodePictures(model), worldOf(world).place, floor);
+  return villageOf(model, await decodePictures(model), worldOf(world).place, floor);
 }

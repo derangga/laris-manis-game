@@ -3,7 +3,6 @@ import type { Drawing } from "./format";
 // The savings jar in an 84 x 100 box: pool, back, the first `stars` coins, front.
 export const jarPool: Drawing = {
   box: [-2, 84, 103, 24],
-  pivot: [49.5, 96],
   paths: [
     {
       d: "M-1.5 96A51 12 0 1 0 100.5 96A51 12 0 1 0 -1.5 96Z",
@@ -22,7 +21,6 @@ export const jarPool: Drawing = {
 
 export const jarBack: Drawing = {
   box: [0, 0, 84, 100],
-  pivot: [42, 97],
   paths: [
     {
       d: "M12 20C4 26 3 32 3 40V84C3 93 9 97 18 97H66C75 97 81 93 81 84V40C81 32 80 26 72 20Z",
@@ -31,11 +29,10 @@ export const jarBack: Drawing = {
   ],
 };
 
-// Bottom row first. Each pivot is the middle of its coin, for the drop.
+// Bottom row first.
 export const jarCoins: ReadonlyArray<Drawing> = [
   {
     box: [0, 0, 84, 100],
-    pivot: [22.0, 85.0],
     paths: [
       { d: "M10 85V91C10 96 34 96 34 91V85H10Z", fill: "coin-side" },
       {
@@ -50,7 +47,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [42.0, 83.0],
     paths: [
       { d: "M30 83V89C30 94 54 94 54 89V83H30Z", fill: "coin-side" },
       {
@@ -65,7 +61,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [62.0, 85.0],
     paths: [
       { d: "M50 85V91C50 96 74 96 74 91V85H50Z", fill: "coin-side" },
       {
@@ -80,7 +75,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [22.0, 74.0],
     paths: [
       { d: "M10 74V80C10 85 34 85 34 80V74H10Z", fill: "coin-side" },
       {
@@ -95,7 +89,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [42.0, 72.0],
     paths: [
       { d: "M30 72V78C30 83 54 83 54 78V72H30Z", fill: "coin-side" },
       {
@@ -110,7 +103,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [62.0, 74.0],
     paths: [
       { d: "M50 74V80C50 85 74 85 74 80V74H50Z", fill: "coin-side" },
       {
@@ -125,7 +117,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [22.0, 63.0],
     paths: [
       { d: "M10 63V69C10 74 34 74 34 69V63H10Z", fill: "coin-side" },
       {
@@ -140,7 +131,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [42.0, 61.0],
     paths: [
       { d: "M30 61V67C30 72 54 72 54 67V61H30Z", fill: "coin-side" },
       {
@@ -155,7 +145,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [62.0, 63.0],
     paths: [
       { d: "M50 63V69C50 74 74 74 74 69V63H50Z", fill: "coin-side" },
       {
@@ -170,7 +159,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [22.0, 52.0],
     paths: [
       { d: "M10 52V58C10 63 34 63 34 58V52H10Z", fill: "coin-side" },
       {
@@ -185,7 +173,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [42.0, 50.0],
     paths: [
       { d: "M30 50V56C30 61 54 61 54 56V50H30Z", fill: "coin-side" },
       {
@@ -200,7 +187,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
   },
   {
     box: [0, 0, 84, 100],
-    pivot: [62.0, 52.0],
     paths: [
       { d: "M50 52V58C50 63 74 63 74 58V52H50Z", fill: "coin-side" },
       {
@@ -218,7 +204,6 @@ export const jarCoins: ReadonlyArray<Drawing> = [
 // The glass shine, the outline and the red lid of World 1.
 export const jarFront: Drawing = {
   box: [0, 0, 84, 100],
-  pivot: [42, 97],
   paths: [
     {
       d: "M66 24C74 30 74 34 74 42V82C74 90 70 94 64 97H66C75 97 81 93 81 84V40C81 32 80 26 72 20Z",

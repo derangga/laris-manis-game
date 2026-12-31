@@ -1,18 +1,16 @@
-// World 4. Loaded only with import(), so nothing here is in the first download. What only the flat
-// look draws is in minimarket-drawings.ts.
+// World 4. Loaded only with import(), so nothing here is in the first download.
 import { minimarketBadge } from "@laris/art/minimarket-badge";
 import { minimarketClosedSign } from "@laris/art/minimarket-sign";
 import "@laris/game/basket";
 import { MINIMARKET_BADGE } from "../badge/minimarket";
 import { m } from "../paraglide/messages.js";
-import { asked2d } from "../shift/view";
 // Also the drawer, the coins and the voices of the people from the earlier worlds.
 import "../sound/minimarket";
 import { setTempo } from "../sound/sound";
 import { preloadSharp } from "../ui/sharp";
 import { basket } from "./basket/basket";
 import { basketGoods } from "./basket/goods";
-import { PICTURES } from "./basket/solid-art";
+import { PICTURES } from "./basket/picture-art";
 import { breadChangeHelp } from "./bread/help";
 import { change } from "./change/change";
 import { minimarketMap } from "./minimarket-map";
@@ -20,7 +18,7 @@ import type { WorldSet } from "./set";
 
 // Asked for with the minimarket, so that the worker has them for a child who plays it again without
 // internet, and the badge for one who earns it there. A test has no pictures.
-if ("Image" in globalThis && !asked2d) {
+if ("Image" in globalThis) {
   for (const src of PICTURES) {
     new Image().src = src;
   }
@@ -35,7 +33,6 @@ export const minimarketChange = {
 
 export const minimarket: WorldSet = {
   goods: basketGoods,
-  drawings: async () => (await import("./minimarket-drawings")).drawnMinimarket,
   color: "purple",
   map: minimarketMap,
   scenes: { map: () => import("../story/minimarket") },
@@ -45,7 +42,6 @@ export const minimarket: WorldSet = {
   badge: {
     art: minimarketBadge,
     title: m.badge_title_minimarket,
-    people: ["satpam", "dino"],
     village: MINIMARKET_BADGE,
   },
   music: "minimarket",

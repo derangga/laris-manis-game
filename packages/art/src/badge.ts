@@ -3,7 +3,6 @@ import type { Drawing } from "./format";
 // Jagoan Warung.
 export const badge: Drawing = {
   box: [0, 0, 200, 200],
-  pivot: [100, 100],
   paths: [
     {
       d: "M62 142L44 198L70 188L84 206L100 152Z",

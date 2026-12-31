@@ -34,17 +34,16 @@ function paint(fill: Color | Gradient) {
   return { ...fill, stops: fill.stops.map(([offset, color]) => [offset, css(color)] as const) };
 }
 
-function resolve({ d, fill, stroke, blur, opacity }: Path) {
+function resolve({ d, fill, stroke, opacity }: Path) {
   return {
     d,
-    ...(blur && { blur }),
     ...(opacity !== undefined && { opacity }),
     ...(fill && { fill: paint(fill) }),
     ...(stroke && { stroke: { ...stroke, color: css(stroke.color) } }),
   };
 }
 
-// The shape the renderer paints, with every color name resolved.
-export function toTile({ box, pivot, paths }: Drawing) {
-  return { box, pivot, paths: paths.map(resolve) };
+// The drawing with every color name resolved.
+export function toTile({ paths }: Drawing) {
+  return { paths: paths.map(resolve) };
 }

@@ -24,30 +24,19 @@ export const isGradient = (fill: Color | Gradient): fill is Gradient =>
 export type Path = {
   readonly d: string;
   readonly fill?: Color | Gradient;
-  // Softens a plain color fill or stroke, as CSS blur() does. In drawing units.
-  readonly blur?: number;
   // Of the whole path, so a see-through fill and stroke do not stack where they overlap.
-  // Only <Art> applies it, like dash, clip and dim. The renderer paints the path opaque.
   readonly opacity?: number;
   readonly stroke?: {
     readonly color: Color;
     readonly width: number;
     readonly cap?: "round";
     readonly join?: "round";
-    // Only <Art> draws dashes. The renderer paints a solid line.
     readonly dash?: ReadonlyArray<number>;
   };
 };
 
-// Coordinates work like an SVG: `d`, `box` and `pivot` share one space.
+// Coordinates work like an SVG: `d` and `box` share one space.
 export type Drawing = {
   readonly box: readonly [x: number, y: number, width: number, height: number];
-  // The point the drawing is placed by, and turns and scales around.
-  readonly pivot: Point;
   readonly paths: ReadonlyArray<Path>;
-  // Only <Art> applies these two, so a drawing of the shift cannot use them.
-  // A path that everything outside is cut off.
-  readonly clip?: string;
-  // Darker and greyer, as CSS brightness() and saturate() do.
-  readonly dim?: { readonly brightness: number; readonly saturation: number };
 };

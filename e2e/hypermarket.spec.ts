@@ -1,4 +1,4 @@
-// From a finished minimarket into the hypermarket, which is only 3D.
+// From a finished minimarket into the hypermarket.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { endShift, serveDeal, tapWhenReady, typeTotal } from "./play";
@@ -71,7 +71,7 @@ test("Hypermarket leads to 5-1, and its stars survive a reload", async ({ page }
   await expect(region(page, "Dunia 5: Hypermarket")).toBeFocused();
   await tap(page, "Hypermarket 5-1, main berikutnya, belum ada bintang");
   await tap(page, "Mulai");
-  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(page.locator(".shift")).toBeVisible();
   // The two that pass 5-1.
   await serveDeal(page);
   await serveDeal(page);
@@ -144,15 +144,15 @@ test("the open gate to the branches leads to World 6", async ({ page }) => {
   await expect(region(page, "Dunia 6: Cabang")).toBeFocused();
 });
 
-test("the address of 2D still has the hypermarket in 3D, and its badge", async ({ page }) => {
+test("a played 5-1 passed again gives the badge of the hypermarket", async ({ page }) => {
   test.slow();
   const five = { ...stagesOf([5], 3), "5-1": earned(2) };
-  await start(page, { ...stagesOf([4], 3), ...five }, "/?look=2d");
+  await start(page, { ...stagesOf([4], 3), ...five });
   // All of World 5 is passed, so Main leads to the branches.
   await tap(page, "Kembali ke Dunia 5");
   await tap(page, "Hypermarket 5-1, sudah lulus, 2 bintang");
   await tap(page, "Mulai");
-  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(page.locator(".shift")).toBeVisible();
   // The three that reach the target of 5-1.
   for (let count = 0; count < 3; count++) {
     await serveDeal(page);

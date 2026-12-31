@@ -7,7 +7,7 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 - The first 3D shift copied the 2D drawing. It is deleted, and commit `c9f647d` still has it.
 - The owner saw it and asked for something much better, with Story of Seasons: Grand Bazaar as the reference: a raised camera, whole characters, a village around the stall, textures, real light and shadow. We use our own Indonesian characters and places and copy none of their art.
 - Look 3 is the answer. The owner saw the video on 2026-12-25 and loves it.
-- All six worlds open in it for every player. `?look=2d` in the address shows Worlds 1 to 4 in 2D. Worlds 5 and 6 exist only in 3D. A slow phone gets every world lighter, without outlines and moving shadows. The code is `apps/web/src/village` and `packages/renderer/src/look3`.
+- All six worlds open in it for every player. A slow phone gets every world lighter, without outlines and moving shadows. The code is `apps/web/src/village` and `packages/renderer/src/look3`.
 - The game reads the models in `apps/web/src/world` as chains. Each file holds only what is new and borrows the rest from those before it: `village.ts` (`WORLDS`) names the chains, `scripts/ownkit.py` has the rules.
 
 | World | Files, in order |
@@ -231,11 +231,9 @@ The map stays one still picture. `life.py` poses one thing at a time in the whol
 
 ## Add a world
 
-Worlds 1 to 4 played in 2D first. World 5 went straight to 3D, and that is the way for a new world: its set in `apps/web/src/world` has no drawings, and its id is also in `ONLY_SOLID` of `apps/web/src/shift/view.ts`. `SolidWorld` there ends at `"5"`.
-
 1. Write its people script and add its dict to `peopleexport.py` and `newcast.py`. Draw the faces with `faces3.mjs`.
 2. Write its place script and export script, after `bakery3.py` and `bakeryexport.py`. Name the files `<world>-people.glb` and `<world>.glb`: the service worker pairs them by these names. The cities of World 6 are the exception: `branch-people` belongs to four places, so the service worker gets a list for them with #109.
-3. Write `apps/web/src/village/<world>-place.ts`, add the chain to `WORLDS` in `village.ts`, and the id to `SolidWorld` and `SOLID` in `shift/view.ts`.
+3. Write `apps/web/src/village/<world>-place.ts`, add the chain to `WORLDS` in `village.ts`, and the id to `VillageWorld` and `WORLDS` in `shift/view.ts`.
 4. Add its limits to `scripts/size.ts` of the project.
 5. Give its floor painter the `more` of the others, add a paint for it to `scripts/grounds.py`, and its two files to `apps/web/src/village/ground.ts`.
 6. Write its map and badge scripts, after `bakerymap.py` and `bakerybadge.py`.

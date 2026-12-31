@@ -3,8 +3,7 @@ import "@laris/game/bread";
 import { nextTray, packed } from "@laris/game/bread";
 import { customerAt, theBread } from "@laris/game/customer";
 import type { BoxAction, Customer } from "@laris/game/customer";
-import { boxNow, heard, parcel, solve } from "./packing";
-import { layoutFor } from "../../shift/layout";
+import { boxNow, heard, holds, solve } from "./packing";
 import type { Moments } from "../../shift/moments";
 
 const pack = (customer: Customer, action: BoxAction): Customer => ({
@@ -81,18 +80,16 @@ describe("packing", () => {
     }
   });
 
-  test("keeps the closed boxes behind the counter and hands them over with the bag", () => {
-    const layout = layoutFor(640, 360, 1);
+  test("counts the closed boxes and the bag of what they take", () => {
     let customer = two;
     while (customer.phase === "packing") {
       customer = solved(customer);
     }
-    expect(parcel(layout, customer, 0, true, true).gifts).toHaveLength(1);
-    expect(parcel(layout, customer, 0, false).gifts).toHaveLength(0);
-    expect(parcel(layout, { ...customer, phase: "paying" }, 1, false).gifts).toHaveLength(2);
+    expect(holds(customer, true)).toEqual({ boxes: 1, bag: false });
+    expect(holds(customer).boxes).toBe(0);
+    expect(holds({ ...customer, phase: "paying" }).boxes).toBe(2);
     const twenty = { ...customer, items: customer.items.map((item) => ({ ...item, count: 20 })) };
-    expect(parcel(layout, twenty, 1, false).bag).toBeNull();
-    const none = { ...customer, packing: undefined };
-    expect(parcel(layout, none, 0, false).bag).toBe(0);
+    expect(holds(twenty).bag).toBe(false);
+    expect(holds({ ...customer, packing: undefined }).bag).toBe(true);
   });
 });

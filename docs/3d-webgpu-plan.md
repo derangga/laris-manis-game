@@ -9,7 +9,7 @@
 **Today.**
 
 - `createLook3` in `packages/renderer/src/look3/renderer.ts` draws all 3D with WebGL2. It has four shader programs: color, outline, shadow and the dark under a person.
-- `/dev/village` draws a film with seven people and has a 2-minute phone test. The test passes at 58 fps or more, with 95% of the frames under 20 ms (`apps/web/src/dev/renderer/measure.ts`).
+- `/dev/village` draws a film with seven people and has a 2-minute phone test. The test passes at 58 fps or more, with 95% of the frames under 20 ms (`apps/web/src/dev/village/measure.ts`).
 - The game sends each thing up to three times in a frame: shadow, color and outline.
 - WebGPU works in the Chromium that Playwright uses on this Mac. I tried it. The types are in our TypeScript already, so no package is needed.
 
@@ -109,7 +109,7 @@ In the last two cases a second commit deletes `webgpu.ts` and `?gpu`, and the nu
 | `packages/renderer/src/look3/webgpu.test.ts` | New: the converted matrices, and `undefined` without WebGPU and with the canvas untouched |
 | `packages/renderer/src/look3/renderer.ts` | Exports what is shared. No change in behavior |
 | `apps/web/src/dev/village/page.tsx` | `?gpu=webgpu`, loaded only then, with `?pixels` and `?copies` |
-| `apps/web/src/dev/renderer/phone-test.tsx`, `measure.ts`, `measure.test.ts` | The new lines, and a lost WebGPU device stops the test as lost WebGL graphics do |
+| `apps/web/src/dev/village/phone-test.tsx`, `measure.ts`, `measure.test.ts` | The new lines, and a lost WebGPU device stops the test as lost WebGL graphics do |
 | `docs/local-development.md` | The three options and the steps above |
 
 Building and checking this takes me roughly 15 minutes. This is an estimate. The phone runs are yours: about 25 minutes for each phone.
@@ -138,7 +138,6 @@ Building and checking this takes me roughly 15 minutes. This is an estimate. The
 - **The fallback in the game.** If WebGPU wins, that plan has to cover: choosing before the canvas is used, as `prepare()` in `village.ts` answers at once and WebGPU does not; downloading only one renderer; building again after a lost device; the sharp ground; light mode; a switch to force WebGL2; and the end-to-end tests, which look for `webgl2` by name.
 - **Safari and iPhones.** WebGPU is on by default from iOS 26, but there is no iPhone to test with.
 - **Making WebGL2 cheaper**, such as a step of 1.5 pixels per point for slow phones, or fewer shadow lookups. Nothing is slow today. These help every phone, so do them first if one turns out slow.
-- **The 2D renderer** in `packages/renderer/src/renderer.ts`.
 
 ## Risks
 

@@ -6,7 +6,6 @@ import large from "../map/bakery-large.webp";
 import picture from "../map/bakery.webp";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
-import { asked2d } from "../shift/view";
 import type { WorldMap } from "./set";
 
 export const bakeryMap: WorldMap = {
@@ -35,12 +34,11 @@ export const bakeryMap: WorldMap = {
     life: () => import("../map/life/bakery"),
     blank: "linear-gradient(#8fd4ea 25%, #8fc850 45%)",
   },
-  flatRoad: () => import("./bakery-flat-road"),
   // On the roof of the bakery.
   badge: {
     art: bakeryBadge,
     label: m.badge_label_bakery,
-    spot: asked2d ? [126, 82] : [218, 54],
+    spot: [218, 54],
   },
   gate: {
     x: 704,

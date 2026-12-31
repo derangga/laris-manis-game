@@ -121,7 +121,7 @@ test.each([0, 1] as const)(
       before = at;
       if (shift.index === 0 && shift.customer.phase !== "leaving") {
         expect(apart(at, HELPING.at(-1)!), `at ${now}`).toBeLessThan(0.01);
-        // The queue stays, although it makes room for her in 2D.
+        // The queue stays.
         const people = new Set([...model.people.values()].map(({ part }) => part));
         expect(drawn.filter(({ part }) => people.has(part)).length).toBeGreaterThanOrEqual(5);
       } else if (shift.index === 1 && shift.customer.misses < 2) {

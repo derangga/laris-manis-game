@@ -5,7 +5,6 @@ import type { Drawing } from "./format";
 // Jagoan Cabang: three shops along the road, with the ribbons, the rosette and the shine of World 1's badge.
 export const branchBadge: Drawing = {
   box: [0, 0, 200, 200],
-  pivot: [100, 100],
   paths: [
     ...badge.paths.slice(0, 3),
     {

@@ -26,10 +26,9 @@ const under = (d: string): Path => ({
   stroke: { color: "ink", width: 11, join: "round" },
 });
 
-// The two signs on their ropes, which reach above the box. The pivot hangs it.
+// The two signs on their ropes, which reach above the box.
 export const logo: Drawing = {
   box: [0, 0, 460, 236],
-  pivot: [230, 0],
   paths: [
     { d: "M76 40V-60M300 40V-60", stroke: { color: "shop-string", width: 5 } },
     {

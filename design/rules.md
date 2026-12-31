@@ -43,21 +43,19 @@ They are cousins and the two players. Bimo is 8 and Tala is 9, so she is a littl
 
 ## Day and closing time
 
-- Every screen is in daylight, with three exceptions. The first is the end of a failed shift. Then it is evening: `dusk-top` to `dusk-low` in the sky, the rolling door (or the market's striped curtain, or the bakery's pink blind, or the grey shutter of the minimarket and the hypermarket, or the bamboo blind of the branches) a third of the way down, `shade-dusk` on the counter, and a lamp with `lamp-glow`.
-- The second is stage 4-4, the evening before a holiday. The sky goes from `sunset-top` to `sunset-low`, the lamps in the shop stay on, and paper flags hang up. The room stays bright, so it does not look like a failed shift.
+- Every screen is in daylight, with three exceptions. The first is the end of a failed shift. Then it is evening: the sky turns orange and everything under it purple, but for the warm light in the shop and at the street lamp, and the shop's blind comes down (the rolling door, the market's striped curtain, the bakery's pink blind, the grey shutter of the minimarket and the hypermarket, or the bamboo blind of the branches).
+- The second is stage 4-4, the evening before a holiday. It is only half as dark as that evening, the lamps in the shop stay on, and paper flags hang up. The room stays bright, so it does not look like a failed shift.
 - The third is stage 5-4, the midnight sale. The sky goes from `night-top` to `night-low`, with a moon and lit city windows. Colored bulbs hang under the awning, and a shop clock goes from 23.50 to 00.00. The shop stays fully bright. Only a failed shift makes a room dark. No other stage is at night.
 - The evening of a failed shift says "the shop is closed", not "you lost". Nenek, Oyen, the buttons and the board keep their full colors.
-- Draw the village at 62% brightness and 80% saturation, with `smile` in the windows.
 
 ## Shading art
 
 - Give each large shape one base color and one shade color. The shade is a curved piece on the right edge, never a gradient.
-- A shape without its own shade color gets `ink` at 14% on the right side and 18% to 20% under a cuff or hand.
-- A shirt gets a `paper` highlight at 22% on the left shoulder.
-- Only the sky, the road, the counter top, the shop posts and soft shadows use gradients.
+- A shape without its own shade color gets `ink` at 14% on the right side.
+- Only soft shadows use gradients.
 - Under each item, put an ellipse that fades from `shade-goods` to nothing. It starts 8% in from the item's left edge and is a little wider than the item.
-- Eyes are `face-eye` ovals with one white dot at the upper right. Blush is `face-blush` at 35%.
-- Thin lines inside art, such as those on money and bananas, use a darker shade of the same color, not `ink`.
+- Eyes of the small faces in drawn art, as on the badges, are `face-eye`.
+- Thin lines inside art, such as those on money, use a darker shade of the same color, not `ink`.
 
 ## Type
 
@@ -123,9 +121,8 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Scanner | 44 wide, 236 from the left | 48 wide, 404 from the left |
 | Three belt items | From 4, 6 apart | From 34, 18 apart |
 | Two belt items | From 4, 16 apart | From 34, 34 apart |
-| Front of the other queue | 84 left of the last person, small patience bar | 122 left of the last person, small patience bar |
 | Price shelf | 249 x 304, 150 from the left | 372 x 334, 219 from the left |
-| Four waiting customers | 43 apart, bubble 62 from the top | 66 apart, bubble 56 from the top |
+| Four waiting customers | Bubble 62 from the top | Bubble 56 from the top |
 | Discounted item on the belt | 84 wide, items 7 apart | 84 wide, items 20 apart |
 | Big item | 74 on the belt, 64 on the counter | 82 on both |
 | Sale sign | 128 from the bottom | 135 from the bottom |
@@ -134,11 +131,11 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Percentage mark | 40, over the upper right corner of the item | the same |
 | Sign in 6-4 | 226 wide, 174 from the left, 57 from the top | 258 wide, 236 from the left, 58 from the top |
 
-- The customer is always the screen height minus 204, and the width is 0.8 of that. Waiting customers are 68% of the size.
+- Where people stand, and so how large they are, is in the 3D places (`apps/web/src/village/*place*.ts`).
 - Switch to the wide layout when the scene is more than 505px wide.
 - Anything a player taps is at least `size-touch` (48px) on both sides. On a 640 x 360 screen a number key is 62 x 50.
 - The number panel is always visible during a shift. Only a dialog covers it.
-- When Nenek helps, hide the waiting customers and put her at the right of the scene.
+- When Nenek helps, she walks up at the right of the scene. The waiting customers stay.
 - Bimo and Tala are never in a solo shift. The player is one of them, behind the counter.
 - The money drawer slides out of the counter in the scene, so the number panel stays visible. While it is open, the customer's hands are behind the counter and the bag stands beside them.
 - While packing, the box lies where the change tray goes and the trays lie where the drawer goes. The patience bar moves up to stay above the box.

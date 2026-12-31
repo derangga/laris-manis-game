@@ -25,7 +25,10 @@ const act = (shift: Shift, action: Action): Shift => {
   }
   return result.value.shift;
 };
-const guide = (shift: Shift) => basketGuide({ shift }, layout);
+// Only the hand of the two queues' places is read.
+const hand = { x: 200, y: 150 };
+const guide = (shift: Shift) =>
+  basketGuide({ shift }, { ...layout, sides: { hand } as NonNullable<(typeof layout)["sides"]> });
 const open = (stage: StageId, seed = 42) => start(stage, options, seed, 0);
 const scan = (shift: Shift, item: number) => act(shift, { kind: "reveal", item });
 const answer = (shift: Shift) =>
@@ -63,9 +66,7 @@ describe("basketGuide", () => {
     const shift = open("4-3");
     const step = guide(shift);
     expect(step?.line).toBe(m.guide_queues());
-    // Both halves of the choice are buttons, and the middle is where they meet.
-    expect(step!.at.x).toBeGreaterThan(layout.feet.x + layout.front / 4);
-    expect(step!.at.x).toBeLessThan(layout.scene - (layout.front * 3) / 4);
+    expect(step?.at).toBe(hand);
     let served = act(shift, { kind: "pickQueue", queue: 1 });
     expect(guide(served)).toBeNull();
     expect(isGuiding(served)).toBe(false);

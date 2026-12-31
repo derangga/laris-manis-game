@@ -103,6 +103,26 @@ test("3-3 packs boxes of 10, then adds them up", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Ambil uang \d+$/ })).toBeVisible();
 });
 
+// 9 x 3 is five rows in her first column, the tallest help that she draws.
+test("Nenek's five rows stay under the top bar", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });
+  });
+  await page.setViewportSize({ width: 640, height: 360 });
+  await start(page, 3, ["3-1"]);
+  await tap(page, "Toko Roti 3-2, main berikutnya, belum ada bintang");
+  await tap(page, "Mulai");
+  await page.getByRole("button", { name: /, lihat harga satu$/ }).tap();
+  for (let wrong = 0; wrong < 3; wrong++) {
+    await typeTotal(page, 1);
+    await page.clock.runFor(1500);
+  }
+  const rows = page.locator(".lm-times-col").first().locator(".lm-times-row");
+  await expect(rows).toHaveCount(5);
+  const bar = (await page.locator(".lm-top").boundingBox())!;
+  expect((await rows.first().boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+});
+
 test("3-4 ends with the finished cake", async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(crypto, { getRandomValues: (array: Uint32Array) => array.fill(42) });

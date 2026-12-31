@@ -4,7 +4,6 @@ import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import { m } from "../paraglide/messages.js";
 import { save } from "../save/app";
 import type { Player } from "../save/check";
-import { asked2d } from "../shift/view";
 import { reached, tale } from "../story/list";
 import type { Scene, Tale } from "../story/list";
 import { StoryCard } from "../story/StoryCard";
@@ -14,17 +13,12 @@ import { tapGuard } from "../ui/guard";
 import { NAMES } from "../ui/names";
 import { QuietButton } from "../ui/QuietButton";
 import { ScaledScreen } from "../ui/ScaledScreen";
-import type * as Flat from "./FlatChoice";
 import { PlayerCard } from "./PlayerCard";
 import { preloadChoice, VillageKid, VillageShop } from "./VillageChoice";
 import "./title.css";
 
 // Asked for before the choice is, by a child who will see it.
-export const preload = () => {
-  if (!asked2d) {
-    preloadChoice();
-  }
-};
+export const preload = preloadChoice;
 
 export function ChoosePlayerScreen(props: {
   // The child to show first. Null on the first visit, so nobody is chosen for them.
@@ -53,11 +47,6 @@ export function ChoosePlayerScreen(props: {
     }
   };
 
-  const [flat, setFlat] = createSignal<typeof Flat>();
-  if (asked2d) {
-    void import("./FlatChoice").then(setFlat, () => {});
-  }
-
   const label = () => {
     const who = chosen();
     return who ? m.choose_named({ name: NAMES[who]() }) : m.choose();
@@ -77,13 +66,7 @@ export function ChoosePlayerScreen(props: {
             aria-labelledby={titleId}
             ref={(element) => (choice = element)}
           >
-            {asked2d ? (
-              <Show when={flat()} keyed>
-                {({ FlatShop }: typeof Flat) => <FlatShop screen={screen()} />}
-              </Show>
-            ) : (
-              <VillageShop screen={screen()} />
-            )}
+            <VillageShop screen={screen()} />
             <div
               class="title-stage"
               style={{
@@ -111,15 +94,7 @@ export function ChoosePlayerScreen(props: {
                     wide={wide()}
                     onTap={press(() => setChosen(who))}
                   >
-                    {asked2d ? (
-                      <Show when={flat()} keyed>
-                        {({ FlatKid }: typeof Flat) => (
-                          <FlatKid who={who} chosen={chosen() === who} wide={wide()} />
-                        )}
-                      </Show>
-                    ) : (
-                      <VillageKid who={who} chosen={chosen() === who} />
-                    )}
+                    <VillageKid who={who} chosen={chosen() === who} />
                   </PlayerCard>
                 ))}
               </div>

@@ -1,7 +1,6 @@
 // A map in the look of the village: a still picture, the dots of the road, and the child.
 import { For, onSettled } from "solid-js";
 import type { Player } from "../save/check";
-import { asked2d } from "../shift/view";
 import { screenFor } from "../ui/screen";
 import type { Screen } from "../ui/screen";
 import { preloadSharp, sharpOn, smallOnly } from "../ui/sharp";
@@ -138,9 +137,9 @@ export function VillageRoad(props: {
   let moving = false;
   let gone = false;
   let stop: (() => void) | undefined;
-  // Once the map is on the screen. Not for `?look=2d`, where World 5 is still in the village.
+  // Once the map is on the screen.
   const move = (picture: HTMLImageElement) => {
-    if (moving || asked2d || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (moving || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
     moving = true;

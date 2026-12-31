@@ -1,5 +1,4 @@
-// The items on the belt and the scanner at its end (design: BeltItem, Scanner). The belt itself is on
-// the canvas, under the bag, unless the look has a `Belt`.
+// The belt, its items and the scanner at its end (design: BeltItem, Scanner).
 import type { Customer, ShelfAction } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { createMemo, For, onSettled, Show, untrack } from "solid-js";
@@ -172,7 +171,7 @@ export function BeltView(props: {
   onTap: (item: number) => void;
   onShelf: (action: ShelfAction) => void;
 }) {
-  // A screen never changes its look.
+  // A screen never changes its pictures.
   const art = basketArt(untrack(() => props.art));
   const stocked = () => props.now.shift.customer.phase === "asking" && props.now.hud.stocked;
   // Never of one who left: the rules may keep theirs open.
@@ -203,7 +202,7 @@ export function BeltView(props: {
   return (
     <>
       {/* First, so that the goods and the scanner stand on it. */}
-      {art.Belt && <art.Belt end={scannerAt(props.wide).end} />}
+      <art.Belt end={scannerAt(props.wide).end} />
       <Scanner art={art} reading={scanned().price} wide={props.wide} />
       <Show when={stocked()}>
         <Row art={art} customer={props.now.shift.customer} wide={props.wide} onTap={props.onTap} />

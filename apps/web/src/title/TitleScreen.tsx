@@ -1,14 +1,12 @@
 // The first screen, as TitleScreen of the mockup.
 import { logo } from "@laris/art/logo";
-import { createSignal, createUniqueId, onSettled, Show } from "solid-js";
+import { createUniqueId, onSettled } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { SettingsButton } from "../settings/SettingsButton";
-import { asked2d } from "../shift/view";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { ScaledScreen } from "../ui/ScaledScreen";
-import type * as Flat from "./FlatTitle";
 import { TitleVillage } from "./TitleVillage";
 import "./title.css";
 
@@ -17,11 +15,6 @@ export function TitleScreen(props: { onPlay: () => void }) {
   const nameId = createUniqueId();
   const subtitleId = createUniqueId();
   let title!: HTMLElement;
-
-  const [flat, setFlat] = createSignal<typeof Flat>();
-  if (asked2d) {
-    void import("./FlatTitle").then(setFlat, () => {}).finally(() => globalThis.loaded?.("title"));
-  }
 
   onSettled(() => title.focus({ preventScroll: true }));
 
@@ -42,13 +35,7 @@ export function TitleScreen(props: { onPlay: () => void }) {
             aria-describedby={subtitleId}
             ref={(element) => (title = element)}
           >
-            {asked2d ? (
-              <Show when={flat()} keyed>
-                {({ FlatTitle }: typeof Flat) => <FlatTitle screen={screen()} />}
-              </Show>
-            ) : (
-              <TitleVillage screen={screen()} />
-            )}
+            <TitleVillage screen={screen()} />
             <div
               class="title-stage"
               style={{

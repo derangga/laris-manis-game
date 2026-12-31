@@ -1,116 +1,7 @@
 import type { Drawing } from "./format";
-import { backdrop } from "./scene";
-
-export const duskSky: Drawing = {
-  box: [0, 0, 612, 250],
-  pivot: [0, 250],
-  paths: [
-    {
-      d: "M0 0H612V250H0Z",
-      fill: {
-        kind: "linear",
-        from: [0, 0],
-        to: [0, 250],
-        stops: [
-          [0, "dusk-top"],
-          [0.62, "dusk-low"],
-        ],
-      },
-    },
-  ],
-};
-
-// The day's village without its sky and clouds, darker.
-export const duskVillage: Drawing = {
-  ...backdrop,
-  dim: { brightness: 0.62, saturation: 0.8 },
-  paths: backdrop.paths.slice(3),
-};
-
-// Lit, over the village.
-export const duskWindows: Drawing = {
-  box: [0, 0, 612, 250],
-  pivot: [0, 250],
-  paths: [{ d: "M244 162H262V178H244ZM404 168H422V183H404Z", fill: "smile" }],
-};
-
-// Comes down from the top. Its bottom left is the pivot.
-export const rollingDoor: Drawing = {
-  box: [0, 0, 900, 213],
-  pivot: [0, 213],
-  paths: [
-    { d: "M0 0H900V17H0V0Z", fill: "shop-post-light" },
-    { d: "M0 14H900V17H0V14Z", fill: "shop-post-deep" },
-    { d: "M0 17H900V34H0V17Z", fill: "shop-wall" },
-    { d: "M0 31H900V34H0V31Z", fill: "shop-post-deep" },
-    { d: "M0 34H900V51H0V34Z", fill: "shop-post-light" },
-    { d: "M0 48H900V51H0V48Z", fill: "shop-post-deep" },
-    { d: "M0 51H900V68H0V51Z", fill: "shop-wall" },
-    { d: "M0 65H900V68H0V65Z", fill: "shop-post-deep" },
-    { d: "M0 68H900V85H0V68Z", fill: "shop-post-light" },
-    { d: "M0 82H900V85H0V82Z", fill: "shop-post-deep" },
-    { d: "M0 85H900V102H0V85Z", fill: "shop-wall" },
-    { d: "M0 99H900V102H0V99Z", fill: "shop-post-deep" },
-    { d: "M0 102H900V119H0V102Z", fill: "shop-post-light" },
-    { d: "M0 116H900V119H0V116Z", fill: "shop-post-deep" },
-    { d: "M0 119H900V136H0V119Z", fill: "shop-wall" },
-    { d: "M0 133H900V136H0V133Z", fill: "shop-post-deep" },
-    { d: "M0 136H900V153H0V136Z", fill: "shop-post-light" },
-    { d: "M0 150H900V153H0V150Z", fill: "shop-post-deep" },
-    { d: "M0 153H900V170H0V153Z", fill: "shop-wall" },
-    { d: "M0 167H900V170H0V167Z", fill: "shop-post-deep" },
-    { d: "M0 170H900V187H0V170Z", fill: "shop-post-light" },
-    { d: "M0 184H900V187H0V184Z", fill: "shop-post-deep" },
-    { d: "M0 187H900V204H0V187Z", fill: "shop-wall" },
-    { d: "M0 201H900V204H0V201Z", fill: "shop-post-deep" },
-    { d: "M0 212H900V220H0Z", fill: ["shade-awning", 0.83], blur: 5 },
-    { d: "M0 204H900V213H0Z", fill: "shop-post-deep" },
-  ],
-};
-
-// In the lamp's coordinates. It reaches far around the lamp.
-export const lampGlow: Drawing = {
-  box: [-280, 8, 560, 380],
-  pivot: [0, 47],
-  paths: [
-    {
-      d: "M-280 198A280 190 0 1 0 280 198A280 190 0 1 0 -280 198Z",
-      fill: {
-        kind: "radial",
-        center: [0, 198],
-        radius: [280, 190],
-        stops: [
-          [0, "lamp-glow"],
-          [0.55, ["dusk-low", 0.22]],
-          [1, ["dusk-low", 0]],
-        ],
-      },
-    },
-  ],
-};
-
-// Hangs from the pivot.
-export const lamp: Drawing = {
-  box: [-30, 0, 60, 66],
-  pivot: [0, 0],
-  paths: [
-    { d: "M0 0V26", stroke: { color: "shop-string", width: 4 } },
-    {
-      d: "M-10 47C-10 52.52 -5.52 57 0 57C5.52 57 10 52.52 10 47C10 41.48 5.52 37 0 37C-5.52 37 -10 41.48 -10 47Z",
-      fill: "smile",
-    },
-    {
-      d: "M-6 50C-6 51.66 -4.66 53 -3 53C-1.34 53 0 51.66 0 50C0 48.34 -1.34 47 -3 47C-4.66 47 -6 48.34 -6 50Z",
-      fill: "paper",
-    },
-    { d: "M-7 24H7L27 45H-27Z", fill: "red" },
-    { d: "M3 24H7L27 45H13Z", fill: "red-shade" },
-  ],
-};
 
 export const closedSign: Drawing = {
   box: [0, 0, 92, 56],
-  pivot: [46, 0],
   paths: [
     { d: "M20 0H24V18H20ZM68 0H72V18H68Z", fill: "shop-string" },
     {
@@ -125,17 +16,9 @@ export const closedSign: Drawing = {
   ],
 };
 
-// Darkens the counter. The screen stretches it.
-export const duskShade: Drawing = {
-  box: [0, 0, 612, 100],
-  pivot: [0, 100],
-  paths: [{ d: "M0 0H612V100H0Z", fill: "shade-dusk" }],
-};
-
 // One bag for each customer the stage needs.
 export const bagServed: Drawing = {
   box: [0, 54, 60, 64],
-  pivot: [30, 116],
   paths: [
     { d: "M18 72C18 56 40 56 40 72", stroke: { color: "red-shade", width: 5 } },
     { d: "M4 70H56L60 116H0Z", fill: "red" },
@@ -150,7 +33,6 @@ export const bagServed: Drawing = {
 
 export const bagMissing: Drawing = {
   box: [0, 54, 60, 64],
-  pivot: [30, 116],
   paths: [
     {
       d: "M18 71C18 56 40 56 40 71",

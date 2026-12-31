@@ -263,7 +263,7 @@ export async function serveBranch(page: Page) {
 // From the open shift of a branch: serves, and lets the time run out. The last customer is patient for
 // longer than one jump, so it takes two. A passed shift then has the report.
 export async function shiftToReport(page: Page, customers: number) {
-  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(page.locator(".shift")).toBeVisible();
   for (let count = 0; count < customers; count++) {
     await serveBranch(page);
   }

@@ -6,10 +6,9 @@ import { stageLocked, stageNext, stagePlayed } from "@laris/art/stages";
 import { star, starEmpty, starGold } from "@laris/art/stars";
 import { WORLD_1 } from "@laris/game/progress";
 import { m } from "../paraglide/messages.js";
-import { asked2d } from "../shift/view";
 import { at } from "../ui/layers";
 import type { Layer } from "../ui/layers";
-import type { Road, WorldMap } from "../world/set";
+import type { WorldMap } from "../world/set";
 import way from "./road.json";
 import { SPOTS } from "./spots";
 import type { MapSpot, StageState } from "./stages";
@@ -24,15 +23,6 @@ const STAGE_ART = { played: stagePlayed, next: stageNext, locked: stageLocked } 
   StageState,
   Drawing
 >;
-
-// Blue dots up to the current stage and cream dots after it.
-export const scenery = (current: number, road: Road) => [
-  road.back,
-  ...road.walked.slice(0, current + 1),
-  ...road.ahead.slice(current + 1),
-  road.gate,
-  road.front,
-];
 
 // One stage without its number. `left` and `top` are of its box.
 export function stageLayers(
@@ -78,8 +68,7 @@ export const WARUNG_MAP: WorldMap = {
   spots: SPOTS,
   // Made by design/3d/warung-look-3/scripts/map.py.
   village: { picture, large, way, strip: STRIDES, life: () => import("./life/warung") },
-  flatRoad: () => import("./flat-road"),
   // Left of the lamp, on the roof beside the name.
-  badge: { art: badge, label: m.badge_label, ...(!asked2d && { spot: [184, 58] }) },
+  badge: { art: badge, label: m.badge_label, spot: [184, 58] },
   gate: { x: 692, y: 70, name: m.gate_market },
 };

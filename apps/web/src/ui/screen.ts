@@ -1,6 +1,6 @@
 // The two approved phones. Every screen of the game is one of them, scaled as a whole.
-export const NARROW = { width: 640, height: 360 };
-export const WIDE = { width: 844, height: 390 };
+const NARROW = { width: 640, height: 360 };
+const WIDE = { width: 844, height: 390 };
 export const PANEL_WIDTH = 232;
 
 export type Screen = ReturnType<typeof screenFor>;

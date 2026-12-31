@@ -25,7 +25,7 @@ export function Rush(props: { shift: Shift; layout: Layout; stocked: boolean }) 
   const big = () => rushOf(props.shift) === "starting";
   // Nenek's bubble has the room then. "soon" was there before she was.
   const shown = () => (big() || !isHelping(props.shift.customer) ? said() : "");
-  // The big one over the heads, placed from the patience bar, which the 3D look has beside the
+  // The big one over the heads, placed from the patience bar, which the village has beside the
   // chin. The others where the customer's bubble is, which is away meanwhile.
   const place = () => {
     const { wide, meter, scene, bubble } = props.layout;

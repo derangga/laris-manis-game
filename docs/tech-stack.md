@@ -146,7 +146,7 @@ The game was planned as flat 2.5D. On 25 December 2026 the owner chose 3D, after
 - **Models come from scripts.** The scripts in `design/3d/warung-look-3` build everything in Blender. Its [README](../design/3d/warung-look-3/README.md) says how.
 - **Worlds share models.** A file of a world holds only what is new, and borrows the rest from the files before it.
 - **Each world loads its own art.** The browser gets it when the player opens that world, or a little earlier.
-- **A slow phone gets light 3D:** one pixel for each point, no outlines and no moving shadows. Every world does this, from the same shift on. A phone counts as slow under 40 frames a second over 5 seconds, which is still a guess. A late model is waited for, and a phone that cannot draw 3D gets a card that says so. No phone gets 2D: `?look=2d` still shows Worlds 1 to 4 in it, until #156 removes it.
+- **A slow phone gets light 3D:** one pixel for each point, no outlines and no moving shadows. Every world does this, from the same shift on. A phone counts as slow under 40 frames a second over 5 seconds, which is still a guess. A late model is waited for, and a phone that cannot draw 3D gets a card that says so.
 - **Numbers stay in the DOM where possible.** They are the point of the game, and the browser gives us sharp text, scaling and screen reader support.
 
 ### GPU API: WebGL2

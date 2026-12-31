@@ -1,7 +1,7 @@
-// The village behind the title: a still picture at once, and then the same view in 3D over it.
+// The village behind the title: a still picture at once, and then the live village over it.
 import { createSignal, onSettled, Show, untrack } from "solid-js";
-import { loadTitleSolid, titleSolid } from "../shift/view";
-import type { Solid } from "../shift/view";
+import { loadTitleVillage, titleVillage } from "../shift/view";
+import type * as View from "../shift/view";
 import type { Screen } from "../ui/screen";
 import { sharpOn, smallOnly } from "../ui/sharp";
 import { Village } from "../ui/Village";
@@ -12,15 +12,15 @@ import picture from "./village.webp";
 const pictureIn = () => globalThis.loaded?.("picture");
 
 export function TitleVillage(props: { screen: Screen }) {
-  const ready = untrack(titleSolid);
-  const [solid, setSolid] = createSignal(ready);
+  const ready = untrack(titleVillage);
+  const [village, setVillage] = createSignal(ready);
   let gone = false;
   const load = () =>
-    void loadTitleSolid().then((village) => {
-      if (!village) {
+    void loadTitleVillage().then((loaded) => {
+      if (!loaded) {
         globalThis.loaded?.("title");
       } else if (!gone) {
-        setSolid(village);
+        setVillage(loaded);
       }
     });
   // At once, as the loading screen waits longest for the model.
@@ -30,7 +30,7 @@ export function TitleVillage(props: { screen: Screen }) {
   });
   // The picture stays.
   const fail = () => {
-    setSolid(undefined);
+    setVillage(undefined);
     globalThis.loaded?.("title");
   };
 
@@ -49,11 +49,11 @@ export function TitleVillage(props: { screen: Screen }) {
           pictureIn();
         }}
       />
-      <Show when={solid()} keyed>
-        {(solid: Solid) => (
+      <Show when={village()} keyed>
+        {(shown: View.Village) => (
           // No fade under the loading screen, which fades out itself.
           <div class={{ "title-fade": !ready && !globalThis.loaded }}>
-            <Village solid={solid} backdrop="title" screen={props.screen} onFail={fail} />
+            <Village village={shown} backdrop="title" screen={props.screen} onFail={fail} />
           </div>
         )}
       </Show>

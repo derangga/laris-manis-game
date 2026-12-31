@@ -8,21 +8,19 @@ import { present } from "../../present";
 import { isGuiding } from "../../shift/guide";
 import type { Layout, Point } from "../../shift/layout";
 import { beltRow, searching } from "./belt";
-import { spotOf } from "./queues";
 
 export function basketGuide(
   { shift }: { readonly shift: Shift },
   layout: Layout,
 ): { readonly line: string; readonly at: Point } | null {
   const { stage, options, queues, customer } = shift;
-  const { wide, view, tips, feet } = layout;
+  const { wide, view, tips } = layout;
   if (customer.phase === "choosing") {
     if (stage !== "4-3" || !options.guided || queues?.picked !== 0) {
       return null;
     }
     // Halfway between the two, so that the choice stays the child's.
-    const x = (spotOf(layout, "left").x + spotOf(layout, "right").x) / 2;
-    return { line: m.guide_queues(), at: layout.sides?.hand ?? { x, y: feet.y - 40 } };
+    return { line: m.guide_queues(), at: present(layout.sides, "the places of two queues").hand };
   }
   if (!isGuiding(shift) || customer.missing?.open) {
     return null;

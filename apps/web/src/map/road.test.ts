@@ -11,8 +11,6 @@ import { SPOTS } from "./spots";
 import { STRIDES } from "./strides";
 import { gaitFor, walkAt } from "./walk";
 
-// The market's map asks the address for `?look=2d`, and a test has none.
-Object.assign(globalThis, { location: { search: "" } });
 // The sign of the last map is a component, and a test has no page to draw it on.
 void mock.module("../world/branch/City", () => ({ City: () => null }));
 const { marketMap } = await import("../world/market-map");

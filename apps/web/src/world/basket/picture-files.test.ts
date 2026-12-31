@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { STAGES } from "@laris/game/stages";
 import type { Stage } from "@laris/game/stages";
-import { goodsPictures } from "./solid-pictures";
+import { goodsPictures } from "./picture-files";
 
 test("every good of World 4 has a picture", () => {
   const kinds = Object.entries<Stage>(STAGES)

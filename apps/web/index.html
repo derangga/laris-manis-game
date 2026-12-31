@@ -164,9 +164,7 @@
         const [, bar, line, button] = card.children;
         // About what each step downloads. "title" stands for the first drawing.
         let kb = { game: 69, font: 42, picture: 217, village: 20, model: 596, title: 40 };
-        if (new URLSearchParams(location.search).get("look") === "2d") {
-          kb = { game: 69, font: 42, title: 8 };
-        } else if (!window.WebGL2RenderingContext) {
+        if (!window.WebGL2RenderingContext) {
           delete kb.village;
           delete kb.model;
         }

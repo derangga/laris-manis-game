@@ -87,17 +87,17 @@ test("what only a later world's set reaches is left for when it is asked for", (
   expect(later.map(([path, , of]) => [path, of])).toEqual([["/market.js", ["market"]]]);
 });
 
-test("the drawings of a world, which its set asks for, are left for that world", () => {
+test("what a world's set asks for later is left for that world", () => {
   const worlds = laterWorlds([
-    chunk("index.js", [], ["play.js", "flat.js"]),
+    chunk("index.js", [], ["play.js", "village.js"]),
     chunk("play.js", [], ["market.js"]),
-    chunk("flat.js"),
-    chunk("market.js", [], ["drawings.js"], "market"),
-    { ...chunk("drawings.js"), facadeModuleId: "/repo/apps/web/src/world/market-drawings.ts" },
+    chunk("village.js"),
+    chunk("market.js", [], ["story.js"], "market"),
+    { ...chunk("story.js"), facadeModuleId: "/repo/apps/web/src/story/market.tsx" },
   ]);
   expect([...worlds]).toEqual([
     ["market.js", ["market"]],
-    ["drawings.js", ["market"]],
+    ["story.js", ["market"]],
   ]);
   const [, later] = precache([["assets/market-Ab1_-xY9.glb", "x"]], worlds);
   expect(later.map(([, , of]) => of)).toEqual([["assets/market.glb"]]);

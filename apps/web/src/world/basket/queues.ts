@@ -5,23 +5,21 @@ import type { Shift } from "@laris/game/shift";
 import { inOut } from "@laris/renderer/easing";
 import { m } from "../../paraglide/messages.js";
 import type { PlaytestEvent } from "../../playtest/playtest";
-import { QUEUE_SIZE } from "../../shift/layout";
-import type { Layout } from "../../shift/layout";
 import { GOODBYE_MS, WALK_MS } from "../../shift/moments";
 import { isPart } from "../../shift/people";
 import type { Person } from "../../shift/people";
 
 export const QUEUES = [0, 1] as const;
 // By queue, where its front customer stands during the choice.
-export const SIDES = ["left", "right"] as const;
+const SIDES = ["left", "right"] as const;
 // How long one who gave up stands there before walking off.
 export const LEAVE_MS = 1500;
 
 // left, right: the two to choose from. other: the front of the other queue while an order is
 // solved, and behind: the next one of that queue.
 export type Slot = (typeof SIDES)[number] | "other" | "behind";
-// The same walks for a view that is not flat, which has its own places on a floor: a slot, a way
-// off the screen by one side, "off" for where they come from, or part of the way from one to another.
+// The same walks on a floor, which has its own places: a slot, a way off the screen by one side,
+// "off" for where they come from, or part of the way from one to another.
 export type Goal = Slot | "exitLeft" | "exitRight";
 export type Part = { readonly from: Trail; readonly to: Goal; readonly walked: number };
 export type Trail = Goal | "off" | Part;
@@ -30,23 +28,6 @@ export type Trail = Goal | "off" | Part;
 const setOut = (trail: Trail): Trail => {
   return isPart(trail) && trail.from === "off" && trail.walked < 0.1 ? "off" : trail;
 };
-
-// The middle of the feet in a slot, and how the person stands there (design: MinimarketShiftScreen).
-export function spotOf({ feet, wide, scene, front, queue, offstage }: Layout, slot: Slot | "off") {
-  const last = queue.at(-1) ?? offstage;
-  switch (slot) {
-    case "left":
-      return { x: feet.x, size: 1, front: true };
-    case "right":
-      return { x: wide ? 246 + front / 2 : scene - front / 2 - 3, size: 1, front: true };
-    case "other":
-      return { x: last - (wide ? 122 : 84), size: QUEUE_SIZE, front: false };
-    case "behind":
-      return { x: last, size: QUEUE_SIZE, front: false };
-    case "off":
-      return { x: offstage, size: QUEUE_SIZE, front: false };
-  }
-}
 
 // With no timer, the shift has a last customer.
 const toCome = ({ clock, queues }: Shift): number =>
@@ -76,19 +57,8 @@ function slotsOf(shift: Shift): Map<number, Slot> {
   return slots;
 }
 
-const between = (from: number, to: number, t: number) => from + (to - from) * t;
-
-// A place on a screen of any size.
-type Where = (layout: Layout) => ReturnType<typeof spotOf>;
-const at =
-  (slot: Slot | "off"): Where =>
-  (layout) =>
-    spotOf(layout, slot);
-
 type Walk = {
-  readonly from: Where;
-  readonly to: Where;
-  // The same two for a view that is not flat.
+  // Where it starts and ends on the floor.
   readonly post: Trail;
   readonly goal: Goal;
   at: number;
@@ -96,10 +66,10 @@ type Walk = {
   readonly ms: number;
   // Where they are bound. sad: they gave up, and wave: they go home. Both are gone for good.
   readonly aim: Slot | "off" | "sad" | "wave";
-  // The walk that this one cut short. A view with a floor finishes it, so that nobody stops in the
-  // middle of the way of another.
+  // The walk that this one cut short. The floor finishes it, so that nobody stops in the middle of the
+  // way of another.
   readonly cut?: Walk;
-  // They have not come yet: `from` is off the screen.
+  // They have not come yet: they are still off the screen.
   readonly off: boolean;
   // Stepping up behind one who gave up.
   readonly late?: boolean;
@@ -107,11 +77,11 @@ type Walk = {
 
 const unseen = ({ off, at: start }: Walk, now: number) => off && now <= start;
 
-// A floor has the walks further than the flat screen, so a view with one says how long they take.
+// How long the walks take.
 export type Times = {
   // A walk off the screen.
   readonly exitMs: number;
-  // One to a place, by its distance. Without it: WALK_MS, as on the flat screen.
+  // One to a place, by its distance. Without it: WALK_MS.
   readonly walkMs?: ((from: Trail, to: Goal) => number) | undefined;
 };
 
@@ -120,7 +90,7 @@ export type Times = {
 export function lineUp(
   record: (event: PlaytestEvent) => void,
   motion: { readonly matches: boolean },
-  { exitMs, walkMs }: Times = { exitMs: WALK_MS },
+  { exitMs, walkMs }: Times,
 ) {
   // The last walk of everyone who is not served, by their number.
   const walks = new Map<number, Walk>();
@@ -134,23 +104,6 @@ export function lineUp(
   // How far a walk is, from 0 to 1, as the scene has it.
   const walked = ({ at: start, ms }: Walk, now: number) =>
     motion.matches ? Number(now >= start) : inOut(Math.min(1, Math.max(0, (now - start) / ms)));
-  // Where they are at `now`, so that a new walk starts there.
-  const where = (walk: Walk, now: number): Where => {
-    const t = walked(walk, now);
-    if (t <= 0 || t >= 1) {
-      return t <= 0 ? walk.from : walk.to;
-    }
-    const { from, to } = walk;
-    return (layout) => {
-      const a = from(layout);
-      const b = to(layout);
-      return {
-        x: between(a.x, b.x, t),
-        size: between(a.size, b.size, t),
-        front: a.front && b.front,
-      };
-    };
-  };
   const trailOf = (walk: Walk, now: number): Trail => {
     const t = walked(walk, now);
     const post = walk.cut ? trailOf(walk.cut, now) : walk.post;
@@ -181,11 +134,7 @@ export function lineUp(
     if (walk.aim === "other") {
       beside = now;
     }
-    const from = where(walk, now);
-    const left = walk.aim === "left";
     walks.set(index, {
-      from,
-      to: (layout) => ({ ...from(layout), x: left ? -layout.front : layout.offstage }),
       post: walk.post,
       cut: walk,
       goal: exitOf(walk),
@@ -208,15 +157,9 @@ export function lineUp(
         walks.delete(index);
         continue;
       }
-      const from = where(walk, now);
       // On a floor, one who is hardly behind yet comes no further: the one before them stays.
       const stays = !!walkMs && walk.aim === "behind" && now - walk.at < walk.ms / 2;
       walks.set(index, {
-        from,
-        to: (layout) => {
-          const spot = from(layout);
-          return { ...spot, x: spot.x + layout.offstage - spotOf(layout, "left").x };
-        },
         post: stays ? trailOf(walk, now) : walk.post,
         // A step that has not begun is not taken any more.
         cut: now > walk.at && !stays ? walk : walk.cut,
@@ -250,8 +193,6 @@ export function lineUp(
           post = setOut(trailOf(walk, now));
         }
         walks.set(index, {
-          from: walk ? where(walk, now) : at("off"),
-          to: at(slot),
           post,
           goal: slot,
           // One for the right queue comes along the aisle, so they wait outside until it is free.
@@ -274,8 +215,6 @@ export function lineUp(
         walks.delete(index);
       } else {
         walks.set(index, {
-          from: where(walk, now),
-          to: at("off"),
           post: trailOf(walk, now),
           goal: homeOf(walk, now - walk.at < walk.ms / 2),
           at: now,
@@ -328,38 +267,26 @@ export function lineUp(
       }
     },
 
-    // Everyone who is on the way or stands in a slot, back to front.
-    people(layout: Layout, now: number) {
+    // Everyone who is on the way or stands in a slot.
+    people(now: number) {
       const people: Array<Person> = [];
       for (const [index, walk] of walks) {
-        const t = walked(walk, now);
         const { aim } = walk;
         // Walked off.
-        if (t >= 1 && (aim === "off" || aim === "sad" || aim === "wave")) {
+        if (walked(walk, now) >= 1 && (aim === "off" || aim === "sad" || aim === "wave")) {
           continue;
-        }
-        const { x, size, front } = where(walk, now)(layout);
-        let hands: Person["hands"] = front && (aim !== "sad" || t === 0) ? "rest" : "none";
-        if (aim === "wave") {
-          hands = "wave";
         }
         people.push({
           index,
-          x,
-          size,
           mood: aim === "sad" ? "sad" : "calm",
-          hands,
-          front,
-          // A view that is not flat reads the trail in place of these.
-          ...({ from: 0, to: 0, walked: 1, home: 0 } as const),
+          waves: aim === "wave",
+          // The village reads the trail in place of these.
+          ...({ from: 0, to: 0, walked: 1 } as const),
           trail: trailOf(walk, now),
         });
       }
-      return people.toSorted((a, b) => a.size - b.size || b.x - a.x);
+      return people;
     },
-
-    // Where the one who is served walks from.
-    from: (layout: Layout, index: number) => spotOf(layout, SIDES[index % 2] ?? "left"),
 
     // A front customer can be picked once they are there, also with reduced motion, so a tap
     // meant for something else never picks somebody.

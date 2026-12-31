@@ -13,7 +13,7 @@ import { layoutFor } from "../../shift/layout";
 import { camerasOf } from "../../village/figures";
 import { WARUNG } from "../../village/places";
 import file from "../../world/village.glb?url";
-import { createPhoneTest } from "../renderer/phone-test";
+import { createPhoneTest } from "./phone-test";
 import { END, thingsAt } from "./film";
 
 const model = readLook3(await (await fetch(file)).arrayBuffer());

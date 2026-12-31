@@ -1,7 +1,6 @@
-// Where the pieces lie on a tray and in the packing box, in CSS pixels. No drawing, so the 3D look
-// can use it without the paths.
+// Where the pieces lie on a tray and in the packing box, in CSS pixels.
 // Where a piece of bread lies: the top left of its goods box, `size` wide.
-export type Slot = { readonly x: number; readonly y: number; readonly size: number };
+type Slot = { readonly x: number; readonly y: number; readonly size: number };
 
 // The 1 to 9 pieces on a tray, five to a row.
 export function traySlots(count: number, width: number): ReadonlyArray<Slot> {
@@ -15,7 +14,7 @@ export function traySlots(count: number, width: number): ReadonlyArray<Slot> {
 }
 
 // Ten places in two groups of five.
-export const placeLeft = (i: number, cell: number) => 8 + i * (cell + 2) + (i > 4 ? 6 : 0);
+const placeLeft = (i: number, cell: number) => 8 + i * (cell + 2) + (i > 4 ? 6 : 0);
 
 export function packingSlots(width: number): ReadonlyArray<Slot> {
   const cell = (width - 40) / 10;

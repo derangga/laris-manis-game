@@ -349,10 +349,7 @@ export function createThings(
 
     // In a stage with a rush the queue grows and shrinks, and the shift says how long it is.
     const { rush, waiting = 2 } = STAGES[stage] as Stage;
-    const behind = rush ? waitingNow(shift) : layout.queue.length;
-    const page = rush
-      ? { ...layout, queue: Array.from({ length: behind }, (_, i) => layout.queue[i] ?? 0) }
-      : layout;
+    const behind = rush ? waitingNow(shift) : layout.behind;
     // The first one after the rush. Those who are too many still stand where the crowd did.
     const thinning = rush && here === rush.to + 1;
     const stood = thinning ? queued({ ...shift, index: here - 1 }, closedAt, CROWD) : behind;
@@ -412,7 +409,7 @@ export function createThings(
     const lines = (name: string, who: Person) => {
       const { stand, walk } = comes(who);
       // A wave takes an arm from the walk, so one who walks does not wave.
-      const waves = who.hands === "wave" ? [waving(name, closedAt, 1 - walk.how)] : [];
+      const waves = who.waves ? [waving(name, closedAt, 1 - walk.how)] : [];
       return person(name, who.index, stand, who.mood, [...waves, walk]);
     };
 
@@ -590,7 +587,7 @@ export function createThings(
     // With reduced motion they are gone as soon as the next one is here.
     const seen = ({ hold, changed }: NonNullable<Moments["departure"]>) =>
       still ? hold : Math.max(hold + WALK_MS, lag(hold, changed) + LEAVE_MS);
-    const people = peopleOf(page, shift, moments, time, still, true);
+    const people = peopleOf(behind, shift, moments, time, still);
     // One who gave up on the way to the station is still walking to it.
     const coming = people.some(({ index, to }) => index === departure?.index && to === "station");
     if (!report && departure && !coming && time - departure.at < seen(departure)) {
@@ -603,9 +600,6 @@ export function createThings(
       departure.index !== here &&
       (departure.hold === 0 || (departure.changed && departure.hold < WALK_MS));
     for (const one of report ? [] : people) {
-      if (one.index === departure?.index && !coming) {
-        continue;
-      }
       let who = one;
       if (rushed) {
         // In a rush the one who leaves goes close by, behind the work table, so they wait longer.

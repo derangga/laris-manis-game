@@ -5,7 +5,7 @@ import type { Look } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
-import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
+import { askFor, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { dealArt } from "./art";
 import { dealCues } from "./cues";
@@ -30,7 +30,6 @@ const WORDS: Partial<
 export const deal: OrderParts = {
   View: DealView,
   Bubble: DealBubble,
-  looks: looksOf,
   // The customer names the discounted item, and Bang Kuat the big one. Undefined where they say what
   // every customer says.
   said({ index, customer }: Shift) {
@@ -58,5 +57,5 @@ export const deal: OrderParts = {
   sum: sumOfLine,
   scan: "scan",
   cues: dealCues,
-  solidArt: dealArt,
+  art: dealArt,
 };

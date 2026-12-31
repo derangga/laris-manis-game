@@ -7,7 +7,6 @@ import type { Customer } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import { For, onSettled, Show } from "solid-js";
 import { Art } from "../../art/Art";
-import { present } from "../../present";
 import { m } from "../../paraglide/messages.js";
 import type { Layout, Point } from "../../shift/layout";
 import { play } from "../../sound/sound";
@@ -17,7 +16,6 @@ import { picked, spread } from "./tray";
 import type { Tray } from "./tray";
 import { acrossOf } from "./guide";
 import { changeHelp, nextPiece } from "./help";
-import type { ChangeDrawings } from "./change";
 import "./change.css";
 
 // In the receipt's box while the player picks.
@@ -182,13 +180,11 @@ export function ChangeView(props: {
     readonly tray: Tray;
     readonly hud: { readonly step: ChangeStep | undefined };
   };
+  // Its `change` says where the note and the open hand are, which the village draws.
   layout: Layout;
-  // Absent with `layout.change`: the canvas draws the note and the hand then.
-  art: ChangeDrawings["art"] | undefined;
   onPick: (tray: Tray) => void;
 }) {
   const step = () => props.now.hud.step;
-  const look = () => props.now.shift.customer.regular;
   const paid = () => Number(props.now.shift.customer.payment);
   const tray = () => props.now.tray;
   const wide = () => props.layout.wide;
@@ -199,12 +195,6 @@ export function ChangeView(props: {
       ? nextPiece(changeDue(customer), tray())
       : undefined;
   };
-  // Where the customer stands, from the left.
-  const left = () => props.layout.feet.x - props.layout.front / 2;
-  // Only those who have been drawn with an open hand.
-  const drawn = () => present(props.art, "the drawings of change");
-  const handOf = () => present(drawn().hands[look()], `the open hand of ${look()}`);
-  // A view that draws the note and the open hand itself says where they are.
   const own = () => props.layout.change;
   // The tray's corner is 93 above the bottom, and the tray 54 high (change.css).
   const toHand = () => {
@@ -213,37 +203,8 @@ export function ChangeView(props: {
       ? { x: at.hand.x - across().tray.left, y: at.hand.y - (props.layout.view.height - 147) }
       : undefined;
   };
-  // The hand of the person box, which is 160 x 200 above the middle of the feet.
-  const hand = () => {
-    const { box } = handOf();
-    const { feet, front } = props.layout;
-    const scale = front / 160;
-    return {
-      left: `${feet.x + (box[0] - 80) * scale}px`,
-      top: `${feet.y + (box[1] - 200) * scale}px`,
-      width: `${box[2] * scale}px`,
-    };
-  };
   return (
     <>
-      <Show when={step() === "take" && !own()}>
-        <div
-          class="change-note"
-          style={{
-            left: `${wide() ? left() + props.layout.front + 34 : 108}px`,
-            gap: `${wide() ? 14 : 8}px`,
-          }}
-        >
-          <span class="change-slide" role="img" aria-label={m.cash_label({ value: paid() })}>
-            <Art
-              drawings={[present(drawn().notes[paid()], `a note of ${paid()}`)]}
-              class="change-cash"
-              style={{ width: `${wide() ? 88 : 80}px` }}
-            />
-          </span>
-          <PaidAmount amount={paid()} />
-        </div>
-      </Show>
       <Show when={step() === "take" && own()}>
         {(at) => (
           <div
@@ -279,9 +240,6 @@ export function ChangeView(props: {
             }}
           />
         </div>
-      </Show>
-      <Show when={step() === "give" && !own()}>
-        <Art drawings={[handOf()]} class="change-hand" style={hand()} />
       </Show>
     </>
   );

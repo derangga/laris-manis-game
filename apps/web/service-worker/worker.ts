@@ -192,7 +192,7 @@ async function answer(request: Request, path: string) {
   return fetch(world ? fresh(path, world.integrity) : request);
 }
 
-// The rest of a world that the player opens, such as what only 2D draws, in case 3D fails offline.
+// The rest of a world that the player opens, such as the scenes it shows later, for playing offline.
 // After what the game asks for by itself. A worker that is stopped before tries again when it runs.
 // A newer version fetches the world itself, and takes over only once this wait is over.
 const REST_MS = 5000;

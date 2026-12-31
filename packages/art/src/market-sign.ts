@@ -1,4 +1,4 @@
-// The market's "Tutup" sign, apart from the rest of its evening: the 3D look shows it too.
+// The market's "Tutup" sign.
 import { closedSign } from "./closed";
 import type { Drawing } from "./format";
 

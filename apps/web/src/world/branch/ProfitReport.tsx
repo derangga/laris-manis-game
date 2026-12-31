@@ -40,7 +40,7 @@ export function ProfitBubble(props: { stage: StageId; report: Report; layout: La
     >
       <SpeechBubble speaker="nenek">
         {/* The short line, as the long one does not fit between the board and her face. */}
-        <NenekBlocks help={says()} compact />
+        <NenekBlocks help={says()} />
         <Show when={says().kind !== "own"}>
           <div class="report-says">{says().text}</div>
         </Show>

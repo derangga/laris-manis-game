@@ -57,10 +57,11 @@ test("after one look at the title, World 1 plays in 3D without internet", async 
   expect(missing).toEqual([]);
 });
 
-test("the first download has no sharp floor, which only a screen that draws 3D asks for", async ({
+test("the first download has no sharp floor, which only a phone that draws asks for", async ({
   page,
 }) => {
-  await page.goto("/?look=2d");
+  await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
+  await page.goto("/");
   const kept = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     const names = await caches.keys();
@@ -148,6 +149,9 @@ async function open(
   return kept;
 }
 
+// A picture of the market's scene, which a child who saw it does not ask for.
+const SCENE = /\/scene-market-1-[\w-]{8}\.webp$/;
+
 // Until everything of the market is kept on the phone.
 async function openMarketOnce(page: Page) {
   const kept = await open(page, WORLD_1);
@@ -156,8 +160,8 @@ async function openMarketOnce(page: Page) {
   await openStage(page);
   await expect.poll(() => kept(/\/market-people-[\w-]+\.glb$/)).toBe(true);
   await expect.poll(() => kept(/\/market-(?!people)[\w-]+\.glb$/)).toBe(true);
-  // What only 2D draws comes a little later, for when 3D fails without internet.
-  await expect.poll(() => kept(/market-drawings-[\w-]+\.js$/)).toBe(true);
+  // Its scenes come a little later, for playing offline.
+  await expect.poll(() => kept(SCENE)).toBe(true);
   // The next worlds share files with the market, and still wait until a child opens them.
   expect(await kept(/(bakery|minimarket)-[\w-]+\.js$|__world\/(bakery|minimarket)$/)).toBe(false);
 }
@@ -184,7 +188,6 @@ test("after one visit to the market, 2-1 plays in 3D without internet", async ({
   await openStage(page);
   await serveMarket(page);
   await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
-  await expect(page.locator(".change-hand, .change-note")).toHaveCount(0);
   expect(missing).toEqual([]);
 });
 
@@ -285,7 +288,7 @@ for (const { name, stage, serve, before, files, picture } of [
     await page.reload();
     await expect(page.locator(".village canvas")).toBeVisible();
     await openStage(page, stage);
-    await expect(page.locator(".shift-solid")).toBeVisible();
+    await expect(page.locator(".shift")).toBeVisible();
     await serve(page);
     await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
     expect(missing).toEqual([]);
@@ -355,7 +358,7 @@ test("a new version downloads only what changed, and then plays without internet
   const server = await deploy();
   const kept = await open(page, WORLD_1, undefined, server.url);
   await openStage(page);
-  await expect.poll(() => kept(/market-drawings-[\w-]+\.js$/)).toBe(true);
+  await expect.poll(() => kept(SCENE)).toBe(true);
 
   // Until the new version is in, or given up.
   const update = () =>
@@ -392,7 +395,7 @@ test("a new version downloads only what changed, and then plays without internet
     registration.waiting!.postMessage("take over");
   });
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual([cache]);
-  expect(await kept(/market-drawings-[\w-]+\.js$/)).toBe(true);
+  expect(await kept(SCENE)).toBe(true);
 
   server.close();
   const missing: Array<string> = [];

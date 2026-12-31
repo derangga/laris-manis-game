@@ -5,7 +5,7 @@ import type { ReceiptState } from "../../ui/Receipt";
 import type { Shift } from "@laris/game/shift";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
-import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
+import { askFor, sumOfLine, sumReceipt } from "../order/sums";
 import type { OrderParts } from "../set";
 import { branchArt } from "./art";
 import { BranchBlocks } from "./BranchBlocks";
@@ -43,7 +43,6 @@ const OWN_WORDS: Partial<Record<Customer["regular"], typeof m.branch_syal>> = {
 export const branchOrder: OrderParts = {
   View: BranchView,
   Bubble: BranchBubble,
-  looks: looksOf,
   // Each of the first three who count drops a cloth from the sign of 6-4 (village/branch-place.ts).
   cues: (before, after, now) =>
     after.stage === "6-4" && after.served > before.served && after.served <= 3
@@ -72,5 +71,5 @@ export const branchOrder: OrderParts = {
   Blocks: BranchBlocks,
   sum: sumOfLine,
   scan: "scan",
-  solidArt: branchArt,
+  art: branchArt,
 };

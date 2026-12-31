@@ -36,7 +36,7 @@ function Group(props: { item: Item; stage: StageId; group: NonNullable<Place["gr
         {(at) => (
           <span class="lm-abs" style={{ left: `${at().x}px`, top: `${at().y}px` }}>
             <img
-              class="basket-solid-piece"
+              class="basket-piece"
               src={kotak}
               alt=""
               style={{
@@ -247,7 +247,7 @@ export function BranchView(props: {
   return (
     <>
       {/* First, so that the goods and the scanner stand on it. */}
-      {branchArt.Belt && <branchArt.Belt end={scannerAt(props.wide).end} />}
+      <branchArt.Belt end={scannerAt(props.wide).end} />
       <Scanner scanned={scanned().item !== undefined} reading={reading()} wide={props.wide} />
       <Show when={asking()}>
         <Row shift={props.now.shift} wide={props.wide} onTap={props.onTap} />

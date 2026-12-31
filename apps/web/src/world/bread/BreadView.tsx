@@ -205,7 +205,7 @@ export function BreadView(props: {
   onTap: (item: number) => void;
   onTray: (tray: number) => void;
 }) {
-  // A screen never changes its look.
+  // A screen never changes its pictures.
   const art = breadArt(untrack(() => props.art));
   const customer = () => props.now.shift.customer;
   const trays = () => {

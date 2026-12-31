@@ -1,5 +1,5 @@
-// The HTML of a shift in the village. It is the 2D layout, with the places that belong to things of
-// the scene found by looking at the model through the camera that rests at that moment.
+// The HTML of a shift in the village. It is the layout of ../shift/layout.ts, with the places that
+// belong to things of the scene found by looking at the model through the camera that rests at that moment.
 import { project, viewProjection } from "@laris/renderer/3d/camera";
 import type { Camera } from "@laris/renderer/3d/camera";
 import type { Vec3 } from "@laris/renderer/3d/math";
@@ -95,7 +95,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
   const count = through(views.work);
   const far = through(cameras.wide);
 
-  // A place without trays has its goods on the page, where the 2D layout has them.
+  // A place without trays has its goods on the page, where the base layout has them.
   const slots = trays
     ? base.items.map((_, i) => present(slotsFor(base.items.length, trays)[i], "a tray"))
     : [];

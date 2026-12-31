@@ -40,7 +40,7 @@ import { Countdown } from "./Countdown";
 import { endingOf } from "./ending";
 import { watchGraphics } from "./graphics";
 import { guideFor } from "./guide";
-import { answerLine, helpFor, isHelping, priceSaid } from "./help";
+import { answerLine, helpFor, priceSaid } from "./help";
 import { SMALLEST, targetsOf } from "./layout";
 import type { Rect } from "./layout";
 import {
@@ -59,11 +59,11 @@ import type { Moments } from "./moments";
 import { PauseDialog } from "./PauseDialog";
 import { queued, waitingNow } from "./people";
 import "./shift.css";
-import { freeSolid, viewFor } from "./view";
+import { freeWorld, viewFor } from "./view";
 import type { Screen } from "./view";
 import { createWakeLock } from "./wake-lock";
 
-// How long one of two queues takes to walk off the floor of a 3D view.
+// How long one of two queues takes to walk off the floor.
 const EXIT_MS = 1200;
 // The longest total that fits the answer box.
 const DIGITS = 3;
@@ -115,7 +115,7 @@ export function ShiftScreen(props: {
   onOver: (outcome: Outcome) => void;
   // Then, or at the end of the profit report: on to the results.
   onEnd: () => void;
-  // The 3D view could not draw.
+  // The village could not draw.
   onNoPicture: () => void;
   // From the pause dialog. Neither one ends the shift with a result.
   onRestart: () => void;
@@ -125,8 +125,8 @@ export function ShiftScreen(props: {
   const { stage, seed, speed = 1 } = props;
   // Only a stage whose set is in is shown.
   const set = present(setFor(stage), "the set of the stage");
-  // 2D or 3D, chosen before the shift opens and kept for all of it.
-  const shiftView = viewFor(stage);
+  // Kept for all of the shift.
+  const village = viewFor(stage);
   const nameOf = (kind: ItemKind) => present(set.goods[kind], "the name of an item").name();
   const clock = createClock(speed);
   const ChangeView = set.change?.View;
@@ -136,19 +136,12 @@ export function ShiftScreen(props: {
   const OrderBlocks = set.order?.Blocks;
   const wedding = set.wedding?.(stage);
   const Cake = wedding?.Cake;
-  // The 3D look has its own pictures of the bread, and the cake is on its canvas.
-  const solid = !!shiftView.solid;
-  const orderArt = () =>
-    present((solid && set.order?.solidArt) || set.order?.art, "the pictures of the order");
+  const orderArt = () => present(set.order?.art, "the pictures of the order");
   const { waiting, queues }: Stage = STAGES[stage];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // What only a stage with two queues has.
   const two = queues ? set.order?.queues : undefined;
-  const line = two?.lineUp(
-    record,
-    reducedMotion,
-    shiftView.solid && { exitMs: EXIT_MS, walkMs: shiftView.walkMs },
-  );
+  const line = two?.lineUp(record, reducedMotion, { exitMs: EXIT_MS, walkMs: village.walkMs });
   const QueueView = two?.View;
   // The sum to solve now, for the playtest log.
   const lineSum = (shift: Shift) => set.order?.sum(shift) ?? sumOf(shift);
@@ -185,7 +178,7 @@ export function ShiftScreen(props: {
   let state = initial;
   let cues = choosing(first) ? [] : [helloCue(first, startedAt)];
   const size = gameSize();
-  let liveLayout = shiftView.layoutFor(
+  let liveLayout = village.layoutFor(
     size.width,
     size.height,
     first.customer.items.length,
@@ -197,7 +190,6 @@ export function ShiftScreen(props: {
 
   const [view, setView] = createSignal(initial);
   const [layout, setLayout] = createSignal(liveLayout);
-  const [blind, setBlind] = createSignal(false);
   // The price that was just checked. A screen reader hears it, wherever its focus is.
   // An object, because two items may have the same name and price, and both are said.
   const [newPrice, setNewPrice] = createSignal<{ said: string }>();
@@ -214,7 +206,7 @@ export function ShiftScreen(props: {
   let root!: HTMLElement;
   // The box inside the safe areas, which is what the game may use.
   let fit!: HTMLDivElement;
-  const canvas = shiftView.solid?.canvas ?? document.createElement("canvas");
+  const { canvas } = village;
   // Draws the current state now. Set once the renderer is there.
   let draw = noDraw;
   // Set once the renderer is there, and then tells when the browser takes its graphics away.
@@ -227,7 +219,7 @@ export function ShiftScreen(props: {
   const relayout = () => {
     const { length } = state.shift.customer.items;
     const behind = waitingNow(state.shift);
-    liveLayout = shiftView.layoutFor(fit.clientWidth, fit.clientHeight, length, behind, !!Cake);
+    liveLayout = village.layoutFor(fit.clientWidth, fit.clientHeight, length, behind, !!Cake);
     // Set here, not in the JSX: the screen measures it now, and flush() is not allowed here.
     canvas.style.width = `${liveLayout.scene * liveLayout.scale}px`;
     screen?.resize(liveLayout);
@@ -316,7 +308,7 @@ export function ShiftScreen(props: {
       if (moments.closedAt !== undefined) {
         return 0;
       }
-      return line?.waiting(shift) ?? queued(shift, undefined, layout().queue.length);
+      return line?.waiting(shift) ?? queued(shift, undefined, layout().behind);
     },
     (count) => {
       playMusic(count < 0 ? null : (set.tracks?.[stage] ?? set.music));
@@ -356,15 +348,11 @@ export function ShiftScreen(props: {
 
   // What a phone without graphics gets: at the start, or when they do not come back.
   const noPicture = () => {
-    if (shiftView.solid) {
-      deadline.stop();
-      // Or the next try would draw on the dead graphics.
-      freeSolid();
-      // Later, as leaving takes this screen away.
-      queueMicrotask(props.onNoPicture);
-    } else {
-      setBlind(true);
-    }
+    deadline.stop();
+    // Or the next try would draw on the dead graphics.
+    freeWorld();
+    // Later, as leaving takes this screen away.
+    queueMicrotask(props.onNoPicture);
   };
   // Only time on a visible page counts, as a browser often drops the graphics of a hidden one on
   // purpose. A pause card stays, and Lanjut starts the limit.
@@ -422,12 +410,6 @@ export function ShiftScreen(props: {
     }
     pause();
   };
-  // Without graphics there is no shift to look at.
-  const keepAwake = () => {
-    if (!blind()) {
-      wake.hold();
-    }
-  };
   const go = () => {
     // One more frame of the standing clock, or the light setting counts the pause as a slow frame.
     draw();
@@ -454,7 +436,7 @@ export function ShiftScreen(props: {
       return go();
     }
     stand("counting");
-    keepAwake();
+    wake.hold();
     // The dialog gave the focus back. After a pause by itself nothing had it, so it is still on
     // the dialog's button.
     if (!fit.contains(document.activeElement)) {
@@ -469,7 +451,7 @@ export function ShiftScreen(props: {
       }
       // A shift that came up on a hidden page was refused its lock, and runs without a pause.
       else if (!ending.ended && !clock.stopped()) {
-        keepAwake();
+        wake.hold();
       }
       return;
     }
@@ -494,9 +476,6 @@ export function ShiftScreen(props: {
       return;
     }
     clearTimeout(graphicsLimit);
-    setBlind(false);
-    // count() reads blind(), for the wake lock.
-    flush();
     // The frame loop paints nothing while the clock stands.
     draw();
     if (halted === "waiting") {
@@ -798,10 +777,10 @@ export function ShiftScreen(props: {
       queueMicrotask(onTurn);
     }
     deadline.set(state.shift);
-    screen = shiftView.open(canvas, set, stage, liveLayout);
+    screen = village.open(canvas, set, stage, liveLayout);
     const open = screen;
     if (!open) {
-      // A shift always has a picture: without one it is left, or in 2D says why not.
+      // A shift always has a picture: without one it is left.
       noPicture();
       return () => {
         unwatch();
@@ -994,7 +973,7 @@ export function ShiftScreen(props: {
     const quiet = helpFor(customer()).kind !== "none" || changeMisses > 0 || view().told;
     return quiet ? undefined : guide()?.line;
   };
-  // The hand on the money is for every customer. In 2D the canvas draws it.
+  // The hand on the money is for every customer.
   const tip = () => {
     if (report()) {
       return undefined;
@@ -1021,12 +1000,6 @@ export function ShiftScreen(props: {
     const { right, bottom, paying = right } = places().guide;
     const inset = customer().phase === "paying" ? paying : right;
     return { right: `${inset}px`, bottom: `${bottom}px`, "z-index": "var(--layer-ui)" };
-  };
-  const countRoom = () => {
-    if (layout().change) {
-      return "low";
-    }
-    return layout().wide ? "full" : "small";
   };
   const hintBox = () => {
     const { right, top, bottom } = places().hint;
@@ -1061,7 +1034,7 @@ export function ShiftScreen(props: {
 
   return (
     <section
-      class={["shift", { "shift-still": halt() !== "no", "shift-solid": solid }]}
+      class={["shift", { "shift-still": halt() !== "no" }]}
       tabindex="-1"
       aria-label={sign()}
       ref={(element) => (root = element)}
@@ -1077,14 +1050,7 @@ export function ShiftScreen(props: {
           }}
         >
           <div class="lm-scene">
-            {Cake && (
-              <Cake
-                served={view().shift.served}
-                layout={layout()}
-                hidden={isHelping(customer())}
-                Tiers={solid ? undefined : wedding?.Tiers}
-              />
-            )}
+            {Cake && <Cake served={view().shift.served} />}
             <div class="lm-top">
               <PauseButton onClick={onPauseButton} />
               <StageSign>{sign()}</StageSign>
@@ -1190,11 +1156,8 @@ export function ShiftScreen(props: {
                     return (
                       <div class="lm-abs shift-hint" style={hintBox()}>
                         <SpeechBubble speaker="nenek" maxWidth={places().hint.maxWidth}>
-                          {ChangeBlocks && <ChangeBlocks help={help()} room={countRoom()} />}
-                          {/* Over a work table five large rows would reach behind the top bar. */}
-                          {OrderBlocks && (
-                            <OrderBlocks help={help()} compact={solid || !layout().wide} />
-                          )}
+                          {ChangeBlocks && <ChangeBlocks help={help()} />}
+                          {OrderBlocks && <OrderBlocks help={help()} />}
                           <Show when={blocks()} fallback={hint()}>
                             {(shown) => (
                               <AnswerBlocks
@@ -1260,7 +1223,7 @@ export function ShiftScreen(props: {
               </Show>
               {/* Fixed for the whole screen, so it needs no Show. */}
               {ChangeView && set.change && (
-                <ChangeView now={changing()} layout={layout()} art={set.change.art} onPick={pick} />
+                <ChangeView now={changing()} layout={layout()} onPick={pick} />
               )}
               {QueueView && (
                 <QueueView now={view()} layout={layout()} art={orderArt()} onPick={pickQueue} />
@@ -1348,11 +1311,6 @@ export function ShiftScreen(props: {
           onRestart={() => props.onRestart()}
           onMap={() => props.onMap()}
         />
-      </Show>
-      <Show when={blind()}>
-        <p class="lm shift-problem" role="alert">
-          {m.no_graphics()}
-        </p>
       </Show>
     </section>
   );

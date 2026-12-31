@@ -1,10 +1,9 @@
-// The pictures of the story in the look of the village: still pictures, whose people blink.
+// The pictures of the story before the choice: still pictures of the village, whose people blink.
 import { Show } from "solid-js";
 import { Layers } from "../ui/layers";
 import type { Screen } from "../ui/screen";
 import { preloadSharp } from "../ui/sharp";
 import { placeIn, VillagePicture } from "../ui/VillagePicture";
-import type { Picture } from "./art";
 import { Coming, preloadComing } from "./Coming";
 // Made by design/3d/warung-look-3/scripts/story.py.
 import firstLarge from "./story-1-large.webp";
@@ -16,6 +15,8 @@ import third from "./story-3.webp";
 import fourthLarge from "./story-4-large.webp";
 import fourth from "./story-4.webp";
 import { sum, Texts } from "./sum";
+
+export type Picture = 1 | 2 | 3 | 4;
 
 const PICTURES = {
   1: { picture: first, large: firstLarge },

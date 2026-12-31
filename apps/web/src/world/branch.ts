@@ -1,5 +1,4 @@
-// World 6, the branches, only in 3D. Loaded only with import(), so nothing here is in the first
-// download.
+// World 6, the branches. Loaded only with import(), so nothing here is in the first download.
 import { branchBadge } from "@laris/art/branch-badge";
 import { minimarketClosedSign } from "@laris/art/minimarket-sign";
 import "@laris/game/branch";
@@ -77,8 +76,6 @@ export const branch: WorldSet = {
   badge: {
     art: branchBadge,
     title: m.badge_title_branch,
-    // Only for a drawn screen, which this world has not.
-    people: ["syal", "selancar"],
     village: BRANCH_BADGE,
   },
   music: "bandung",

@@ -1,4 +1,4 @@
-// The bread of the 3D look: pictures rendered in Blender with the village shader (bakerygoods.py).
+// The bread, as pictures rendered in Blender with the village shader (bakerygoods.py).
 import type { BreadArt } from "./art";
 import bolu from "./pictures/bolu.webp";
 import boxClosed from "./pictures/box-closed.webp";
@@ -25,7 +25,7 @@ const framed = (src: string, slice: string, width: string) => ({
   "border-image": `url("${src}") ${slice} fill / ${width} stretch`,
 });
 
-export const solidBreadArt: BreadArt = {
+export const breadPictures: BreadArt = {
   Piece: (props) => (
     <img
       class="bread-piece"
@@ -38,7 +38,7 @@ export const solidBreadArt: BreadArt = {
       style={{ width: `${props.width}px` }}
     />
   ),
-  // As wide as its group, and as high as the flat one with its edge (bread.css).
+  // As wide as its group, and as high as the plate with its edge (bread.css).
   Plate: (props) => (
     <span
       class="pack-art"

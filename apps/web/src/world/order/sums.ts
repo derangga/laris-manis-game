@@ -1,8 +1,7 @@
 // What the worlds with sums of their own share: the receipt, the playtest log and the orders' words.
-import { currentLine, customerAt, linesOf } from "@laris/game/customer";
+import { currentLine, linesOf } from "@laris/game/customer";
 import type { Customer, Line } from "@laris/game/customer";
 import type { Shift } from "@laris/game/shift";
-import type { StageId } from "@laris/game/stages";
 import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
 import type { ReceiptState } from "../../ui/Receipt";
@@ -84,11 +83,6 @@ export function sumOfLine({ index, customer }: Shift) {
   // The price of each piece, so that the prices add up to the total, but for a discount or shell line.
   return { customer: index + 1, prices: pricesOf(line), total: line.answer };
 }
-
-// Who can come in this stage, so that the atlas holds nobody else.
-export const looksOf = (stage: StageId) => [
-  ...new Set(Array.from({ length: 16 }, (_, i) => customerAt(stage, 1, i).regular)),
-];
 
 const PHRASES = [m.bread_buy, m.bread_ask, m.bread_want];
 const OWN_PHRASE: Partial<Record<Customer["regular"], typeof m.bread_buy>> = {

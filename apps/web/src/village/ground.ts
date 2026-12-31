@@ -1,7 +1,7 @@
 // The sharp floor of a world: a picture of its own, in place of the ground inside the model. Made by
 // design/3d/warung-look-3/scripts/grounds.py. Without it the model's ground stays.
 import { pixelsPerPoint } from "@laris/renderer/look3/renderer";
-import type { SolidWorld } from "../shift/view";
+import type { VillageWorld } from "../shift/view";
 import baliLarge from "../world/ground/bali-ground-large.webp";
 import bali from "../world/ground/bali-ground.webp";
 import bakeryLarge from "../world/ground/bakery-ground-large.webp";
@@ -22,7 +22,7 @@ import yogyaLarge from "../world/ground/yogya-ground-large.webp";
 import yogya from "../world/ground/yogya-ground.webp";
 
 // For a phone, and for a tablet or a computer.
-const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
+const GROUNDS: Record<VillageWorld, readonly [small: string, large: string]> = {
   "1": [village, villageLarge],
   "2": [market, marketLarge],
   "3": [bakery, bakeryLarge],
@@ -36,7 +36,7 @@ const GROUNDS: Record<SolidWorld, readonly [small: string, large: string]> = {
 
 // The shorter side of the window is the height of the game, also while a phone is held upright.
 export const groundFile = (
-  world: SolidWorld,
+  world: VillageWorld,
   width: number,
   height: number,
   ratio: number,
@@ -44,7 +44,7 @@ export const groundFile = (
 
 // Never rejects: undefined for a file that is missing or broken.
 export async function loadGround(
-  world: SolidWorld,
+  world: VillageWorld,
   fetchFile: (file: string) => Promise<ArrayBuffer>,
 ): Promise<ImageBitmap | undefined> {
   const file = groundFile(world, innerWidth, innerHeight, devicePixelRatio);

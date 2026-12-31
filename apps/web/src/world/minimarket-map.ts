@@ -6,7 +6,6 @@ import large from "../map/minimarket-large.webp";
 import picture from "../map/minimarket.webp";
 import { STRIDES } from "../map/strides";
 import { m } from "../paraglide/messages.js";
-import { asked2d } from "../shift/view";
 import type { WorldMap } from "./set";
 
 export const minimarketMap: WorldMap = {
@@ -35,12 +34,11 @@ export const minimarketMap: WorldMap = {
     life: () => import("../map/life/minimarket"),
     blank: "linear-gradient(#8fd4ea 25%, #ddd3cb 45%)",
   },
-  flatRoad: () => import("./minimarket-flat-road"),
   // On the roof of the minimarket.
   badge: {
     art: minimarketBadge,
     label: m.badge_label_minimarket,
-    spot: asked2d ? [65, 94] : [212, 54],
+    spot: [212, 54],
   },
   gate: {
     x: 718,

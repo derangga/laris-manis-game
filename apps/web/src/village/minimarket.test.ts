@@ -2,6 +2,7 @@
 // work table share: the patience bar, and what a customer takes home.
 import { describe, expect, test } from "bun:test";
 import { customerAt } from "@laris/game/customer";
+import { stopTimer } from "@laris/game/shift";
 import type { Shift } from "@laris/game/shift";
 import { STAGES } from "@laris/game/stages";
 import type { Stage, StageId } from "@laris/game/stages";
@@ -444,6 +445,34 @@ describe.each(["4-3", "4-4"] as const)("the two queues of %s", (stage) => {
     120_000,
   );
 });
+
+// Front customers give up again and again, now and then both at once, and the timer goes off.
+const shaken = (seed: number, timerOffAt: number) => {
+  let state = seed;
+  const random = () => (state = (state * 48_271) % 2_147_483_647) / 2_147_483_647;
+  return (shift: Shift, now: number): Shift => {
+    const next = now >= timerOffAt ? stopTimer(shift, now) : shift;
+    if (!next.queues || random() > 0.015) {
+      return next;
+    }
+    const endsAt = now + Math.floor(random() * 1500);
+    const [who, both] = [random() < 0.5 ? 0 : 1, random() < 0.3];
+    const [left, right] = next.queues.fronts.map((front, queue) =>
+      front?.meter.kind === "half" && (both || queue === who)
+        ? { ...front, meter: { ...front.meter, endsAt } }
+        : front,
+    );
+    return { ...next, queues: { ...next.queues, fronts: [left!, right!] } };
+  };
+};
+
+test.each([1, 2, 3, 4, 5, 6])(
+  "nobody jumps or walks into anybody over random shifts, %i",
+  (seed) => {
+    watch("4-3", PICKS[seed % 3]!, shaken(seed, seed % 2 ? 40_000 : Infinity), 0, 90_000);
+  },
+  120_000,
+);
 
 test("a walk to a place is no faster than 1.6 m/s, however far", () => {
   const took = walkMsOf(queues);

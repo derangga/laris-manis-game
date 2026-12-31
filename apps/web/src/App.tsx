@@ -15,7 +15,6 @@ import type * as SaveLogModule from "./playtest/SaveLog";
 import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
-import { asked2d, flatFor } from "./shift/view";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -46,11 +45,9 @@ const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
 const loadWorld = (stage: StageId) => () =>
   fetchScreen(playScreen).then((play) => play.loadSet(stage));
 
-// A map needs only the set, and a phone that cannot draw in 3D still shows its map.
+// A map needs only the set, and a phone that cannot draw the shop still shows its map.
 const loadMap = (stage: StageId) => () =>
-  fetchScreen(playScreen).then((play) =>
-    flatFor(stage) ? play.loadSet(stage) : play.loadMapSet(stage),
-  );
+  fetchScreen(playScreen).then((play) => play.loadMapSet(stage));
 
 // Scene 9, after 6-4. Its set is in, or comes with it.
 const loadEnding = () =>
@@ -399,9 +396,7 @@ export function App() {
     void globalThis.titleIn.then(() => {
       void choosingScreen.load().catch(() => {});
       void playScreen.load().catch(() => {});
-      if (!asked2d) {
-        preloadMap();
-      }
+      preloadMap();
       if (!data().player) {
         void Promise.all([openingScreen.load(), choosingScreen.load()])
           .then((screens) => screens.forEach((loaded) => loaded.preload()))

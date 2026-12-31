@@ -3,7 +3,6 @@ import type { Drawing } from "./format";
 // The icons of the screens around the shift. The shift's own are in icons.ts.
 export const iconSettings: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     {
       d: "M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4",
@@ -22,7 +21,6 @@ export const iconSettings: Drawing = {
 
 export const iconBack: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     {
       d: "M14.5 5L7 12L14.5 19",
@@ -33,13 +31,11 @@ export const iconBack: Drawing = {
 
 export const iconClose: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [{ d: "M6 6L18 18M18 6L6 18", stroke: { color: "ink", width: 4.4, cap: "round" } }],
 };
 
 export const iconMap: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     {
       d: "M3 6L9 3.500L15 6L21 3.500V18L15 20.500L9 18L3 20.500ZM9 3.500V18M15 6V20.5",
@@ -50,7 +46,6 @@ export const iconMap: Drawing = {
 
 export const iconAgain: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     { d: "M19 12A7 7 0 1 1 16.5 6.6", stroke: { color: "ink", width: 3.4, cap: "round" } },
     { d: "M12.5 7.500L20 8.500L18.5 1.500Z", fill: "ink" },
@@ -59,7 +54,6 @@ export const iconAgain: Drawing = {
 
 export const iconLock: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     { d: "M7.5 11V7.500A4.5 4.5 0 0 1 16.5 7.500V11", stroke: { color: "ink", width: 3 } },
     {
@@ -71,7 +65,6 @@ export const iconLock: Drawing = {
 
 export const iconSound: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     { d: "M3 9H7L13 4V20L7 15H3Z", fill: "ink" },
     {
@@ -83,7 +76,6 @@ export const iconSound: Drawing = {
 
 export const iconMusic: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     { d: "M9 18V5L20 3V16", stroke: { color: "ink", width: 3, join: "round" } },
     {
@@ -99,7 +91,6 @@ export const iconMusic: Drawing = {
 
 export const iconNoTimer: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     {
       d: "M3 12.8C3 17.77 7.03 21.8 12 21.8C16.97 21.8 21 17.77 21 12.8C21 7.83 16.97 3.8 12 3.8C7.03 3.8 3 7.83 3 12.8Z",
@@ -114,7 +105,6 @@ export const iconNoTimer: Drawing = {
 // More patient customers.
 export const iconSmile: Drawing = {
   box: [0, 0, 24, 24],
-  pivot: [12.0, 12.0],
   paths: [
     {
       d: "M2.5 12C2.5 17.25 6.75 21.5 12 21.5C17.25 21.5 21.5 17.25 21.5 12C21.5 6.75 17.25 2.5 12 2.5C6.75 2.5 2.5 6.75 2.5 12Z",
@@ -135,7 +125,6 @@ export const iconSmile: Drawing = {
 // The tick of a switch that is on.
 export const iconCheck: Drawing = {
   box: [0, 0, 20, 20],
-  pivot: [10.0, 10.0],
   paths: [
     { d: "M3 10.5L8 15.5L17 5", stroke: { color: "paper", width: 4, cap: "round", join: "round" } },
   ],

@@ -5,7 +5,6 @@ export function star(size: number): Drawing {
   const outline = size < 40 ? 24 : 7 + 600 / size;
   return {
     box: [0, 0, 100, 100],
-    pivot: [50, 50],
     paths: [
       {
         d: "M50.0 14.0L62.6 36.6L88.0 41.6L70.4 60.6L73.5 86.4L50.0 75.5L26.5 86.4L29.6 60.6L12.0 41.6L37.4 36.6Z",
@@ -36,7 +35,6 @@ export function starEmpty(size: number): Drawing {
   const outline = size < 40 ? 24 : 7 + 600 / size;
   return {
     box: [0, 0, 100, 100],
-    pivot: [50, 50],
     paths: [
       {
         d: "M50.0 14.0L62.6 36.6L88.0 41.6L70.4 60.6L73.5 86.4L50.0 75.5L26.5 86.4L29.6 60.6L12.0 41.6L37.4 36.6Z",
@@ -54,7 +52,6 @@ export function starEmpty(size: number): Drawing {
 
 export const starGold: Drawing = {
   box: [0, 0, 100, 100],
-  pivot: [50, 50],
   paths: [
     {
       d: "M30 72L20 104L35 98L43 110L52 78Z",

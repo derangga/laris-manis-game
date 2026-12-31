@@ -154,9 +154,7 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 Step 2 adds a delay to socket messages (such as 300 ms), a D1 failure, and the Room's sequence
 number.
 
-**Old 2D renderer:** `http://localhost:5173/dev/renderer` goes away with #156. It shows the counter scene with items to tap and no game rules. Add `?sideways=1` to draw it as on an iPhone in portrait.
-
-**Village page:** `http://localhost:5173/dev/village` shows the 3D look of World 1 by itself, with the phone test. The title and all stages of Worlds 1 to 6 with their results are in 3D. To see Worlds 1 to 4 in 2D, add `?look=2d` to the address of the game, or `&look=2d` to `/dev/shift?stage=1-2&seed=42`. Worlds 5 and 6 have no 2D look. To change the model, see `design/3d/warung-look-3/README.md`.
+**Village page:** `http://localhost:5173/dev/village` shows World 1 by itself, with the phone test. To change the model, see `design/3d/warung-look-3/README.md`.
 
 **WebGPU against WebGL2:** the village page draws with WebGPU at `/dev/village?gpu=webgpu`. No player downloads it. Two options make the work heavier for both, as at the normal load they may just reach the limit of the screen:
 
@@ -180,7 +178,7 @@ To compare them on an Android phone:
 
 Test on phones from step 0. A fast laptop hides slow drawing and small buttons.
 
-For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then connect the phone as below and open `/dev/renderer` for 2D or `/dev/village` for 3D. It serves a minified build on port 5173, so the load time means something. It already serves your Wi-Fi network, so skip `dev:lan` in the table. The `dev` server does not minify, so its load time says nothing about the game.
+For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then connect the phone as below and open `/dev/village`. It serves a minified build on port 5173, so the load time means something. It already serves your Wi-Fi network, so skip `dev:lan` in the table. The `dev` server does not minify, so its load time says nothing about the game.
 
 | Phone | How | Good to know |
 |---|---|---|
@@ -199,7 +197,7 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run dev:lan` | Same as `dev`, and other devices on your network can connect |
 | `bun run build` | Builds the client for production |
 | `bun run phone-test` | Builds and serves a minified client with the dev pages, for the phone test |
-| `bun run size` | After `build`, fails if stage 1-1 needs more than 100 KB of gzipped JavaScript in 2D or 112 KB in 3D, if stage 2-1 needs more than 144 KB in 2D or 140 KB in 3D, stage 3-1 more than 177 KB or 145 KB, stage 4-1 more than 212 KB or 162 KB, stage 5-1 more than 172 KB in 3D, or stage 6-1 more than 160 KB in 3D, or if a 3D model is over its limit: 600 KB gzipped for the village, 560 KB for the two files of the market together, 360 KB each for the bakery, the minimarket and the hypermarket, 260 KB each for the people of the first two and of the branches, 300 KB for those of the hypermarket, 160 KB for the shop of each city, and 200 KB for any other. It also fails if a picture of the story, the choice, the title or a badge is over 220 KB, or 300 KB for its large size |
+| `bun run size` | After `build`, fails if stage 1-1 needs more than 112 KB of gzipped JavaScript, stage 2-1 more than 140 KB, stage 3-1 more than 145 KB, stage 4-1 more than 162 KB, stage 5-1 more than 172 KB, or stage 6-1 more than 160 KB, or if a 3D model is over its limit: 600 KB gzipped for the village, 560 KB for the two files of the market together, 360 KB each for the bakery, the minimarket and the hypermarket, 260 KB each for the people of the first two and of the branches, 300 KB for those of the hypermarket, 160 KB for the shop of each city, and 200 KB for any other. It also fails if a picture of the story, the choice, the title or a badge is over 220 KB, or 300 KB for its large size |
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |

@@ -1,9 +1,8 @@
 // What the packing of an order shows (design: BakeryShiftScreen). Pure: the view draws the trays and
-// the box, and the canvas draws the closed boxes where these say.
+// the box, and the village draws the closed boxes and the bag that `holds` counts.
 import { nextTray, packed } from "@laris/game/bread";
 import type { BoxAction, Customer } from "@laris/game/customer";
 import { present } from "../../present";
-import type { Layout } from "../../shift/layout";
 import { isWaiting } from "../../shift/moments";
 import type { Moments } from "../../shift/moments";
 
@@ -68,23 +67,7 @@ export function solve(customer: Customer, right: boolean): BoxAction | undefined
   return tray < 0 ? undefined : { kind: "fillBox", tray };
 }
 
-// A closed box is 62 wide and 48 high.
-const GIFT = 62 / 64;
-
-// At the customer's left: behind the counter, or in front of it with what they take.
-function spots({ wide, feet, front, view, counter }: Layout) {
-  const left = feet.x - front / 2;
-  return {
-    behind: { x: left - (wide ? 56 : 44), y: view.height - 143 - counter },
-    before: { x: left - (wide ? 50 : 42), y: view.height - (wide ? 70 : 62) },
-  };
-}
-
-// Closed boxes one on the other: left, top and scale of each. `y` is under the first.
-const stack = (count: number, x: number, y: number) =>
-  Array.from({ length: count }, (_, i) => [x, y - (46 + 48 * i) * GIFT, GIFT] as const);
-
-// Closed boxes and a bag, for both looks. `green` is there while the trays are: no bag then, and the
+// Closed boxes and a bag. `green` is there while the trays are: no bag then, and the
 // green box is still in front of the player.
 export function holds(customer: Customer, green?: boolean) {
   const boxes = customer.packing?.boxes ?? 0;
@@ -95,31 +78,4 @@ export function holds(customer: Customer, green?: boolean) {
   // Until they pay, the boxes are open on the counter. One who gave up takes nothing.
   const closed = !isWaiting(customer) && customer.phase !== "gaveUp";
   return { boxes: closed ? boxes : 0, bag: pieces > boxes * BOX };
-}
-
-// What they take, `pushed` from 0 to 1 of the way to them. `bag` is how far the boxes move the bag,
-// null with nothing loose.
-export function parcel(
-  layout: Layout,
-  customer: Customer,
-  pushed: number,
-  tucked: boolean,
-  green?: boolean,
-) {
-  const { boxes, bag } = holds(customer, green);
-  const { behind, before } = spots(layout);
-  if (green !== undefined) {
-    return { bag: null, gifts: stack(boxes, behind.x, behind.y) };
-  }
-  const to = tucked ? behind : before;
-  // With boxes it stands further right.
-  const aside = customer.packing?.boxes ? 32 : 0;
-  return {
-    bag: bag ? aside : null,
-    gifts: stack(
-      boxes,
-      behind.x + (to.x - behind.x) * pushed,
-      behind.y + (to.y - behind.y) * pushed,
-    ),
-  };
 }

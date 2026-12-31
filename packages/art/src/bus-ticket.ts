@@ -13,7 +13,6 @@ const circle = (x: number, r: number, fill: Color): Path => ({
 
 export const busTicket: Drawing = {
   box: [-46, -66, 94, 78],
-  pivot: [0, 0],
   paths: [
     { d: "M-42 4A46 7 0 1 0 50 4 46 7 0 1 0 -42 4Z", fill: ["shade-spot", 0.55] },
     { d: "M-42 -38C-42 -44 -38 -46 -34 -46H34C40 -46 44 -42 44 -36V0H-42Z", fill: "paper" },

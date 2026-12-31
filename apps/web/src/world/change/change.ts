@@ -1,11 +1,9 @@
 // What a world with change adds to the shift screen. It loads with the world's set.
-import type { Drawing } from "@laris/art/format";
 import { changeDue, totalOf } from "@laris/game/customer";
-import type { Customer, Look } from "@laris/game/customer";
+import type { Customer } from "@laris/game/customer";
 import type { Money } from "@laris/game/money";
 import type { StageId } from "@laris/game/stages";
 import { m } from "../../paraglide/messages.js";
-import type { Layout } from "../../shift/layout";
 import type { ChangeStep } from "../../shift/moments";
 import type { PlaytestEvent } from "../../playtest/playtest";
 import { play } from "../../sound/sound";
@@ -17,16 +15,6 @@ import { changeHelp } from "./help";
 import { stepOf } from "./step";
 import { keyed } from "./tray";
 import type { Tray } from "./tray";
-
-// The note in the customer's hand, in place of World 1's, the open hands and the notes on the
-// counter. Another world adds its own.
-export type ChangeDrawings = {
-  readonly held: Readonly<Record<number, Drawing>>;
-  readonly art: {
-    readonly hands: Partial<Record<Look, Drawing>>;
-    readonly notes: Readonly<Record<number, Drawing>>;
-  };
-};
 
 // What the screen knows while change is given.
 type Now = {
@@ -113,14 +101,5 @@ export const change = {
       try: before.changeMisses + 1,
       right,
     });
-  },
-  // The bag beside the note, and behind the counter while the drawer is open (mockup's numbers).
-  bags({ wide, feet, front, view, counter, bag }: Layout) {
-    const left = feet.x - front / 2;
-    return {
-      waiting: bag.waiting,
-      given: { x: left - 14, y: view.height - (wide ? 70 : 62) },
-      tucked: { x: left - (wide ? 34 : 30), y: view.height - 144 - counter },
-    };
   },
 };

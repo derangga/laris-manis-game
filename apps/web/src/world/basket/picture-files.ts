@@ -1,4 +1,4 @@
-// The pictures of the 3D look, rendered in Blender at twice their size on the page.
+// The pictures of the goods and the belt, rendered in Blender at twice their size on the page.
 import apel from "./pictures/apel.webp";
 import belt from "./pictures/belt.webp";
 import beras from "./pictures/beras.webp";

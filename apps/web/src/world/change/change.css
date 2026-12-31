@@ -1,16 +1,9 @@
-/* The drawer, the tray and the note (the mockup's Money drawer, tray and counting). */
-.change-note,
+/* The drawer and the tray (the mockup's Money drawer, tray and counting). */
 .change-amount,
 .change-on-tray,
-.change-in,
-.shift .change-hand {
+.change-in {
   position: absolute;
   z-index: var(--layer-ui);
-}
-.change-note {
-  bottom: 56px;
-  display: flex;
-  align-items: center;
 }
 .change-on-tray {
   bottom: 93px;
@@ -19,13 +12,6 @@
   bottom: 0;
   z-index: var(--layer-top);
   transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-}
-.shift .change-hand {
-  z-index: var(--layer-top);
-  pointer-events: none;
-}
-.change-slide {
-  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .change-cash {
   display: block;
@@ -130,45 +116,29 @@
 /* Nenek's blocks, in her bubble. */
 .change-count {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  flex-flow: row wrap;
+  gap: 2px var(--space-8);
 }
 .change-count-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 2px;
 }
 .change-count-row {
   display: flex;
-  gap: var(--space-2);
+  gap: 1px;
 }
 .change-count-block {
-  width: 14px;
+  width: 8px;
   height: 15px;
   border-radius: var(--radius-block);
 }
 .change-count-block:nth-child(5) {
   margin-right: var(--space-4);
 }
-:is(.change-count-small, .change-count-low) .change-count-row {
-  gap: 1px;
-}
-:is(.change-count-small, .change-count-low) .change-count-block {
-  width: 8px;
-}
-.change-count-low {
-  flex-flow: row wrap;
-  gap: 2px var(--space-8);
-}
-.change-count-low .change-count-rows {
-  gap: 2px;
-}
-.change-count-low .change-count-text {
+.change-count .change-count-text {
   order: -1;
   flex-basis: 100%;
-  padding-top: 0;
-}
-.change-count .change-count-text {
   padding-top: var(--space-4);
   font-size: 16px;
   white-space: pre;
@@ -182,16 +152,12 @@
   .change-in {
     transform: translateY(100%);
   }
-  .change-slide {
-    transform: translate(-80px, -34px);
-  }
   .change-piece {
     transform: translateY(46px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .change-in,
-  .change-slide,
   .change-piece,
   .change-money {
     transition: none;

@@ -1,4 +1,4 @@
-// The sum that Nenek does in her head, in a bubble. It is the same in 2D and in the village.
+// The sum that Nenek does in her head, in a bubble over the picture.
 import { egg } from "@laris/art/goods";
 import { candy, thoughtBubble } from "@laris/art/opening";
 import { For } from "solid-js";
@@ -13,7 +13,7 @@ export type Text = {
   readonly size: number;
 };
 
-export type Scene = { layers: Array<Layer>; texts: Array<Text> };
+type Scene = { layers: Array<Layer>; texts: Array<Text> };
 
 // Nenek's sum with its bubble's top left at (left, top), as ThoughtBubble of the mockup.
 export function sum(left: number, top: number, small: boolean): Scene {

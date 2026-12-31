@@ -1,8 +1,4 @@
-import { jarBack, jarCoins, jarPool } from "@laris/art/jar";
-import { hypermarketBadge } from "@laris/art/hypermarket-badge";
-import { hypermarketJarFront } from "@laris/art/hypermarket-jar";
 import { halfMark, rushMark, speaker } from "@laris/art/hypermarket-marks";
-import { hypermarketClosedSign } from "@laris/art/hypermarket-sign";
 import bola from "../../world/deal/pictures/bola.webp";
 import buku from "../../world/deal/pictures/buku.webp";
 import kaus from "../../world/deal/pictures/kaus.webp";
@@ -25,8 +21,6 @@ const goodsView = (kind: string, picture: string, width: number): ArtView => ({
   picture,
 });
 
-const jar = (coins: number) => [jarPool, jarBack, ...jarCoins.slice(0, coins), hypermarketJarFront];
-
 export const hypermarket: ReadonlyArray<ArtGroup> = [
   {
     title: "Hypermarket goods",
@@ -43,16 +37,6 @@ export const hypermarket: ReadonlyArray<ArtGroup> = [
       alone("speaker 26", [speaker], 26),
       alone("speaker 46", [speaker], 46),
       alone("rush mark 26", [rushMark], 26),
-      alone("hypermarket closed sign", [hypermarketClosedSign], 92),
-    ],
-  },
-  {
-    title: "Hypermarket jar and badge",
-    background: "cream",
-    views: [
-      ...[0, 5, 12].map((coins) => alone(`hypermarket jar ${coins}`, jar(coins), 84)),
-      alone("hypermarket badge 164", [hypermarketBadge], 164),
-      alone("hypermarket badge 58", [hypermarketBadge], 58),
     ],
   },
 ];

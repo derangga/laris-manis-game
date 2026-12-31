@@ -465,14 +465,6 @@ button.lm-item {
   width: 100%;
   height: 100%;
 }
-.lm-shadowed {
-  position: relative;
-}
-.lm-shadowed > svg {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
 
 /* Shift screen */
 .lm-screen {
@@ -826,19 +818,6 @@ button.lm.lm-player-face {
   transform-origin: 50% 100%;
   animation: lm-breathe 3.2s ease-in-out infinite;
 }
-.lm .blink {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: lm-blink 4.6s linear infinite;
-}
-.lm .tail {
-  transform-origin: 104px 104px;
-  animation: lm-tail 2.4s ease-in-out infinite;
-}
-.lm .wave {
-  transform-origin: 143px 192px;
-  animation: lm-wave 0.7s ease-in-out infinite;
-}
 .lm-hang {
   transform-origin: 50% 0;
   animation: lm-hang 4s ease-in-out infinite;
@@ -871,34 +850,6 @@ button.lm.lm-player-face {
 @keyframes lm-breathe {
   50% {
     transform: scaleY(1.014);
-  }
-}
-@keyframes lm-blink {
-  0%,
-  95%,
-  100% {
-    transform: scaleY(1);
-  }
-  97.5% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes lm-tail {
-  0%,
-  100% {
-    transform: rotate(-5deg);
-  }
-  50% {
-    transform: rotate(9deg);
-  }
-}
-@keyframes lm-wave {
-  0%,
-  100% {
-    transform: rotate(-7deg);
-  }
-  50% {
-    transform: rotate(12deg);
   }
 }
 @keyframes lm-hang {

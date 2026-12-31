@@ -92,7 +92,7 @@ function StepList(props: { numbers: ReadonlyArray<number> }) {
   );
 }
 
-export function BranchBlocks(props: { help: Help; compact: boolean }) {
+export function BranchBlocks(props: { help: Help }) {
   const own = () => (props.help.kind === "own" ? props.help : null);
   const bar = () => {
     const drawing = own()?.drawing;
@@ -113,7 +113,7 @@ export function BranchBlocks(props: { help: Help; compact: boolean }) {
   return (
     <Show
       when={bar() || fives() || boxes() || steps()}
-      fallback={<NenekBlocks help={props.help} compact={props.compact} />}
+      fallback={<NenekBlocks help={props.help} />}
     >
       <div class="nenek-drawing">
         <Show when={bar()}>

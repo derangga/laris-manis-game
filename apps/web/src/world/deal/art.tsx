@@ -4,8 +4,8 @@ import type { ItemKind } from "@laris/game/stages";
 import { present } from "../../present";
 import nenek from "../../ui/nenek.webp";
 import type { BasketArt } from "../basket/art";
-import { solidBasketArt } from "../basket/solid-art";
-import { belt, goodsPictures, scannerPictures, wrap } from "../basket/solid-pictures";
+import { basketPictures } from "../basket/picture-art";
+import { belt, goodsPictures, scannerPictures, wrap } from "../basket/picture-files";
 import type { dealGoods } from "./goods";
 import bola from "./pictures/bola.webp";
 import buku from "./pictures/buku.webp";
@@ -43,11 +43,11 @@ export const PICTURES = [
 ];
 
 export const dealArt: BasketArt = {
-  ...solidBasketArt,
+  ...basketPictures,
   // The box of the drawing is 78 x 80.
   Piece: (props) => (
     <img
-      class="basket-solid-piece"
+      class="basket-piece"
       src={present(byKind[props.kind], `the picture of ${props.kind}`)}
       alt=""
       style={{ width: `${props.width}px`, height: `${(props.width * 80) / 78}px` }}

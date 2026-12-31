@@ -1,4 +1,4 @@
-// What a look draws of the bread. The views place, name and animate it themselves.
+// The pictures of the bread. The views place, name and animate it themselves.
 import type { ItemKind } from "@laris/game/stages";
 import type { Element } from "solid-js";
 import { present } from "../../present";

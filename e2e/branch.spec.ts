@@ -1,4 +1,4 @@
-// From a finished hypermarket into the branches, which are only 3D.
+// From a finished hypermarket into the branches.
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { endShift, shiftToReport, solveReport, tapWhenReady } from "./play";
@@ -162,7 +162,7 @@ test("a failed 6-4 plays no ending", async ({ page }) => {
   await start(page, BEFORE_HOME);
   await tap(page, /^Jakarta 6-4, /);
   await tap(page, "Mulai");
-  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(page.locator(".shift")).toBeVisible();
   await endShift(page);
   await endShift(page);
   await tap(page, "Peta");
@@ -186,7 +186,7 @@ test("Main lagi keeps the ending for when the child leaves", async ({ page }) =>
   await start(page, BEFORE_HOME);
   await passHome(page, 2);
   await tap(page, "Main lagi");
-  await expect(page.locator(".shift-solid")).toBeVisible();
+  await expect(page.locator(".shift")).toBeVisible();
   await expect(scene(page)).toHaveCount(0);
   await tap(page, "Jeda");
   await tap(page, "Peta");
@@ -273,7 +273,7 @@ test.describe("the ending with a download that fails", () => {
 
     await tap(page, /^Bandung 6-1, /);
     await tap(page, "Mulai");
-    await expect(page.locator(".shift-solid")).toBeVisible();
+    await expect(page.locator(".shift")).toBeVisible();
     await endShift(page);
     await endShift(page);
     await tap(page, "Peta");

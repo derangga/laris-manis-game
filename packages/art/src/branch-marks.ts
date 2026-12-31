@@ -4,7 +4,6 @@ import type { Drawing } from "./format";
 // The round mark of an item with a discount in percent. The digits are lines, as a drawing has no text.
 const percentDrawing = (digits: string, sign: string): Drawing => ({
   box: [0, 0, 40, 40],
-  pivot: [20, 20],
   paths: [
     {
       d: "M1.5 20A18.5 18.5 0 1 0 38.5 20 18.5 18.5 0 1 0 1.5 20Z",
@@ -40,7 +39,6 @@ export const percentMark = (percent: keyof typeof PERCENTS): Drawing => PERCENTS
 // A cowrie shell, the money for some prices in Bali.
 export const shell: Drawing = {
   box: [-15, -14, 30, 28],
-  pivot: [0, 0],
   paths: [
     {
       d: "M0 10C-6 10 -14 2 -14 -4C-14 -11 -6 -13 0 -13S14 -11 14 -4C14 2 6 10 0 10Z",

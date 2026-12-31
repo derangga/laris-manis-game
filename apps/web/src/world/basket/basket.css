@@ -57,44 +57,40 @@
   width: 100%;
   height: 22px;
 }
-.basket-wrap,
+/* The pictures of the village. A tap or a drag is the button's, never a picture's. */
+.basket-piece,
+.basket-scanner-picture,
+.basket-belt-picture {
+  pointer-events: none;
+}
 .basket-piece {
   display: block;
 }
-/* The pictures of the 3D look. A tap or a drag is the button's, never a picture's. */
-.basket-solid-piece,
-.basket-solid-scanner,
-.basket-solid-belt {
-  pointer-events: none;
-}
-.basket-solid-piece {
-  display: block;
-}
-.basket-solid-wrap {
+.basket-wrap {
   box-sizing: border-box;
   border: 16px solid transparent;
   pointer-events: none;
 }
-.basket-solid-scanner {
+.basket-scanner-picture {
   position: absolute;
   inset: 0;
   width: 54px;
   height: 92px;
 }
-/* At the height of the canvas's belt. It cuts the picture at the edge of the screen. */
-.basket-solid-belt {
+/* It cuts the picture of the belt at the edge of the screen. */
+.basket-belt-picture {
   position: absolute;
   bottom: 42px;
   left: 0;
   height: 52px;
   overflow: hidden;
 }
-.basket-solid-belt img {
+.basket-belt-picture img {
   position: absolute;
   right: 0;
   max-width: none;
 }
-.basket-solid-nenek {
+.basket-nenek-picture {
   display: block;
   aspect-ratio: 100 / 130;
 }

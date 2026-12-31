@@ -1,14 +1,10 @@
 // Every position of the shift screen, in design units (CSS pixels on the approved phone).
 // The arithmetic is the mockup's: ShiftScreen.
-import type { Sprite } from "@laris/renderer/sprite";
 import { PANEL_WIDTH, screenFor } from "../ui/screen";
 
 export { PANEL_WIDTH };
 // The smallest thing a player taps, in CSS pixels (rules: Layout).
 export const SMALLEST = 48;
-
-// Waiting customers are this much of the served one (rules: Layout).
-export const QUEUE_SIZE = 0.68;
 
 export type Point = { readonly x: number; readonly y: number };
 export type Rect = Point & { readonly width: number; readonly height: number };
@@ -31,8 +27,8 @@ export type Guide = {
   readonly paying?: number;
 };
 
-// Where things are while change is given, in a view that draws the note and the open hand itself and
-// looks from another place then.
+// Where things are while change is given, when the village draws the note and the open hand and looks
+// from another place.
 export type ChangeLayout = {
   readonly bubble: Bubble;
   readonly hint: {
@@ -48,8 +44,8 @@ export type ChangeLayout = {
   readonly hand: Point;
 };
 
-// Two queues in a view that is not flat, where the page has what belongs to their people. By queue:
-// the left one, then the right one.
+// Two queues, where the page has what belongs to their people. By queue: the left one, then the right
+// one.
 export type SidesLayout = {
   readonly picks: readonly [Rect, Rect];
   // The middle and the top of each patience bar during the choice, and of the one beside an order.
@@ -70,21 +66,15 @@ export type Tips = {
   readonly items: ReadonlyArray<Point>;
   readonly answer: Point;
   readonly ok: Point;
-  // Only where the canvas does not draw the hand on the money.
+  // On the money they hold out.
   readonly money?: Point;
 };
 
-// What a tap on the canvas can hit, as hit() takes it: the items in their order, and the money.
-const target = ({ x, y, width, height }: Rect): Sprite => ({
-  tile: { box: [0, 0, width, height], pivot: [0, 0], paths: [] },
-  x,
-  y,
-});
-
-// A world with an order of its own has its items in the DOM.
+// What a tap on the canvas can hit, as hit() takes it. A world with an order of its own has its items
+// in the DOM.
 export const targetsOf = (layout: Layout, { order }: { readonly order?: object | undefined }) => ({
-  items: order ? [] : layout.items.map(target),
-  money: target(layout.money),
+  items: order ? [] : layout.items,
+  money: layout.money,
 });
 
 // The sizes of one item on the counter, tighter for more than three.
@@ -116,27 +106,16 @@ export function layoutFor(width: number, height: number, count: number, waiting 
   const middle = (wide ? 66 : 48) + phoneFront / 2;
   const left = middle - front / 2;
   const feet = { x: middle, y: up(146 + counter) };
-  // Bubbles and the money pile end where they do on the phone, so words wrap the same and Oyen
-  // stays clear. The edge of a larger customer goes under them.
+  // Bubbles and the money pile end where they do on the phone, so words wrap the same. The edge of a
+  // larger customer goes under them.
   const phoneRight = middle + phoneFront / 2;
   // The middle of the note they hold out.
   const pay = { x: left + (front * 151) / 160, y: up(146 + counter - (46 * front) / 160) };
 
-  // The middles of those who wait, the next one first, and where one comes in from or goes home
-  // to. A crowd closes up, and the bubble goes higher on a wide phone (rules: Layout). So does it
-  // over a cake, which leaves room for only one on a small phone.
-  const waiter = front * QUEUE_SIZE;
+  // How many are seen behind the one at the station: a wedding cake leaves room for only one on a
+  // small phone. A crowd and a cake make the bubble go higher on a wide phone (rules: Layout).
   const behind = cake && !wide ? 1 : waiting;
-  let apart = waiter - 4;
-  if (behind > 2) {
-    apart = wide ? 66 : 43;
-  }
   const wideBubble = cake || behind > 2 ? 56 : 100;
-  const queue = Array.from(
-    { length: behind },
-    (_, i) => scene - waiter / 2 + 2 - (behind - 1 - i) * apart,
-  );
-  const offstage = scene + waiter;
   // PatienceBar, in front of the customer at the edge of the counter.
   const meterWidth = wide ? 90 : 72;
   const meter = { x: feet.x - meterWidth / 2, y: up(137 + counter + 26) };
@@ -153,9 +132,6 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     height: itemHeight,
   }));
 
-  const oyenWidth = small ? 108 : 118;
-  const oyen = { x: scene - (wide ? 14 : 0) - oyenWidth, y: up(36 + oyenWidth), width: oyenWidth };
-  const pile = { x: phoneRight + (wide ? 34 : 2), y: up(56 + 62) };
   // Nenek's bubble ends this far from the right edge of the scene.
   const hintRight = 8 + (wide ? 96 : 86);
 
@@ -186,22 +162,12 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     scale,
     view,
     scene,
-    counter,
-    front,
-    feet,
-    pay,
-    queue,
-    offstage,
+    behind,
     meter,
     small,
     items,
-    artWidth,
-    // Under the art: the price tag and the gap above it.
-    artBottom: up(51),
     money: { x: pay.x - 44, y: pay.y - 38, width: 88, height: 76 },
     bubble,
-    // The middle of her feet. Her 100 x 130 box is 8 from the right edge, on every phone.
-    nenek: { x: scene - 58, y: feet.y },
     // Her bubble. It grows down from the top on a small phone, and up beside her on a wide one.
     hint: {
       right: hintRight,
@@ -211,23 +177,14 @@ export function layoutFor(width: number, height: number, count: number, waiting 
     },
     guide,
     tips,
-    oyen,
-    // Its left edge and bottom, waiting in front of Oyen and then with the customer.
-    bag: {
-      waiting: { x: oyen.x - 5, y: up(36 + (oyenWidth * 2) / 118) },
-      given: { x: left - 14, y: up(wide ? 62 : 70) },
-    },
-    pile,
-    // PaidAmount, beside the 74 wide pile.
-    amount: { x: pile.x + 88, y: up(56 + 54) },
-    // Absent: ChangeView draws the note and the hand.
+    // PaidAmount, beside the 74 wide pile of notes.
+    amount: { x: phoneRight + (wide ? 34 : 2) + 88, y: up(56 + 54) },
+    // The next four come from the village, which knows where its things are.
     change: undefined as ChangeLayout | undefined,
-    // Absent: the two are where the flat screen has them.
     sides: undefined as SidesLayout | undefined,
-    // Where the name of a new customer ends, from the right and the bottom of the scene. Absent: over
-    // their bubble.
+    // Where the name of a new customer ends, from the right and the bottom of the scene.
     name: undefined as { readonly right: number; readonly bottom: number } | undefined,
-    // Nenek's left side, eyes and top in the profit report, which only 3D has.
+    // Nenek's left side, eyes and top in the profit report.
     report: undefined as
       | { readonly left: number; readonly eyes: number; readonly top: number }
       | undefined,

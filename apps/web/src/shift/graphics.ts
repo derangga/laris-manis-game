@@ -1,5 +1,5 @@
-// A browser may take the graphics of a canvas away, and give them back. 2D and 3D both draw on one, and
-// their renderers build themselves again. This only tells the shift.
+// A browser may take the graphics of a canvas away, and give them back. The renderer builds itself
+// again. This only tells the shift.
 export function watchGraphics(
   canvas: EventTarget,
   // They may be gone already, taken on the map.

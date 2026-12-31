@@ -1,23 +1,15 @@
 // The badge of a world, as BadgeScreen of the mockup: two customers and Nenek cheer.
 import { badge } from "@laris/art/badge";
-import { confetti, nenekCheer } from "@laris/art/cheer";
-import { eyes, faceHappy, regulars } from "@laris/art/regulars";
-import type { Look } from "@laris/game/customer";
-import { createUniqueId, onSettled, Show, untrack } from "solid-js";
+import { confetti } from "@laris/art/cheer";
+import { createUniqueId, onSettled, untrack } from "solid-js";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
-import { present } from "../present";
 import { SavingsJar } from "../result/SavingsJar";
-import { flatFor } from "../shift/view";
 import { play } from "../sound/sound";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
-import { at, Layers } from "../ui/layers";
-import { Oyen } from "../ui/Oyen";
 import { ScaledScreen } from "../ui/ScaledScreen";
-import { shop } from "../ui/shop";
 import { VillagePicture } from "../ui/VillagePicture";
-import type { Still } from "../ui/VillagePicture";
 import type { WorldSet } from "../world/set";
 // The jar's count, the confetti and the stage are those of the results.
 import "../result/result.css";
@@ -27,28 +19,15 @@ import large from "./warung-large.webp";
 import picture from "./warung.webp";
 
 const TOP = "xMidYMin slice";
-// Where the two who cheer stand on a small and on a wide phone.
-const PLACES = [
-  [-2, 20],
-  [80, 134],
-] as const;
-const WARUNG = { art: badge, title: m.badge_title, people: ["ibu", "kid"] } as const;
-const WARUNG_STILL: Still = { picture, large, name: "badge" };
+const WARUNG = {
+  art: badge,
+  title: m.badge_title,
+  village: { picture, large, name: "badge" },
+} as const;
 
-// A customer without arms, `width` wide in their 160 x 200 frame.
-const customer = (people: NonNullable<WorldSet["people"]>, who: Look, width: number) => {
-  const { torso, head, cover } = present(people[who], "a customer of the badge");
-  return at([torso, head, eyes, faceHappy, cover], 0, 0, width / 160);
-};
-
-// `set` is of the badge's world. Absent: World 1.
 export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => void }) {
   const set = untrack(() => props.set);
   const won = set?.badge ?? WARUNG;
-  // The screen as a picture, in which everyone who cheers is. Absent: it is drawn.
-  const given = set?.badge ? set.badge.village : WARUNG_STILL;
-  // Absent with `?look=2d`, which draws the screen in 2D.
-  const village = flatFor(set?.map?.world.stages[0] ?? "1-1") ? undefined : given;
   const titleId = createUniqueId();
   const lineId = createUniqueId();
   const press = tapGuard();
@@ -66,26 +45,11 @@ export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => vo
     <ScaledScreen>
       {(screen) => {
         const wide = () => screen().wide;
-        // The top of the counter.
-        const behind = () => (wide() ? 90 : 82);
-        const peopleWidth = () => (wide() ? 128 : 94);
         const badgeWidth = () => (wide() ? 164 : 140);
-        const nenekWidth = () => (wide() ? 142 : 104);
         return (
           <>
-            {village ? (
-              <VillagePicture {...village} screen={screen()} />
-            ) : (
-              <Layers
-                layers={shop(
-                  screen().view.width,
-                  screen().view.height,
-                  behind() + screen().lift,
-                  false,
-                  set?.shop,
-                )}
-              />
-            )}
+            {/* Everyone who cheers is in it. */}
+            <VillagePicture {...won.village} screen={screen()} />
             <Art drawings={[confetti]} class="result-confetti" preserveAspectRatio={TOP} />
             <div
               class="result-stage"
@@ -96,39 +60,6 @@ export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => vo
                 height: `${screen().base.height}px`,
               }}
             >
-              {(village ? [] : won.people).map((who, index) => (
-                <div
-                  class="lm-abs"
-                  style={{
-                    left: `${present(PLACES[index], "a place to cheer")[wide() ? 1 : 0]}px`,
-                    bottom: `${behind()}px`,
-                    width: `${peopleWidth()}px`,
-                    height: `${peopleWidth() * 1.25}px`,
-                  }}
-                >
-                  <div
-                    class="lm-breathe result-breathe"
-                    style={{ "animation-delay": `${-1.1 * (index + 1)}s` }}
-                  >
-                    <Layers layers={[customer(set?.people ?? regulars, who, peopleWidth())]} />
-                  </div>
-                </div>
-              ))}
-              <Show when={!village}>
-                <div
-                  class="result-nenek"
-                  style={{
-                    left: `${wide() ? 640 : 504}px`,
-                    bottom: `${behind()}px`,
-                    width: `${nenekWidth()}px`,
-                    height: `${nenekWidth() * 1.3}px`,
-                  }}
-                >
-                  <div class="lm-breathe result-breathe">
-                    <Layers layers={[at([nenekCheer], 0, 0, nenekWidth() / 100)]} />
-                  </div>
-                </div>
-              </Show>
               <div
                 class="lm-abs lm-star-in"
                 style={{
@@ -160,11 +91,6 @@ export function BadgeScreen(props: { set: WorldSet | undefined; onDone: () => vo
               <div class="lm-abs" style={{ left: `${wide() ? 90 : 44}px`, bottom: "16px" }}>
                 <SavingsJar stars={12} width={76} {...(set && { color: set.color })} />
               </div>
-              <Show when={!village}>
-                <div class="lm-abs" style={{ right: `${wide() ? 26 : 8}px`, bottom: "14px" }}>
-                  <Oyen width={wide() ? 104 : 90} />
-                </div>
-              </Show>
               <div class="badge-row" style={{ bottom: `${wide() ? 18 : 14}px` }}>
                 <Button onClick={press(() => props.onDone())}>{m.next()}</Button>
               </div>

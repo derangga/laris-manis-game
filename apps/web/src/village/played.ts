@@ -22,7 +22,7 @@ import { stepOf } from "../world/change/step";
 import { MINIMARKET } from "./minimarket-place";
 import { walkMsOf } from "./places";
 
-// As ../shift/ShiftScreen.tsx has it for a view that is not flat. Only the minimarket has two queues.
+// As ../shift/ShiftScreen.tsx has it. Only the minimarket has two queues.
 const TIMES = { exitMs: 1200, walkMs: walkMsOf(present(MINIMARKET.queues, "its two queues")) };
 
 export type Played = { readonly shift: Shift; readonly moments: Moments; readonly now: number };

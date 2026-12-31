@@ -96,15 +96,6 @@
 .shift-hand svg {
   display: block;
 }
-.shift-problem {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: var(--space-24);
-  background: var(--cream);
-  text-align: center;
-}
 /* The same of an order. It grows upward. */
 .shift-over-order {
   position: absolute;
@@ -122,17 +113,17 @@
 }
 /* In a world with a work table, her drawing stands beside her words: there is little room over the
    heads. */
-.shift-solid .shift-hint .lm-speech:has(.nenek-drawing) {
+.shift .shift-hint .lm-speech:has(.nenek-drawing) {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
   column-gap: var(--space-8);
   padding-block: var(--space-6);
 }
-.shift-solid .shift-hint .nenek-drawing {
+.shift .shift-hint .nenek-drawing {
   grid-row: span 3;
 }
-.shift-solid .shift-hint .nenek-drawing ~ * {
+.shift .shift-hint .nenek-drawing ~ * {
   grid-column: 2;
   padding-top: 0;
 }

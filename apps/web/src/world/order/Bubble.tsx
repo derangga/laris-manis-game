@@ -5,6 +5,7 @@ import { STAGES } from "@laris/game/stages";
 import type { Stage } from "@laris/game/stages";
 import { Show } from "solid-js";
 import type { Element } from "solid-js";
+import { present } from "../../present";
 import type { Layout } from "../../shift/layout";
 import { isWaiting } from "../../shift/moments";
 import { SpeechBubble } from "../../ui/SpeechBubble";
@@ -38,14 +39,10 @@ export function OrderBubble(props: { shift: Shift; layout: Layout; children: Ele
   };
   const left = () => props.layout.bubble.x + brim();
   const sign = () => {
-    const { bubble, name: at, wide } = props.layout;
+    const { right, bottom } = present(props.layout.name, "the place of a name sign");
     // Counted from the bottom of the bubble's box, where that is over the heads.
-    return at
-      ? { right: `${at.right}px`, bottom: `${at.bottom - (bubble.bottom ?? 0)}px` }
-      : { left: `${left() + (wide ? 14 : 12)}px`, top: `${bubble.y - 9}px` };
+    return { right: `${right}px`, bottom: `${bottom - (props.layout.bubble.bottom ?? 0)}px` };
   };
-  // The sign over the bubble pushes it down.
-  const drop = () => (name() && !props.layout.name ? 18 : 0);
   return (
     <>
       <Show when={name()}>
@@ -57,7 +54,7 @@ export function OrderBubble(props: { shift: Shift; layout: Layout; children: Ele
       </Show>
       <div
         class="lm-abs order-says"
-        style={{ left: `${left()}px`, top: `${props.layout.bubble.y + drop()}px` }}
+        style={{ left: `${left()}px`, top: `${props.layout.bubble.y}px` }}
       >
         <SpeechBubble maxWidth={props.layout.bubble.maxWidth - (props.layout.wide ? 0 : brim())}>
           {props.children}

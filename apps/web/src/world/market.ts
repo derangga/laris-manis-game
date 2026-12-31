@@ -1,5 +1,4 @@
-// World 2. Loaded only with import(), so nothing here is in the first download. What only the flat
-// look draws is in market-drawings.ts.
+// World 2. Loaded only with import(), so nothing here is in the first download.
 import { marketBadge } from "@laris/art/market-badge";
 import { marketClosedSign } from "@laris/art/market-sign";
 import { PASAR_BADGE } from "../badge/pasar";
@@ -29,7 +28,6 @@ export const goods = {
 
 export const market: WorldSet = {
   goods,
-  drawings: async () => (await import("./market-drawings")).drawnMarket,
   color: "tarp",
   map: marketMap,
   scenes: { map: () => import("../story/market") },
@@ -39,7 +37,6 @@ export const market: WorldSet = {
   badge: {
     art: marketBadge,
     title: m.badge_title_market,
-    people: ["koki", "adik"],
     village: PASAR_BADGE,
   },
   music: "market",

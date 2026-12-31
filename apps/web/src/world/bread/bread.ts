@@ -1,5 +1,4 @@
 // What a world with groups of bread adds to the shift screen. It loads with the world's set.
-import type { Drawing } from "@laris/art/format";
 import type { Customer } from "@laris/game/customer";
 import { packed } from "@laris/game/bread";
 import type { Shift } from "@laris/game/shift";
@@ -8,14 +7,14 @@ import { m } from "../../paraglide/messages.js";
 import { isWaiting } from "../../shift/moments";
 import type { ReceiptState } from "../../ui/Receipt";
 import { OrderBubble } from "../order/Bubble";
-import { askFor, looksOf, sumOfLine, sumReceipt } from "../order/sums";
+import { askFor, sumOfLine, sumReceipt } from "../order/sums";
 import { BreadView } from "./BreadView";
 import { breadOf } from "./goods";
 import { breadGuide } from "./guide";
 import { breadHelp } from "./help";
 import { NenekBlocks } from "./NenekBlocks";
-import { heard, holds, parcel, solve } from "./packing";
-import { solidBreadArt } from "./solid-art";
+import { heard, holds, solve } from "./packing";
+import { breadPictures } from "./picture-art";
 import { WeddingCake } from "./WeddingCake";
 
 // At the wedding a customer says the short names.
@@ -29,9 +28,6 @@ const shortOf = (kind: ItemKind) => SHORT[kind]?.() ?? breadOf(kind).name().toLo
 // The flowers and the cake of the wedding stage.
 export type Wedding = {
   readonly Cake: typeof WeddingCake;
-  // Their drawings, which only the flat look has.
-  readonly Tiers?: Parameters<typeof WeddingCake>[0]["Tiers"];
-  readonly garland?: Drawing;
 };
 
 export const wedding = (stage: StageId): Wedding | undefined =>
@@ -40,7 +36,6 @@ export const wedding = (stage: StageId): Wedding | undefined =>
 export const bread = {
   View: BreadView,
   Bubble: OrderBubble,
-  looks: looksOf,
   // Undefined where the customer says what every customer says.
   said({ stage, index, customer }: Shift) {
     const { items, misses } = customer;
@@ -77,12 +72,11 @@ export const bread = {
   guide: breadGuide,
   help: breadHelp,
   Blocks: NenekBlocks,
-  // What the 3D look draws of the bread: only addresses of pictures, so they are in the base set.
-  solidArt: solidBreadArt,
+  // Only addresses of pictures, so they come with the set.
+  art: breadPictures,
   // Packing (design: BakeryShiftScreen).
   heard,
   holds,
-  parcel,
   solve,
   sum: sumOfLine,
 };

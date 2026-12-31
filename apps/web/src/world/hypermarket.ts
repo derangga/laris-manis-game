@@ -1,4 +1,4 @@
-// World 5, only in 3D. Loaded only with import(), so nothing here is in the first download.
+// World 5. Loaded only with import(), so nothing here is in the first download.
 import { hypermarketBadge } from "@laris/art/hypermarket-badge";
 import { hypermarketClosedSign } from "@laris/art/hypermarket-sign";
 import { notesOf } from "@laris/game/customer";
@@ -49,7 +49,6 @@ export const hypermarket: WorldSet = {
   badge: {
     art: hypermarketBadge,
     title: m.badge_title_hypermarket,
-    people: ["kupon", "kuat"],
     village: HYPERMARKET_BADGE,
   },
   music: "hypermarket",

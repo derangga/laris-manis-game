@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, expect, jest, mock, test } from "bun:test";
 import type * as View from "./view";
 
-// What the village and the 2D look were asked for, and how the next tries go.
+// What the village was asked for, and how the next tries go.
 let asked: Array<string> = [];
 let model: "in" | "missing" | "late" = "in";
 let draws = true;
@@ -9,12 +9,13 @@ let arrive = () => {};
 // The worlds whose memory was given back.
 let freed: Array<string> = [];
 
-const solid = (world: string) => ({
-  solid: { prepare: () => draws, free: () => freed.push(world) },
+const village = (world: string) => ({
+  prepare: () => draws,
+  free: () => freed.push(world),
   world,
 });
 await mock.module("../village/village", () => ({
-  loadSolid: async (world: string) => {
+  loadVillage: async (world: string) => {
     asked.push(`model ${world}`);
     if (model === "missing") {
       throw new Error("A model did not load");
@@ -24,29 +25,20 @@ await mock.module("../village/village", () => ({
         arrive = resolve;
       });
     }
-    return solid(world);
+    return village(world);
   },
   fetchWorld: async () => {},
 }));
-await mock.module("./flat", () => ({
-  flat: { world: "flat" },
-  loadDrawings: async (stage: string) => {
-    asked.push(`flat ${stage}`);
-  },
-}));
 
-const before = { location: globalThis.location, window: globalThis.window };
+const before = { window: globalThis.window };
 afterAll(() => {
   Object.assign(globalThis, before);
 });
 
 // A new visit, as the module keeps what it learned.
 let visits = 0;
-const visit = async (address = "", webgl = true): Promise<typeof View> => {
-  Object.assign(globalThis, {
-    location: { search: address },
-    window: webgl ? { WebGL2RenderingContext: true } : {},
-  });
+const visit = async (webgl = true): Promise<typeof View> => {
+  Object.assign(globalThis, { window: webgl ? { WebGL2RenderingContext: true } : {} });
   return import(`./view?visit=${visits++}`) as Promise<typeof View>;
 };
 // The name of the error that `work` rejects with.
@@ -68,18 +60,18 @@ beforeEach(() => {
   freed = [];
 });
 
-test("slow in World 1: it stays 3D, and every later shift starts light", async () => {
+test("slow in World 1: every later shift starts light", async () => {
   const view = await visit();
   await view.loadView("1-1");
   expect(drawnBy(view, "1-1")).toBe("1");
-  expect(view.lightFor("1-1")).toBe(false);
+  expect(view.lightFor()).toBe(false);
   view.slowDown();
-  expect(view.lightFor("1-1")).toBe(true);
+  expect(view.lightFor()).toBe(true);
   await view.loadView("1-1");
   expect(drawnBy(view, "1-1")).toBe("1");
   await view.loadView("5-1");
   expect(drawnBy(view, "5-1")).toBe("5");
-  expect(view.lightFor("5-1")).toBe(true);
+  expect(view.lightFor()).toBe(true);
   expect(view.endOf("5-1")).toBeDefined();
   expect(asked).toEqual(["model 1", "model 5"]);
 });
@@ -108,21 +100,6 @@ test("a late model is waited for, in World 1 as in World 5", async () => {
   } finally {
     jest.useRealTimers();
   }
-});
-
-test("a model that arrives after a 2D stage opened is freed", async () => {
-  const view = await visit("?look=2d");
-  await view.loadView("1-1");
-  model = "late";
-  const opening = rejection(view.loadView("5-1"));
-  while (asked.length === 1) {
-    await Promise.resolve();
-  }
-  view.viewFor("1-1");
-  arrive();
-  // Whoever waited for it has no view, as before.
-  expect(await opening).toBe("Error");
-  expect(freed).toEqual(["5"]);
 });
 
 test("a model that arrives after a newer world was asked for is freed", async () => {
@@ -159,7 +136,7 @@ test.each(["1-1", "5-1"] as const)(
 test.each(["1-1", "5-1"] as const)(
   "without WebGL2 %s cannot be drawn, and asks for no model",
   async (stage) => {
-    const view = await visit("", false);
+    const view = await visit(false);
     expect(await rejection(view.loadView(stage))).toBe("CannotDraw");
     expect(asked).toEqual([]);
   },
@@ -178,17 +155,3 @@ test.each(["1-1", "5-1"] as const)(
     expect(asked).toEqual([`model ${stage[0]}`, `model ${stage[0]}`]);
   },
 );
-
-test("the address of 2D draws World 1 in 2D, even without WebGL2, and World 5 in 3D", async () => {
-  const view = await visit("?look=2d", false);
-  expect(view.flatFor("1-1")).toBe(true);
-  expect(view.flatFor("5-1")).toBe(false);
-  await view.loadView("1-1");
-  expect(drawnBy(view, "1-1")).toBe("flat");
-  view.slowDown();
-  expect(view.lightFor("1-1")).toBe(false);
-  const three = await visit("?look=2d");
-  await three.loadView("5-1");
-  expect(drawnBy(three, "5-1")).toBe("5");
-  expect(asked).toEqual(["flat 1-1", "model 5"]);
-});

@@ -1,23 +1,23 @@
 // The village behind a screen, on the one canvas that the shift draws on too.
 import { createEffect, onSettled, untrack } from "solid-js";
 import type { StageId } from "@laris/game/stages";
-import type { Backdrop, Solid } from "../shift/view";
+import type * as View from "../shift/view";
 import type { Screen } from "./screen";
 import "./village.css";
 
 export function Village(props: {
-  solid: Solid;
-  backdrop: Backdrop;
+  village: View.Village;
+  backdrop: View.Backdrop;
   screen: Screen;
   // Of a result.
   stage?: StageId;
   served?: number;
   onFail: () => void;
 }) {
-  const { solid, backdrop, stage, served } = untrack(() => ({ ...props }));
-  let open: ReturnType<Solid["openBackdrop"]>;
+  const { village, backdrop, stage, served } = untrack(() => ({ ...props }));
+  let open: ReturnType<View.Village["openBackdrop"]>;
   onSettled(() => {
-    open = solid.openBackdrop(backdrop, stage, served);
+    open = village.openBackdrop(backdrop, stage, served);
     if (!open) {
       props.onFail();
       return;
@@ -31,5 +31,5 @@ export function Village(props: {
     () => props.screen,
     ({ scale }) => open?.resize(scale),
   );
-  return <div class="village">{solid.canvas}</div>;
+  return <div class="village">{village.canvas}</div>;
 }

@@ -32,7 +32,7 @@ for name,make in BREADS.items():
     cam.location+=right*(x0+x1)/2+up*(y0+(H/2-H*3/80)/unit)
     save(name,W,H); clear_goods()
 
-# ---- the plate, tray and boxes: from straight above, in the CSS pixels of packages/art/src/bakery-packing.ts ----
+# ---- the plate, tray and boxes: from straight above, in the CSS pixels of the page ----
 def card(x,y,wd,hg,r,z,color,bevel=2.):
     "a rounded slab of wd x hg pixels, its top left corner at (x,y) of the drawing, its top at height z"
     pts=[]

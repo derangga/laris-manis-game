@@ -12,15 +12,15 @@ import { m } from "../paraglide/messages.js";
 import { present } from "../present";
 import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
-import { asked2d, fetchAhead, flatFor } from "../shift/view";
+import { fetchAhead } from "../shift/view";
 import { BackButton } from "../ui/BackButton";
 import { tapGuard } from "../ui/guard";
-import { fill, Layers } from "../ui/layers";
+import { Layers } from "../ui/layers";
 import { ScaledScreen } from "../ui/ScaledScreen";
 import type { Screen } from "../ui/screen";
 import { StageSign } from "../ui/StageSign";
-import type { CityName, Road, WorldMap } from "../world/set";
-import { badgeLayer, BOX, handLayer, scenery } from "./art";
+import type { CityName, WorldMap } from "../world/set";
+import { badgeLayer, BOX, handLayer } from "./art";
 import { MapGate } from "./MapGate";
 import { MapStage } from "./MapStage";
 import { PlayerButton } from "./PlayerButton";
@@ -75,17 +75,13 @@ export function MapScreen(props: {
   const nameId = createUniqueId();
   let region!: HTMLElement;
 
-  // A road in the look of the village has the child on it. A map never changes its world.
-  const village = untrack(() =>
-    flatFor(props.map.world.stages[0]) ? undefined : props.map.village,
+  // A map never changes its world.
+  const village = untrack(() => props.map.village);
+  const way = roadOf(
+    village.way,
+    untrack(() => props.map.spots),
+    untrack(() => props.map.firstLeft),
   );
-  const way =
-    village &&
-    roadOf(
-      village.way,
-      untrack(() => props.map.spots),
-      untrack(() => props.map.firstLeft),
-    );
   // The models of the next world, once the child can go there and this map has all its pictures.
   // The last world has a model for each city, and asks for the newest one.
   const comeAhead = () =>
@@ -99,34 +95,21 @@ export function MapScreen(props: {
         fetchAhead(after.stages[0]);
       }
     });
-  // World 5 shows the village in `?look=2d` too, but without a walk.
-  const still = asked2d || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const walk =
-    village &&
-    way &&
-    createWalk(untrack(world), way, village.strip, {
-      current: () => map().current,
-      pictures: () => {
-        const loaded = still
-          ? Promise.resolve()
-          : loadWalk(
-              village.strip,
-              untrack(() => props.player),
-            );
-        loaded.then(comeAhead, comeAhead);
-        return loaded;
-      },
-      still,
-    });
-  const [flat, setFlat] = createSignal<Road>();
-  // Only `?look=2d` downloads the drawings of such a road.
-  if (asked2d) {
-    void untrack(() => props.map.flatRoad)?.().then(
-      ({ road }) => setFlat(road),
-      () => {},
-    );
-  }
-  const drawings = () => props.map.road ?? flat();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const walk = createWalk(untrack(world), way, village.strip, {
+    current: () => map().current,
+    pictures: () => {
+      const loaded = still
+        ? Promise.resolve()
+        : loadWalk(
+            village.strip,
+            untrack(() => props.player),
+          );
+      loaded.then(comeAhead, comeAhead);
+      return loaded;
+    },
+    still,
+  });
 
   // A screen reader hears where it is, and Tab goes on to the buttons.
   onSettled(() => region.focus({ preventScroll: true }));
@@ -140,11 +123,6 @@ export function MapScreen(props: {
           const [x, y] = present(props.map.spots[index], "stage spot");
           return { left: place().x(x) + BOX.left, top: place().y(y) + BOX.top };
         };
-        const child = (drawn: Road) => {
-          const { left, top } = corner(map().current);
-          const drop = map().current ? 0 : (props.map.firstDrop ?? 0);
-          return drawn.child.layer(props.player, left, top + drop);
-        };
         return (
           <section
             class="map"
@@ -152,37 +130,22 @@ export function MapScreen(props: {
             aria-labelledby={nameId}
             ref={(element) => (region = element)}
           >
-            {village && way && walk && (
-              <>
-                <VillageRoad
-                  map={village}
-                  road={way}
-                  place={place()}
-                  screen={screen()}
-                  walk={walk}
-                />
-                <VillageShade
-                  player={props.player}
-                  strip={village.strip}
-                  road={way}
-                  place={place()}
-                  walk={walk}
-                />
-              </>
-            )}
-            <Show when={drawings()} keyed>
-              {(drawn: Road) => (
-                <Layers layers={[fill(scenery(map().current, drawn), place().art, "none")]} />
-              )}
-            </Show>
+            <VillageRoad map={village} road={way} place={place()} screen={screen()} walk={walk} />
+            <VillageShade
+              player={props.player}
+              strip={village.strip}
+              road={way}
+              place={place()}
+              walk={walk}
+            />
             <Show when={hasBadge(props.progress, world())}>
               <Layers
                 layers={[
                   {
                     ...badgeLayer(
                       // Half the badge and a margin: a small phone cuts the shop of World 4 at the left edge.
-                      Math.max(35, place().x(props.map.badge.spot?.[0] ?? 142)),
-                      place().y(props.map.badge.spot?.[1] ?? 96),
+                      Math.max(35, place().x(props.map.badge.spot[0])),
+                      place().y(props.map.badge.spot[1]),
                       props.map.badge.art,
                     ),
                     label: props.map.badge.label(),
@@ -193,7 +156,7 @@ export function MapScreen(props: {
             <BackButton
               label={props.map.back?.() ?? m.back_to_title()}
               onClick={press(() => {
-                walk?.forget();
+                walk.forget();
                 return before() ? goTo(before()) : props.onTitle();
               })}
             />
@@ -210,10 +173,8 @@ export function MapScreen(props: {
             </div>
             <PlayerButton
               player={props.player}
-              village={village !== undefined}
-              face={drawings()?.child.face(props.player)}
               onClick={press(() => {
-                walk?.forget();
+                walk.forget();
                 props.onPlayer();
               })}
             />
@@ -239,7 +200,7 @@ export function MapScreen(props: {
                     onTap={press(() => {
                       const { stage } = spot();
                       const open = () => setCard(stage);
-                      return walk ? walk.go(index, open) : open();
+                      return walk.go(index, open);
                     })}
                   />
                 </>
@@ -253,28 +214,22 @@ export function MapScreen(props: {
                 if (!after) {
                   return props.onHome();
                 }
-                return walk ? walk.leave(after, () => goTo(after)) : goTo(after);
+                return walk.leave(after, () => goTo(after));
               }}
               place={place()}
               wide={screen().wide}
             />
             <div class="map-over">
-              {village && way && walk ? (
-                <VillageChild
-                  player={props.player}
-                  strip={village.strip}
-                  road={way}
-                  place={place()}
-                  walk={walk}
-                />
-              ) : (
-                <Show when={drawings()} keyed>
-                  {(drawn: Road) => <Layers layers={[child(drawn)]} />}
-                </Show>
-              )}
+              <VillageChild
+                player={props.player}
+                strip={village.strip}
+                road={way}
+                place={place()}
+                walk={walk}
+              />
               <Show
                 when={
-                  (walk?.arrived() ?? true) &&
+                  walk.arrived() &&
                   present(map().stages[map().current], "current stage").state === "next"
                 }
               >

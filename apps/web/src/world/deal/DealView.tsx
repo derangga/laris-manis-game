@@ -182,7 +182,7 @@ export function DealView(props: {
   return (
     <>
       {/* First, so that the goods and the scanner stand on it. */}
-      {dealArt.Belt && <dealArt.Belt end={end()} />}
+      <dealArt.Belt end={end()} />
       <Rush shift={props.now.shift} layout={props.layout} stocked={props.now.hud.stocked} />
       {/* A screen never changes its stage. */}
       <Show when={props.now.shift.stage === "5-4"}>

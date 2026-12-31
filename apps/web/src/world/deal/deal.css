@@ -56,7 +56,7 @@
 .shift-still .deal-free {
   animation-play-state: paused;
 }
-/* Beside the patience bar of the 3D look, over the edge of the counter and clear of the scanner. */
+/* Beside the patience bar, over the edge of the counter and clear of the scanner. */
 .lm.deal-promo {
   position: absolute;
   bottom: 128px;
@@ -93,7 +93,7 @@
 }
 .deal-ten {
   box-sizing: border-box;
-  width: 40px;
+  width: 24px;
   height: 18px;
   padding-top: 3px;
   border-radius: 3px;
@@ -105,16 +105,10 @@
   text-align: center;
 }
 .deal-one {
-  width: 9px;
+  width: 7px;
   height: 18px;
   border-radius: 2px;
   background: var(--block);
-}
-.deal-halves-compact .deal-ten {
-  width: 24px;
-}
-.deal-halves-compact .deal-one {
-  width: 7px;
 }
 .deal-half-sum {
   padding: var(--space-4) 0 0 var(--space-4);
@@ -126,13 +120,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
-  padding: 1px 0;
+  gap: var(--space-2);
 }
 .deal-group {
   display: flex;
   gap: var(--space-2);
-  padding: 2px 4px;
+  padding: 0 4px;
   border: 2px solid var(--ink);
   border-radius: 8px;
   background: var(--paper);
@@ -142,7 +135,7 @@
   display: grid;
   place-items: center;
   width: 27px;
-  height: 28px;
+  height: 26px;
 }
 .deal-piece-free img {
   opacity: 0.45;
@@ -154,17 +147,6 @@
   stroke: var(--red);
   stroke-width: 4;
   stroke-linecap: round;
-}
-/* Lower over the heads of the 3D look, so that two groups stay under the top bar. */
-.deal-groups-compact {
-  gap: var(--space-2);
-  padding: 0;
-}
-.deal-groups-compact .deal-group {
-  padding-block: 0;
-}
-.deal-groups-compact .deal-piece {
-  height: 26px;
 }
 /* The rush (the mockup's lm-announce, lm-appear) and the clock on the wall (lm-shop-clock). */
 .deal-announce {

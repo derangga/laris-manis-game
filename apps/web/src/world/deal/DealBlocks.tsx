@@ -8,10 +8,10 @@ import { dealArt } from "./art";
 import "./deal.css";
 
 // A long block for ten and small ones, the same in each row, with the half beside it.
-function HalfBlocks(props: { price: number; compact: boolean }) {
+function HalfBlocks(props: { price: number }) {
   const half = () => props.price / 2;
   return (
-    <div class={["deal-halves", { "deal-halves-compact": props.compact }]} aria-hidden="true">
+    <div class="deal-halves" aria-hidden="true">
       <Repeat count={2}>
         {(row) => (
           <div class="deal-halves-row" style={{ "--block": `var(--block-${row + 1})` }}>
@@ -28,9 +28,9 @@ function HalfBlocks(props: { price: number; compact: boolean }) {
 }
 
 // Groups of three pieces, the third one of each crossed out.
-function FreeGroups(props: { count: number; good: ItemKind; compact: boolean }) {
+function FreeGroups(props: { count: number; good: ItemKind }) {
   return (
-    <div class={["deal-groups", { "deal-groups-compact": props.compact }]} aria-hidden="true">
+    <div class="deal-groups" aria-hidden="true">
       <Repeat count={Math.ceil(props.count / 3)}>
         {(group) => (
           <div class="deal-group">
@@ -53,7 +53,7 @@ function FreeGroups(props: { count: number; good: ItemKind; compact: boolean }) 
   );
 }
 
-export function DealBlocks(props: { help: Help; compact: boolean }) {
+export function DealBlocks(props: { help: Help }) {
   const own = () => (props.help.kind === "own" ? props.help : null);
   const half = () => {
     const drawing = own()?.drawing;
@@ -64,18 +64,11 @@ export function DealBlocks(props: { help: Help; compact: boolean }) {
     return drawing && "free" in drawing ? drawing : undefined;
   };
   return (
-    <Show
-      when={half() || free()}
-      fallback={<NenekBlocks help={props.help} compact={props.compact} />}
-    >
+    <Show when={half() || free()} fallback={<NenekBlocks help={props.help} />}>
       <div class="nenek-drawing">
-        <Show when={half()}>
-          {(drawing) => <HalfBlocks price={drawing().half} compact={props.compact} />}
-        </Show>
+        <Show when={half()}>{(drawing) => <HalfBlocks price={drawing().half} />}</Show>
         <Show when={free()}>
-          {(drawing) => (
-            <FreeGroups count={drawing().free} good={drawing().good} compact={props.compact} />
-          )}
+          {(drawing) => <FreeGroups count={drawing().free} good={drawing().good} />}
         </Show>
       </div>
       <div class="lm-blocks-text nenek-under">{own()?.text}</div>

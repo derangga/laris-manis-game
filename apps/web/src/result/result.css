@@ -109,14 +109,6 @@
 .result-text b {
   font-weight: 900;
 }
-.result-nenek {
-  position: absolute;
-}
-.result-breathe {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
 .jar-count {
   position: absolute;
   left: 50%;

@@ -303,26 +303,19 @@ test("JavaScript that fails: it says so, and Coba lagi loads the page again", as
   await expect(main(page)).toBeVisible();
 });
 
-for (const [name, address, picture] of [
-  ["a phone without WebGL2", "/", ".title-picture"],
-  ["2D", "/?look=2d", ".title-nenek"],
-] as const) {
-  test(`${name} gets the title and asks for no model`, async ({ page }) => {
-    if (address === "/") {
-      await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
-    }
-    await stopClock(page);
-    await page.goto(address);
-    await gone(page);
-    await expect(page.locator(picture)).toBeVisible();
-    await expect(main(page)).toBeVisible();
-    // What waits for the title is asked for by now.
-    await page.clock.runFor(2000);
-    await page.waitForTimeout(500);
-    await expect(village(page)).toHaveCount(0);
-    expect(models).toEqual([]);
-  });
-}
+test("a phone without WebGL2 gets the title and asks for no model", async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(window, "WebGL2RenderingContext"));
+  await stopClock(page);
+  await page.goto("/");
+  await gone(page);
+  await expect(page.locator(".title-picture")).toBeVisible();
+  await expect(main(page)).toBeVisible();
+  // What waits for the title is asked for by now.
+  await page.clock.runFor(2000);
+  await page.waitForTimeout(500);
+  await expect(village(page)).toHaveCount(0);
+  expect(models).toEqual([]);
+});
 
 test("with reduced motion the bar jumps and nothing fades", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

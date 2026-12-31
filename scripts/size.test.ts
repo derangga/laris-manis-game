@@ -15,50 +15,30 @@ const manifest = {
   c: { file: "c.js" },
   "src/shift/Play.tsx": { file: "play.js", imports: ["index.html", "d"], dynamicImports: ["c"] },
   d: { file: "d.js" },
-  "src/shift/flat.ts": { file: "flat.js", imports: ["d"] },
   e: { file: "e.js" },
   "src/village/village.ts": { file: "village.js", imports: ["e"] },
 };
 
-test("follows static imports from the entry, a shift and its look, each chunk once", () => {
-  const shared = ["index.js", "a.js", "b.js", "play.js", "d.js"];
-  expect(chunksOf(manifest, "2d")).toEqual([...shared, "flat.js"]);
-  expect(chunksOf(manifest, "village")).toEqual([...shared, "village.js", "e.js"]);
+const shared = ["index.js", "a.js", "b.js", "play.js", "d.js", "village.js", "e.js"];
+
+test("follows static imports from the entry, a shift and the village, each chunk once", () => {
+  expect(chunksOf(manifest)).toEqual(shared);
 });
 
-test("a stage of the market adds its set, and in 2D its drawings", () => {
-  const market = {
-    ...manifest,
-    "src/world/market.ts": { file: "market.js", imports: ["d"], dynamicImports: ["e"] },
-    "src/world/market-drawings.ts": { file: "drawings.js", imports: ["src/world/market.ts"] },
-  };
-  expect(chunksOf(market, "2d", "market").slice(-3)).toEqual([
-    "flat.js",
-    "market.js",
-    "drawings.js",
-  ]);
-  expect(chunksOf(market, "village", "market").slice(-3)).toEqual([
-    "village.js",
-    "e.js",
-    "market.js",
-  ]);
-  expect(() => chunksOf(manifest, "2d", "market")).toThrow("src/world/market.ts");
-});
-
-test("a stage of the hypermarket adds its set in the village", () => {
-  const hypermarket = { ...manifest, "src/world/hypermarket.ts": { file: "hypermarket.js" } };
-  expect(chunksOf(hypermarket, "village", "hypermarket").at(-1)).toBe("hypermarket.js");
+test("a stage of a later world adds its set", () => {
+  const market = { ...manifest, "src/world/market.ts": { file: "market.js", imports: ["d"] } };
+  expect(chunksOf(market, "market")).toEqual([...shared, "market.js"]);
+  expect(() => chunksOf(manifest, "market")).toThrow("src/world/market.ts");
 });
 
 test("fails when a chunk of a shift is missing", () => {
   const index = { "index.html": { file: "index.js", isEntry: true } };
-  expect(() => chunksOf(index, "2d")).toThrow("src/shift/Play.tsx");
+  expect(() => chunksOf(index)).toThrow("src/shift/Play.tsx");
   const play = { ...index, "src/shift/Play.tsx": { file: "play.js" } };
-  expect(() => chunksOf(play, "2d")).toThrow("src/shift/flat.ts");
-  expect(() => chunksOf(play, "village")).toThrow("src/village/village.ts");
+  expect(() => chunksOf(play)).toThrow("src/village/village.ts");
 });
 
-test("each model in the village look has its own limit", () => {
+test("each model has its own limit", () => {
   expect(modelLimit("assets/village-Ab_1.glb")).toBe(600 * 1024);
   expect(modelLimit("assets/market-Ab_1.glb")).toBe(560 * 1024);
   expect(modelLimit("assets/market-people-Ab_1.glb")).toBe(560 * 1024);
