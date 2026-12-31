@@ -36,6 +36,38 @@ test("only digits name a file", () => {
   }
 });
 
+test("each world names its stage after its shop", () => {
+  const start = {
+    event: "start",
+    seed: 1,
+    timer: true,
+    guided: false,
+    help: undefined,
+    time: 0,
+  } as const;
+  const csv = toCsv([
+    { ...start, stage: "1-1" },
+    { ...start, stage: "2-1" },
+    { ...start, stage: "3-1" },
+    { ...start, stage: "4-1" },
+    { ...start, stage: "5-1" },
+    { ...start, stage: "6-1" },
+  ]);
+  expect(
+    csv
+      .split("\n")
+      .slice(1, 7)
+      .map((row) => row.split(",")[1]),
+  ).toEqual([
+    "Warung 1-1",
+    "Pasar 2-1",
+    "Toko Roti 3-1",
+    "Minimarket 4-1",
+    "Hypermarket 5-1",
+    "Cabang 6-1",
+  ]);
+});
+
 test("a change has its own row, with what was paid", () => {
   const sum = { customer: 1, prices: [8, 4], total: 12, paid: 20 };
   const csv = toCsv([
