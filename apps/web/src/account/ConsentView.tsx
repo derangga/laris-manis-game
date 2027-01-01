@@ -27,9 +27,17 @@ export function ConsentView(props: {
     }
   };
   onSettled(() => {
-    const observer = new ResizeObserver(measure);
+    let frame = 0;
+    // A frame later, or WebKit reports a ResizeObserver loop, as the box for the yes may then change.
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(text);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 
   // A button that goes off must not drop the focus out of the card.
