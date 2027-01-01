@@ -4,6 +4,18 @@
   inset: 0;
   outline: none;
 }
+/* The scene fills the screen, under the safe areas too. */
+.screen-view:has(> .title) {
+  overflow: visible;
+}
+/* One pixel more on each side, as a scaled box may end between two pixels. */
+.title-scene {
+  position: absolute;
+  inset: calc(var(--safe-top) / var(--scale) * -1 - 1px)
+    calc(var(--safe-right) / var(--scale) * -1 - 1px)
+    calc(var(--safe-bottom) / var(--scale) * -1 - 1px)
+    calc(var(--safe-left) / var(--scale) * -1 - 1px);
+}
 /* The sky of the village, until the picture is in. */
 .title-picture,
 .title-fade {
@@ -27,52 +39,65 @@
     opacity: 0;
   }
 }
-.title-stage {
-  position: absolute;
-}
 .title h1,
 .title p {
   margin: 0;
 }
-.title-logo {
+/* One column: the signs, the subtitle and the buttons share the edges of the two signs. The signs
+   take 20 to 443 of the drawing's 460. */
+.title-stage {
   position: absolute;
+  --logo: 336px;
+  --left: 40px;
+  --column-left: calc(var(--left) + var(--logo) * 20 / 460);
+  --column: calc(var(--logo) * 423 / 460);
 }
-.title-rope {
+.title-wide {
+  --logo: 400px;
+  --left: 74px;
+}
+.title-sign {
   position: absolute;
-  background: var(--shop-string);
+  left: var(--left);
+  top: 4px;
+  width: var(--logo);
 }
-.title-logo h1 {
-  position: relative;
-}
-.title-logo .title-subtitle {
-  position: relative;
-  width: max-content;
-  margin: -4px auto 0;
-  padding: 8px 16px 4px;
+.title .title-subtitle {
+  box-sizing: border-box;
+  width: var(--column);
+  margin: 2px 0 0 calc(var(--logo) * 20 / 460);
+  padding: 8px 0 4px;
   border: var(--outline) solid var(--ink);
   border-radius: var(--radius-tag);
   background: var(--cream);
-  line-height: 22px;
+  font-size: 16px;
+  line-height: 20px;
   font-weight: 900;
+  text-align: center;
   white-space: nowrap;
-  transform: rotate(-1deg);
 }
+.title-wide .title-subtitle {
+  font-size: 19px;
+}
+/* Main over sign-in, in the middle of the signs. Without sign-in, Main keeps its place. */
 .title-play {
   position: absolute;
-  bottom: 18px;
-  display: flex;
+  left: var(--column-left);
+  bottom: 8px;
+  display: grid;
+  grid-template-rows: 56px var(--size-touch);
+  gap: var(--space-8);
   justify-content: center;
+  width: var(--column);
 }
-.title-main {
-  position: relative;
+.title-play button.lm-button-big.lm {
+  width: 200px;
+  height: 56px;
+  font-size: 26px;
 }
-/* Quieter and smaller than Main, and to its left. */
+/* Quieter than Main. */
 .lm.lm-quiet.title-signin {
-  position: absolute;
-  right: 100%;
-  top: 8px;
-  margin-right: 12px;
-  padding: 0 10px;
+  position: relative;
   font-size: 18px;
 }
 /* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
@@ -83,14 +108,12 @@
 }
 
 /* The pages for parents, quiet and away from Main, which is the one to tap. */
-.title .title-legal {
+.title-legal {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  right: var(--space-8);
+  bottom: 2px;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 2px 0 8px;
+  padding: 0 4px;
   white-space: nowrap;
   isolation: isolate;
 }
@@ -98,9 +121,9 @@
 .title-legal::before {
   content: "";
   position: absolute;
-  inset: 8px 0;
+  inset: 9px 0;
   z-index: -1;
-  border: var(--outline) solid var(--ink);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-tag);
   background: var(--cream);
 }
@@ -109,8 +132,8 @@
   place-items: center;
   min-width: var(--tap);
   height: var(--tap);
-  padding: 0 6px;
-  color: var(--blue-edge);
+  padding: 0 8px;
+  color: var(--ink);
 }
 
 .choose-row {

@@ -25,10 +25,6 @@ export function TitleScreen(props: { onPlay: () => void }) {
       {(screen) => {
         const wide = () => screen().wide;
         const lift = () => screen().lift;
-        const logoWidth = () => (wide() ? 400 : 336);
-        const logoLeft = () => (wide() ? 74 : 40);
-        // What a taller screen adds above the 390 or 360 the logo hangs in.
-        const sky = () => screen().view.height - screen().base.height - lift();
         return (
           <section
             class="title"
@@ -37,9 +33,11 @@ export function TitleScreen(props: { onPlay: () => void }) {
             aria-describedby={subtitleId}
             ref={(element) => (title = element)}
           >
-            <TitleVillage screen={screen()} />
+            <div class="title-scene" style={{ "--scale": screen().scale }}>
+              <TitleVillage screen={screen()} />
+            </div>
             <div
-              class="title-stage"
+              class={["title-stage", { "title-wide": wide() }]}
               style={{
                 left: `${screen().stageLeft}px`,
                 bottom: `${lift()}px`,
@@ -47,75 +45,49 @@ export function TitleScreen(props: { onPlay: () => void }) {
                 height: `${screen().base.height}px`,
               }}
             >
-              <div
-                class="title-logo lm-swing"
-                style={{
-                  left: `${logoLeft()}px`,
-                  top: `${wide() ? 34 : 32}px`,
-                  width: `${logoWidth()}px`,
-                }}
-              >
-                {/* The drawing's ropes, carried on to the top of a taller screen. */}
-                {[76, 300].map((x) => (
-                  <div
-                    class="title-rope"
-                    style={{
-                      left: `${((x - 2.5) * logoWidth()) / 460}px`,
-                      width: `${(5 * logoWidth()) / 460}px`,
-                      top: `${-sky()}px`,
-                      height: `${sky()}px`,
-                    }}
-                  />
-                ))}
+              <div class="title-sign">
                 <h1 id={nameId}>
                   <Art
                     drawings={[logo]}
                     label={m.game_name()}
-                    style={{ width: "100%", height: `${(logoWidth() * 236) / 460}px` }}
+                    style={{ width: "100%", height: "calc(var(--logo) * 236 / 460)" }}
                   />
                 </h1>
-                <p
-                  id={subtitleId}
-                  class="title-subtitle"
-                  style={{ "font-size": `${wide() ? 20 : 17}px` }}
-                >
+                <p id={subtitleId} class="title-subtitle">
                   {m.title_subtitle()}
                 </p>
               </div>
-              <div
-                class="title-play"
-                style={{ left: `${logoLeft()}px`, width: `${logoWidth()}px` }}
-              >
-                <div class="title-main">
-                  {/* From what the device knows at once. Beside Main, which never moves for it. */}
-                  <Show when={!mark.marked()}>
-                    <button
-                      type="button"
-                      class="lm lm-quiet title-signin"
-                      aria-haspopup="dialog"
-                      onClick={press(openAccount)}
-                    >
-                      <span>{m.title_sign_in()}</span>
-                    </button>
-                  </Show>
-                  <Button big onClick={press(() => props.onPlay())}>
-                    {m.play()}
-                  </Button>
-                </div>
+              <div class="title-play">
+                <Button big onClick={press(() => props.onPlay())}>
+                  {m.play()}
+                </Button>
+                {/* From what the device knows at once. Under Main, which never moves for it. */}
+                <Show when={!mark.marked()}>
+                  <button
+                    type="button"
+                    class="lm lm-quiet title-signin"
+                    aria-haspopup="dialog"
+                    onClick={press(openAccount)}
+                  >
+                    <span>{m.title_sign_in()}</span>
+                  </button>
+                </Show>
               </div>
             </div>
             <SettingsButton scale={screen().scale} />
             {/* A link is 48px high at real size, also on a screen drawn smaller than designed. */}
-            <p class="title-legal" style={{ "--tap": `${48 / Math.min(1, screen().scale)}px` }}>
-              {m.title_parents()}
+            <nav
+              class="title-legal"
+              aria-label={m.account_parents()}
+              style={{ "--tap": `${48 / Math.min(1, screen().scale)}px` }}
+            >
               <a class="lm" href="/ketentuan">
                 {m.title_terms()}
               </a>
-              <span aria-hidden="true">·</span>
               <a class="lm" href="/privasi">
                 {m.settings_privacy()}
               </a>
-            </p>
+            </nav>
           </section>
         );
       }}

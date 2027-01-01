@@ -168,7 +168,7 @@ for (const [width, height] of [
 }
 
 // Safari on a Mac reaches buttons and links with Option and Tab.
-test("Tab goes from sign-in and Main to the title line, with a ring", async ({
+test("Tab goes from Main and sign-in to the title line, with a ring", async ({
   page,
   browserName,
 }) => {
@@ -177,8 +177,8 @@ test("Tab goes from sign-in and Main to the title line, with a ring", async ({
   await page.goto("/");
   await expect(page.locator("#loading")).toHaveCount(0);
   for (const control of [
-    page.getByRole("button", { name: "Masuk" }),
     playButton(page),
+    page.getByRole("button", { name: "Masuk" }),
     page.getByRole("button", { name: "Pengaturan" }),
     titleLink(page, "Ketentuan"),
     titleLink(page, "Privasi"),

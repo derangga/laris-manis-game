@@ -897,9 +897,8 @@ const faults = (page: Page, more: ReadonlyArray<readonly [number, number]> = [])
     const found: Array<string> = eyes.length < 2 && more.length === 0 ? ["no eyes"] : [];
     const words = ".opening-bubble, .opening-sign, .ending-logo";
     for (const element of document.querySelectorAll(words)) {
-      // With the tail, which hangs under the bubble. The logo's ropes reach out of the window.
-      const parts = element.matches(".ending-logo") ? [] : element.querySelectorAll("*");
-      for (const part of [element, ...parts]) {
+      // With the tail, which hangs under the bubble.
+      for (const part of [element, ...element.querySelectorAll("*")]) {
         const { left, top, right, bottom } = part.getBoundingClientRect();
         if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) {
           found.push(`${element.textContent} is outside the window`);

@@ -262,6 +262,28 @@ test("a stage of the bakery takes the memory of the village, and World 1 is 3D a
   expect((await drawings(page)).at(-1)).toMatchObject({ lost: false });
 });
 
+// As an iPhone with a notch. Only Chromium can pretend to have one.
+test("the title's village fills the screen under the safe areas", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium");
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 0, left: 59, right: 59, bottom: 21 },
+  });
+  await page.goto("/");
+  await expect(village(page)).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  for (const scene of [page.locator(".title-picture"), village(page)]) {
+    const box = (await scene.boundingBox())!;
+    expect(Math.max(box.x, box.y)).toBeLessThanOrEqual(0);
+    expect(box.x + box.width).toBeGreaterThanOrEqual(width);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(height);
+  }
+  // What is read or tapped stays out of them.
+  const main = (await page.getByRole("button", { name: "Main", exact: true }).boundingBox())!;
+  expect(main.x).toBeGreaterThan(59);
+  expect(main.y + main.height).toBeLessThan(height - 21);
+});
+
 test("3D comes to the title without a jump", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const late = Promise.withResolvers<void>();
@@ -289,7 +311,7 @@ test("3D comes to the title without a jump", async ({ page }) => {
       await page.setViewportSize({ width, height });
       // The page follows a frame later.
       await expect
-        .poll(() => page.locator(".title-picture").boundingBox())
+        .poll(() => page.locator(".title").boundingBox())
         .toMatchObject({ width, height });
       await page.clock.runFor(500);
       const clip = { x: width * 0.6, y: height * 0.2, width: width * 0.4, height: height * 0.7 };

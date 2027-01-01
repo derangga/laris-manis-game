@@ -238,7 +238,7 @@ Pause, bag, clock and the tap hand belong to the shift. Settings, back, close, m
 
 ## Logo
 
-Two painted signs, one above the other. The drawing is `packages/art/src/logo.ts`.
+Two painted signs, one above the other. Nothing holds them: no ropes and no swing. The drawing is `packages/art/src/logo.ts`. At the title, the subtitle is as wide as the two signs together. Under it, in the middle, **Main** stands over **Masuk**, both as wide as each other.
 
 ## Known limits
 

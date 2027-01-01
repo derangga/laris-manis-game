@@ -473,6 +473,8 @@ test.describe("signing in", () => {
     const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
     await page.goto("/");
     await expect(page.locator("#loading")).toHaveCount(0);
+    // Main is before it.
+    await page.keyboard.press(key);
     await page.keyboard.press(key);
     await expect(button(page, "Masuk")).toBeFocused();
     await expect(button(page, "Masuk")).toHaveCSS("outline-style", "solid");

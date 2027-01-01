@@ -26,11 +26,10 @@ const under = (d: string): Path => ({
   stroke: { color: "ink", width: 11, join: "round" },
 });
 
-// The two signs on their ropes, which reach above the box.
+// The two signs, one nailed over the other.
 export const logo: Drawing = {
   box: [0, 0, 460, 236],
   paths: [
-    { d: "M76 40V-60M300 40V-60", stroke: { color: "shop-string", width: 5 } },
     {
       d: "M77.41 123.05 431.27 132.93 442.99 143.26 440.84 220.23 431.59 228.98 73.73 218.98 65.04 207.74 67.16 131.77 77.41 123.05Z",
       fill: "blue",
