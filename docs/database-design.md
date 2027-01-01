@@ -367,6 +367,8 @@ Signing out and deleting the account clear these parts of a joined save:
 
 `settings` stay. **Use only the account's** clears the same parts before the save takes the account's. So does a phone that hears that its profile was deleted.
 
+The key `larismanis.save.broken` goes together with the save, on every path that clears the save.
+
 ### The sign-in mark
 
 A second key, `larismanis.account`, says that this device may have a session. It is apart from the save, and only its presence counts.

@@ -10,6 +10,7 @@ const PAGES = new Map([
   ["/index.html", "/"],
   ["/privasi.html", "/privasi"],
   ["/tentang.html", "/tentang"],
+  ["/ketentuan.html", "/ketentuan"],
 ]);
 
 // The search description of index.html, which a test compares.

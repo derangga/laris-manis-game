@@ -30,6 +30,9 @@ test("another page gets only its own address", () => {
   expect(addresses("https://example.com", "/tentang.html")).toEqual([
     "https://example.com/tentang",
   ]);
+  expect(addresses("https://example.com", "/ketentuan.html")).toEqual([
+    "https://example.com/ketentuan",
+  ]);
 });
 
 test("the first https origin of a list counts", () => {

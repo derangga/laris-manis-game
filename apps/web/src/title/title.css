@@ -64,6 +64,37 @@
   justify-content: center;
 }
 
+/* The pages for parents, quiet and away from Main, which is the one to tap. */
+.title .title-legal {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 0 8px;
+  white-space: nowrap;
+  isolation: isolate;
+}
+/* The tag is lower than the tap area of a link. */
+.title-legal::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  z-index: -1;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--cream);
+}
+.title-legal a {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 6px;
+  color: var(--blue-edge);
+}
+
 .choose-row {
   position: absolute;
   left: 0;

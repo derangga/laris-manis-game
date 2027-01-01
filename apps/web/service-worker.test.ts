@@ -26,7 +26,7 @@ test("the server, other origins and other methods are left alone", () => {
 });
 
 test("another page is not the game", () => {
-  for (const path of ["/privasi", "/gabung/ABC234", "/manifest.webmanifest"]) {
+  for (const path of ["/privasi", "/ketentuan", "/gabung/ABC234", "/manifest.webmanifest"]) {
     expect(ask(path, "navigate")).toBeUndefined();
   }
   expect(ask("/assets/index-old.js")).toBeUndefined();
@@ -45,6 +45,7 @@ test("the list has what the game needs, and changes with the content", () => {
       "link-preview.jpg",
       "privasi.html",
       "tentang.html",
+      "ketentuan.html",
       "sitemap.xml",
     ].map((name) => [name, "x"]),
   );

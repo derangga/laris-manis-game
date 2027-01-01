@@ -41,7 +41,8 @@ a:focus-visible {
   outline-offset: 3px;
 }
 .back,
-.mail {
+.mail,
+.more {
   display: inline-block;
   padding: 12px 0;
   font-weight: 700;

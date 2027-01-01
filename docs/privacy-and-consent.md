@@ -34,6 +34,7 @@ A parent sees this after signing in, before any star reaches the database. The w
 - **Setuju** saves the version and the time, and creates the profile.
 - **Tidak setuju** by a parent who never agreed deletes the parent at once and signs out. The game goes on as a guest, and the stars stay on the device.
 - **Tidak setuju** to a new version signs out. The account and its stars stay, because one tap by a child must never delete stars. **Hapus akun** still deletes them.
+- The screen for a newer text also has **Hapus akun**, for a parent who already has a profile. Deleting never needs agreeing first.
 - A new version of this text asks every parent again.
 - The text asks for no age.
 
@@ -45,8 +46,9 @@ The page is at `/privasi`, in plain Indonesian. It has these parts:
 |---|---|
 | Who we are | Dimas Rangga, a person and not a company, and contact@rangga.site |
 | What we store and why | The table below |
-| What we do not store | The same list as in the consent text |
+| What we do not store | The list of the consent text, and also the child's birth date, the name, photo and password of the parent's Google account, and IP addresses in the account data |
 | Without an account | A guest's stars stay on the device and are not sent to us |
+| Stars on the device and in the account | How they are joined, as in [the system design](system-design.md), section 5 |
 | Who sees it | Only us. Cloudflare stores it for us, and Google handles the sign-in. No ads, no sale, no analytics. |
 | Where it is | On Cloudflare's servers, which can be outside Indonesia |
 | How long | The table below |
@@ -62,11 +64,11 @@ The page is at `/privasi`, in plain Indonesian. It has these parts:
 | Bimo or Tala, stars on each stage, gold stars and when they were saved | To continue on another phone | Until the account is deleted |
 | Session: a hashed token, the time of sign-in and the day it ends, with a cookie in the browser | To stay signed in | 90 days without use |
 | Sign-in cookie | To finish the sign-in with Google | 15 minutes |
-| Server logs with IDs and error names | To find problems | 7 days |
+| Server logs: our code writes error names. Cloudflare can add details of the request, such as the IP address and the path, which can hold the profile ID. | To find problems | 7 days |
 
 Without an account, everything stays on the device.
 
-The page of today is for a game without accounts. It changes in the same deploy as sign-in.
+The page is written for the game with accounts, so it reaches players in the same deploy as sign-in.
 
 ## 3. Terms page
 

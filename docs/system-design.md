@@ -771,6 +771,7 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
 - A parent who has not agreed has no profile, so there is nothing to keep stars in.
 - The Worker saves nothing about a child for a parent who has not accepted the current version of the consent text. A new version asks every parent again.
 - **Tidak setuju** never changes the save on the device. A parent who agreed to an older version and declines a new one is signed out, and keeps the account and its stars. One tap by a child on that phone must never delete stars. Deleting stays possible with **Hapus akun**.
+- When a parent who already has a profile is asked to agree to a newer text, that screen also has **Hapus akun**. It deletes the account without agreeing first, as in "Delete a child or an account".
 
 ### Stay signed in
 

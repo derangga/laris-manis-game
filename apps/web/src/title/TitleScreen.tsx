@@ -90,6 +90,17 @@ export function TitleScreen(props: { onPlay: () => void }) {
               </div>
             </div>
             <SettingsButton scale={screen().scale} />
+            {/* A link is 48px high at real size, also on a screen drawn smaller than designed. */}
+            <p class="title-legal" style={{ "--tap": `${48 / Math.min(1, screen().scale)}px` }}>
+              {m.title_parents()}
+              <a class="lm" href="/ketentuan">
+                {m.title_terms()}
+              </a>
+              <span aria-hidden="true">·</span>
+              <a class="lm" href="/privasi">
+                {m.settings_privacy()}
+              </a>
+            </p>
           </section>
         );
       }}
