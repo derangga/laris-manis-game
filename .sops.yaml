@@ -1,0 +1,6 @@
+# Only the secrets are encrypted. mac_only_encrypted lets the other settings be changed by hand.
+creation_rules:
+  - path_regex: \.env$
+    age: age1sq8j3xpt5dzgql8yxzaxk82250nc8r3glkdaeaarndskww2sga6qjwg8tr
+    encrypted_regex: ^(GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|COOKIE_KEY)$
+    mac_only_encrypted: true

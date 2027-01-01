@@ -43,6 +43,8 @@ You need [Bun](https://bun.sh). `package.json` names the version. If you use Nix
    cp .env.example .env
    ```
 
+   If your age key is listed in `.sops.yaml`, run `cp .enc.env .env` instead. `bun run dev` then decrypts the secrets with [sops](https://getsops.io), which needs Nix or your own copy of sops. See [local development](docs/local-development.md), section 4.
+
 3. Start the game:
 
    ```sh

@@ -7,9 +7,9 @@
   ],
   "type": "module",
   "scripts": {
-    "dev": "alchemy dev",
+    "dev": "sh scripts/with-secrets.sh alchemy dev",
     "dev:solo": "bun run --cwd apps/web dev",
-    "dev:lan": "DEV_LAN=true alchemy dev",
+    "dev:lan": "DEV_LAN=true sh scripts/with-secrets.sh alchemy dev",
     "db:reset": "rm -rf .alchemy/local",
     "build": "bun run --cwd apps/web build",
     "preview": "bun run --cwd apps/web preview",

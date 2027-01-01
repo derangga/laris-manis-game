@@ -17,7 +17,13 @@
                   pkgs.bun
                   pkgs.nodejs_24
                   pkgs.uv
+                  pkgs.sops
+                  pkgs.age
                 ];
+                # On a Mac, sops does not look in ~/.config by itself.
+                shellHook = ''
+                  export SOPS_AGE_KEY_FILE="''${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
+                '';
               };
             });
     };

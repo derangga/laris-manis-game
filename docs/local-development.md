@@ -57,6 +57,8 @@ Nix must have flakes turned on, and the official installer leaves them off. Add 
    cp .env.example .env
    ```
 
+   If your age key is in `.sops.yaml`, copy `.enc.env` instead. It has the same settings with the secrets encrypted, see section 4.
+
 3. Start the game:
 
    ```sh
@@ -71,12 +73,19 @@ The models and pictures are in the repo, so you need no art program to run the g
 
 `.env` is ignored by Git. The example file works without changes.
 
+The secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `COOKIE_KEY`) are also committed, encrypted with [sops](https://getsops.io), in `.enc.env`. With an age key at `~/.config/sops/age/keys.txt` that `.sops.yaml` lists:
+
+- `cp .enc.env .env`, then `bun run dev` and `bun run dev:lan` decrypt the secrets in memory. Nothing decrypted is written to disk.
+- To change a secret, run `nix develop -c sops .enc.env` and copy it again. The copy replaces what you changed in `.env`.
+- Never type a secret into `.enc.env` with an ordinary editor, as the repository is public. `bun run test` fails if one is in plain text.
+- A new setting goes in both `.env.example` and `.enc.env`.
+
 | Name | Local value | What it does |
 |---|---|---|
 | `DEV_AUTH` | `true` | Turns on dev sign-in. It works only in local dev. |
 | `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker takes changes from. Separate several with commas. Without it, only the Worker's own address. The web build uses the first `https` one for the link preview. |
 | `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty, or encrypted | Fill in only to test real Google sign-in |
 | `COOKIE_KEY` | Empty | Signs the sign-in cookie, at least 32 bytes. Make one with `openssl rand -base64 32`. Google sign-in needs all three. Without one of them it answers "try again", and dev sign-in still works. |
 | `RECONNECT_SECONDS` | `30` | Co-op. How long a paused room waits. Lower it to test Oyen faster. |
 | `ROOM_IDLE_SECONDS` | `600` | Co-op. How long an unused room stays open |
