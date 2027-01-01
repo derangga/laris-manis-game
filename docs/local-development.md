@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 6, 24 December 2026. The solo game is built, and this is the guide to run and test it. What needs the Worker, the Room, D1 or a sign-in is still the plan for accounts and co-op. Section 9 lists what is left to build.
+Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. What needs the Worker, D1 or a sign-in is still the plan for step 2, sign-in and the cloud save. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 
@@ -11,7 +11,7 @@ There are two ways to run it:
 | Command | Starts | Use it for |
 |---|---|---|
 | `bun run dev:solo` | The client only | Solo play, art, sound, game rules |
-| `bun run dev` | Client, Worker, Room and D1 | Accounts and co-op |
+| `bun run dev` | Client, Worker and D1, and the Room with co-op | Sign-in, the cloud save and co-op |
 
 I tested this setup on 23 December 2026 with a similar project, using Alchemy `2.0.0-beta.88` and Vite. With no Cloudflare account, the client, Worker, Durable Objects and D1 all started, and a dev sign-in worked.
 
@@ -22,7 +22,7 @@ your browser
   -> Vite, localhost:5173              the client, with hot reload
     -> /api, /auth and /ws go to
       -> Worker, localhost:1337        in workerd, the runtime Cloudflare uses
-        -> Room objects                local SQLite files
+        -> Room objects                local SQLite files, with co-op
         -> D1                          a local SQLite file
 ```
 
@@ -77,8 +77,8 @@ The models and pictures are in the repo, so you need no art program to run the g
 | `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker accepts. Separate several with commas. The web build uses the first `https` one for the link preview. |
 | `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
-| `RECONNECT_SECONDS` | `30` | How long a paused room waits. Lower it to test Oyen faster. |
-| `ROOM_IDLE_SECONDS` | `600` | How long an unused room stays open |
+| `RECONNECT_SECONDS` | `30` | Co-op. How long a paused room waits. Lower it to test Oyen faster. |
+| `ROOM_IDLE_SECONDS` | `600` | Co-op. How long an unused room stays open |
 | `ALCHEMY_TELEMETRY_DISABLED` | `1` | Stops Alchemy from sending usage data |
 
 A deployed Worker has no `/auth/dev` route, even if someone sets `DEV_AUTH` by mistake. A test checks this.
@@ -95,7 +95,19 @@ A deployed Worker has no `/auth/dev` route, even if someone sets `DEV_AUTH` by m
 
 To see the opening again, tap the face on the map and then "Lihat cerita", or delete `larismanis.save` in the browser tools.
 
+### Sign-in and the cloud save
+
+1. Run `bun run dev`.
+2. Sign in with dev sign-in as `ibu-bimo` and agree to the consent text.
+3. Finish stage 1-1.
+4. In a private window, sign in as `ibu-bimo` again. The star on 1-1 must be there.
+5. Sign out. The stars must be gone from that window, and still there in the first one.
+
+Dev sign-in uses the name to find the parent, so the same name opens the same account again.
+
 ### Two players on one computer
+
+This comes with co-op, step 3.
 
 Each player needs a separate browser session. Use a normal window and a private window. A private window starts without a save, so skip the opening and choose a child there first.
 
@@ -107,9 +119,11 @@ Each player needs a separate browser session. Use a normal window and a private 
 6. In the first window, accept the friend.
 7. Choose a job in each window and tap Ready.
 
-Dev sign-in uses the name to find the parent, so the same name opens the same account again. `bun run db:seed` also creates both parents, with Bimo at 2-3 and Tala at 1-2. Use it to test the co-op progress rule.
+`bun run db:seed` also creates both parents, with Bimo at 2-3 and Tala at 1-2. Use it to test the co-op progress rule.
 
 ### Problems we expect
+
+"No internet" and "A damaged save" apply now or with sign-in. The other rows need co-op.
 
 | To test | Do this |
 |---|---|
@@ -151,7 +165,7 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 - on the map, open all stages until the next reload; the save does not change
 - show frames per second and the seed
 
-Step 2 adds a delay to socket messages (such as 300 ms), a D1 failure, and the Room's sequence
+Step 3 adds a delay to socket messages (such as 300 ms), a D1 failure, and the Room's sequence
 number.
 
 **Village page:** `http://localhost:5173/dev/village` shows World 1 by itself, with the phone test. To change the model, see `design/3d/warung-look-3/README.md`.
@@ -202,11 +216,11 @@ Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |
 | `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
-| `bun run verify:runs` | Checks that recorded test runs of the Room match the models |
+| `bun run verify:runs` | Checks that recorded test runs of the Room match the models. Step 3. |
 | `bun run typecheck` | Checks types |
 | `bun run lint` | Checks code rules and formatting |
 | `bun run format` | Formats the code |
-| `bun run db:seed` | Adds the sample parents and children |
+| `bun run db:seed` | Adds the sample parents and children. Step 3. |
 | `bun run db:reset` | Deletes all local D1 and Room data |
 
 `bun run test` needs no running server. It uses in-memory services and a test clock, so a 2-minute shift takes milliseconds.
@@ -246,14 +260,22 @@ Never write a `fetch` call or a response type by hand.
 
 Steps 0 and 1, the renderer test and the solo game, are built.
 
-### Step 2: accounts and co-op
+### Step 2: sign-in and the cloud save
+
+- [ ] `packages/protocol` with the contract for accounts, before any handler or screen
+- [ ] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
+- [ ] `bun run dev` with the Worker and D1, and `db:reset`
+- [ ] Dev sign-in, and the test that it does not exist when deployed
+- [ ] Playwright tests with a Worker and a local database
+
+Finished when a star earned in one browser appears in a second one, with no internet and no Cloudflare account.
+
+### Step 3: co-op
 
 - [ ] `specs/` and `bun run verify` in CI, before the Room is written
-- [ ] `packages/protocol` with the full contract, before any handler or screen
-- [ ] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
-- [ ] `bun run dev` with the Worker, Rooms and D1
-- [ ] Dev sign-in, and the test that it does not exist when deployed
-- [ ] `db:seed` and `db:reset`
+- [ ] The room messages in `packages/protocol`
+- [ ] The Room in `bun run dev`
+- [ ] `db:seed`
 - [ ] Message delay and D1 failure in the dev panel
 - [ ] Playwright test with two players, one disconnect and Oyen taking over
 - [ ] `bun run verify:runs` on the logs of the Room and Playwright tests

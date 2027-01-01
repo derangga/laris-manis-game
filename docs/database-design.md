@@ -1,16 +1,16 @@
 # Laris Manis: database design
 
-Draft 6, 24 December 2026. This document covers everything the game stores and why. The flows that use it are in [the system design](system-design.md).
+Draft 7, 1 January 2027. This document covers everything the game stores and why. The flows that use it are in [the system design](system-design.md).
 
 ## 1. Where data lives
 
 | Store | Holds | Lives for |
 |---|---|---|
-| Browser `localStorage` | Solo progress, settings, the chosen child (Bimo or Tala), chosen profile | Until the browser or player deletes it |
-| Room storage (SQLite in the Durable Object) | One co-op session | Until the room closes and its results are saved |
+| Browser `localStorage` | Solo progress, settings, the chosen child (Bimo or Tala), the ID of the account's profile, and in its own key a mark that a sign-in was started | Until the browser or player deletes it |
+| Room storage (SQLite in the Durable Object) | One co-op session | Until the room closes and its results are saved. Waits for co-op. |
 | D1 | Parents, sessions, profiles, progress | Until the parent deletes the account |
 
-Step 1 of the build uses only `localStorage`. D1 and Room storage arrive in step 2.
+Step 1 of the build uses only `localStorage`. D1 arrives in step 2, with sign-in and the cloud save. Room storage arrives in step 3, with co-op.
 
 ### What we do not store
 
@@ -25,8 +25,10 @@ If we add something to this list later, we also need to update the consent text.
 
 ```
 parents 1 -> many sessions
-parents 1 -> many profiles 1 -> many progress
+parents 1 -> 1 profiles 1 -> many progress
 ```
+
+One account has one save, so a parent has at most one profile. Co-op allows more.
 
 All times are whole numbers in milliseconds since 1970, in UTC.
 
@@ -54,12 +56,12 @@ CREATE INDEX sessions_by_expiry ON sessions(expires_at);
 CREATE TABLE profiles (
 	id TEXT PRIMARY KEY,
 	parent_id TEXT NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
-	nickname TEXT NOT NULL,
-	avatar_id TEXT NOT NULL,
 	player TEXT CHECK (player IN ('bimo', 'tala')),
-	created_at INTEGER NOT NULL,
-	UNIQUE (parent_id, nickname)
+	created_at INTEGER NOT NULL
 );
+
+-- Co-op drops this index.
+CREATE UNIQUE INDEX profiles_by_parent ON profiles(parent_id);
 
 CREATE TABLE progress (
 	profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -77,12 +79,12 @@ CREATE TABLE progress (
 | Column or rule | Why |
 |---|---|
 | `google_sub` | Google's fixed ID for a person. An email address can change, so we never use it to find a parent. |
-| `email` | Used only to contact the parent about the account |
+| `email` | Used only to contact the parent about the account. Each sign-in updates it. |
 | `consent_version` | Shows which consent text the parent accepted. A new text asks them again. |
-| `signed_in_at` | Deleting data needs a sign-in from the last 10 minutes |
-| `nickname` | Two words from our lists in `packages/protocol`, such as "Kucing Ceria". The Worker checks both words. Two families can have the same nickname. |
-| `avatar_id` | One of `oyen`, `donat`, `apel`, `bola`, `payung`, `kelapa`, `pisang`, `bajaj`. The Worker checks it. No image is stored. |
-| `player` | The child chosen for this profile, Bimo or Tala. It is empty until they choose. Siblings may choose the same one. |
+| `signed_in_at` | Deleting the account needs a sign-in from the last 10 minutes |
+| `expires_at` | 90 days after the last use, moved at most once a day |
+| `profiles` with one row for each parent | Co-op and `profileId` in the browser save need its ID. Co-op adds `nickname` and `avatar_id`. |
+| `player` | The child chosen in this account, Bimo or Tala. It is empty until a device sends a choice. |
 | No row in `progress` | The player has not passed that stage. We do not save fails. |
 | No check on `stage_id` in SQL | The Worker checks it, so a new world needs no database change |
 
@@ -90,54 +92,111 @@ Open stages are not stored. `openStages()` calculates them from `progress`.
 
 ## 3. Main queries
 
-I ran this schema and these queries in SQLite, the engine behind D1. They also need a test in local D1 when we build them.
+I ran this schema and every statement in this document in SQLite, the engine behind D1, with foreign keys on. They also need a test in local D1 when we build them.
+
+Each query lists its parameters below it. "Now" is the time of the request.
 
 ### Find the session on each request
 
 ```sql
-SELECT parent_id, signed_in_at FROM sessions
-WHERE token_hash = ?1 AND expires_at > ?2;
+SELECT s.parent_id, s.signed_in_at, a.google_sub, a.consent_version
+FROM sessions s JOIN parents a ON a.id = s.parent_id
+WHERE s.token_hash = ?1 AND s.expires_at > ?2;
 ```
 
-### Load all children and their progress
+`?1` hash of the cookie's token, `?2` now.
+
+### Keep a session alive
 
 ```sql
-SELECT p.id, p.nickname, p.avatar_id, p.player, g.stage_id, g.stars, g.gold
-FROM profiles p
+UPDATE sessions SET expires_at = ?2 + 7776000000
+WHERE token_hash = ?1 AND expires_at > ?2 AND expires_at <= ?2 + 7689600000;
+```
+
+`?1` hash of the token, `?2` now. The end moves to 90 days from now, only when it is 89 days away or less. So a session is written at most once a day. When a row changes, the Worker sends the cookie again.
+
+### Find or create the parent
+
+```sql
+INSERT INTO parents (id, google_sub, email, created_at) VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (google_sub) DO UPDATE SET email = excluded.email
+RETURNING id, consent_version;
+```
+
+`?1` a new parent ID, `?2` Google's ID, `?3` email, `?4` now. A parent who is already there keeps their ID. We never look a parent up by email.
+
+When the browser has a session, the Worker first compares `google_sub` of that session with Google's ID. With another ID it changes nothing.
+
+### Create a session
+
+```sql
+INSERT INTO sessions (token_hash, parent_id, signed_in_at, expires_at)
+VALUES (?1, ?2, ?3, ?3 + 7776000000);
+```
+
+`?1` hash of a new token, `?2` parent, `?3` now.
+
+### Delete a session
+
+```sql
+DELETE FROM sessions WHERE token_hash = ?1;
+```
+
+`?1` hash of the token. Signing out uses it. So does signing in again, for the session that the browser had before.
+
+### Load the account
+
+```sql
+SELECT a.email, a.consent_version, p.id AS profile_id, p.player, g.stage_id, g.stars, g.gold
+FROM parents a
+LEFT JOIN profiles p ON p.parent_id = a.id
 LEFT JOIN progress g ON g.profile_id = p.id
-WHERE p.parent_id = ?1
-ORDER BY p.created_at;
+WHERE a.id = ?1
+ORDER BY g.stage_id;
 ```
 
-### Create a profile
+`?1` parent of the session. `GET /api/me` uses it. `profile_id` is empty until the parent agrees.
 
-One statement checks consent and the limit of 5. Two requests at the same time cannot pass the limit.
+### Agree, and create the profile
+
+The Worker accepts only the current version. It runs these two statements in one D1 batch.
 
 ```sql
-INSERT INTO profiles (id, parent_id, nickname, avatar_id, created_at)
-SELECT ?1, p.id, ?3, ?4, ?5 FROM parents p
-WHERE p.id = ?2
-	AND p.consent_version = ?6
-	AND (SELECT count(*) FROM profiles WHERE parent_id = p.id) < 5;
+UPDATE parents SET consent_version = ?2, consented_at = ?3
+WHERE id = ?1 AND consent_version IS NOT ?2;
+
+INSERT INTO profiles (id, parent_id, created_at)
+SELECT ?2, id, ?3 FROM parents
+WHERE id = ?1 AND consented_at IS NOT NULL
+	AND NOT EXISTS (SELECT 1 FROM profiles WHERE parent_id = ?1);
 ```
 
-If no row is added, the Worker reads the parent to find out which rule stopped it.
+First statement: `?1` parent, `?2` consent version, `?3` now. Second statement: `?1` parent, `?2` a new profile ID, `?3` now. Accepting the same version twice keeps the first time.
+
+### Say no to the consent text
+
+```sql
+DELETE FROM parents WHERE id = ?1 AND consented_at IS NULL;
+```
+
+`?1` parent of the session. It deletes only a parent who never agreed, and their sessions go with them. A parent who agreed to an older version keeps the account and its stars. The Worker then deletes the session. Either way, the parent is signed out.
 
 ### Save the choice of Bimo or Tala
 
 ```sql
-UPDATE profiles SET player = ?3 WHERE id = ?1 AND parent_id = ?2;
+UPDATE profiles SET player = ?3
+WHERE id = ?1 AND parent_id = (SELECT id FROM parents WHERE id = ?2 AND consent_version = ?4);
 ```
 
-The newest choice wins. If no row changes, the profile belongs to another parent or is deleted.
+`?1` profile, `?2` parent, `?3` choice, `?4` current consent version. The last choice that reaches the Worker wins. We store no time of the choice.
 
 ### Save a result, keeping the best
 
-Solo sync and co-op both use this query.
-
 ```sql
 INSERT INTO progress (profile_id, stage_id, stars, gold, updated_at)
-SELECT id, ?2, ?3, ?4, ?5 FROM profiles WHERE id = ?1
+SELECT p.id, ?3, ?4, ?5, ?6 FROM profiles p
+JOIN parents a ON a.id = p.parent_id
+WHERE p.id = ?1 AND p.parent_id = ?2 AND a.consent_version = ?7
 ON CONFLICT (profile_id, stage_id) DO UPDATE SET
 	stars = max(stars, excluded.stars),
 	gold = max(gold, excluded.gold),
@@ -145,27 +204,48 @@ ON CONFLICT (profile_id, stage_id) DO UPDATE SET
 WHERE excluded.stars > stars OR excluded.gold > gold;
 ```
 
+`?1` profile, `?2` parent, `?3` stage, `?4` stars, `?5` gold, `?6` now, `?7` current consent version.
+
+- The query itself checks that the profile belongs to this parent, and that the parent accepted the current version.
 - Sending a result twice changes nothing, so retries are safe.
 - A lower result never replaces a better one.
-- If the parent deleted the profile during the shift, nothing is saved and nothing fails.
+- If the profile was deleted meanwhile, nothing is saved and nothing fails.
 
-A co-op result runs this query once for each player.
+The Worker reads the consent version with the session, to answer with a clear error. The check inside the query holds even if the version changes between the two.
+
+Co-op saves results too, once for each player. Its Room then has to keep each player's parent ID with the result.
+
+### Answer with the combined result
+
+```sql
+SELECT p.player, g.stage_id, g.stars, g.gold FROM profiles p
+LEFT JOIN progress g ON g.profile_id = p.id
+WHERE p.id = ?1 AND p.parent_id = ?2
+ORDER BY g.stage_id;
+```
+
+`?1` profile, `?2` parent. No row means that the profile is gone or belongs to another parent. The Worker then answers `NotYourProfile`.
+
+### Was this profile deleted
+
+```sql
+SELECT NOT EXISTS (SELECT 1 FROM profiles WHERE id = ?1) AS gone;
+```
+
+`?1` profile. It needs no session.
 
 ### Delete an account
 
 ```sql
-DELETE FROM parents WHERE id = ?1;
+DELETE FROM parents WHERE id = (
+	SELECT parent_id FROM sessions
+	WHERE token_hash = ?1 AND expires_at > ?2 AND signed_in_at > ?2 - 600000
+);
 ```
 
-Sessions, profiles and progress go with it. The flow, also for other phones and running co-op shifts, is in [the system design](system-design.md), section 5.
+`?1` hash of the token, `?2` now. One statement checks the session and deletes. No row changes when the sign-in is older than 10 minutes. Sessions, the profile and progress go with the parent. The flow, also for other phones, is in [the system design](system-design.md), section 5.
 
-### Delete one child
-
-```sql
-DELETE FROM profiles WHERE id = ?1 AND parent_id = ?2;
-```
-
-The progress of that child goes with it.
+Deleting one child waits for co-op.
 
 ### Backups
 
@@ -175,12 +255,14 @@ We make no backups. D1 keeps its own history of the last 7 days on the free plan
 
 ```sql
 DELETE FROM sessions WHERE expires_at <= ?1;
-DELETE FROM parents WHERE consented_at IS NULL AND created_at < ?1;
+DELETE FROM parents WHERE consented_at IS NULL AND created_at < ?1 - 2592000000;
 ```
 
-The second query removes parents who signed in but never accepted the consent text. It uses a limit of 30 days. It reads the whole `parents` table, which is fine once a day.
+`?1` now. The second query removes parents who signed in but never accepted the consent text, after 30 days. It reads the whole `parents` table, which is fine once a day.
 
 ## 4. Room storage
+
+This waits for co-op.
 
 Each Room has its own small SQLite database. Only that Room can read it.
 
@@ -245,7 +327,8 @@ One key, `larismanis.save`, holds the solo save:
 	},
 	"failsInARow": { "1-3": 2 },
 	"settings": { "timer": true, "sound": true, "music": true },
-	"profileId": null,
+	"profileId": "pr_4hn7qz",
+	"playerToSend": true,
 	"seen": ["market"]
 }
 ```
@@ -256,16 +339,41 @@ One key, `larismanis.save`, holds the solo save:
 - Changing `player` never changes `progress`.
 - `seen` lists the story scenes that the child finished or skipped. It is missing until the first one, and a save without it is good, so `version` stays 1. The game keeps names that it does not know, and two open copies of the game add up their lists. It stays on the device.
 - `sound` and `music` are on or off, like the switches on the settings screen. The volumes are fixed in the code. `language` is added together with English.
+- `profileId` is `null` for a guest. Otherwise it is the profile that this save is joined to, in [the system design](system-design.md), section 5.
+- `playerToSend` arrives with sign-in. It says that a child chose on this device after the join, and the account does not have it yet. It is missing when nothing waits, so `version` stays 1. A guest needs no such mark, because a guest's choice was never sent.
 - `failsInARow` goes up after a failed shift and back to 0 when the stage is passed. A shift that the child stops changes nothing.
 - If saving fails, the game keeps the progress in memory and shows the message once in each visit.
-- For a signed-in child, `player` is a copy of the value in their profile. On a new phone the game reads it from the account, so the opening does not play again.
+- For a signed-in child, the account has the choice too. On a new phone the game reads it from the account, so the opening does not play again.
 - Save after each shift, each settings change and each choice of Bimo or Tala or finished scene, not during a shift.
 - Upgrade an old `version` step by step when the game starts.
 - If the save cannot be read, copy it to `larismanis.save.broken` and start fresh. The opening then plays again.
 - Ask the browser to keep the data with `navigator.storage.persist()`. The browser may refuse.
 - For a signed-in child, this save also works offline. The client sends it to the Worker when the connection returns.
 
-If several children share a device without signing in, they share one save, and also one choice of Bimo or Tala. Profiles solve this in step 2.
+If several children share a device, they share one save, and also one choice of Bimo or Tala. An account has one save too. Several profiles, which come with co-op, solve this.
+
+### What gets cleared
+
+Signing out and deleting the account clear these parts of a joined save:
+
+- `progress`
+- `failsInARow`
+- `seen`
+- `player`
+- `playerToSend`
+- `profileId`
+
+`settings` stay. **Use only the account's** clears the same parts before the save takes the account's. So does a phone that hears that its profile was deleted.
+
+### The sign-in mark
+
+A second key, `larismanis.account`, says that this device may have a session. It is apart from the save, and only its presence counts.
+
+- It is set when the parent taps sign in.
+- It is removed after signing out, declining the consent text and deleting the account.
+- It is also removed when `GET /api/me` says signed out and the save has no `profileId`.
+
+Closing the game during the consent screen or the question leaves `profileId` null. With this key, the next start still asks the server.
 
 ## 6. Migrations
 
@@ -278,6 +386,7 @@ If several children share a device without signing in, they share one save, and 
 
 | Idea | Why it waits |
 |---|---|
+| Several children in one account, with nicknames and pictures | They come with co-op. Co-op drops the index `profiles_by_parent` and adds `nickname` and `avatar_id`. |
 | Friend list | Codes and links cover the first release, and a list adds child safety questions |
 | Hats and decorations | They come after World 1. They will need one table. |
 | Learning report for parents | Useful, but it means storing more about each child. It needs its own consent decision. |

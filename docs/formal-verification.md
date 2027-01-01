@@ -1,6 +1,6 @@
 # Laris Manis: formal verification
 
-Draft 2, 24 December 2026. This document explains what we check with TLA+, what we found, and how it fits in the project. The rules come from [the system design](system-design.md).
+Draft 3, 1 January 2027. This document explains what we check with TLA+, what we found, and how it fits in the project. The rules come from [the system design](system-design.md).
 
 ## 1. The idea in short
 
@@ -129,9 +129,10 @@ Then `everystate conform` checks that the model allows this run. I tried it with
 | Step | Work |
 |---|---|
 | 0 and 1. Renderer and solo | Nothing. Property tests cover the rules. |
-| 2. Co-op, before writing the Room | Add `bun run verify` to CI. The models and their configs are already in `specs/`. |
-| 2. Co-op, with the Room | Add `Observe` and `bun run verify:runs` |
-| 2. Co-op, the shared shift | Write `Shift.tla`: two children work on two customers at once, while patience runs out and Oyen takes over |
-| 3. World 4 in co-op | Add the two queues to `Shift.tla`, once we decide who chooses the next customer |
+| 2. Sign-in and the cloud save | No model. Tests with `bun test` cover sign-in, consent and the D1 queries. |
+| 3. Co-op, before writing the Room | Add `bun run verify` to CI. The models and their configs are already in `specs/`. |
+| 3. Co-op, with the Room | Add `Observe` and `bun run verify:runs` |
+| 3. Co-op, the shared shift | Write `Shift.tla`: two children work on two customers at once, while patience runs out and Oyen takes over |
+| 4. World 4 in co-op | Add the two queues to `Shift.tla`, once we decide who chooses the next customer |
 
 Change the model first when you change a rule about joining, pausing, sending or saving. Then change the code.

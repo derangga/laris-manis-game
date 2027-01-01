@@ -24,8 +24,8 @@ After a child opens a world for the first time, it also works without internet.
 ## What is ready
 
 - **Playing alone** is built, and we will release it first.
-- **Playing with a friend online** comes later. It is designed but not built.
-- **Accounts** also come later. Until then, the stars stay in the browser on that device.
+- **Sign-in and a cloud save** come next. A parent signs in with Google, and the stars follow the child to another phone. They are designed but not built. Until then, the stars stay in the browser on that device.
+- **Playing with a friend online** comes after that. It is designed but not built.
 
 ## Run the game on your computer
 
@@ -61,7 +61,7 @@ To work on the game:
 |---|---|
 | [Local development](docs/local-development.md) | How to run and test the game |
 | [Tech stack](docs/tech-stack.md) | Which tools we use and why, and where the code is |
-| [System design](docs/system-design.md) | The rules of the game, and the plans for accounts and online play |
+| [System design](docs/system-design.md) | The rules of the game, and the plans for sign-in and online play |
 | [WebGPU test](docs/3d-webgpu-plan.md) | How we will choose between two ways to draw the game |
 
 To change how it looks, sounds, or reads:
@@ -79,9 +79,9 @@ To test and release it:
 |---|---|
 | [Playtest plan](docs/playtest-plan.md) | How to test the game with children |
 | [Release plan](docs/release-plan.md) | How a change reaches players |
-| [Privacy and consent](docs/privacy-and-consent.md) | What we tell parents, and the risk assessment |
+| [Privacy and consent](docs/privacy-and-consent.md) | What we tell parents, the terms, and the risk assessment |
 
-For accounts and online play, which come later:
+For sign-in, the cloud save and online play, which are not built yet:
 
 | Read | To learn |
 |---|---|

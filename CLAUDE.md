@@ -4,7 +4,7 @@
 
 A math game for children aged 7 to 10, often on a cheap phone, in Indonesian. They run Nenek's shop and add up the prices themselves: the register never does it for them, on any screen.
 
-The solo game is built and comes out first: six worlds of four stages. Accounts and co-op come later. The documents, and the TLA+ models in `specs/`, already describe them, with `apps/worker` and `packages/protocol`, but none of that code exists yet.
+The solo game is built and comes out first: six worlds of four stages. Sign-in and the cloud save come next, then co-op. The documents already describe both, and the TLA+ models in `specs/` check co-op. None of that code exists yet, so there is no `apps/worker` and no `packages/protocol`.
 
 ## What
 

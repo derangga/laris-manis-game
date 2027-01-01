@@ -2,7 +2,7 @@
 
 The decisions behind the screens, and why they were made. The values and rules are in [`design/`](../design/README.md), and the look of the 3D models is in [its own handoff](../design/3d/warung-look-3/README.md).
 
-The screens were first approved as a flat 2D mockup, a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ). The game is 3D now, so the mockup counts only for places, words and the order of steps. The names in `code style` below are its parts. The screens for accounts and co-op are in [another one](https://claude.ai/artifact/Jk1WTBoA9wi5sBPGwkpP9v), and they are not built yet.
+The screens were first approved as a flat 2D mockup, a [private artifact](https://claude.ai/artifact/AB8btVa5Hz1VAEA56ev4yQ). The game is 3D now, so the mockup counts only for places, words and the order of steps. The names in `code style` below are its parts. The screens for accounts and co-op are in [another one](https://claude.ai/artifact/Jk1WTBoA9wi5sBPGwkpP9v), and they are not built yet. Sign-in comes first, and the co-op screens wait.
 
 ## Decisions from the World 1 screens
 
@@ -141,6 +141,15 @@ Approved on 24 December 2026. The text of the opening is in [the game story](gam
 - Bimo and Tala walk in during the first line and stand there at the second one.
 - The thought bubble with Nenek's sum shows only with her own line, not with Bimo's.
 
+## Decisions about sign-in
+
+Made on 31 December 2026. The rules are in the [system design](system-design.md), section 5. Where `AccountScreen` differs, these count.
+
+- A parent signs in with Google, from the title or from the settings. The button on the title is small, next to **Main** but quieter. One short line on the title links to the terms and the privacy page.
+- In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**.
+- One account has one save. There is no nickname, no picture and no "who is playing".
+- After sign-in comes the consent screen. The question about the stars, with the number on each side, comes only when the system design asks for it.
+
 ## Accounts, co-op and World 1 additions
 
 Approved on 24 December 2026. Each one is at 844 x 390 and 640 x 360, unless the table says otherwise.
@@ -152,15 +161,15 @@ Approved on 24 December 2026. Each one is at 844 x 390 and 640 x 360, unless the
 | `MessageScreen` | Three messages: stars cannot be saved, no internet, rest |
 | `SettingsScreen` | The settings without a language choice |
 | `TabletShiftScreen`, `AppIcon`, `LinkPreview` | 1024 x 768, 512 x 512 and 1200 x 630 |
-| `AccountScreen` | Sign-in, consent, who is playing, making a profile, joining stars from the device, the parent account, deleting a child |
-| `TogetherScreen` | Title with "Gabung", stage card with "Main bareng", sharing the code, typing a code, letting a friend in, waiting, choosing a job, the result |
-| `ItemsStationScreen` | Working, friend away, Oyen takes over, pause, leaving |
-| `MoneyStationScreen` | A price arrives, quick messages |
+| `AccountScreen` | Sign-in, consent, joining stars from the device, the parent account. Who is playing, making a profile and deleting a child wait for co-op. |
+| `TogetherScreen` | Co-op, waits. Title with "Gabung", stage card with "Main bareng", sharing the code, typing a code, letting a friend in, waiting, choosing a job, the result |
+| `ItemsStationScreen` | Co-op, waits. Working, friend away, Oyen takes over, pause, leaving |
+| `MoneyStationScreen` | Co-op, waits. A price arrives, quick messages |
 
 The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`, `PriceSlip`, `CodeTile` and `SoonGate`. The screens have fixed content, so use them as pictures to build from.
 
 - Every message uses the same card: Nenek at the left, one or two short sentences, and at most two buttons. The other messages in the [system design](system-design.md) use it too.
-- An avatar is a round picture on `sky-low` with an `ink` outline. The friend's avatar and name are always at the top left of a station.
+- In co-op, which waits, an avatar is a round picture on `sky-low` with an `ink` outline. The friend's avatar and name are always at the top left of a station.
 - The items station has no number pad in World 1. The panel shows what was sent and the six quick messages. From World 3 the number pad comes back when a price must be worked out, and the messages move behind the speech button.
 - The money station shows an arriving price on a large slip on the counter, with a blue bar for its 3 seconds. The receipt says how many prices have come, but never repeats them.
 - The code uses 29 characters: 2 to 9, and the letters without I, L, O, S and Z.
@@ -183,7 +192,7 @@ The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`,
 
 None of these blocks World 1.
 
-- The question before deleting a whole account. Build it like the one for deleting a child in `AccountScreen`: "Hapus akun ini?" and "Semua anak dan bintangnya hilang dan tidak bisa kembali. Anda perlu masuk dengan Google sekali lagi."
+- The question before deleting the account. Build it like the one for deleting a child in `AccountScreen`: "Hapus akun ini?" and "Semua bintang di akun ini hilang dan tidak bisa kembali. Anda perlu masuk dengan Google sekali lagi."
 - English text on the screens
 - The co-op stations of Worlds 2 to 6: giving change, scanning, two queues, discounts and the profit report
 - The guide for new steps in Worlds 2 to 6 is not drawn yet. Its lines are in the [system design](system-design.md#guides-in-worlds-2-to-6).

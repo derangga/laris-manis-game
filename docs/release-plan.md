@@ -1,6 +1,6 @@
 # Laris Manis: release plan
 
-Draft 1, 24 December 2026. How the game gets from the repo to players. The stack is in [the tech stack](tech-stack.md).
+Draft 2, 1 January 2027. How the game gets from the repo to players. The stack is in [the tech stack](tech-stack.md).
 
 ## 1. Stages
 
@@ -18,7 +18,7 @@ Draft 1, 24 December 2026. How the game gets from the repo to players. The stack
 
 ```
 pull request
-  -> CI: lint, types, tests, the size limits, and from step 2 the TLA+ checks
+  -> CI: lint, types, tests, the size limits, and from step 3 the TLA+ checks
   -> deploy a preview
   -> play stage 1-1 on a real phone
 merge to master
@@ -30,7 +30,7 @@ merge to master
 - Only `master` reaches production.
 - Migrations only add things, so the old Worker keeps working while the new one starts. See [the database design](database-design.md), section 6.
 - **Going back:** deploy the last good commit again. Do not undo a migration. This works because old code can read the newer tables.
-- Do not deploy while many rooms are open. A deploy restarts Rooms. They read their state back, but players see a short pause.
+- With co-op, do not deploy while many rooms are open. A deploy restarts Rooms. They read their state back, but players see a short pause.
 
 ## 3. Secrets
 
@@ -73,7 +73,7 @@ We watch the server, not the children.
 | What | Where | Tell me when |
 |---|---|---|
 | Worker errors | Cloudflare logs | More than 1% of requests in 10 minutes |
-| Results waiting for D1 | A daily count from Room logs | Any row is older than 1 hour |
+| Results waiting for D1, with co-op | A daily count from Room logs | Any row is older than 1 hour |
 | D1 and Durable Object use | Cloudflare usage page | 70% of the free plan in one day |
 | The site is down | An outside uptime check on `/` | Two failed checks in a row |
 
@@ -100,12 +100,19 @@ Step 1, solo:
 - [ ] Name and trademark are checked
 - [ ] Domain, icons and link preview are ready
 
-Step 2, accounts and co-op:
+Step 2, sign-in and the cloud save:
 
-- [ ] A lawyer has read the consent text and the privacy page
+- [ ] The owner has approved the terms and the privacy page
+- [ ] Sign-in, the terms and the privacy page go out in the same deploy
 - [ ] The risk assessment is sent to the ministry, and the result is low
-- [ ] Deleting a child and an account works, and is tested
+- [ ] Deleting an account works, and is tested
 - [ ] `/auth/dev` does not exist in production, and a test proves it
+- [ ] Sign-in and the cloud save work on an Android phone and an iPhone, also from the Home Screen
+
+Step 3, co-op:
+
+- [ ] The consent text, the privacy page and the risk assessment cover nicknames, pictures and co-op
+- [ ] Deleting a child works, and is tested
 - [ ] Two phones finish a shift over mobile data, with one disconnect
 
 ## 7. Still open

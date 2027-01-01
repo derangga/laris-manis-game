@@ -1,6 +1,6 @@
 # Laris Manis: tech stack
 
-Draft 10, 24 December 2026. See also [the system design](system-design.md), [the database design](database-design.md), [local development](local-development.md), [formal verification](formal-verification.md), [the release plan](release-plan.md), [the sound design](sound-design.md) and [privacy and consent](privacy-and-consent.md).
+Draft 11, 1 January 2027. See also [the system design](system-design.md), [the database design](database-design.md), [local development](local-development.md), [formal verification](formal-verification.md), [the release plan](release-plan.md), [the sound design](sound-design.md) and [privacy and consent](privacy-and-consent.md).
 
 ## Stack at a glance
 
@@ -19,16 +19,16 @@ Draft 10, 24 December 2026. See also [the system design](system-design.md), [the
 | Rendering | Our own 3D renderer in WebGL2, without a 3D library |
 | Art | 3D models and pictures, made with Blender scripts. Icons are vector shapes in code. |
 | Sound | ZzFX for effects, a small Web Audio sequencer for music |
-| Sign-in | Google, for parents. Children get profiles under the parent. |
+| Sign-in | Google, for parents. One save for each account. Co-op adds child profiles. |
 | Languages | Paraglide JS. Only Indonesian until World 1 is tested, then English. |
 | Offline | A small service worker of our own, and a web app manifest |
 | Tooling | Bun workspaces, Nix dev shell, oxlint, oxfmt |
-| Tests | `bun test` for rules and handlers, Playwright for two-player shifts |
+| Tests | `bun test` for rules and handlers, Playwright in the browser, also for two-player shifts |
 | Formal verification | TLA+ models of the co-op Room, checked with everystate, exact version pinned |
 
 ## 1. Child safety rules shape the design
 
-Our players are 7 to 10, so these rules affect the architecture, not only the privacy page. This section is based on news and law-firm summaries. It is not legal advice, so read the regulation or ask a lawyer before launch.
+Our players are 7 to 10, so these rules affect the architecture, not only the privacy page. This section is based on news and law-firm summaries. It is not legal advice, so check the regulation itself before accounts go public.
 
 Indonesia's PP Tunas (PP 17/2025) and its implementing rule, Permen Komdigi 9/2026, say:
 
@@ -42,8 +42,9 @@ A high-risk rating would mean our players could not have accounts at all.
 
 - No public matchmaking, no player search, no public profiles, and no leaderboard with names.
 - No free text between players. Co-op uses fixed message bubbles, and the protocol accepts only their IDs.
-- A parent signs in with Google and creates child profiles. In Indonesia, Google requires age 13 to manage your own account ([Google](https://support.google.com/accounts/answer/1350409?hl=id)), so most of our players cannot sign in alone.
-- A child profile has a nickname from a word list and an avatar from our own templates. Players cannot upload an avatar image. The eight templates are made from art we already have. We do not ask for a real name, photo, birth date or school.
+- A parent signs in with Google. The account holds one save, and co-op adds child profiles. In Indonesia, Google requires age 13 to manage your own account ([Google](https://support.google.com/accounts/answer/1350409?hl=id)), so most of our players cannot sign in alone.
+- We do not ask for a real name, photo, birth date, school or age.
+- In co-op, a child profile has a nickname from a word list and an avatar from our own templates. Players cannot upload an avatar image. The eight templates are made from art we already have.
 - Players join by room code or invite link, and the host must accept a friend before they enter.
 - Solo play needs no account. Its progress stays in the browser.
 
@@ -53,9 +54,9 @@ A high-risk rating would mean our players could not have accounts at all.
 |---|---|---|
 | Worker | Yes | API, sign-in, WebSocket upgrade |
 | Static assets | Yes | The whole client. Requests to static assets are free ([docs](https://developers.cloudflare.com/workers/platform/pricing/)). |
-| Durable Objects | From step 2 | `Room`: one object for each co-op room |
-| D1 | From step 2 | Parents, sessions, child profiles, stage progress |
-| Rate Limiting | From step 2 | Sign-in, room creation, code guesses |
+| Durable Objects | From step 3 | `Room`: one object for each co-op room |
+| D1 | From step 2 | Parents, sessions, profiles, stage progress |
+| Rate Limiting | From step 2 | Sign-in and checks for a deleted profile. From step 3 also room creation and code guesses. |
 | KV | No | Sessions fit in D1 |
 | R2 | No | The models and pictures are static assets, and code makes the sound. Add it if we record many voice lines. |
 | Queues | No | Nothing runs in the background yet |
@@ -196,7 +197,7 @@ D1 starts in step 2:
 |---|---|
 | `parents` | Google account ID, email, consent time and consent version |
 | `sessions` | Hashed session token, parent, expiry |
-| `profiles` | Child nickname, avatar template ID, the choice of Bimo or Tala, parent |
+| `profiles` | The choice of Bimo or Tala, parent. One for each parent. Co-op adds nickname and avatar. |
 | `progress` | Profile, stage, best stars, gold star |
 
 There is no table of finished shifts. Progress only keeps the best result, so saving twice is safe.
@@ -210,12 +211,12 @@ laris-manis/
 ├── alchemy.run.ts       the Cloudflare stack
 ├── apps/
 │   ├── web/             Solid: opening, choosing a child, map, shift screen, settings, sound
-│   └── worker/          Effect: routes, Room, D1. Planned for step 2.
+│   └── worker/          Effect: routes and D1, planned for step 2. The Room comes in step 3.
 ├── packages/
 │   ├── art/             icons, stars, badges and other drawings as SVG paths. No dependencies.
 │   ├── game/            stages, customers, prices, stars. No dependencies.
 │   ├── renderer/        the 3D renderer. No dependencies.
-│   └── protocol/        the contract: API, errors and room messages. Uses effect and game. Planned for step 2.
+│   └── protocol/        the contract: API and errors in step 2, room messages in step 3. Uses effect and game.
 ├── design/              design rules, and the 3D models with their scripts
 ├── specs/               TLA+ models of the Room, and suite.json
 └── e2e/                 Playwright
@@ -229,8 +230,9 @@ laris-manis/
 |---|---|---|
 | 0. Renderer test | One counter scene: 10 items to tap, 3 puppet customers, coins and sound, also drawn sideways on an iPhone | It holds 60 fps on a cheap Android phone and an older iPhone |
 | 1. Solo | The opening, choosing Bimo or Tala, World 1, `packages/game`, saves in the browser, the service worker. The Worker only serves files. | A child finishes 1-1 without help |
-| 2. Accounts and co-op | D1, parent sign-in, profiles, Room, room codes, TLA+ checks in CI | Two phones finish a shift, including one disconnect, and the recorded run matches the model |
-| 3. More | Worlds 2 to 6, which are built, and maybe WebGPU | |
+| 2. Sign-in and cloud save | D1, parent sign-in, consent, terms, the save in the account, deleting the account | A child finds their stars on a second phone, and a parent can delete the account |
+| 3. Co-op | Child profiles, Room, room codes, TLA+ checks in CI | Two phones finish a shift, including one disconnect, and the recorded run matches the model |
+| 4. More | Worlds 2 to 6, which are built, and maybe WebGPU | |
 
 The renderer comes first because it is the least certain part.
 
@@ -240,7 +242,7 @@ The renderer comes first because it is the least certain part.
 - **Effect's HTTP API modules are marked unstable.** A minor release can change them. Pin the exact version and read the release notes before an upgrade.
 - **Alchemy v2 is still in beta** (`2.0.0-beta.88`). Pin the exact version and upgrade on purpose. Its Cloudflare package, `effect` and the `@effect/platform-*` packages are pinned with it in the root `package.json`. It keeps the state of the stages in the Cloudflare account, see [the release plan](release-plan.md#3-secrets).
 - **everystate is new.** Its first npm version is from November 2026. It reads normal TLA+ files, so we can run the same models with TLC, the standard checker, if needed.
-- **The risk assessment must be reported to the ministry.** Do it before step 2, while the design is still cheap to change.
+- **The risk assessment must be reported to the ministry.** Do it before accounts go public.
 
 ## 13. Open decisions
 

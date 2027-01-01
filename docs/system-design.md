@@ -1,6 +1,6 @@
 # Laris Manis: system design
 
-Draft 18, 28 December 2026. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
+Draft 19, 1 January 2027. Read [the tech stack](tech-stack.md) first. Tables and queries are in [the database design](database-design.md). To run the game, see [local development](local-development.md). The co-op rules in section 6 are checked with TLA+, see [formal verification](formal-verification.md).
 
 ## 1. The system in short
 
@@ -14,9 +14,11 @@ The game rules live in one package, `packages/game`. Solo play runs those rules 
 | Browser storage | Solo progress, settings and the chosen child | Everything |
 | Worker | Serves files, sign-in, API, passes sockets to the Room | Accounts and co-op |
 | Room (Durable Object) | One co-op session for two players | Co-op |
-| D1 | Parents, sessions, child profiles, progress | Accounts and co-op |
+| D1 | Parents, sessions, profiles, progress | Accounts and co-op |
 
 If the server is down, children can still play solo, because a service worker keeps the game's files on the device after the first visit. See section 4.
+
+The solo game is built. Sign-in and the cloud save come next (section 5), then co-op (section 6). Neither is built yet.
 
 ### How to read the call graphs
 
@@ -600,7 +602,7 @@ This gives us the co-op rule for free. If Tala is at 1-2 and earns stars on 2-3 
 -> finish the shift
   -> outcome(shift)
   -> merge into saved progress         R: SaveStore   E: storage full or blocked -> escape: keep it in memory, tell the player
-  -> if signed in, send progress       R: Api         E: offline -> retry: when the connection is back
+  -> if signed in, send progress       R: Api         E: offline -> retry: when the connection is back (section 5)
 ```
 
 Solo code uses plain functions and Solid signals. It does not load Effect.
@@ -641,6 +643,9 @@ Nenek says when something goes wrong and what to do. A message never appears dur
 | Stars cannot be saved on the device | "Bintangmu belum bisa disimpan di sini. Kamu masih bisa main, tapi jangan tutup dulu, ya." | Oke |
 | The save is damaged | "Aduh, catatan bintangnya rusak. Yuk, mulai dari awal lagi." | Oke |
 | No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |
+| Sign-in is cancelled or Google does not answer | "Anda belum masuk. Bintang di HP ini tetap aman." | Oke |
+| No internet, when signing out | "Anda belum keluar. Keluar perlu internet, supaya bintang anak tersimpan dulu di akun." | Oke |
+| Another Google account, before deleting the account | "Itu akun Google yang lain. Tidak ada yang dihapus." | Oke |
 | The connection drops in co-op | "Sambungan putus. Sebentar, ya." | None. It tries again by itself. |
 | The code is wrong or closed | "Kodenya tidak ketemu. Coba lihat lagi, ya." | Oke |
 | Another friend is already in | "Sudah ada yang main di sana." | Oke |
@@ -667,8 +672,8 @@ The game has a design height of 390 and a design width of 640 to 844. It is draw
 ### The opening and the chosen child
 
 - The opening plays when neither the save nor the signed-in profile has a chosen child. Nothing else is stored for it.
-- From step 2, the choice is saved in the child's profile, under the parent's account. After signing in on a new phone, the child sees the same stars and the same Bimo or Tala.
-- If the phone is offline, the choice stays in the save and goes to the account later. The newest choice wins.
+- Once a parent has signed in, the choice is also saved in the profile of the account (section 5). On a new phone, the child then sees the same stars and the same Bimo or Tala.
+- If the phone is offline, the choice stays in the save and goes to the account later. The last choice that reaches the Worker wins.
 - "Lewati" skips the pictures, but not the choice.
 - The face button on a map opens the choice again. Going back keeps the old child. "Lihat cerita" lists the scenes the child has reached, and returns to the choice after one. While that is only the opening, it plays at once.
 - The choice changes only the pictures. It never changes a shift, stars or open stages.
@@ -713,81 +718,191 @@ The browser counts fails in a row for each stage. After two, grandma offers a no
 
 ## 5. Accounts
 
+This is step 2, sign-in and the cloud save. It comes out before co-op.
+
+- Playing needs no account. Nothing stops a guest before the game, and a guest's stars stay on the device.
+- A parent signs in with Google. There is no other way to sign in.
+- One account has one save, kept in one profile. Several children, nicknames and pictures wait for co-op.
+- Two saves are combined with the best result of each stage, as in `merge()`. No path lowers a result in the account.
+- Consent is asked after sign-in, before any star reaches the database. The game never asks for an age.
+
+The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. Until this step is built, that button is **Privasi** and opens only the privacy page.
+
+The game asks the server only when the save has a `profileId`, or `localStorage` has the key `larismanis.account`. The parent's tap on sign in sets the key, and [the database design](database-design.md#the-sign-in-mark) says when it goes. It covers a game closed during the consent screen or the question, when `profileId` is still null. A guest who never tapped sign in downloads none of the account code.
+
 ### Sign in and give consent
 
 ```
--> GET /auth/google/start?code=ABC234
-  -> keep the room code, if there is one R: Schema     E: not a room code -> escape: ignore it
-  -> rate limit                        R: RateLimiter E: TooMany -> escape: 429
-  -> make state and PKCE values        R: SecureRandom
--> GET /auth/google/callback
-  -> check state                                      E: BadState -> escape: back to the start page
-  -> swap the code for an identity     R: GoogleAuth  E: network -> retry x2, then escape: "try again"
-  -> find or create the parent         R: Db          E: DbFailed -> retry x2, then escape: 503
+-> a parent taps the sign-in button
+  -> set larismanis.account           R: SaveStore
+  -> GET /auth/google/start
+    -> rate limit                      R: RateLimiter   E: TooMany -> escape: 429
+    -> make state and PKCE values      R: SecureRandom
+    -> keep them in a signed cookie for 15 minutes
+-> GET /auth/google/callback                            E: cancelled, or no answer -> escape: back to the game with a message
+  -> check state                                        E: BadState -> escape: back to the game with a message
+  -> swap the code for an identity     R: GoogleAuth    E: network -> retry x2, then escape: back to the game with a message
+  -> this browser has a session of another parent -> escape: change nothing, back to the game with a message
+  -> find or create the parent         R: Db            E: DbFailed -> retry x2, then escape: back to the game with a message
   -> create a session                  R: Db, SecureRandom
--> consent page, if this parent has not accepted the current version
-  -> POST /api/consent                 R: Db
--> create a child profile
-  -> POST /api/profiles                R: Db          E: NoConsent, TooManyProfiles, BadNickname -> escape: clear message
+    -> delete the session that this browser had before
+  -> back to the game
+-> GET /api/me                         R: Db
+  -> consent needed: show the consent screen
+    -> Setuju: POST /api/consent       R: Db            E: DbFailed -> retry x2, then escape: 503
+      -> one batch: save the version and the time, and create the profile if there is none
+    -> Tidak setuju: DELETE /api/consent                R: Db
+      -> never agreed: delete the parent
+      -> sign out
+  -> join the save on the device with the account, as below
+    -> ask only in the last row of the table, or when the save came from another account
+  -> PUT /api/profiles/:id/progress    R: Db
+    -> merge() the answer into the save, set profileId
 ```
 
-A parent can create up to 5 profiles. The device remembers which profile is playing.
+- After sign-in the Worker sends the browser to an address in the game, never to an address from the request.
+- When sign-in is cancelled or does not work, the save on the device stays as it was.
+- The Worker finds a parent only by Google's ID, never by email.
+- A parent who has not agreed has no profile, so there is nothing to keep stars in.
+- The Worker saves nothing about a child for a parent who has not accepted the current version of the consent text. A new version asks every parent again.
+- **Tidak setuju** never changes the save on the device. A parent who agreed to an older version and declines a new one is signed out, and keeps the account and its stars. One tap by a child on that phone must never delete stars. Deleting stays possible with **Hapus akun**.
 
-The child has only a nickname, a picture and the choice of Bimo or Tala. A nickname is two words that the child picks from our lists, and a parent's children each have a different one. The picture is one of the eight in [the database design](database-design.md).
+### Stay signed in
 
-- First word: Kucing, Kelinci, Panda, Gajah, Jerapah, Koala, Penguin, Lebah, Kupu, Bebek, Rusa, Lumba, Donat, Bakpao, Klepon, Onde, Mangga, Pisang, Semangka, Nanas, Roket, Pelangi, Bintang, Awan.
-- Second word: Ceria, Cepat, Hebat, Lucu, Pintar, Berani, Ramah, Riang, Gesit, Kuat, Manis, Tenang, Jenaka, Rajin, Lincah, Sabar, Baik, Santai, Kreatif, Tangguh, Mungil, Ajaib, Kompak, Semangat.
+- The session is in a cookie, and D1 keeps only a hash of it.
+- It ends after 90 days without use. To save writes, the Worker moves the end at most once a day, and then sends the cookie again.
+- Signing in again in a browser that already has a session deletes the old session.
+- A browser with a session can sign in again only as the same parent. To use another Google account, sign out first.
+- When a session has ended, the child goes on with the save on the device. **Untuk orang tua** says that the parent needs to sign in again.
 
-The settings button **Untuk orang tua** opens the account: the children, signing out, deleting a child or the account, and the privacy page. Before accounts exist, the button is **Privasi** and opens only the privacy page. Players join only by code or invite link, or later a friend invite. There is no matching with strangers and no open chat.
+A phone that is signed out may also have lost its account. Being signed out is never enough reason to clear a save.
+
+```
+-> GET /api/me says signed out                          E: offline -> escape: keep the save, ask next time
+  -> the save has no profileId: remove larismanis.account
+  -> POST /api/profiles/gone with the profileId  R: Db  E: TooMany, offline -> escape: keep the save, ask next time
+    -> yes: the account was deleted, clear the save
+    -> no: the session only ended, keep the save
+```
+
+`POST /api/profiles/gone` needs no session. Profile IDs are random, and the answer is only yes or no.
+
+### Join device progress with account progress
+
+This happens when the parent has agreed and the save's `profileId` is not the account's profile. A save with the account's own `profileId` is already joined, and the game combines it without asking.
+
+| Device | Account | The game |
+|---|---|---|
+| No stars | No stars | Asks nothing |
+| Stars | No stars | Sends them, asks nothing |
+| No stars | Stars | Gets them, asks nothing |
+| Stars, none better than the account's | Stars | Uses the account's, asks nothing |
+| Better stars | Stars | Asks once: combine, or use only the account's |
+
+- The device has better stars when `merge()` would raise a result in the account: more stars on a stage, or a gold star.
+- A save whose `profileId` is null belongs to a guest.
+- A save with another `profileId` came from another account. The game always asks before it adds those stars, even when this account has no stars.
+- The question asks whether the stars belong to the same child, and shows the number of stars on each side.
+- **Combine** keeps the best of both.
+- **Use only the account's** warns that the stars on this device will be removed, and asks once more. It then [clears the child's part of the save](database-design.md#what-gets-cleared), and takes the account's.
+- Closing the game before an answer changes neither side. The question comes again next time.
+- Until the join is done, the game sends nothing after a shift or a choice.
+
+The choice of Bimo or Tala does not follow the table. The last choice that reaches the Worker wins, and no time of the choice is stored.
+
+- The device sends the choice only when the child made it there and it was not sent yet. A guest's choice was never sent.
+- When the device has nothing to send, it takes the account's choice.
+- A choice from another account's save is sent only if the parent answers **Combine**. A choice that **Use only the account's** cleared is never sent.
+
+### Send stars to the account
+
+The save is always written on the device first. The account gets it after a passed shift, after a choice of Bimo or Tala, when the game starts and when the internet returns. The game never waits for the server. A choice made without internet waits with `playerToSend`.
+
+```
+-> a passed shift, a choice of Bimo or Tala, the game starts, or the internet returns
+  -> the save is already on the device
+  -> signed in, and the save is joined
+  -> PUT /api/profiles/:id/progress    R: Api           E: offline, or the server fails -> escape: keep the save, send next time
+                                                        E: SignedOut, NoConsent -> escape: keep the save
+                                                        E: NotYourProfile -> escape: keep the save, POST /api/profiles/gone, clear only on yes
+    -> the Worker keeps the best result and answers with the combined result
+  -> merge() the answer into the save
+```
+
+- Sending the same stars twice changes nothing, so retries are safe.
+- The profile ID is in the path. Stars of one account can then never land in another when the session changed meanwhile.
+- The Worker refuses a stage that does not exist, and more than 3 stars.
+- Settings, fails in a row and seen scenes stay on the device.
+- The Worker trusts solo results. A child could fake their own stars, but there is no leaderboard, so nobody else is affected.
+
+### Sign out
+
+```
+-> tap Keluar in Untuk orang tua
+  -> PUT /api/profiles/:id/progress    R: Api           E: offline, or the server fails -> escape: stay signed in, change nothing, say why
+                                                        E: SignedOut -> escape: keep the save, say that the parent needs to sign in again
+                                                        E: NoConsent -> escape: keep the save, show the consent screen
+                                                        E: NotYourProfile -> escape: keep the save, POST /api/profiles/gone, clear only on yes
+  -> POST /auth/signout                R: Api           E: offline, or the server fails -> escape: stay signed in, change nothing, say why
+  -> clear the save on the device      R: SaveStore
+```
+
+- Clearing the save removes the child's stars, choice and the rest of [what gets cleared](database-design.md#what-gets-cleared). Sound, music and the timer setting stay.
+- Without internet the game does not sign out, because stars that were not sent would be lost.
+- Only a joined save is sent and cleared. A save that was never added to this account stays on the device.
 
 ### Coming back to an invite
 
+This waits for co-op.
+
 An invite link is `/gabung/ABC234`. The friend's parent may need to sign in, accept the consent text and make a profile first.
 
-- `/auth/google/start` accepts only a valid `RoomCode`, never an address to return to. A link can therefore not send a parent to another website.
+- `/auth/google/start?code=ABC234` accepts only a valid `RoomCode`, never an address to return to. A link can therefore not send a parent to another website.
 - The code travels in the same signed cookie as the state value and lives for 15 minutes.
 - After sign-in, consent and choosing a profile, the client opens `/gabung/ABC234` again and knocks.
 - If the code has closed in the meantime, the friend sees "Kodenya tidak ketemu" and the button for the map.
 
-The child plays on a device that holds the parent's session. So deleting a profile or account needs a Google sign-in from the last 10 minutes.
+### Several profiles
 
-### Join device progress with account progress
+This waits for co-op.
 
-When a parent first picks a profile on a device, the client offers to add the stars saved on that device. The Worker keeps the best result for each stage. Sending the same progress twice changes nothing, so retries are safe.
+A parent can then create up to 5 profiles. The device remembers which profile is playing. Each child then has a nickname and a picture, besides the choice of Bimo or Tala. A nickname is two words that the child picks from our lists, and a parent's children each have a different one.
 
-If the parent accepts and the profile has no chosen child yet, the choice on the device goes along with the stars. If the parent declines, for example because the stars belong to a sibling, the child chooses for themselves.
+- First word: Kucing, Kelinci, Panda, Gajah, Jerapah, Koala, Penguin, Lebah, Kupu, Bebek, Rusa, Lumba, Donat, Bakpao, Klepon, Onde, Mangga, Pisang, Semangka, Nanas, Roket, Pelangi, Bintang, Awan.
+- Second word: Ceria, Cepat, Hebat, Lucu, Pintar, Berani, Ramah, Riang, Gesit, Kuat, Manis, Tenang, Jenaka, Rajin, Lincah, Sabar, Baik, Santai, Kreatif, Tangguh, Mungil, Ajaib, Kompak, Semangat.
 
-The Worker trusts solo results. A child could fake their own stars, but there is no leaderboard, so nobody else is affected.
+The lists are in `packages/protocol`, and the Worker checks both words. Two families can have the same nickname.
+
+The picture is one of eight: `oyen`, `donat`, `apel`, `bola`, `payung`, `kelapa`, `pisang` and `bajaj`. The Worker checks it, and no image is stored. Players join only by code or invite link, or later a friend invite. There is no matching with strangers and no open chat.
 
 ### Delete a child or an account
 
-A parent does this alone, under Pengaturan, then Untuk orang tua. Nobody has to approve it, and it cannot be undone.
+A parent does this alone, under Pengaturan, then Untuk orang tua. Nobody has to approve it, and it cannot be undone. This step deletes only the whole account. Deleting one child waits for co-op.
+
+The child plays on a device that holds the parent's session. So deleting needs a new Google sign-in, from the last 10 minutes.
 
 ```
--> tap Hapus for one child, or Hapus akun
+-> tap Hapus akun
   -> say what will be lost, and ask once more
-  -> sign in with Google again         R: GoogleAuth  E: cancelled -> escape: nothing is deleted
-  -> check it is the same parent, signed in during the last 10 minutes
-                                       R: Db          E: SignInTooOld, OtherParent -> escape: nothing is deleted
-  -> DELETE /api/profiles/:id or DELETE /api/me
-                                       R: Db          E: DbFailed -> retry x2, then escape: 503
-  -> clear the save on this phone      R: SaveStore
-  -> after Hapus akun: clear the cookie and open the title
+  -> sign in with Google again         R: GoogleAuth    E: cancelled -> escape: nothing is deleted
+    -> only the same parent gets a new sign-in          E: another Google account -> escape: nothing is deleted
+  -> DELETE /api/me                    R: Db            E: SignInTooOld -> escape: nothing is deleted
+                                                        E: DbFailed -> retry x2, then escape: 503
+    -> one statement: delete the parent of this session, if signed in during the last 10 minutes
+  -> clear the cookie and the joined save on this phone, and open the title
 ```
 
-- Deleting an account removes the parent, every session, every child and all stars in one statement.
+- The game calls `DELETE /api/me` only when the same parent came back from Google. With another Google account, the first parent stays signed in.
+- Deleting removes the parent, every session, the profile and all stars in one statement.
 - The parent can sign up again later. It is a new account without stars.
-- Clearing the save removes the stars, the fails in a row, the chosen child and the profile ID. Sound, music and the timer setting stay. After deleting one child, the save is cleared only if it belongs to that child.
+- Clearing the save removes the same things as signing out. It happens only when the save is joined to the deleted profile. Stars on this phone that were never added to the account are a guest's, so they stay.
+- **Other phones** clear their save the next time they are online and ask `POST /api/profiles/gone`, as in "Stay signed in". A session that only ended must never cost a child their stars.
 
-**Other phones** clear their save the next time they are online:
-
-- If the parent is still signed in there, `GET /api/me` no longer lists the child.
-- If the session is gone, the client asks `POST /api/profiles/gone` whether its profile still exists. A session that only expired must never cost a child their stars, so being signed out is not enough reason to clear anything.
-- `POST /api/profiles/gone` needs no session. Profile IDs are random, and the answer is only yes or no.
-
-**A co-op shift on another phone** runs to its end. Nothing is saved for the deleted child, and the other child keeps their stars. Before the next shift, the Room checks that both profiles still exist. A deleted child then counts as a player who tapped Leave.
+With co-op, a parent can also delete one child. The save is then cleared only if it belongs to that child. **A co-op shift on another phone** runs to its end. Nothing is saved for the deleted child, and the other child keeps their stars. Before the next shift, the Room checks that both profiles still exist. A deleted child then counts as a player who tapped Leave.
 
 ## 6. Co-op rooms
+
+Co-op comes after sign-in and the cloud save. All of this section waits for it. It also brings several profiles for one parent, and their nicknames and pictures.
 
 ### Room states
 
@@ -978,20 +1093,20 @@ We do not use Effect RPC here. The Room must be able to sleep between messages w
 
 Each dependency is an Effect service. The program stays the same everywhere, and only the implementation changes.
 
-| Service | Production | Local dev | Tests |
-|---|---|---|---|
-| `Db` | D1 | Local D1 | In-memory SQLite |
-| `RoomStorage` | Object SQLite | Object SQLite in workerd | In-memory SQLite |
-| `Sockets` | Hibernation API | Same, in workerd | Recorded messages |
-| `Alarm` | Object alarm | Same, in workerd | Recorded time |
-| `RoomNs` | Object binding | Same, in workerd | Fake Room |
-| `GoogleAuth` | Google | Dev sign-in, or Google | Fixed identity |
-| `RateLimiter` | Cloudflare binding | Same, in workerd | Always allow, or always refuse |
-| `SecureRandom` | Web Crypto | Web Crypto | Fixed values |
-| `Clock` | Real time | Real time | `TestClock` |
-| `Observe` | Does nothing | Does nothing | Writes each Room step, to compare with the TLA+ model |
+| Service | Production | Local dev | Tests | Comes with |
+|---|---|---|---|---|
+| `Db` | D1 | Local D1 | In-memory SQLite | Sign-in |
+| `GoogleAuth` | Google | Dev sign-in, or Google | Fixed identity | Sign-in |
+| `RateLimiter` | Cloudflare binding | Same, in workerd | Always allow, or always refuse | Sign-in |
+| `SecureRandom` | Web Crypto | Web Crypto | Fixed values | Sign-in |
+| `Clock` | Real time | Real time | `TestClock` | Sign-in |
+| `RoomStorage` | Object SQLite | Object SQLite in workerd | In-memory SQLite | Co-op |
+| `Sockets` | Hibernation API | Same, in workerd | Recorded messages | Co-op |
+| `Alarm` | Object alarm | Same, in workerd | Recorded time | Co-op |
+| `RoomNs` | Object binding | Same, in workerd | Fake Room | Co-op |
+| `Observe` | Does nothing | Does nothing | Writes each Room step, to compare with the TLA+ model | Co-op |
 
-The same graph runs in tests:
+The same graph runs in tests, shown here for a Room, which waits for co-op:
 
 ```
 production
@@ -1027,15 +1142,17 @@ packages/game        stages, actions, rules. Plain TypeScript.
     -> apps/web           HttpApiClient: the client is derived
 ```
 
-| File in `packages/protocol/src` | Holds |
-|---|---|
-| `ids.ts` | Branded IDs, `RoomCode`, and `StageId` built from the stage list in `packages/game` |
-| `errors.ts` | Every error the client can receive, each with its HTTP status |
-| `api.ts` | Endpoints, groups, and the sign-in middleware as a definition only |
-| `room.ts` | `ToRoom` and `FromRoom` messages |
-| `dev.ts` | `DevApi`, a separate contract for `/auth/dev`. The Worker adds it only in local dev. |
+| File in `packages/protocol/src` | Holds | Comes with |
+|---|---|---|
+| `ids.ts` | Branded IDs, and `StageId` built from the stage list in `packages/game`. `RoomCode` waits for co-op. | Sign-in |
+| `errors.ts` | Every error the client can receive, each with its HTTP status | Sign-in |
+| `api.ts` | Endpoints, groups, and the sign-in middleware as a definition only | Sign-in |
+| `dev.ts` | `DevApi`, a separate contract for `/auth/dev`. The Worker adds it only in local dev. | Sign-in |
+| `room.ts` | `ToRoom` and `FromRoom` messages | Co-op |
 
 ### The contract
+
+The examples for the contract, the Worker and the client open a room, which waits for co-op. Sign-in and the cloud save follow the same pattern.
 
 ```ts
 export class StageLockedError extends Schema.TaggedError<StageLockedError>()(
@@ -1112,7 +1229,7 @@ I built a small version of this with Effect `4.2.2`: one contract, one handler, 
 | Add an error and forget it in the client | Client, because of `ApiCall` |
 | Add an action to `packages/game` and forget its schema | `packages/protocol` |
 
-The last one needs a small type check in `room.ts`, because `packages/game` has no dependencies and defines `Action` without a schema.
+The last one comes with co-op. It needs a small type check in `room.ts`, because `packages/game` has no dependencies and defines `Action` without a schema.
 
 ### Rules
 
@@ -1133,43 +1250,53 @@ The compiler checks one version of the code. It cannot see a phone that still ha
 
 ### Not in the contract
 
-The Google sign-in routes are browser redirects, and `/ws/rooms/:code` is a socket. The Worker adds them as plain routes. Their paths are constants in `packages/protocol`, so both sides still share them.
+The Google sign-in routes are browser redirects, and `/ws/rooms/:code` is a socket that waits for co-op. The Worker adds them as plain routes. Their paths are constants in `packages/protocol`, so both sides still share them.
 
 ### Routes
 
+Sign-in and the cloud save have these routes, and no others:
+
 | Route | Does |
 |---|---|
-| `GET /auth/google/start`, `GET /auth/google/callback` | Sign in |
-| `POST /auth/signout` | End the session |
-| `GET /api/me` | Parent, profiles and progress |
-| `POST /api/consent` | Accept the current consent text |
-| `POST /api/profiles` | Create a child profile |
-| `PATCH /api/profiles/:id` | Change nickname, avatar, or the choice of Bimo or Tala |
-| `DELETE /api/profiles/:id` | Delete a profile. Needs a recent sign-in. |
-| `PUT /api/profiles/:id/progress` | Merge progress, keeping the best |
-| `POST /api/rooms` | Open a room |
-| `GET /ws/rooms/:code` | Join a room |
-| `GET /gabung/:code` | The invite link. Serves the client, which reads the code. |
-| `GET /privasi` | The privacy page. A plain page without the game. |
-| `DELETE /api/me` | Delete the account. Needs a recent sign-in. |
-| `POST /api/profiles/gone` | Tells a signed-out phone whether its profile was deleted |
+| `GET /auth/google/start` | Starts sign-in |
+| `GET /auth/google/callback` | Finishes sign-in, and sends the browser back to the game |
+| `POST /auth/signout` | Ends the session |
 | `POST /auth/dev` | Local sign-in. Does not exist on a deployed stage. |
+| `GET /api/me` | The parent's email, whether consent is needed, and the profile with its choice and stars, or none |
+| `POST /api/consent` | Accepts a version of the consent text, and creates the profile |
+| `DELETE /api/consent` | **Tidak setuju** |
+| `PUT /api/profiles/:id/progress` | Takes stars and, when the child chose on this device, the choice. Keeps the best, and answers with the combined result. |
+| `POST /api/profiles/gone` | Tells a signed-out phone whether its profile was deleted |
+| `DELETE /api/me` | Deletes the account. Needs a sign-in from the last 10 minutes. |
+| `GET /privasi` | The privacy page. A plain page without the game. |
+| `GET /ketentuan` | The terms. A plain page without the game. |
+
+These routes wait for co-op:
+
+| Route | Does |
+|---|---|
+| `POST /api/profiles` | Creates another child profile |
+| `PATCH /api/profiles/:id` | Changes the nickname or the picture |
+| `DELETE /api/profiles/:id` | Deletes a profile. Needs a recent sign-in. |
+| `POST /api/rooms` | Opens a room |
+| `GET /ws/rooms/:code` | Joins a room |
+| `GET /gabung/:code` | The invite link. Serves the client, which reads the code. |
 
 ## 10. Safety and limits
 
 - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`. D1 stores only a hash of its token.
-- Every write request and socket must come from our own origin.
+- Every request that changes data, and every socket, must come from our own origin. This includes `POST /auth/signout` and every `DELETE`.
 - The Room learns who a player is from the Worker, never from the message itself.
-- Logs hold IDs and error names. They never hold nicknames, emails or room codes.
+- Logs hold IDs and error names. They never hold tokens, emails or Google IDs, and in co-op no nicknames or room codes.
 
 | Limit | Value |
 |---|---|
 | Sign-in requests | 10 a minute for each address |
-| New rooms | 5 a minute for each parent |
-| Join attempts | 10 a minute for each parent |
 | Checks for a deleted profile | 10 a minute for each address |
-| Socket messages | 20 a second for each player |
-| Child profiles | 5 for each parent |
+| Child profiles | 1 for each parent. Up to 5 with co-op. |
+| New rooms, with co-op | 5 a minute for each parent |
+| Join attempts, with co-op | 10 a minute for each parent |
+| Socket messages, with co-op | 20 a second for each player |
 
 These are starting values. Adjust them after testing.
 
@@ -1177,6 +1304,15 @@ These are starting values. Adjust them after testing.
 
 | Decision | Reason |
 |---|---|
+| Sign-in and the cloud save come out before co-op | Stars that follow a child to another phone are useful on their own |
+| Playing needs no account | A child can start at once, and we store nothing about a guest |
+| One profile for each parent, for now | Nobody has to choose who is playing. Co-op and the save on the device need the profile's ID already. |
+| Consent is asked at sign-in, and creates the profile | No star can reach the database before a parent agrees |
+| Two saves are combined, never overwritten | A child never loses a star that the account has |
+| The last choice of Bimo or Tala that reaches the Worker wins | The choice is only a picture, so we do not store when it was made |
+| A phone that is only signed out keeps its save | A session that ended must not cost a child their stars |
+| **Tidak setuju** never deletes an account that has agreed before | One tap by a child must never delete stars |
+| The profile ID is in the progress path | Stars of one account can never land in another when the session changed |
 | The Room saves after every action | An idle Room can lose its memory while a child is thinking |
 | Clients receive actions, not states | Small messages, and one set of rules everywhere |
 | The web client is derived from the same contract that the Worker implements | A change on one side stops the build on the other |
@@ -1198,14 +1334,14 @@ These are starting values. Adjust them after testing.
 | Leaving is final for that shift | Oyen can start at once, and the other child never waits for someone who chose to go |
 | The pause button is the same as turning the phone | One rule to build and to check, and nobody can block a friend's game for long |
 | The timer can stop during a shift, but not start | A child who wants calm gets it at once, and a clock never appears by surprise |
-| Sign-in keeps a room code, not an address | An invite works after sign-in, and a link cannot lead to another website |
+| After sign-in the Worker sends the browser only into the game. Co-op keeps a room code, not an address. | A link cannot lead to another website, and an invite works after sign-in |
 | Deleting works at once, without approval or an undo period | It is simple and honest, and only stars are lost |
 | No record of each shift | Keeping the best result makes retries safe, and we store less about children |
 | Both clients receive the full shift | Simpler code. A child who opens developer tools could see hidden prices, but nobody else is harmed. |
 
 ## 12. Open questions
 
-1. Is a Google sign-in plus a consent page enough proof of a parent's consent? A Google account holder can be 13. Check the regulation before step 2.
+1. Is a Google sign-in plus a consent page enough proof of a parent's consent? A Google account holder can be 13. Sign-in does not wait for the answer.
 2. Should Oyen's answers count toward stars after a player leaves? This design assumes yes, so the remaining player is not punished.
 3. Is a new Google sign-in enough to stop a child from deleting the account? On a phone that is already signed in to Google, Google may only ask which account to use. Test this in step 2, and add a second check for adults if a child can get through.
 4. How do the two queues work in co-op? The World 4 screens are for solo only. This design assumes that the items player chooses who is next and looks up missing prices.
