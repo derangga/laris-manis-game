@@ -15,6 +15,64 @@ test("the API answers through the game's own address", async ({ page }) => {
   expect(answer).toEqual([200, '{"gone":true}']);
 });
 
+test("no star reaches D1 before the parent agrees, and none gets lower", async ({ page }) => {
+  await page.goto("/privasi");
+  const answers = await page.evaluate(async () => {
+    const send = async (method: string, path: string, body?: string) => {
+      const response = await fetch(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: body ?? null,
+      });
+      return { status: response.status, text: await response.text() };
+    };
+    const name = `tester-${crypto.randomUUID().slice(0, 8)}`;
+    const signIn = () => send("POST", "/auth/dev", JSON.stringify({ name }));
+    const accept = (version: number) => send("POST", "/api/consent", JSON.stringify({ version }));
+    const save = (id: string, stars?: number, player?: string) => {
+      const results = stars ? [{ stageId: "1-1", stars, gold: false }] : [];
+      return send("PUT", `/api/profiles/${id}/progress`, JSON.stringify({ results, player }));
+    };
+    const me = () => send("GET", "/api/me");
+
+    await signIn();
+    const early = await save(crypto.randomUUID(), 3, "tala");
+    const before = await me();
+    const wrong = await accept(2);
+    const accepted = await accept(1);
+    const again = await accept(1);
+    const { id }: { id: string } = JSON.parse(accepted.text);
+    await save(id, 2, "tala");
+    const lower = await save(id, 1);
+    const empty = await save(id);
+    const other = await save(crypto.randomUUID(), 3);
+    // One who agreed is only signed out, and finds the stars again.
+    const declined = await send("DELETE", "/api/consent");
+    const out = await me();
+    await signIn();
+    const after = await me();
+    return { early, before, wrong, accepted, again, lower, empty, other, declined, out, after };
+  });
+  const results = [{ stageId: "1-1", stars: 2, gold: false }];
+  const profile = JSON.parse(answers.accepted.text);
+  expect(answers.early).toEqual({ status: 403, text: '{"_tag":"NoConsentError"}' });
+  expect(JSON.parse(answers.before.text)).toMatchObject({ consentNeeded: true, profile: null });
+  expect(answers.wrong).toEqual({
+    status: 409,
+    text: '{"_tag":"ConsentVersionError","currentVersion":1}',
+  });
+  expect(profile).toEqual({ id: expect.any(String), player: null, results: [] });
+  expect(answers.again).toEqual(answers.accepted);
+  expect(JSON.parse(answers.lower.text)).toEqual({ player: "tala", results });
+  expect(JSON.parse(answers.empty.text)).toEqual({ player: "tala", results });
+  expect(answers.other.text).toContain("NotYourProfileError");
+  expect([answers.declined.status, answers.out.status]).toEqual([204, 401]);
+  expect(JSON.parse(answers.after.text)).toMatchObject({
+    consentNeeded: false,
+    profile: { id: profile.id, player: "tala", results },
+  });
+});
+
 test("signs in with the dev sign-in, and out again", async ({ page }) => {
   await page.goto("/privasi");
   const answers = await page.evaluate(async () => {

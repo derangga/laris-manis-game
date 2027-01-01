@@ -18,7 +18,7 @@ The game rules live in one package, `packages/game`. Solo play runs those rules 
 
 If the server is down, children can still play solo, because a service worker keeps the game's files on the device after the first visit. See section 4.
 
-The solo game is built. Sign-in and the cloud save come next (section 5): the Worker signs a parent in, and the screens and the cloud save are not built yet. Co-op (section 6) comes later.
+The solo game is built. Sign-in and the cloud save come next (section 5): a parent signs in and agrees to the consent text, and the game does not send stars yet. Co-op (section 6) comes later.
 
 ### How to read the call graphs
 
@@ -732,7 +732,9 @@ This is step 2, sign-in and the cloud save. It comes out before co-op.
 
 The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. The button on the title opens the same screen, so that a parent reads what signing in does before leaving the game. Google refuses sign-in in the browser inside another app, such as Instagram or Facebook. The screen then says so, and how to open the game in Chrome or Safari. The stars stay in that app.
 
-Consent, sending stars and **Hapus akun** are not built yet.
+The consent screen is a state of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text comes the next time the card opens. The Worker takes stars already, and the game does not send them yet. **Hapus akun** is not built yet.
+
+After **Setuju**, also one that failed, the card asks `GET /api/me` and shows what the server has, and **Tidak setuju** asks first and sends nothing for a parent who agreed. The server deletes only a parent who never agreed, so a yes that seemed to fail is never answered by a no that keeps the account without a word.
 
 The game asks the server only when the save has a `profileId`, or `localStorage` has the key `larismanis.account`. The parent's tap on sign in sets the key, and [the database design](database-design.md#the-sign-in-mark) says when it goes. It covers a game closed during the consent screen or the question, when `profileId` is still null. A guest downloads nothing of Effect or the contract before a tap on **Masuk** or **Untuk orang tua**.
 

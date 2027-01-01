@@ -1,7 +1,7 @@
 // The API of the account, derived from the contract. Effect stays in here: what comes out is a
 // promise that never rejects for a failure of the network or the server.
-import { LarisApi } from "@laris/protocol/api";
-import type { Me } from "@laris/protocol/api";
+import { CONSENT_VERSION, LarisApi } from "@laris/protocol/api";
+import type { Me, Profile } from "@laris/protocol/api";
 import type { ServiceUnavailableError } from "@laris/protocol/errors";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
@@ -21,8 +21,16 @@ export type MeAnswer =
   | { readonly show: "signedOut" }
   | { readonly show: Trouble };
 
+export type AgreeAnswer =
+  | { readonly show: "agreed"; readonly profile: typeof Profile.Type }
+  // "newer": the server asks for a newer text than this build has.
+  | { readonly show: "signedOut" | "newer" | Trouble };
+
 export type AccountApi = {
   readonly me: () => Promise<MeAnswer>;
+  readonly agree: () => Promise<AgreeAnswer>;
+  // "Tidak setuju". What stopped it, if anything did: without a session it is done.
+  readonly decline: () => Promise<Trouble | undefined>;
   // What stopped it, if anything did.
   readonly signOut: () => Promise<Trouble | undefined>;
 };
@@ -46,6 +54,17 @@ const me = Effect.gen(function* () {
 const signOut = Effect.gen(function* () {
   const client = yield* LarisClient;
   yield* client.auth.signOut();
+});
+
+// The version of the text in this build, never the one that the server names.
+const agree = Effect.gen(function* () {
+  const client = yield* LarisClient;
+  return yield* client.account.accept({ payload: { version: CONSENT_VERSION } });
+});
+
+const decline = Effect.gen(function* () {
+  const client = yield* LarisClient;
+  yield* client.account.decline();
 });
 
 // What every call handles the same way, and so all that a call may leave open.
@@ -85,6 +104,25 @@ export function createApi(baseUrl: string, limit: Duration.Input = LIMIT): Accou
           }),
         ),
         (show): MeAnswer => ({ show }),
+      ),
+    agree: () =>
+      run(
+        agree.pipe(
+          Effect.map((profile): AgreeAnswer => ({ show: "agreed", profile })),
+          Effect.catchTags({
+            SignedOutError: () => Effect.succeed<AgreeAnswer>({ show: "signedOut" }),
+            ConsentVersionError: () => Effect.succeed<AgreeAnswer>({ show: "newer" }),
+          }),
+        ),
+        (show): AgreeAnswer => ({ show }),
+      ),
+    decline: () =>
+      run(
+        decline.pipe(
+          Effect.as(undefined),
+          Effect.catchTags({ SignedOutError: () => Effect.succeed(undefined) }),
+        ),
+        (trouble): Trouble | undefined => trouble,
       ),
     signOut: () =>
       run(signOut.pipe(Effect.as(undefined)), (trouble): Trouble | undefined => trouble),

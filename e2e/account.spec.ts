@@ -1,5 +1,5 @@
-// Sign-in from the title and the settings, against the Worker with its sign-in for tests. No test goes
-// to Google: /auth/google/start is answered here.
+// Sign-in from the title and the settings, and the consent text after it, against the Worker with its
+// sign-in for tests. No test goes to Google: /auth/google/start is answered here.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -55,20 +55,22 @@ async function seed(page: Page, { mark = false, save = SAVE } = {}) {
   );
 }
 
-// The Worker's sign-in for tests. The cookie lands in the browser's own jar.
-async function devSignIn(page: Page, baseURL: string, name: string) {
-  const answer = await page.request.post("/auth/dev", {
-    data: { name },
-    headers: { origin: baseURL },
-  });
-  expect(answer.status()).toBe(204);
+// The Worker's sign-in for tests. The cookie lands in the browser's own jar. `agreed`: as a parent who
+// accepted the consent text before.
+async function devSignIn(page: Page, baseURL: string, name: string, { agreed = true } = {}) {
+  const post = (path: string, data: { name: string } | { version: number }) =>
+    page.request.post(path, { data, headers: { origin: baseURL } });
+  expect((await post("/auth/dev", { name })).status()).toBe(204);
+  if (agreed) {
+    expect((await post("/api/consent", { version: 1 })).status()).toBe(200);
+  }
 }
 
 // A round trip to "Google" that signs in and comes back, as the Worker's callback does. A page that
 // moves on by itself, because WebKit takes no redirect from a test.
-async function standInForGoogle(page: Page, baseURL: string, name: string) {
+async function standInForGoogle(page: Page, baseURL: string, name: string, { agreed = true } = {}) {
   await page.route("**/auth/google/start", async (route) => {
-    await devSignIn(page, baseURL, name);
+    await devSignIn(page, baseURL, name, { agreed });
     await route.fulfill({
       contentType: "text/html",
       body: '<meta http-equiv="refresh" content="0;url=/?masuk=ok">',
@@ -493,6 +495,405 @@ test.describe("signing in", () => {
     await page.keyboard.press("Escape");
     await expect(card(page)).toHaveCount(0);
     await expect(button(page, "Masuk")).toBeFocused();
+  });
+
+  test.describe("the consent text", () => {
+    const text = (page: Page) => card(page).getByRole("region", { name: "Untuk orang tua" });
+    const box = (page: Page) => card(page).getByRole("checkbox");
+    const toEnd = (page: Page) =>
+      text(page).evaluate((area) => area.scrollTo(0, area.scrollHeight));
+    const me = async (page: Page): Promise<unknown> => (await page.request.get("/api/me")).json();
+    const openCard = async (page: Page) => {
+      await tap(page, "Pengaturan");
+      await tap(page, "Untuk orang tua");
+    };
+    // A parent who has not agreed, on the title with the card open.
+    const newParent = async (page: Page, baseURL: string) => {
+      const name = newName();
+      await seed(page, { mark: true });
+      await devSignIn(page, baseURL, name, { agreed: false });
+      await page.goto("/");
+      await openCard(page);
+      await expect(text(page)).toBeVisible();
+      return name;
+    };
+    const tickAndRead = async (page: Page) => {
+      await box(page).check();
+      await toEnd(page);
+      await expect(button(page, "Setuju")).toBeEnabled();
+    };
+
+    test("after sign-in: word for word, and Setuju stores only once it is read and ticked", async ({
+      page,
+      baseURL,
+      browser,
+    }) => {
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name, { agreed: false });
+      await seed(page);
+      await page.goto("/");
+      await tap(page, "Masuk");
+      await tap(page, "Masuk dengan Google");
+      await expect(text(page)).toBeVisible();
+
+      const doc = await readFile(
+        new URL("../docs/privacy-and-consent.md", import.meta.url),
+        "utf8",
+      );
+      const quoted = doc
+        .split("\n## ")[1]!
+        .split("\n")
+        .filter((line) => line.startsWith(">"))
+        .map((line) => line.replace(/^>( (- |☐ )?)?/, "").replaceAll(/\*\*|\[|\]/g, ""))
+        .join(" ");
+      const oneLine = (words: string) => words.replaceAll(/\s+/g, " ").trim();
+      expect(oneLine(await card(page).innerText())).toBe(oneLine(quoted));
+      for (const [link, href] of [
+        ["Ketentuan", "/ketentuan"],
+        ["Privasi", "/privasi"],
+      ] as const) {
+        await expect(text(page).getByRole("link", { name: link })).toHaveAttribute("href", href);
+      }
+      // "Tidak setuju" is the way out.
+      await expect(button(page, "Keluar")).toHaveCount(0);
+
+      await expect(box(page)).not.toBeChecked();
+      await expect(button(page, "Setuju")).toBeDisabled();
+      await page.clock.runFor(700);
+      await box(page).check();
+      await expect(says(page, "Geser teks sampai akhir dulu.")).toBeVisible();
+      await expect(button(page, "Setuju")).toBeDisabled();
+      await toEnd(page);
+      await expect(says(page, "Geser teks sampai akhir dulu.")).toHaveCount(0);
+      await box(page).uncheck();
+      await expect(button(page, "Setuju")).toBeDisabled();
+      await box(page).check();
+      expect(await me(page)).toMatchObject({ consentNeeded: true, profile: null });
+
+      await tap(page, "Setuju");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      const agreed = await me(page);
+      expect(agreed).toMatchObject({ consentNeeded: false, profile: { results: [] } });
+      // The join with the stars of this device comes later.
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+
+      // A second device is not asked again.
+      const other = await browser.newContext({
+        baseURL: baseURL!,
+        viewport: { width: 844, height: 390 },
+        hasTouch: true,
+        serviceWorkers: "block",
+      });
+      const second = await other.newPage();
+      await second.clock.install();
+      await seed(second, { mark: true });
+      await devSignIn(second, baseURL!, name, { agreed: false });
+      await second.goto("/");
+      await openCard(second);
+      await expect(says(second, SIGNED_IN)).toBeVisible();
+      await expect(second.getByRole("checkbox")).toHaveCount(0);
+      expect(await me(second)).toEqual(agreed);
+      await other.close();
+    });
+
+    test("Tidak setuju: signed out, the mark gone, the save byte for byte", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const name = await newParent(page, baseURL!);
+      await tap(page, "Tidak setuju");
+      await expect(button(page, "Masuk dengan Google")).toBeVisible();
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+      expect(await context.cookies()).toEqual([]);
+      expect((await page.request.get("/api/me")).status()).toBe(401);
+      await closeCard(page);
+      await tap(page, "Tutup");
+      await expect(button(page, "Masuk")).toBeVisible();
+
+      await devSignIn(page, baseURL!, name, { agreed: false });
+      expect(await me(page)).toMatchObject({ consentNeeded: true, profile: null });
+    });
+
+    test("closed or reloaded: nothing changes, and it comes again with the card", async ({
+      page,
+      baseURL,
+    }) => {
+      await newParent(page, baseURL!);
+      await tickAndRead(page);
+      await closeCard(page);
+      await tap(page, "Untuk orang tua");
+      await expect(text(page)).toBeVisible();
+      await expect(box(page)).not.toBeChecked();
+      await expect(button(page, "Setuju")).toBeDisabled();
+
+      await page.reload();
+      // Not over the game.
+      await tap(page, "Main");
+      await expect(page.getByRole("button", { name: /^Warung 1-2/ })).toBeVisible();
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.reload();
+      await openCard(page);
+      await expect(text(page)).toBeVisible();
+      expect(await me(page)).toMatchObject({ consentNeeded: true, profile: null });
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    });
+
+    test("no internet and 503 say so, and the answer can be given again", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await newParent(page, baseURL!);
+      await tickAndRead(page);
+      const saidAndStayed = async (words: string) => {
+        await expect(says(page, words)).toBeVisible();
+        await tap(page, "Oke");
+        await expect(says(page, words)).toHaveCount(0);
+        await expect(box(page)).toBeChecked();
+        await expect(button(page, "Setuju")).toBeEnabled();
+        expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+      };
+
+      await context.setOffline(true);
+      for (const name of ["Setuju", "Tidak setuju"]) {
+        await tap(page, name);
+        await saidAndStayed(OFFLINE);
+      }
+      await context.setOffline(false);
+      await page.route("**/api/consent", (route) =>
+        route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: '{"_tag":"ServiceUnavailableError"}',
+        }),
+      );
+      for (const name of ["Setuju", "Tidak setuju"]) {
+        await tap(page, name);
+        await saidAndStayed(STUCK);
+      }
+      await page.unroute("**/api/consent");
+      expect(await me(page)).toMatchObject({ consentNeeded: true, profile: null });
+      await tap(page, "Setuju");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+    });
+
+    for (const [first, method] of [
+      ["Setuju", "POST"],
+      ["Tidak setuju", "DELETE"],
+    ] as const) {
+      test(`while "${first}" is on its way, no other answer can be given`, async ({
+        page,
+        baseURL,
+      }) => {
+        await newParent(page, baseURL!);
+        await tickAndRead(page);
+        const sent: Array<string> = [];
+        let release = () => {};
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route("**/api/consent", async (route) => {
+          sent.push(route.request().method());
+          await held;
+          await route.continue();
+        });
+        const answers = card(page).locator(".consent-buttons button");
+        const allOff = async () => {
+          await expect(answers).toHaveCount(2);
+          for (const answer of await answers.all()) {
+            await expect(answer).toBeDisabled();
+            await answer.click({ force: true });
+          }
+          await expect(box(page)).toBeDisabled();
+        };
+
+        await tap(page, first);
+        await expect.poll(() => sent).toEqual([method]);
+        await allOff();
+        // The state is not the card's: one that is opened again has it too.
+        await closeCard(page);
+        await tap(page, "Untuk orang tua");
+        await allOff();
+
+        release();
+        await expect(
+          first === "Setuju" ? says(page, SIGNED_IN) : button(page, "Masuk dengan Google"),
+        ).toBeVisible();
+        expect(sent).toEqual([method]);
+      });
+    }
+
+    test("a Setuju that was written but answered 503 is never followed by a decline", async ({
+      page,
+      baseURL,
+    }) => {
+      await newParent(page, baseURL!);
+      await tickAndRead(page);
+      const stuck = {
+        status: 503,
+        contentType: "application/json",
+        body: '{"_tag":"ServiceUnavailableError"}',
+      };
+      // The Worker does it, and the answer is lost. Then /api/me has no answer either.
+      await page.route("**/api/consent", async (route) => {
+        await route.fetch();
+        await route.fulfill(stuck);
+      });
+      await page.route("**/api/me", (route) => route.fulfill(stuck));
+      await tap(page, "Setuju");
+      await expect(says(page, STUCK)).toBeVisible();
+      await tap(page, "Oke");
+      await expect(text(page)).toBeVisible();
+
+      await page.unroute("**/api/me");
+      await page.unroute("**/api/consent");
+      const sent: Array<string> = [];
+      page.on("request", (request) => sent.push(request.method()));
+      await tap(page, "Tidak setuju");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      expect(sent).not.toContain("DELETE");
+      expect(await me(page)).toMatchObject({ consentNeeded: false, profile: { results: [] } });
+    });
+
+    test("a session that ended meanwhile goes back to sign-in", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await newParent(page, baseURL!);
+      await tickAndRead(page);
+      await context.clearCookies();
+      await tap(page, "Setuju");
+      await expect(button(page, "Masuk dengan Google")).toBeVisible();
+      await expect(text(page)).toHaveCount(0);
+      expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+    });
+
+    test("a newer text on the server reloads into the newer version", async ({ page, baseURL }) => {
+      await newParent(page, baseURL!);
+      await page.route("**/api/consent", (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: "application/json",
+          body: '{"_tag":"ConsentVersionError","currentVersion":2}',
+        }),
+      );
+      await tickAndRead(page);
+      // With no newer version to load, it says that something is stuck.
+      await tap(page, "Setuju");
+      await expect(says(page, STUCK)).toBeVisible();
+      await tap(page, "Oke");
+
+      // A newer version that waits to take over.
+      await page.evaluate(() => {
+        const worker = navigator.serviceWorker;
+        const waiting = {
+          postMessage: () => worker.dispatchEvent(new Event("controllerchange")),
+        };
+        const registration = { active: {}, waiting, installing: null, update: async () => {} };
+        Object.assign(worker, { getRegistration: async () => registration });
+      });
+      const reloaded = page.waitForEvent("load");
+      await tap(page, "Setuju");
+      await reloaded;
+      await expect(button(page, "Main")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    });
+
+    test("with the keyboard: the text scrolls, and the focus stays on the card", async ({
+      page,
+      browserName,
+      baseURL,
+    }) => {
+      const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      await newParent(page, baseURL!);
+      await page.clock.runFor(700);
+      const focused = card(page).locator(":focus");
+      const next = async (name: string, ring = focused) => {
+        await page.keyboard.press(key);
+        await expect(focused).toHaveAccessibleName(name);
+        await expect(ring).toHaveCSS("outline-style", "solid");
+      };
+      await card(page).getByRole("button", { name: "Tutup" }).focus();
+      await next("Untuk orang tua");
+      await expect(text(page)).toBeFocused();
+      await page.keyboard.press("End");
+      // A link's ring goes round its words.
+      await next("Ketentuan", focused.locator("span"));
+      await next("Privasi", focused.locator("span"));
+      await next(
+        "Saya orang tua atau wali anak ini. Saya setuju dengan Ketentuan, dan setuju data di atas disimpan.",
+      );
+      await page.keyboard.press("Space");
+      await next("Tidak setuju");
+      await next("Setuju");
+      await page.keyboard.press(key);
+      expect(
+        await page.evaluate(() => {
+          const at = document.activeElement;
+          return at === document.body || !!at?.closest("dialog.account");
+        }),
+      ).toBe(true);
+      await button(page, "Setuju").focus();
+      await page.keyboard.press("Enter");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+    });
+
+    // The last two are upright, where the game is drawn sideways.
+    for (const [width, height] of [
+      [640, 360],
+      [667, 331],
+      [844, 390],
+      [1024, 768],
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      test(`scrolls, with the box and both buttons in view at ${width} x ${height}`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height });
+        // A phone that cannot lock landscape, as iPhone Safari.
+        await page.addInitScript(() => {
+          Object.assign(Element.prototype, { requestFullscreen: undefined });
+          Object.defineProperty(ScreenOrientation.prototype, "lock", {
+            configurable: true,
+            value: undefined,
+          });
+        });
+        await seed(page, { mark: true });
+        await devSignIn(page, baseURL!, newName(), { agreed: false });
+        await page.goto("/");
+        if (height > width) {
+          await tapWhenReady(page, page.getByRole("dialog").getByRole("button", { name: "Main" }));
+        }
+        await openCard(page);
+        await expect(text(page)).toBeVisible();
+        await page.clock.runFor(1000);
+        const controls =
+          ".consent-agree, .consent-buttons button, .account-consent .settings-close";
+        await expect.poll(() => faultsOf(page, controls)).toEqual([]);
+        expect(
+          await text(page).evaluate((area) => area.scrollHeight - area.clientHeight),
+        ).toBeGreaterThan(50);
+        const axe = async () => {
+          const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
+          expect(violations).toEqual([]);
+        };
+        await axe();
+
+        await tickAndRead(page);
+        await expect.poll(() => faultsOf(page, controls)).toEqual([]);
+        await expect.poll(() => faultsOf(page, ".consent-text a")).toEqual([]);
+        await axe();
+      });
+    }
   });
 
   test.describe("inside another app", () => {

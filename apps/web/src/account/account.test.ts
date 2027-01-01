@@ -1,8 +1,10 @@
+import { ProfileId } from "@laris/protocol/ids";
 import { describe, expect, test } from "bun:test";
+import * as Schema from "effect/Schema";
 import { flush } from "solid-js";
 import { createSave, KEY } from "../save/save";
 import { createAccount } from "./account";
-import type { MeAnswer, Trouble } from "./client";
+import type { AgreeAnswer, MeAnswer, Trouble } from "./client";
 import { ACCOUNT_KEY, createMark } from "./mark";
 
 const PARENT = { email: "ibu@contoh.test", consentNeeded: true, profile: null };
@@ -51,9 +53,11 @@ function device({ marked = false, profileId = null as string | null, online = tr
   const mark = createMark(() => storage);
   const me = later<MeAnswer>();
   const signOut = later<Trouble | undefined>();
+  const agree = later<AgreeAnswer>();
+  const decline = later<Trouble | undefined>();
   const state = { online, left: 0 };
   const account = createAccount(
-    { me: me.ask, signOut: signOut.ask },
+    { me: me.ask, signOut: signOut.ask, agree: agree.ask, decline: decline.ask },
     {
       mark,
       profileId: () => save.state().data.profileId,
@@ -67,7 +71,7 @@ function device({ marked = false, profileId = null as string | null, online = tr
     expect(storage.map.get(KEY)).toBe(stored(profileId));
     expect([...storage.map.keys()].filter((key) => key !== ACCOUNT_KEY)).toEqual([KEY]);
   };
-  return { account, mark, storage, me, signOut, state, untouched };
+  return { account, mark, storage, me, signOut, agree, decline, state, untouched };
 }
 
 describe("look", () => {
@@ -248,6 +252,219 @@ describe("sign out", () => {
       signOut.calls[0]!(trouble);
       expect(await done).toBe(trouble);
       expect(mark.has()).toBe(true);
+      untouched();
+    }
+  });
+});
+
+describe("the consent text", () => {
+  const AGREED: AgreeAnswer = {
+    show: "agreed",
+    profile: {
+      id: Schema.decodeSync(ProfileId)("7b0c2f9e-3a52-4c5e-9d7a-1f1f3f2a9b10"),
+      player: null,
+      results: [],
+    },
+  };
+  const parent = async (options = {}) => {
+    const it = device({ marked: true, ...options });
+    const looked = it.account.look();
+    it.me.calls[0]!(ME);
+    await looked;
+    return it;
+  };
+
+  const answerOf = (changes: Partial<typeof PARENT> = {}): MeAnswer => ({
+    show: "signedIn",
+    account: { ...PARENT, ...changes },
+  });
+  const AGREED_ME = answerOf({ consentNeeded: false });
+  const agreedView = { ...SIGNED_IN, consentNeeded: false };
+  // Until the store has sent its next request.
+  const settle = () => Bun.sleep(0);
+
+  test("Setuju shows the parent as one who agreed", async () => {
+    const { account, me, agree, mark, untouched } = await parent();
+    const both = Promise.all([account.agree(), account.agree()]);
+    agree.calls[0]!(AGREED);
+    await settle();
+    me.calls[1]!(AGREED_ME);
+    expect(await both).toEqual([undefined, undefined]);
+    flush();
+    expect(agree.calls).toHaveLength(1);
+    expect(account.view()).toEqual(agreedView);
+    expect(mark.has()).toBe(true);
+    untouched();
+  });
+
+  test("a yes that was answered stays when /api/me then does not answer", async () => {
+    const { account, me, agree } = await parent();
+    const done = account.agree();
+    agree.calls[0]!(AGREED);
+    await settle();
+    me.calls[1]!({ show: "unavailable" });
+    expect(await done).toBeUndefined();
+    flush();
+    expect(account.view()).toEqual(agreedView);
+  });
+
+  test("another tab signed in as another parent meanwhile: the card names that one", async () => {
+    const { account, me, agree } = await parent();
+    const done = account.agree();
+    agree.calls[0]!(AGREED);
+    await settle();
+    me.calls[1]!(answerOf({ email: "sari@contoh.test", consentNeeded: false }));
+    await done;
+    flush();
+    expect(account.view()).toEqual({ ...agreedView, email: "sari@contoh.test" });
+  });
+
+  test("an answer of /api/me that was asked for before Setuju does not bring the text back", async () => {
+    const { account, me, agree } = await parent();
+    const looked = account.look();
+    const agreed = account.agree();
+    agree.calls[0]!(AGREED);
+    await settle();
+    me.calls[2]!(AGREED_ME);
+    await agreed;
+    me.calls[1]!(ME);
+    expect(await looked).toEqual(agreedView);
+    flush();
+    expect(account.view()).toEqual(agreedView);
+  });
+
+  test("while one answer is on its way the other is not sent, in both orders", async () => {
+    const yesFirst = await parent();
+    const yes = yesFirst.account.agree();
+    expect(yesFirst.account.decline()).toBe(yes);
+    flush();
+    expect(yesFirst.account.sending()).toBe("agree");
+    yesFirst.agree.calls[0]!(AGREED);
+    await settle();
+    yesFirst.me.calls[1]!(AGREED_ME);
+    await yes;
+    flush();
+    expect(yesFirst.account.sending()).toBeUndefined();
+    expect(yesFirst.decline.calls).toHaveLength(0);
+
+    const noFirst = await parent();
+    const no = noFirst.account.decline();
+    expect(noFirst.account.agree()).toBe(no);
+    flush();
+    expect(noFirst.account.sending()).toBe("decline");
+    noFirst.me.calls[1]!(ME);
+    await settle();
+    noFirst.decline.calls[0]!(undefined);
+    await no;
+    flush();
+    expect(noFirst.account.sending()).toBeUndefined();
+    expect(noFirst.agree.calls).toHaveLength(0);
+  });
+
+  test("a card that is opened again waits for the answer on its way", async () => {
+    const { account, me, agree } = await parent();
+    const agreed = account.agree();
+    const looked = account.look();
+    await settle();
+    expect(me.calls).toHaveLength(1);
+    agree.calls[0]!({ show: "unavailable" });
+    await settle();
+    me.calls[1]!(ME);
+    expect(await agreed).toBe("unavailable");
+    await settle();
+    me.calls[2]!(ME);
+    expect(await looked).toEqual(SIGNED_IN);
+  });
+
+  test("a Setuju with no good answer shows what the server has", async () => {
+    for (const show of ["offline", "unavailable", "newer"] as const) {
+      for (const [after, said, view] of [
+        // The yes got through all the same.
+        [AGREED_ME, undefined, agreedView],
+        [ME, show, SIGNED_IN],
+        [{ show: "unavailable" }, show, SIGNED_IN],
+      ] as const) {
+        const { account, me, agree, mark, untouched } = await parent();
+        const done = account.agree();
+        agree.calls[0]!({ show });
+        await settle();
+        me.calls[1]!(after);
+        expect(await done).toBe(said);
+        flush();
+        expect(account.view()).toEqual(view);
+        expect(mark.has()).toBe(true);
+        untouched();
+      }
+    }
+  });
+
+  test("Tidak setuju asks first, and sends nothing for a parent who agreed or without an answer", async () => {
+    for (const [first, said, view] of [
+      [AGREED_ME, undefined, agreedView],
+      [{ show: "offline" }, "offline", SIGNED_IN],
+      [{ show: "unavailable" }, "unavailable", SIGNED_IN],
+    ] as const) {
+      const { account, me, decline, mark, untouched } = await parent();
+      const done = account.decline();
+      me.calls[1]!(first);
+      expect(await done).toBe(said);
+      flush();
+      expect(decline.calls).toHaveLength(0);
+      expect(account.view()).toEqual(view);
+      expect(mark.has()).toBe(true);
+      untouched();
+    }
+    for (const trouble of ["offline", "unavailable"] as const) {
+      const { account, me, decline, mark, untouched } = await parent();
+      const done = account.decline();
+      me.calls[1]!(ME);
+      await settle();
+      decline.calls[0]!(trouble);
+      expect(await done).toBe(trouble);
+      flush();
+      expect(account.view()).toEqual(SIGNED_IN);
+      expect(mark.has()).toBe(true);
+      untouched();
+    }
+  });
+
+  test("without internet nothing is sent", async () => {
+    const { account, me, agree, decline, state } = await parent();
+    state.online = false;
+    expect(await account.agree()).toBe("offline");
+    expect(await account.decline()).toBe("offline");
+    expect([me.calls.length, agree.calls.length, decline.calls.length]).toEqual([1, 0, 0]);
+  });
+
+  test("a session that ended meanwhile goes back to sign-in", async () => {
+    for (const [profileId, show] of [
+      [null, "signedOut"],
+      ["p", "ended"],
+    ] as const) {
+      const { account, me, agree, mark, untouched } = await parent({ profileId });
+      const done = account.agree();
+      agree.calls[0]!({ show: "signedOut" });
+      await settle();
+      me.calls[1]!({ show: "signedOut" });
+      expect(await done).toBeUndefined();
+      flush();
+      expect(account.view()).toEqual({ show });
+      expect(mark.has()).toBe(profileId !== null);
+      untouched();
+    }
+  });
+
+  test("Tidak setuju removes the mark, and the save stays byte for byte", async () => {
+    for (const profileId of [null, "p"]) {
+      const { account, me, decline, mark, untouched } = await parent({ profileId });
+      const done = account.decline();
+      me.calls[1]!(ME);
+      await settle();
+      decline.calls[0]!(undefined);
+      expect(await done).toBeUndefined();
+      flush();
+      expect(account.view()).toEqual({ show: "signedOut" });
+      expect(mark.has()).toBe(false);
       untouched();
     }
   });

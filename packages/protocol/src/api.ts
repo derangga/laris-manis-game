@@ -108,9 +108,15 @@ export const SignOut = HttpApiEndpoint.post("signOut", "/auth/signout", {
   error: ServiceUnavailableError,
 });
 
-// Only endpoints with a handler. AcceptConsent, DeclineConsent, DeleteMe and SaveProgress wait for theirs.
-export const Account = HttpApiGroup.make("account").add(GetMe).middleware(SignedIn);
+// Only endpoints with a handler. DeleteMe waits for its own.
+export const Account = HttpApiGroup.make("account")
+  .add(GetMe, AcceptConsent, DeclineConsent)
+  .middleware(SignedIn);
 export const Auth = HttpApiGroup.make("auth").add(SignOut);
-export const Profiles = HttpApiGroup.make("profiles").add(ProfileGone);
+// ProfileGone needs no session, so it comes after the middleware.
+export const Profiles = HttpApiGroup.make("profiles")
+  .add(SaveProgress)
+  .middleware(SignedIn)
+  .add(ProfileGone);
 
 export const LarisApi = HttpApi.make("LarisApi").add(Account, Auth, Profiles);

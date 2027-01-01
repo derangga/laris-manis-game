@@ -1,7 +1,7 @@
 // The parent's account, as the game shows it.
 import { CONSENT_VERSION, Player } from "@laris/protocol/api";
 import { SignedOutError } from "@laris/protocol/errors";
-import { ProfileId, StageId } from "@laris/protocol/ids";
+import { ProfileId } from "@laris/protocol/ids";
 import type { ParentId } from "@laris/protocol/ids";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import { Db, dbUnavailable } from "./db";
+import { ResultColumns, resultsOf } from "./profiles";
 
 // As strict as the answer: an error of encoding the answer would hold the email.
 const Rows = Schema.Array(
@@ -17,9 +18,7 @@ const Rows = Schema.Array(
     consent_version: Schema.NullOr(Schema.Int),
     profile_id: Schema.NullOr(ProfileId),
     player: Schema.NullOr(Player),
-    stage_id: Schema.NullOr(StageId),
-    stars: Schema.NullOr(Schema.Literals([1, 2, 3])),
-    gold: Schema.NullOr(Schema.Literals([0, 1])),
+    ...ResultColumns,
   }),
 );
 
@@ -44,9 +43,7 @@ export class Account extends Context.Service<Account>()("Account", {
         if (first === undefined) {
           return yield* new SignedOutError();
         }
-        const results = decoded.flatMap(({ stage_id: stageId, stars, gold }) =>
-          stageId === null || stars === null ? [] : [{ stageId, stars, gold: gold === 1 }],
-        );
+        const results = resultsOf(decoded);
         return {
           email: first.email,
           consentNeeded: first.consent_version !== CONSENT_VERSION,

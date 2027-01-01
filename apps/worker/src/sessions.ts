@@ -77,6 +77,11 @@ export class Sessions extends Context.Service<Sessions>()("Sessions", {
       return rows.length > 0;
     });
 
+    // The statement that ends it, also for a batch.
+    const ending = Effect.fnUntraced(function* (token: Redacted.Redacted) {
+      return ["DELETE FROM sessions WHERE token_hash = ?1", yield* hash(token)] as const;
+    });
+
     // A new session, in place of the one that the browser had.
     const start = Effect.fn("Sessions.start")(function* (
       parentId: ParentId,
@@ -84,9 +89,9 @@ export class Sessions extends Context.Service<Sessions>()("Sessions", {
     ) {
       const token = Redacted.make(Base64Url.encode(yield* random.randomBytes(32)));
       const now = yield* Clock.currentTimeMillis;
-      const old = Option.isSome(replaced) ? [yield* hash(replaced.value)] : [];
+      const old = Option.isSome(replaced) ? [yield* ending(replaced.value)] : [];
       yield* db.batch([
-        ...old.map((id) => ["DELETE FROM sessions WHERE token_hash = ?1", id] as const),
+        ...old,
         [
           `INSERT INTO sessions (token_hash, parent_id, signed_in_at, expires_at)
            VALUES (?1, ?2, ?3, ?3 + ${SESSION_MS})`,
@@ -99,10 +104,10 @@ export class Sessions extends Context.Service<Sessions>()("Sessions", {
     });
 
     const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
-      yield* db.query("DELETE FROM sessions WHERE token_hash = ?1", yield* hash(token));
+      yield* db.query(...(yield* ending(token)));
     });
 
-    return { find, slide, start, end };
+    return { find, slide, start, ending, end };
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

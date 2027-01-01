@@ -14,6 +14,7 @@ export function memoryDb() {
     sqlite.run(readFileSync(new URL(name, migrations), "utf8"));
   }
   let failures = 0;
+  let around: { before?: () => void; after?: () => void } | undefined;
   const run = <A>(work: () => A) =>
     Effect.try({
       try: () => {
@@ -29,13 +30,18 @@ export function memoryDb() {
     query: (sql, ...params) => run(() => sqlite.query(sql).all(...params)),
     // One transaction, as a D1 batch is.
     batch: (statements) =>
-      run(
-        sqlite.transaction(() => {
-          for (const [sql, ...params] of statements) {
-            sqlite.query(sql).run(...params);
-          }
-        }),
-      ),
+      Effect.suspend(() => {
+        const hook = around;
+        around = undefined;
+        hook?.before?.();
+        return run(
+          sqlite.transaction(() => {
+            for (const [sql, ...params] of statements) {
+              sqlite.query(sql).run(...params);
+            }
+          }),
+        ).pipe(Effect.tap(() => Effect.sync(() => hook?.after?.())));
+      }),
   });
   return {
     sqlite,
@@ -43,6 +49,10 @@ export function memoryDb() {
     // The next `count` queries and batches fail, as D1 would.
     failNext: (count: number) => {
       failures = count;
+    },
+    // Runs around the next batch, so that a test can act between the queries of one request.
+    aroundNextBatch: (hook: NonNullable<typeof around>) => {
+      around = hook;
     },
   };
 }

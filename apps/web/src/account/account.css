@@ -42,13 +42,133 @@
 }
 /* A screen may be drawn a little smaller than designed, and the tap areas stay 48px. */
 .account-out,
-.notice .lm-quiet {
+.notice .lm-quiet,
+.consent-buttons .lm-quiet {
   position: relative;
 }
 .account-google::after,
 .account-out::after,
-.notice .lm-quiet::after {
+.notice .lm-quiet::after,
+.consent-buttons .lm-quiet::after {
   content: "";
   position: absolute;
   inset: -6px;
+}
+
+/* The consent text: a larger card of one height, so that the text is what scrolls. The screen is at
+   least 360 high in these units. */
+.lm.settings.account-consent {
+  width: 600px;
+  height: 352px;
+  padding-block: var(--space-10) var(--space-12);
+}
+/* Still there to be read out, and it takes no room. */
+.account-consent .account-body {
+  position: absolute;
+}
+.consent {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.consent-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The room below is the links' tap area. */
+  padding: var(--space-8) var(--space-12) 20px;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-key);
+  background: var(--paper);
+}
+/* Over the card's rule that takes every margin from a paragraph. */
+.consent .consent-text > * + * {
+  margin-top: var(--space-8);
+}
+.consent-text h3 {
+  margin-bottom: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+.consent-text ul {
+  margin-bottom: 0;
+  padding-left: 18px;
+  font-size: 16px;
+  line-height: 19px;
+}
+.consent .consent-text h3 + ul {
+  margin-top: var(--space-4);
+}
+/* Taller and wider than their words, for a finger. The sentence keeps its spacing. */
+.consent-text a {
+  /* Over the words that follow, which would cover a part of the tap area. */
+  position: relative;
+  padding: 20px var(--space-4);
+  margin-inline: calc(-1 * var(--space-4));
+  color: var(--ink);
+}
+.consent-agree {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 54px;
+  font-size: 16px;
+  line-height: 19px;
+  cursor: pointer;
+}
+/* Its children lie in the column as if it were not there. It is only for "disabled". */
+.consent-answer {
+  display: contents;
+}
+.consent-answer:disabled .lm-quiet {
+  opacity: 0.6;
+}
+/* Drawn by hand, for the ink outline of everything that can be tapped. */
+.consent-agree input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-tag);
+  background: var(--paper);
+  cursor: pointer;
+}
+.consent-agree input:checked {
+  background: var(--ink);
+}
+.consent-agree input:checked::after {
+  content: "";
+  width: 8px;
+  height: 14px;
+  margin-top: -3px;
+  border: solid var(--paper);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+}
+.consent-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+}
+.settings .consent-hint {
+  flex: 1;
+}
+/* Below the rule that takes the ring away without a keyboard, which has to win. */
+/* A link's ring goes round its words: one round the tap area would be cut by the scroll area. */
+.consent a:focus-visible {
+  outline: none;
+}
+.consent-text:focus-visible,
+.consent a:focus-visible span,
+.consent input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }

@@ -1,4 +1,4 @@
-// "Untuk orang tua": sign-in, the terms and the privacy page, and who is signed in.
+// "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, and the consent text.
 import { iconBack, iconClose } from "@laris/art/screen-icons";
 import type { SignInResult } from "@laris/protocol/api";
 import {
@@ -12,11 +12,14 @@ import {
   Switch,
 } from "solid-js";
 import { Art } from "../art/Art";
+import { reloadIntoNewer } from "../message/MessageCard";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
 import { createScreenScale } from "../ui/screen-scale";
+import type { Answered } from "./account";
 import { account } from "./app";
+import { ConsentView } from "./ConsentView";
 import { isInAppBrowser } from "./in-app";
 import { tellAccount } from "./open";
 import "../settings/settings.css";
@@ -69,16 +72,34 @@ export function AccountCard(props: {
       closeButton.focus();
     }
   };
+  // As signOut: what stopped it is said even if the card has closed since. The text stays as it was.
+  const answer = async (send: () => Promise<Answered>) => {
+    const stopped = await send();
+    if (stopped === "newer") {
+      // The page is older than the text that is asked for now. Never under a child who plays.
+      if (!(await reloadIntoNewer(() => !closed)) && !closed) {
+        tellAccount({ message: "unavailable" });
+      }
+    } else if (stopped) {
+      tellAccount({ message: stopped });
+    } else {
+      // The buttons are gone, and the focus stays on the card.
+      closeButton.focus();
+    }
+  };
   onSettled(() => void look());
 
   const signedIn = () => {
     const seen = view();
     return seen?.show === "signedIn" ? seen : undefined;
   };
+  // Until the parent agrees to the text of today. After a sign-in as another parent was refused, the
+  // card says that first, with "Keluar".
+  const asking = () => signedIn()?.consentNeeded === true && props.result !== "akun-lain";
 
   return (
     <Dialog
-      class="settings account"
+      class={asking() ? "settings account account-consent" : "settings account"}
       labelledBy={titleId}
       scale={scale()}
       onClose={() => props.onClose()}
@@ -103,6 +124,8 @@ export function AccountCard(props: {
             </div>
             <div class="account-body" aria-live="polite">
               <Switch fallback={<p>{m.account_checking()}</p>}>
+                {/* The consent text is below, outside the part that is read out on each change. */}
+                <Match when={asking()}>{null}</Match>
                 <Match when={signedIn()}>
                   {(seen) => (
                     <>
@@ -139,25 +162,38 @@ export function AccountCard(props: {
                 </Match>
               </Switch>
             </div>
-            <div class="settings-links">
-              <For
-                each={[
-                  ["/ketentuan", m.title_terms()],
-                  ["/privasi", m.settings_privacy()],
-                ]}
-              >
-                {([href, name]) => (
-                  <a class="lm lm-quiet settings-link" href={href}>
-                    <span>{name}</span>
-                    <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
-                  </a>
-                )}
-              </For>
-            </div>
+            <Show when={asking()} fallback={<Links />}>
+              <ConsentView
+                titleId={titleId}
+                sending={account.sending()}
+                onAgree={() => void answer(account.agree)}
+                onDecline={() => void answer(account.decline)}
+              />
+            </Show>
           </>
         );
       }}
     </Dialog>
+  );
+}
+
+function Links() {
+  return (
+    <div class="settings-links">
+      <For
+        each={[
+          ["/ketentuan", m.title_terms()],
+          ["/privasi", m.settings_privacy()],
+        ]}
+      >
+        {([href, name]) => (
+          <a class="lm lm-quiet settings-link" href={href}>
+            <span>{name}</span>
+            <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
+          </a>
+        )}
+      </For>
+    </div>
   );
 }
 

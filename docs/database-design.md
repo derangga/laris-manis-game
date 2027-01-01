@@ -211,20 +211,21 @@ WHERE excluded.stars > stars OR excluded.gold > gold;
 - A lower result never replaces a better one.
 - If the profile was deleted meanwhile, nothing is saved and nothing fails.
 
-The Worker reads the consent version with the session, to answer with a clear error. The check inside the query holds even if the version changes between the two.
+The Worker reads the consent version with the session, to answer early with a clear error. The check inside each query holds even if the version changes between the two.
 
 Co-op saves results too, once for each player. Its Room then has to keep each player's parent ID with the result.
 
 ### Answer with the combined result
 
 ```sql
-SELECT p.player, g.stage_id, g.stars, g.gold FROM profiles p
+SELECT a.consent_version, p.player, g.stage_id, g.stars, g.gold FROM profiles p
+JOIN parents a ON a.id = p.parent_id
 LEFT JOIN progress g ON g.profile_id = p.id
 WHERE p.id = ?1 AND p.parent_id = ?2
 ORDER BY g.stage_id;
 ```
 
-`?1` profile, `?2` parent. No row means that the profile is gone or belongs to another parent. The Worker then answers `NotYourProfile`.
+`?1` profile, `?2` parent. No row means that the profile is gone or belongs to another parent. The Worker then answers `NotYourProfile`. A consent version other than the current one means that it changed after the session was read. The Worker then answers `NoConsent`.
 
 ### Was this profile deleted
 
