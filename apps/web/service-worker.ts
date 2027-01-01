@@ -24,8 +24,10 @@ addEventListener("activate", (event) => event.waitUntil(
 ));
 `;
 
-// The set of a later world, which the game loads with import().
-const WORLD = /\/src\/world\/(\w+)\.ts$/;
+// The set of a later world, which the game loads with import(). And the account, which brings Effect
+// and the contract: a guest downloads nothing of either before a tap on Masuk or Untuk orang tua
+// (system design, section 5). It is kept like a world, once it is asked for.
+const WORLD = /\/src\/(?:world\/(\w+)|(account)\/(?:app|AccountCard))\.tsx?$/;
 
 // A people file whose places its name does not say.
 const PLACES = new Map([
@@ -52,7 +54,8 @@ export function laterWorlds(chunks: ReadonlyArray<Chunk>) {
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
   const sets = new Map(
     chunks.flatMap((chunk): Array<[string, string]> => {
-      const world = chunk.isDynamicEntry ? WORLD.exec(chunk.facadeModuleId ?? "")?.[1] : undefined;
+      const found = chunk.isDynamicEntry ? WORLD.exec(chunk.facadeModuleId ?? "") : null;
+      const world = found?.[1] ?? found?.[2];
       return world ? [[chunk.fileName, world]] : [];
     }),
   );

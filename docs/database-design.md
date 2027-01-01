@@ -373,7 +373,7 @@ The key `larismanis.save.broken` goes together with the save, on every path that
 
 A second key, `larismanis.account`, says that this device may have a session. It is apart from the save, and only its presence counts.
 
-- It is set when the parent taps sign in.
+- It is set when the parent taps sign in, and again when `GET /api/me` answers signed in.
 - It is removed after signing out, declining the consent text and deleting the account.
 - It is also removed when `GET /api/me` says signed out and the save has no `profileId`.
 

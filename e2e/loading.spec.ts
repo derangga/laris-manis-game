@@ -204,7 +204,7 @@ test("a slow model: the bar rises with it, and then the title is there in 3D", a
   await expect(card(page)).toContainText(LINE);
   await expect(page.locator("#root")).toHaveAttribute("inert", "");
   // A tap where Main is lands on the loading screen.
-  const play = page.locator(".title-play button");
+  const play = page.locator(".title-play .lm-button");
   await expect(play).toBeAttached();
   expect(
     await play.evaluate((button) => {

@@ -1,0 +1,54 @@
+/* The account cards. The first one is on the values of the settings. */
+.lm.settings.account {
+  width: 480px;
+}
+.account-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.account-email {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 900;
+}
+.account-note {
+  padding-left: var(--space-10);
+  border-left: var(--outline) solid var(--yellow);
+}
+/* Google's own look for its button, drawn 1.2 times its size so that it can be tapped. The type is
+   the phone's own: the game ships one typeface, and loads none from another site. */
+.lm button.account-google {
+  position: relative;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #747775;
+  border-radius: 24px;
+  background: #fff;
+  color: #1f1f1f;
+  font:
+    500 17px/24px system-ui,
+    Roboto,
+    "Noto Sans",
+    sans-serif;
+}
+.lm button.account-google:active {
+  transform: scale(0.97);
+}
+/* A screen may be drawn a little smaller than designed, and the tap areas stay 48px. */
+.account-out,
+.notice .lm-quiet {
+  position: relative;
+}
+.account-google::after,
+.account-out::after,
+.notice .lm-quiet::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}

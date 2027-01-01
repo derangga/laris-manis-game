@@ -59,7 +59,7 @@ They are cousins and the two players. Bimo is 8 and Tala is 9, so she is a littl
 
 ## Type
 
-Grandstander is the only typeface. The font file ships with this system, so the game never loads it from another website.
+Grandstander is the only typeface. The font file ships with this system, so the game never loads it from another website. The one exception is Google's sign-in button, which follows Google's branding rules: white, a 1px grey outline and the phone's own font.
 
 - Numbers are the biggest thing on every part: `amount`, `key`, `price`, `answer`, `sum`.
 - Words use `speech`, `hint`, `label`, `button`, `sign` and `dialog-title`. Interface text is never smaller than 16px. Only a word drawn on a product, such as "Kecap", may be smaller.
@@ -180,7 +180,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 - The items station shows the quick messages in the panel, because World 1 needs no number pad there. The money station keeps the number pad and opens the messages with a speech button.
 - A price arrives on a PriceSlip on the counter, with a `blue` bar for its 3 seconds. The receipt counts the prices and never repeats them.
 - A sent price has a green circle with an arrow at the corner of its tag.
-- Screens for accounts are a cream board on the warung scene. Messages and pauses are a cream card on `shade-scrim`.
+- The screen for parents, **Untuk orang tua**, is a cream card on `shade-scrim`, as messages and pauses are.
 - The gate to a world that is not built yet is a cream SoonGate.
 
 ### Tablet

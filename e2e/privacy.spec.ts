@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { tapWhenReady } from "./play";
 
-// The title line has links of the same names as the settings.
+// The title line has links of the same names as the card for parents.
 const inSettings = (page: Page, name: string) =>
   page.getByRole("dialog").getByRole("link", { name });
 const playButton = (page: Page) => page.getByRole("button", { name: "Main", exact: true });
@@ -13,6 +13,7 @@ test("a parent opens the privacy page from the settings and goes back", async ({
   await page.clock.install();
   await page.goto("/");
   await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
+  await tapWhenReady(page, page.getByRole("button", { name: "Untuk orang tua" }));
 
   await inSettings(page, "Privasi").tap();
   await expect(page).toHaveURL("/privasi");
@@ -63,7 +64,9 @@ test.describe("on an iPhone", () => {
       await page.clock.install();
       await page.goto("/");
       await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
-      await expect(inSettings(page, "Privasi")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: "Untuk orang tua" })).toBeInViewport({
+        ratio: 0.99,
+      });
       // Not 1: the scaled card gives 0.9999999 in Chromium.
       await expect(inSettings(page, "Tentang")).toBeInViewport({ ratio: 0.99 });
       // Past the card's own opening transition.
@@ -114,7 +117,7 @@ const lineFaults = (page: Page) =>
   page.evaluate(() => {
     const links = [...document.querySelectorAll(".title-legal a")];
     const others = [...document.querySelectorAll(".title button")];
-    if (links.length !== 2 || others.length !== 2) {
+    if (links.length !== 2 || others.length !== 3) {
       return ["missing"];
     }
     return links.flatMap((link) => {
@@ -165,12 +168,16 @@ for (const [width, height] of [
 }
 
 // Safari on a Mac reaches buttons and links with Option and Tab.
-test("Tab goes from Main to the title line, with a ring", async ({ page, browserName }) => {
+test("Tab goes from sign-in and Main to the title line, with a ring", async ({
+  page,
+  browserName,
+}) => {
   const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#loading")).toHaveCount(0);
   for (const control of [
+    page.getByRole("button", { name: "Masuk" }),
     playButton(page),
     page.getByRole("button", { name: "Pengaturan" }),
     titleLink(page, "Ketentuan"),

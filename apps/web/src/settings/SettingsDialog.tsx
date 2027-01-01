@@ -1,6 +1,7 @@
 // The settings from the title and the map, as SettingsScreen of the mockup.
 import { iconBack, iconClose } from "@laris/art/screen-icons";
-import { createUniqueId, For, Show } from "solid-js";
+import { createUniqueId, Show } from "solid-js";
+import { openAccount } from "../account/open";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
@@ -31,6 +32,7 @@ export function SettingsDialog(props: { scale: number; onClose: () => void }) {
             <h2 id={titleId} class="lm-dialog-title">
               {m.settings_title()}
             </h2>
+            <p class="settings-version">{m.settings_version({ version: __VERSION__ })}</p>
             <button
               type="button"
               class="lm lm-quiet lm-quiet-icon settings-close"
@@ -49,23 +51,19 @@ export function SettingsDialog(props: { scale: number; onClose: () => void }) {
               </Show>
             </div>
           </Show>
-          <div class="settings-foot">
-            <div class="settings-links">
-              <For
-                each={[
-                  ["/tentang", m.settings_about()],
-                  ["/privasi", m.settings_privacy()],
-                ]}
-              >
-                {([href, name]) => (
-                  <a class="lm lm-quiet settings-link" href={href}>
-                    <span>{name}</span>
-                    <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
-                  </a>
-                )}
-              </For>
-            </div>
-            <p class="settings-version">{m.settings_version({ version: __VERSION__ })}</p>
+          <div class="settings-links">
+            <a class="lm lm-quiet settings-link" href="/tentang">
+              <span>{m.settings_about()}</span>
+              <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
+            </a>
+            <button
+              type="button"
+              class="lm lm-quiet settings-link"
+              aria-haspopup="dialog"
+              onClick={press(openAccount)}
+            >
+              <span>{m.account_parents()}</span>
+            </button>
           </div>
         </>
       )}

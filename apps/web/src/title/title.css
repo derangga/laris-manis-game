@@ -63,6 +63,24 @@
   display: flex;
   justify-content: center;
 }
+.title-main {
+  position: relative;
+}
+/* Quieter and smaller than Main, and to its left. */
+.lm.lm-quiet.title-signin {
+  position: absolute;
+  right: 100%;
+  top: 8px;
+  margin-right: 12px;
+  padding: 0 10px;
+  font-size: 18px;
+}
+/* A screen may be drawn a little smaller than designed, and the tap area stays 48px. */
+.title-signin::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 
 /* The pages for parents, quiet and away from Main, which is the one to tap. */
 .title .title-legal {

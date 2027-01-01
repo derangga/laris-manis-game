@@ -34,19 +34,13 @@
 .lm .settings-close {
   position: relative;
 }
-.settings-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-}
 .settings-links {
   display: flex;
   gap: var(--space-8);
 }
 .lm .settings-link {
   position: relative;
-  /* Two of them and the version in one row. */
+  /* Both in one row. */
   gap: var(--space-4);
   padding-inline: var(--space-10);
   color: var(--ink);
@@ -56,7 +50,9 @@
 .lm .settings-link svg {
   transform: scaleX(-1);
 }
+/* In the head, as the two links leave no room beside them. */
 .settings .settings-version {
+  margin-left: auto;
   white-space: nowrap;
   padding-top: var(--nudge-3);
 }

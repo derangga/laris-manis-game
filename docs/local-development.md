@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. The Worker signs a parent in. The screens and the cloud save are still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
+Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. A parent signs in and out from the title and the settings. Consent, sending stars and **Hapus akun** are still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 
@@ -104,7 +104,7 @@ To see the opening again, tap the face on the map and then "Lihat cerita", or de
 4. In a private window, sign in as `ibu-bimo` again. The star on 1-1 must be there.
 5. Sign out. The stars must be gone from that window, and still there in the first one.
 
-Dev sign-in uses the name to find the parent, so the same name opens the same account again. The screens are not built yet. Until then, run this in the console of the page, and then open `/api/me`:
+Dev sign-in uses the name to find the parent, so the same name opens the same account again. The game has no button for it. Run this in the console of the page, then reload and open **Untuk orang tua**:
 
 ```js
 await fetch("/auth/dev", {
@@ -112,6 +112,8 @@ await fetch("/auth/dev", {
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ name: "ibu-bimo" }),
 });
+// The game asks the server only with this mark.
+localStorage.setItem("larismanis.account", "1");
 ```
 
 ### Two players on one computer
@@ -249,7 +251,7 @@ The test run builds the client into `apps/web/dist-e2e` and serves it on port 51
 1. Define the endpoint and its errors in `packages/protocol`.
 2. Run `bun run typecheck`. It fails in the Worker, because the handler is missing.
 3. Write the handler in `apps/worker`.
-4. Call it through `LarisClient` in `apps/web`, with the type `ApiCall`. The type check then names each error you still need to handle.
+4. Call it through `LarisClient` in `apps/web/src/account/client.ts`, and run it with `run`, which takes an `ApiCall`. The type check then names each error you still need to handle.
 5. Test the handler and the derived client together with `bun run test`. No server is needed.
 
 Never write a `fetch` call or a response type by hand.

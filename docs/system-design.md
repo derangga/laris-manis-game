@@ -646,6 +646,9 @@ Nenek says when something goes wrong and what to do. A message never appears dur
 | No internet, when opening co-op or the account | "Internetnya putus. Main sendiri tetap bisa." | Coba lagi, Main sendiri |
 | Sign-in is cancelled or Google does not answer | "Anda belum masuk. Bintang di HP ini tetap aman." | Oke |
 | No internet, when signing out | "Anda belum keluar. Keluar perlu internet, supaya bintang anak tersimpan dulu di akun." | Oke |
+| The session of a save with a profile has ended | "Anda perlu masuk lagi. Bintang di HP ini tetap aman." | Masuk dengan Google |
+| A return from Google with another account than the one signed in | "HP ini masih masuk dengan akun di bawah. Untuk memakai akun lain, ketuk Keluar dulu." | Keluar |
+| Sign-in in the browser inside another app | "Google belum bisa dipakai di dalam aplikasi ini. Buka menunya, lalu pilih \"Buka di browser\" untuk pindah ke Chrome atau Safari. Bintang anak tetap tersimpan di aplikasi ini." | Masuk dengan Google |
 | Another Google account, before deleting the account | "Itu akun Google yang lain. Tidak ada yang dihapus." | Oke |
 | The connection drops in co-op | "Sambungan putus. Sebentar, ya." | None. It tries again by itself. |
 | The code is wrong or closed | "Kodenya tidak ketemu. Coba lihat lagi, ya." | Oke |
@@ -727,9 +730,11 @@ This is step 2, sign-in and the cloud save. It comes out before co-op.
 - Two saves are combined with the best result of each stage, as in `merge()`. No path lowers a result in the account.
 - Consent is asked after sign-in, before any star reaches the database. The game never asks for an age.
 
-The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. Until this step is built, that button is **Privasi** and opens only the privacy page.
+The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. The button on the title opens the same screen, so that a parent reads what signing in does before leaving the game. Google refuses sign-in in the browser inside another app, such as Instagram or Facebook. The screen then says so, and how to open the game in Chrome or Safari. The stars stay in that app.
 
-The game asks the server only when the save has a `profileId`, or `localStorage` has the key `larismanis.account`. The parent's tap on sign in sets the key, and [the database design](database-design.md#the-sign-in-mark) says when it goes. It covers a game closed during the consent screen or the question, when `profileId` is still null. A guest who never tapped sign in downloads none of the account code.
+Consent, sending stars and **Hapus akun** are not built yet.
+
+The game asks the server only when the save has a `profileId`, or `localStorage` has the key `larismanis.account`. The parent's tap on sign in sets the key, and [the database design](database-design.md#the-sign-in-mark) says when it goes. It covers a game closed during the consent screen or the question, when `profileId` is still null. A guest downloads nothing of Effect or the contract before a tap on **Masuk** or **Untuk orang tua**.
 
 ### Sign in and give consent
 
@@ -780,7 +785,7 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
 - Signing in again in a browser that already has a session deletes the old session.
 - A browser with a session can sign in again only as the same parent. To use another Google account, sign out first.
 - We accept one gap: when two returns from Google overlap in one browser, the later one wins. It takes one person with two accounts of their own within seconds, exposes no data of others, and the profile ID in the path keeps the stars apart.
-- When a session has ended, the child goes on with the save on the device. **Untuk orang tua** says that the parent needs to sign in again.
+- When a session has ended, the child goes on with the save on the device. If the save has a `profileId`, **Untuk orang tua** says that the parent needs to sign in again. Without one, it shows sign-in as to a guest.
 
 A phone that is signed out may also have lost its account. Being signed out is never enough reason to clear a save.
 
@@ -1198,30 +1203,34 @@ export const RoomsLive = HttpApiBuilder.group(LarisApi, "rooms", Effect.fn(funct
 
 ```ts
 export class LarisClient extends Context.Service<LarisClient>()("LarisClient", {
-	make: HttpApiClient.make(LarisApi, {
-		baseUrl: location.origin,
-		transformClient: HttpClient.timeout("10 seconds"),
-	}),
-}) {
-	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(FetchHttpClient.layer))
+	make: (baseUrl: string) => HttpApiClient.make(LarisApi, { baseUrl }),
+}) {}
+
+// What every call handles the same way, and so all that a call may leave open.
+type ApiCall<A> = Effect.Effect<A, HttpClientError.HttpClientError | Schema.SchemaError | ServiceUnavailableError, LarisClient>
+
+// The one way a call runs. It holds the time limit and the shared handlers.
+const run = <A, B>(call: ApiCall<A>, troubled: (trouble: Trouble) => B) => {
+	const handled: Effect.Effect<A | B> = call.pipe(
+		Effect.timeout(limit),
+		Effect.catchTags({ /* ServiceUnavailableError, SchemaError, HttpClientError, TimeoutError */ }),
+		Effect.provide(layer),
+	)
+	return Effect.runPromise(handled)
 }
 
-type ApiCall<A> = Effect.Effect<A, HttpClientError.HttpClientError | Schema.SchemaError, LarisClient>
-
-export const openRoom: (profileId: ProfileId, stageId: StageId) => ApiCall<OpenRoomView> = Effect.fn("openRoom")(
-	function* (profileId, stageId) {
-		const client = yield* LarisClient
-		return yield* client.rooms.open({ payload: { profileId, stageId } })
-	},
-	Effect.map((room) => ({ show: "room" as const, code: room.code })),
-	Effect.catchTags({
-		StageLockedError: (e) => Effect.succeed({ show: "locked" as const, stageId: e.stageId }),
-		// one line for each other error in the contract
-	}),
-)
+// A call handles the errors of its own endpoint.
+const me = () =>
+	run(
+		askMe.pipe(
+			Effect.map((account) => ({ show: "signedIn" as const, account })),
+			Effect.catchTags({ SignedOutError: () => Effect.succeed({ show: "signedOut" as const }) }),
+		),
+		(show) => ({ show }),
+	)
 ```
 
-Every call to the API has the type `ApiCall`. It allows only a network problem or an unreadable response to be left over. Without this type, a forgotten error does not stop the build. It only travels on to the screen.
+Every call to the API goes through `run`, which takes only an `ApiCall`. A forgotten error of an endpoint then stops the build. Without this type, it would only travel on to the screen, because `Effect.runPromise` accepts any error. The type of `handled` stops the build when a shared handler is missing.
 
 ### What the compiler catches
 
@@ -1234,6 +1243,7 @@ I built a small version of this with Effect `4.2.2`: one contract, one handler, 
 | Return an error that is not in the contract | Worker |
 | Send a plain string as a `ProfileId` | Client |
 | Add an error and forget it in the client | Client, because of `ApiCall` |
+| Remove a shared handler | Client, because of the type of `handled` |
 | Add an action to `packages/game` and forget its schema | `packages/protocol` |
 
 The last one comes with co-op. It needs a small type check in `room.ts`, because `packages/game` has no dependencies and defines `Action` without a schema.

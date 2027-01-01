@@ -90,6 +90,21 @@ test("what only a later world's set reaches is left for when it is asked for", (
   expect(later.map(([path, , of]) => [path, of])).toEqual([["/market.js", ["market"]]]);
 });
 
+test("the account is left for when it is asked for, so a guest never downloads it", () => {
+  const account = (file: string, imports: Array<string>) => ({
+    ...chunk(`${file}.js`, imports),
+    facadeModuleId: `/repo/apps/web/src/account/${file}`,
+  });
+  const later = laterWorlds([
+    chunk("index.js", ["ui.js"], ["app.ts.js", "AccountCard.tsx.js"]),
+    chunk("ui.js"),
+    chunk("effect.js"),
+    account("app.ts", ["effect.js"]),
+    account("AccountCard.tsx", ["app.ts.js", "ui.js"]),
+  ]);
+  expect([...later.keys()].toSorted()).toEqual(["AccountCard.tsx.js", "app.ts.js", "effect.js"]);
+});
+
 test("what a world's set asks for later is left for that world", () => {
   const worlds = laterWorlds([
     chunk("index.js", [], ["play.js", "village.js"]),

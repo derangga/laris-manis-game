@@ -1,0 +1,186 @@
+// "Untuk orang tua": sign-in, the terms and the privacy page, and who is signed in.
+import { iconBack, iconClose } from "@laris/art/screen-icons";
+import type { SignInResult } from "@laris/protocol/api";
+import {
+  createSignal,
+  createUniqueId,
+  For,
+  Match,
+  onCleanup,
+  onSettled,
+  Show,
+  Switch,
+} from "solid-js";
+import { Art } from "../art/Art";
+import { m } from "../paraglide/messages.js";
+import { Dialog } from "../ui/Dialog";
+import { tapGuard } from "../ui/guard";
+import { createScreenScale } from "../ui/screen-scale";
+import { account } from "./app";
+import { isInAppBrowser } from "./in-app";
+import { tellAccount } from "./open";
+import "../settings/settings.css";
+import "./account.css";
+
+export function AccountCard(props: {
+  // The answer of Google's sign-in, right after it.
+  result?: SignInResult | undefined;
+  onClose: () => void;
+}) {
+  const press = tapGuard();
+  const titleId = createUniqueId();
+  const scale = createScreenScale();
+  const inApp = isInAppBrowser(navigator.userAgent);
+  const view = account.view;
+  const [leaving, setLeaving] = createSignal(false);
+  let closeButton!: HTMLButtonElement;
+  let closeCard: (() => void) | undefined;
+
+  // "Main sendiri" on Nenek's card closes this one too.
+  const leave = () => closeCard?.();
+  let closed = false;
+  onCleanup(() => {
+    closed = true;
+  });
+
+  const look = async () => {
+    const seen = await account.look(props.result);
+    // A card that has closed did not ask for anything that it must say.
+    if (!closed && (seen.show === "offline" || seen.show === "unavailable")) {
+      tellAccount({ message: seen.show, retry: () => void look(), leave });
+    }
+  };
+  const signIn = () => {
+    if (!account.signIn()) {
+      tellAccount({ message: "offline", retry: signIn, leave });
+    }
+  };
+  // What stopped it is said even if the card has closed since: the parent is still signed in.
+  const signOut = async () => {
+    setLeaving(true);
+    const trouble = await account.signOut();
+    setLeaving(false);
+    if (trouble === "offline") {
+      tellAccount({ message: "notSignedOut" });
+    } else if (trouble) {
+      tellAccount({ message: trouble, retry: () => void signOut(), leave });
+    } else {
+      // "Keluar" is gone, and the focus stays on the card.
+      closeButton.focus();
+    }
+  };
+  onSettled(() => void look());
+
+  const signedIn = () => {
+    const seen = view();
+    return seen?.show === "signedIn" ? seen : undefined;
+  };
+
+  return (
+    <Dialog
+      class="settings account"
+      labelledBy={titleId}
+      scale={scale()}
+      onClose={() => props.onClose()}
+    >
+      {(close) => {
+        closeCard = close;
+        return (
+          <>
+            <div class="settings-head">
+              <h2 id={titleId} class="lm-dialog-title">
+                {m.account_parents()}
+              </h2>
+              <button
+                type="button"
+                class="lm lm-quiet lm-quiet-icon settings-close"
+                aria-label={m.close()}
+                ref={(element) => (closeButton = element)}
+                onClick={press(close)}
+              >
+                <Art drawings={[iconClose]} style={{ width: "24px", height: "24px" }} />
+              </button>
+            </div>
+            <div class="account-body" aria-live="polite">
+              <Switch fallback={<p>{m.account_checking()}</p>}>
+                <Match when={signedIn()}>
+                  {(seen) => (
+                    <>
+                      <Show when={props.result === "akun-lain"}>
+                        <p>{m.account_other()}</p>
+                      </Show>
+                      <p>
+                        {m.account_signed_in()}
+                        <span class="account-email">{seen().email}</span>
+                      </p>
+                      <button
+                        type="button"
+                        class="lm lm-quiet account-out"
+                        onClick={press(() => void signOut())}
+                      >
+                        <span>{leaving() ? m.account_checking() : m.account_sign_out()}</span>
+                      </button>
+                    </>
+                  )}
+                </Match>
+                <Match when={view()}>
+                  {(seen) => (
+                    <>
+                      <p>{seen().show === "ended" ? m.account_ended() : m.account_about()}</p>
+                      <Show when={inApp}>
+                        <p class="account-note">{m.account_in_app()}</p>
+                      </Show>
+                      <button type="button" class="account-google" onClick={press(signIn)}>
+                        <GoogleLogo />
+                        {m.account_google()}
+                      </button>
+                    </>
+                  )}
+                </Match>
+              </Switch>
+            </div>
+            <div class="settings-links">
+              <For
+                each={[
+                  ["/ketentuan", m.title_terms()],
+                  ["/privasi", m.settings_privacy()],
+                ]}
+              >
+                {([href, name]) => (
+                  <a class="lm lm-quiet settings-link" href={href}>
+                    <span>{name}</span>
+                    <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
+                  </a>
+                )}
+              </For>
+            </div>
+          </>
+        );
+      }}
+    </Dialog>
+  );
+}
+
+// Google's "G", as its branding rules give it. Its colours and shape stay as they are.
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}

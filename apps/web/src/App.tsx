@@ -4,6 +4,12 @@ import { isStageId, STAGES } from "@laris/game/stages";
 import type { Stage, StageId } from "@laris/game/stages";
 import { createEffect, createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import type { Component } from "solid-js";
+import type { SignInResult } from "@laris/protocol/api";
+import type * as AccountCardModule from "./account/AccountCard";
+import { mark } from "./account/mark";
+import type * as NoticeModule from "./account/NoticeCard";
+import { accountAsked, accountTold, takeResult, tellAccount } from "./account/open";
+import type { Told } from "./account/open";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
 import { preloadMap } from "./map/VillageMap";
@@ -37,6 +43,9 @@ const choosingScreen = lazyScreen(() => import("./title/ChoosePlayerScreen"));
 const playScreen = lazyScreen(() => import("./shift/Play"));
 const badgeScreen = lazyScreen(() => import("./badge/BadgeScreen"));
 const saveLog = lazyScreen(() => import("./playtest/SaveLog"));
+// The account, which brings Effect and the contract: only for who asked for it (account/open.ts).
+const accountCard = lazyScreen(() => import("./account/AccountCard"));
+const accountNotice = lazyScreen(() => import("./account/NoticeCard"));
 
 // Keeps the module for the screen that shows it.
 const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
@@ -77,6 +86,29 @@ const isElement = (target: EventTarget | null): target is Element =>
 // The map of a stage's world, if it is in. World 1's is in without its set.
 const mapOf = (stage: StageId) =>
   stage.startsWith("1-") ? WARUNG_MAP : playScreen.module?.setFor(stage)?.map;
+
+// After a deploy the card's file has another name, and only the newer version can fetch it.
+const noAccountCard = (retry: (reload: Card.Reload) => void) =>
+  tellAccount({ message: navigator.onLine ? "unavailable" : "offline", retry });
+
+// Asks the server only when there may be a session, so that a guest downloads none of the account.
+const askAccount = async (result?: SignInResult) => {
+  if (!mark.has() && !data().profileId) {
+    return undefined;
+  }
+  return import("./account/app").then(
+    ({ account }) => account.look(result),
+    () => undefined,
+  );
+};
+
+// Back from Google by the back button, the page may be the one that left.
+const comeBack = (event: PageTransitionEvent) => {
+  if (event.persisted) {
+    mark.sync();
+    void askAccount();
+  }
+};
 
 // The game: the title, the opening, the choice of a child, a world's map, a scene before a map or a shift,
 // one stage being played, or the badge.
@@ -200,6 +232,81 @@ export function App() {
       () => {},
     );
   };
+  // The account card, and Nenek's card for the account.
+  const [accountShown, setAccountShown] = createSignal<{
+    result: SignInResult | undefined;
+    loaded: typeof AccountCardModule;
+  }>();
+  const [accountNote, setAccountNote] = createSignal<{
+    told: Told;
+    loaded: typeof NoticeModule;
+  }>();
+  createEffect(accountTold, (told) => {
+    if (told) {
+      void fetchScreen(accountNotice).then(
+        (loaded) => setAccountNote({ told, loaded }),
+        () => {},
+      );
+    }
+  });
+  // For a tap: given up, like a screen, if another tap comes while it downloads.
+  const showAccount = (reload?: Card.Reload) =>
+    void request(
+      "account",
+      (wish) =>
+        open(
+          accountCard,
+          (loaded) => {
+            setAccountShown({ result: undefined, loaded });
+          },
+          () => noAccountCard(showAccount),
+          wish,
+        ),
+      reload,
+    );
+  createEffect(accountAsked, (asked) => {
+    if (asked) {
+      showAccount();
+    }
+  });
+  // The answer after Google is shown once, whatever was tapped meanwhile: the address no longer has it.
+  const showReturned = async (result: SignInResult, reload?: Card.Reload) => {
+    if (reload && (await reload(() => true))) {
+      return;
+    }
+    await fetchScreen(accountCard).then(
+      (loaded) => setAccountShown({ result, loaded }),
+      () => noAccountCard((again) => void showReturned(result, again)),
+    );
+  };
+  // Anyone can send this address, so a parent who is signed in is shown that instead.
+  const tellNotSignedIn = async (result: SignInResult) => {
+    const seen = await askAccount(result);
+    if (seen?.show === "signedIn") {
+      await showReturned(result);
+    } else if (seen?.show === "offline" || seen?.show === "unavailable") {
+      tellAccount({ message: seen.show, retry: () => void tellNotSignedIn(result) });
+    } else {
+      tellAccount({ message: "notSignedIn" });
+    }
+  };
+  // Back from Google, or with a session that may still be there.
+  const startAccount = () => {
+    const result = takeResult(window);
+    if (result === "ok" || result === "akun-lain") {
+      void showReturned(result);
+    } else if (result) {
+      void tellNotSignedIn(result);
+    } else {
+      // Nobody waits for this answer, so the title's model goes first.
+      void globalThis.titleIn.then(() => askAccount());
+    }
+  };
+  // The account's cards wait for the title or a map: never over a shift or a scene. Set after that
+  // screen is in the page, as a card takes its scale from it.
+  const [calm, setCalm] = createSignal(false);
+  createEffect(() => !upright() && (screen() === "title" || screen() === "map"), setCalm);
+
   // The scene on the way to a map or a shift.
   const [told, setTold] = createSignal<{
     Tale: Component<{ onDone: () => void }>;
@@ -393,12 +500,15 @@ export function App() {
   onSettled(() => {
     loadTurn();
     dropOldEntry();
+    startAccount();
     // Fetched before they are asked for, so that nobody waits for them. After the title is in, so that
     // its model has the connection first.
     void globalThis.titleIn.then(() => {
       void choosingScreen.load().catch(() => {});
       void playScreen.load().catch(() => {});
       preloadMap();
+      // So that it can say when the account does not download.
+      void accountNotice.load().catch(() => {});
       if (!data().player) {
         void Promise.all([openingScreen.load(), choosingScreen.load()])
           .then((screens) => screens.forEach((loaded) => loaded.preload()))
@@ -413,7 +523,12 @@ export function App() {
     addEventListener("click", count, true);
     // Escape and Android Back close a card without a click. `close` does not bubble.
     addEventListener("close", count, true);
+    addEventListener("pageshow", comeBack);
+    // Another tab signed in or out.
+    addEventListener("storage", mark.sync);
     return () => {
+      removeEventListener("pageshow", comeBack);
+      removeEventListener("storage", mark.sync);
       removeEventListener("click", count, true);
       removeEventListener("close", count, true);
       unwatch();
@@ -519,6 +634,24 @@ export function App() {
             message={message}
             onClose={() => setTrouble(undefined)}
             onRetry={retry}
+          />
+        )}
+      </Show>
+      <Show when={calm() && accountShown()} keyed>
+        {({ result, loaded }: NonNullable<ReturnType<typeof accountShown>>) => (
+          <loaded.AccountCard result={result} onClose={() => setAccountShown(undefined)} />
+        )}
+      </Show>
+      <Show when={calm() && accountNote()} keyed>
+        {({ told, loaded }: NonNullable<ReturnType<typeof accountNote>>) => (
+          <loaded.NoticeCard
+            message={told.message}
+            onRetry={told.retry}
+            onClose={(again) => {
+              setAccountNote(undefined);
+              // Without "Coba lagi", it was "Main sendiri", "Oke" or Escape.
+              (again ?? told.leave)?.();
+            }}
           />
         )}
       </Show>

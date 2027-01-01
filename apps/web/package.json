@@ -12,8 +12,10 @@
   "dependencies": {
     "@laris/art": "workspace:*",
     "@laris/game": "workspace:*",
+    "@laris/protocol": "workspace:*",
     "@laris/renderer": "workspace:*",
     "@solidjs/web": "2.0.6",
+    "effect": "4.2.2",
     "solid-js": "2.0.6"
   },
   "devDependencies": {

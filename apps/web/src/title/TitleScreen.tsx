@@ -1,6 +1,8 @@
 // The first screen, as TitleScreen of the mockup.
 import { logo } from "@laris/art/logo";
-import { createUniqueId, onSettled } from "solid-js";
+import { createUniqueId, onSettled, Show } from "solid-js";
+import { mark } from "../account/mark";
+import { openAccount } from "../account/open";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { SettingsButton } from "../settings/SettingsButton";
@@ -84,9 +86,22 @@ export function TitleScreen(props: { onPlay: () => void }) {
                 class="title-play"
                 style={{ left: `${logoLeft()}px`, width: `${logoWidth()}px` }}
               >
-                <Button big onClick={press(() => props.onPlay())}>
-                  {m.play()}
-                </Button>
+                <div class="title-main">
+                  {/* From what the device knows at once. Beside Main, which never moves for it. */}
+                  <Show when={!mark.marked()}>
+                    <button
+                      type="button"
+                      class="lm lm-quiet title-signin"
+                      aria-haspopup="dialog"
+                      onClick={press(openAccount)}
+                    >
+                      <span>{m.title_sign_in()}</span>
+                    </button>
+                  </Show>
+                  <Button big onClick={press(() => props.onPlay())}>
+                    {m.play()}
+                  </Button>
+                </div>
               </div>
             </div>
             <SettingsButton scale={screen().scale} />

@@ -1,0 +1,695 @@
+// Sign-in from the title and the settings, against the Worker with its sign-in for tests. No test goes
+// to Google: /auth/google/start is answered here.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { deploy } from "./deploy";
+import { newPlayer, serveCustomer, tapWhenReady } from "./play";
+
+const SAVE = JSON.stringify({
+  version: 1,
+  player: "tala",
+  progress: { "1-1": { stars: 3, gold: false } },
+  failsInARow: {},
+  settings: { timer: true, sound: false, music: false },
+  profileId: null,
+});
+// The same save, joined to a profile of the account.
+const JOINED = SAVE.replace('"profileId":null', '"profileId":"p1"');
+
+const newName = () => `tester-${crypto.randomUUID().slice(0, 8)}`;
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const tap = (page: Page, name: string) => tapWhenReady(page, button(page, name));
+const card = (page: Page) => page.getByRole("dialog", { name: "Untuk orang tua" });
+// With the settings under the card, both have a "Tutup".
+const closeCard = (page: Page) =>
+  tapWhenReady(page, card(page).getByRole("button", { name: "Tutup" }));
+const says = (page: Page, text: string) => page.getByRole("dialog").getByText(text);
+
+const ABOUT = "Masuk supaya bintang anak tersimpan";
+const SIGNED_IN = "Anda sudah masuk sebagai:";
+const NOT_IN = "Anda belum masuk. Bintang di HP ini tetap aman.";
+const ENDED = "Anda perlu masuk lagi. Bintang di HP ini tetap aman.";
+const OFFLINE = "Internetnya putus. Main sendiri tetap bisa.";
+const NOT_OUT = "Anda belum keluar. Keluar perlu internet";
+const STUCK = "Ada yang macet. Coba lagi nanti, ya.";
+
+const stored = (page: Page) =>
+  page.evaluate(() => ({
+    save: localStorage.getItem("larismanis.save"),
+    mark: localStorage.getItem("larismanis.account"),
+  }));
+
+// A save with a star, written from a page of the game without the game.
+async function seed(page: Page, { mark = false, save = SAVE } = {}) {
+  await page.goto("/privasi");
+  await page.evaluate(
+    ([save, marked]) => {
+      localStorage.setItem("larismanis.save", save);
+      if (marked) {
+        localStorage.setItem("larismanis.account", "1");
+      }
+    },
+    [save, mark ? "1" : ""] as const,
+  );
+}
+
+// The Worker's sign-in for tests. The cookie lands in the browser's own jar.
+async function devSignIn(page: Page, baseURL: string, name: string) {
+  const answer = await page.request.post("/auth/dev", {
+    data: { name },
+    headers: { origin: baseURL },
+  });
+  expect(answer.status()).toBe(204);
+}
+
+// A round trip to "Google" that signs in and comes back, as the Worker's callback does. A page that
+// moves on by itself, because WebKit takes no redirect from a test.
+async function standInForGoogle(page: Page, baseURL: string, name: string) {
+  await page.route("**/auth/google/start", async (route) => {
+    await devSignIn(page, baseURL, name);
+    await route.fulfill({
+      contentType: "text/html",
+      body: '<meta http-equiv="refresh" content="0;url=/?masuk=ok">',
+    });
+  });
+}
+
+test.describe("signing in", () => {
+  // A request that a service worker answers does not reach page.route.
+  test.use({ serviceWorkers: "block" });
+
+  let errors: Array<string>;
+  test.beforeEach(async ({ page }) => {
+    errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await page.route("https://accounts.google.com/**", (route) => route.abort());
+    await page.clock.install();
+  });
+  test.afterEach(() => expect(errors).toEqual([]));
+
+  test("from the title: in, and out again, with the save as it was", async ({ page, baseURL }) => {
+    const name = newName();
+    await standInForGoogle(page, baseURL!, name);
+    await seed(page);
+    await page.goto("/");
+
+    await tap(page, "Masuk");
+    await expect(says(page, ABOUT)).toBeVisible();
+    // The mark is there before the browser leaves.
+    const leaving = page.waitForRequest("**/auth/google/start");
+    await tap(page, "Masuk dengan Google");
+    await leaving;
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+    await expect(says(page, `${name}@dev.test`)).toBeVisible();
+    await expect(page).toHaveURL("/");
+    expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+
+    await tap(page, "Keluar");
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+    expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+    await tap(page, "Tutup");
+    await expect(button(page, "Masuk")).toBeVisible();
+
+    await page.reload();
+    await expect(button(page, "Masuk")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("from the settings: in, and out again", async ({ page, baseURL }) => {
+    const name = newName();
+    await standInForGoogle(page, baseURL!, name);
+    await page.goto("/");
+
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await expect(card(page).getByRole("link", { name: "Ketentuan" })).toBeVisible();
+    await expect(card(page).getByRole("link", { name: "Privasi" })).toBeVisible();
+    await tap(page, "Masuk dengan Google");
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+
+    await tap(page, "Tutup");
+    // Signed in, the title has no sign-in button, also right after a reload.
+    await expect(button(page, "Masuk")).toHaveCount(0);
+    await page.reload();
+    await expect(button(page, "Main")).toBeVisible();
+    await expect(button(page, "Masuk")).toHaveCount(0);
+
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await expect(says(page, `${name}@dev.test`)).toBeVisible();
+    await tap(page, "Keluar");
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    expect((await stored(page)).mark).toBeNull();
+    const me = await page.request.get("/api/me");
+    expect(me.status()).toBe(401);
+  });
+
+  test("an ended session of a joined save: the child plays on, and the parent is told", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await seed(page, { mark: true, save: JOINED });
+    await devSignIn(page, baseURL!, newName());
+    await context.clearCookies();
+    await page.goto("/");
+
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await expect(says(page, ENDED)).toBeVisible();
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    await closeCard(page);
+    await tap(page, "Tutup");
+    // With a profile the mark stays, so the title has no sign-in button.
+    await expect(button(page, "Masuk")).toHaveCount(0);
+    await tap(page, "Main");
+    await expect(page.getByRole("button", { name: /^Warung 1-2, main berikutnya/ })).toBeVisible();
+    expect(await stored(page)).toEqual({ save: JOINED, mark: "1" });
+  });
+
+  test("an ended session without a profile: sign-in is offered as to a guest", async ({ page }) => {
+    await seed(page, { mark: true });
+    await page.goto("/");
+
+    // The answer takes the mark away, and then the title offers sign-in again.
+    await expect(button(page, "Masuk")).toBeVisible();
+    expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+    await tap(page, "Masuk");
+    await expect(says(page, ABOUT)).toBeVisible();
+    await expect(says(page, ENDED)).toHaveCount(0);
+  });
+
+  test("without internet: Keluar says so, and the parent stays signed in", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await seed(page, { mark: true });
+    await devSignIn(page, baseURL!, newName());
+    await page.goto("/");
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+
+    await context.setOffline(true);
+    await tap(page, "Keluar");
+    await expect(says(page, NOT_OUT)).toBeVisible();
+    await tap(page, "Oke");
+    // Chromium removes it a frame later, and the next wait must not find this one.
+    await expect(says(page, NOT_OUT)).toHaveCount(0);
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+    expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    // With a keyboard, the focus comes back to the button that asked. WebKit focuses no tapped one.
+    await button(page, "Keluar").focus();
+    await page.keyboard.press("Enter");
+    await expect(says(page, NOT_OUT)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Keluar")).toBeFocused();
+
+    await context.setOffline(false);
+    await tap(page, "Keluar");
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+  });
+
+  test("without internet: the card and the sign-in say so, and offer to play", async ({
+    page,
+    context,
+  }) => {
+    await seed(page);
+    await page.goto("/");
+    await tap(page, "Masuk");
+    await expect(says(page, ABOUT)).toBeVisible();
+
+    await context.setOffline(true);
+    // Not to the browser's own error page.
+    await tap(page, "Masuk dengan Google");
+    await expect(says(page, OFFLINE)).toBeVisible();
+    // The account card goes too, so that the child can play.
+    await tap(page, "Main sendiri");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await tap(page, "Masuk");
+    await expect(says(page, OFFLINE)).toBeVisible();
+    await tap(page, "Main sendiri");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await tap(page, "Masuk");
+    await expect(says(page, OFFLINE)).toBeVisible();
+    await context.setOffline(false);
+    await tap(page, "Coba lagi");
+    await expect(says(page, ABOUT)).toBeVisible();
+    expect((await stored(page)).save).toBe(SAVE);
+  });
+
+  test("the card does not download: says why, and Coba lagi tries again", async ({
+    page,
+    context,
+  }) => {
+    let lost = true;
+    await page.route("**/assets/AccountCard-*.js", (route) =>
+      lost ? route.abort() : route.continue(),
+    );
+    await page.goto("/");
+    await tap(page, "Masuk");
+    // The internet is there, so the card does not say that it is gone.
+    await expect(says(page, STUCK)).toBeVisible();
+    await context.setOffline(true);
+    await tap(page, "Coba lagi");
+    await expect(says(page, OFFLINE)).toBeVisible();
+    await context.setOffline(false);
+    lost = false;
+    await tap(page, "Coba lagi");
+    await expect(says(page, ABOUT)).toBeVisible();
+  });
+
+  test("Keluar with the card closed meanwhile: a failure is still said, and the next card follows", async ({
+    page,
+    baseURL,
+  }) => {
+    await seed(page, { mark: true });
+    await devSignIn(page, baseURL!, newName());
+    // Sign-outs wait for the test to answer them.
+    const held: Array<(status: number) => void> = [];
+    await page.route("**/auth/signout", async (route) => {
+      const status = await new Promise<number>((resolve) => {
+        held.push(resolve);
+      });
+      await (status === 204
+        ? route.continue()
+        : route.fulfill({
+            status,
+            contentType: "application/json",
+            body: '{"_tag":"ServiceUnavailableError"}',
+          }));
+    });
+    const keluarAndClose = async (sent: number) => {
+      await tap(page, "Untuk orang tua");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await tap(page, "Keluar");
+      await expect.poll(() => held.length).toBe(sent);
+      await closeCard(page);
+    };
+    await page.goto("/");
+    await tap(page, "Pengaturan");
+
+    await keluarAndClose(1);
+    held[0]!(503);
+    await expect(says(page, STUCK)).toBeVisible();
+    await tap(page, "Main sendiri");
+    expect((await stored(page)).mark).toBe("1");
+
+    await keluarAndClose(2);
+    await tap(page, "Untuk orang tua");
+    await expect(card(page)).toBeVisible();
+    held[1]!(204);
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+  });
+
+  test("the answer after Google waits out a shift, whatever was tapped", async ({
+    page,
+    baseURL,
+  }) => {
+    await seed(page, { mark: true });
+    await devSignIn(page, baseURL!, newName());
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/assets/AccountCard-*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    // WebKit holds the load event back for the script that is held here.
+    await page.goto("/?masuk=ok", { waitUntil: "commit" });
+    await tap(page, "Main");
+    await tapWhenReady(page, page.getByRole("button", { name: /^Warung 1-2, main berikutnya/ }));
+    await tap(page, "Mulai");
+    await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+
+    const arrived = page.waitForEvent("requestfinished", (request) =>
+      request.url().includes("/AccountCard-"),
+    );
+    release();
+    await arrived;
+    await page.clock.runFor(2000);
+    await expect(card(page)).toHaveCount(0);
+
+    await page.goBack();
+    await tap(page, "Peta");
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+  });
+
+  test("back from Google without signing in: sign-in is offered again", async ({ page }) => {
+    // Nothing comes, so the page stays, as one that the back button brings back.
+    await page.route("**/auth/google/start", (route) => route.fulfill({ status: 204 }));
+    await page.goto("/");
+    await tap(page, "Masuk");
+    await tap(page, "Masuk dengan Google");
+    expect((await stored(page)).mark).toBe("1");
+
+    await page.evaluate(() =>
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    );
+    await expect.poll(async () => (await stored(page)).mark).toBeNull();
+    await expect(says(page, ABOUT)).toBeVisible();
+    await tap(page, "Tutup");
+    await expect(button(page, "Masuk")).toBeVisible();
+  });
+
+  test("the title follows a sign-in and a sign-out in another tab", async ({ page, context }) => {
+    await page.goto("/");
+    await expect(button(page, "Masuk")).toBeVisible();
+    const other = await context.newPage();
+    await other.goto("/privasi");
+    await other.evaluate(() => localStorage.setItem("larismanis.account", "1"));
+    await expect(button(page, "Masuk")).toHaveCount(0);
+    await other.evaluate(() => localStorage.removeItem("larismanis.account"));
+    await expect(button(page, "Masuk")).toBeVisible();
+  });
+
+  test("a link that says batal shows a signed-in parent who is signed in", async ({
+    page,
+    baseURL,
+  }) => {
+    const name = newName();
+    await seed(page, { mark: true });
+    await devSignIn(page, baseURL!, name);
+    await page.goto("/?masuk=batal");
+    await expect(says(page, `${name}@dev.test`)).toBeVisible();
+    await expect(page.getByText(NOT_IN)).toHaveCount(0);
+  });
+
+  test("with the mark, the account is asked only once the title is in", async ({
+    page,
+    baseURL,
+  }) => {
+    await seed(page, { mark: true });
+    await devSignIn(page, baseURL!, newName());
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/village-*.glb", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const asked: Array<string> = [];
+    page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await page.goto("/");
+    await expect.poll(() => asked.some((path) => path.endsWith(".glb"))).toBe(true);
+    // Real time: the page's clock, which would give up on the model, does not move.
+    await page.waitForTimeout(1000);
+    expect(asked.filter((path) => /^\/api\/|\/assets\/app-/.test(path))).toEqual([]);
+    release();
+    await expect.poll(() => asked.includes("/api/me")).toBe(true);
+  });
+
+  test("a server problem is never shown as signed out", async ({ page }) => {
+    await seed(page, { mark: true });
+    await page.route("**/api/me", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: '{"_tag":"ServiceUnavailableError"}',
+      }),
+    );
+    await page.goto("/");
+    await expect(button(page, "Main")).toBeVisible();
+    await expect(button(page, "Masuk")).toHaveCount(0);
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await expect(says(page, STUCK)).toBeVisible();
+    await tap(page, "Main sendiri");
+    await expect(card(page)).toHaveCount(0);
+    expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+  });
+
+  for (const [result, text] of [
+    ["ok", SIGNED_IN],
+    ["batal", NOT_IN],
+    ["coba-lagi", NOT_IN],
+    ["akun-lain", "HP ini masih masuk dengan akun di bawah."],
+  ] as const) {
+    test(`back from Google with ${result}: a clear answer, once`, async ({ page, baseURL }) => {
+      await seed(page, { mark: true });
+      if (result === "ok" || result === "akun-lain") {
+        await devSignIn(page, baseURL!, newName());
+      }
+      await page.goto(`/?masuk=${result}`);
+      await expect(says(page, text)).toBeVisible();
+      await expect(page).toHaveURL("/");
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      if (text === NOT_IN) {
+        await tap(page, "Oke");
+        await expect(button(page, "Masuk")).toBeVisible();
+      }
+
+      await page.reload();
+      await expect(button(page, "Main")).toBeVisible();
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect((await stored(page)).save).toBe(SAVE);
+    });
+  }
+
+  test("an unknown result is ignored", async ({ page }) => {
+    await page.goto("/?masuk=lain");
+    await expect(button(page, "Masuk")).toBeVisible();
+    await page.clock.runFor(2000);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL("/?masuk=lain");
+  });
+
+  test("with the keyboard: the focus stays on the card, and comes back", async ({
+    page,
+    browserName,
+  }) => {
+    const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+    await page.goto("/");
+    await expect(page.locator("#loading")).toHaveCount(0);
+    await page.keyboard.press(key);
+    await expect(button(page, "Masuk")).toBeFocused();
+    await expect(button(page, "Masuk")).toHaveCSS("outline-style", "solid");
+    await page.clock.runFor(700);
+    await page.keyboard.press("Enter");
+    await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+    for (const name of ["Masuk dengan Google", "Ketentuan", "Privasi"]) {
+      await page.keyboard.press(key);
+      await expect(card(page).locator(":focus")).toHaveAccessibleName(name);
+      await expect(card(page).locator(":focus")).toHaveCSS("outline-style", "solid");
+    }
+    // Past the last one the focus leaves the page or wraps. It never reaches what is under the card.
+    await page.keyboard.press(key);
+    expect(
+      await page.evaluate(() => {
+        const at = document.activeElement;
+        return at === document.body || !!at?.closest("dialog.account");
+      }),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(card(page)).toHaveCount(0);
+    await expect(button(page, "Masuk")).toBeFocused();
+  });
+
+  test.describe("inside another app", () => {
+    test.use({
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36 Instagram 400.0.0",
+    });
+
+    test("says so before the parent leaves, and still lets them try", async ({ page }) => {
+      await page.setViewportSize({ width: 640, height: 360 });
+      await page.goto("/");
+      await tap(page, "Masuk");
+      await expect(says(page, "Google belum bisa dipakai di dalam aplikasi ini.")).toBeVisible();
+      await expect(button(page, "Masuk dengan Google")).toBeVisible();
+      await expect.poll(() => cardFaults(page)).toEqual([]);
+    });
+  });
+
+  // The last two are upright, where the game is drawn sideways.
+  for (const [width, height] of [
+    [640, 360],
+    [667, 331],
+    [844, 390],
+    [1024, 768],
+    [390, 844],
+    [320, 568],
+  ] as const) {
+    test(`the title and the card fit at ${width} x ${height}`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width, height });
+      // A phone that cannot lock landscape, as iPhone Safari.
+      await page.addInitScript(() => {
+        Object.assign(Element.prototype, { requestFullscreen: undefined });
+        Object.defineProperty(ScreenOrientation.prototype, "lock", {
+          configurable: true,
+          value: undefined,
+        });
+      });
+      await page.goto("/");
+      if (height > width) {
+        await tapWhenReady(page, page.getByRole("dialog").getByRole("button", { name: "Main" }));
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+      await expect(button(page, "Masuk")).toBeVisible();
+      await expect.poll(() => titleFaults(page)).toEqual([]);
+      const axe = async () => {
+        // Past the entrance of a card, which would be read half faded.
+        await page.clock.runFor(1000);
+        await page.evaluate(() =>
+          Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((one) => one.effect?.getTiming().iterations !== Infinity)
+              .map((one) => one.finished),
+          ),
+        );
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        // As accessibility.spec.ts: the game has no main landmark.
+        expect(
+          violations.filter(({ impact }) => impact === "serious" || impact === "critical"),
+        ).toEqual([]);
+      };
+      await axe();
+
+      await tap(page, "Masuk");
+      await expect(says(page, ABOUT)).toBeVisible();
+      await expect.poll(() => cardFaults(page)).toEqual([]);
+      await axe();
+
+      await devSignIn(page, baseURL!, newName());
+      await page.goto("/?masuk=akun-lain");
+      if (height > width) {
+        await tapWhenReady(page, page.getByRole("dialog").getByRole("button", { name: "Main" }));
+      }
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await expect.poll(() => cardFaults(page)).toEqual([]);
+      await axe();
+      await tap(page, "Tutup");
+      await tap(page, "Pengaturan");
+      await expect.poll(() => cardFaults(page)).toEqual([]);
+      await axe();
+    });
+  }
+});
+
+// What is wrong with the taps of these elements: off the screen, or a tap 23px from the middle, so
+// 48px at real size, that lands elsewhere.
+const faultsOf = (page: Page, selector: string) =>
+  page.evaluate((found) => {
+    const all = [...document.querySelectorAll(found)];
+    if (all.length === 0) {
+      return [`nothing is ${found}`];
+    }
+    return all.flatMap((element) => {
+      const r = element.getBoundingClientRect();
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const hit = [
+        [0, 0],
+        [-23.5, 0],
+        [23.5, 0],
+        [0, -23.5],
+        [0, 23.5],
+      ].every(([dx, dy]) => element.contains(document.elementFromPoint(x + dx!, y + dy!)));
+      // Half a pixel for the rounding of a scaled screen.
+      const inside =
+        r.left >= -0.5 &&
+        r.top >= -0.5 &&
+        r.right <= innerWidth + 0.5 &&
+        r.bottom <= innerHeight + 0.5;
+      return hit && inside ? [] : [`${element.textContent}: ${JSON.stringify(r)}`];
+    });
+  }, selector);
+
+// The controls of the card on top, and the card itself.
+const cardFaults = async (page: Page) => {
+  const top = await page.evaluate(() => {
+    const dialogs = [...document.querySelectorAll("dialog[open]")];
+    const r = dialogs.at(-1)!.getBoundingClientRect();
+    return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  });
+  const controls = await faultsOf(
+    page,
+    "dialog[open]:last-of-type button, dialog[open]:last-of-type a",
+  );
+  return top ? controls : ["the card is off the screen", ...controls];
+};
+
+const titleFaults = async (page: Page) => {
+  const covers = await page.evaluate(() => {
+    const box = (found: string) => document.querySelector(found)!.getBoundingClientRect();
+    const quiet = box(".title-signin");
+    return [".title-play .lm-button", ".title-legal", ".lm-settings"].filter((found) => {
+      const o = box(found);
+      return (
+        o.left < quiet.right && quiet.left < o.right && o.top < quiet.bottom && quiet.top < o.bottom
+      );
+    });
+  });
+  return [...covers, ...(await faultsOf(page, ".title button, .title-legal a"))];
+};
+
+// Every script that a browser asked for which holds the contract, found by a name that only it has.
+const withContract = async (paths: ReadonlyArray<string>) => {
+  const dist = new URL("../apps/web/dist-e2e", import.meta.url).pathname;
+  const scripts = [...new Set(paths)].filter((path) => path.endsWith(".js") && path !== "/sw.js");
+  const texts = await Promise.all(
+    scripts.map(async (path) => [path, await readFile(dist + path, "utf8")] as const),
+  );
+  return texts.filter(([, text]) => text.includes("SignedOutError")).map(([path]) => path);
+};
+
+// With the service worker, which keeps the version that was opened.
+test("after a deploy during an open game, Coba lagi of the card loads the new version", async ({
+  page,
+}) => {
+  test.slow();
+  const server = await deploy();
+  await page.clock.install();
+  await page.goto(server.url);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  const worker = await (await page.request.get(`${server.url}sw.js`)).text();
+  server.rename(/\/assets\/AccountCard-[\w-]{8}\.js/.exec(worker)![0]);
+  await tap(page, "Masuk");
+  await expect(says(page, STUCK)).toBeVisible();
+
+  const reloaded = page.waitForEvent("load");
+  await tap(page, "Coba lagi");
+  await reloaded;
+  await tap(page, "Masuk");
+  await expect(says(page, ABOUT)).toBeVisible();
+  server.close();
+});
+
+test("a guest who plays and opens the settings downloads none of the account", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  const asked: Array<string> = [];
+  // Chromium also tells what the service worker asks for.
+  context.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await page.clock.install();
+  await page.goto("/");
+  // The service worker has then kept every file that it keeps from the first visit.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+  await newPlayer(page, () => tap(page, "Lewati"));
+  await expect(page.locator(".shift-hand")).toBeVisible();
+  await serveCustomer(page);
+  await page.reload();
+  await tap(page, "Pengaturan");
+  await expect(button(page, "Untuk orang tua")).toBeVisible();
+
+  expect(asked.filter((path) => /^\/(api|auth)\//.test(path))).toEqual([]);
+  expect(await withContract(asked)).toEqual([]);
+
+  // The same check sees it once the card is asked for.
+  await tap(page, "Untuk orang tua");
+  await expect(card(page)).toBeVisible();
+  await expect.poll(() => withContract(asked)).not.toEqual([]);
+});

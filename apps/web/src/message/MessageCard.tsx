@@ -63,7 +63,7 @@ let replaced = false;
 
 // A page older than the last deploy cannot download a world, so the newer version takes over and the
 // page reloads. False when there is none, it does not take over, or the child asked for something else.
-async function reloadIntoNewer(stillWanted: () => boolean) {
+export async function reloadIntoNewer(stillWanted: () => boolean) {
   const worker = navigator.serviceWorker;
   // Rejects when storage is blocked. The download is then tried again as it is.
   const registration = await worker?.getRegistration().catch(() => null);
