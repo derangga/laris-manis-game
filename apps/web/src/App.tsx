@@ -305,7 +305,11 @@ export function App() {
   // The account's cards wait for the title or a map: never over a shift or a scene. Set after that
   // screen is in the page, as a card takes its scale from it.
   const [calm, setCalm] = createSignal(false);
-  createEffect(() => !upright() && (screen() === "title" || screen() === "map"), setCalm);
+  // An effect may return only a cleanup, and a setter returns its value: that stops every update in dev.
+  createEffect(
+    () => !upright() && (screen() === "title" || screen() === "map"),
+    (next) => void setCalm(next),
+  );
 
   // The scene on the way to a map or a shift.
   const [told, setTold] = createSignal<{
