@@ -260,6 +260,8 @@ DELETE FROM parents WHERE consented_at IS NULL AND created_at < ?1 - 2592000000;
 
 `?1` now. The second query removes parents who signed in but never accepted the consent text, after 30 days. It reads the whole `parents` table, which is fine once a day.
 
+Only production runs this on a schedule. A preview's database is deleted with the preview.
+
 ## 4. Room storage
 
 This waits for co-op.

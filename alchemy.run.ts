@@ -1,47 +1,37 @@
-// The Cloudflare stack. `bun alchemy deploy --stage <name>` creates one copy of it for each stage.
+// The Cloudflare stack. `bun alchemy deploy --stage <name>` creates one copy of it for each stage,
+// and `alchemy dev` runs it on this computer.
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
+import * as Command from "alchemy/Command";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import Web from "./apps/worker/src/index";
 
-// Vite puts a hash in these names, so a browser may keep them for good. Everything else, /sw.js too,
-// keeps Cloudflare's default and is checked again on each load.
-// shortcut: a 404 under /assets gets this header too, so before production check that no deploy brings
-// an old name back. Avoiding it needs a Worker script.
-// Cloudflare compresses no model/gltf-binary, so the 3D models go out under a type that it does.
-const CACHE = `/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-/assets/*.glb
-  Content-Type: application/wasm
-`;
-
-// Search engines must not list anything but production.
-const NOINDEX = `/*
-  X-Robots-Tag: noindex
-`;
+// Only `alchemy dev` keeps its state on this computer. A deploy and a destroy always use the store in
+// the Cloudflare account, because CI runners keep nothing.
+const state = Layer.unwrap(
+  Alchemy.ALCHEMY_DEV.pipe(
+    Effect.map((dev) => (dev ? Alchemy.localState() : Cloudflare.state())),
+    Effect.orDie,
+  ),
+);
 
 export default Alchemy.Stack(
   "laris-manis",
-  // CI runners keep nothing, so the state lives in the Cloudflare account.
-  { providers: Cloudflare.providers(), state: Cloudflare.state() },
+  { providers: Cloudflare.providers(), state },
   Effect.gen(function* () {
-    const stage = yield* Alchemy.Stage;
-    const isProd = stage === "prod";
-    // No script: Cloudflare serves the built files itself. Run `bun run build` first.
-    const web = yield* Cloudflare.Worker("Web", {
-      name: `laris-manis-${stage}`,
-      // Alchemy finds the zone rangga.site by this name, and makes the DNS record and the certificate.
-      // The zone itself stays out of the stack, because a destroy would take other sites down with it.
-      ...(isProd && { domain: "larismanis.rangga.site" }),
-      // One address for players, because the stars are saved for each address.
-      workersDev: !isProd,
-      assets: {
-        directory: "apps/web/dist",
-        // /privasi serves privasi.html. There is no 404.html, so an unknown path is a bare 404.
-        htmlHandling: "auto-trailing-slash",
-        notFoundHandling: "404-page",
-        headers: isProd ? CACHE : CACHE + NOINDEX,
-      },
-    });
+    const web = yield* Web;
+    // Vite serves the client and passes /api and /auth on to the Worker. The browser tests serve a
+    // build of their own instead.
+    const client = yield* Config.Boolean("DEV_CLIENT").pipe(Config.withDefault(true));
+    if ((yield* Alchemy.ALCHEMY_DEV) && client) {
+      const lan = yield* Config.Boolean("DEV_LAN").pipe(Config.withDefault(false));
+      yield* Command.Dev("Vite", {
+        command: `bun run --cwd apps/web dev${lan ? " --host" : ""}`,
+        port: 5173,
+      });
+    }
     return { url: web.url };
   }),
 );

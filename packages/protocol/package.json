@@ -1,0 +1,11 @@
+{
+  "name": "@laris/protocol",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@laris/game": "workspace:*"
+  }
+}

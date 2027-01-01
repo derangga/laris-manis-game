@@ -24,7 +24,7 @@ After a child opens a world for the first time, it also works without internet.
 ## What is ready
 
 - **Playing alone** is built, and we will release it first.
-- **Sign-in and a cloud save** come next. A parent signs in with Google, and the stars follow the child to another phone. They are designed but not built. Until then, the stars stay in the browser on that device.
+- **Sign-in and a cloud save** come next. A parent signs in with Google, and the stars follow the child to another phone. They are designed, but players cannot use them yet. Until then, the stars stay in the browser on that device.
 - **Playing with a friend online** comes after that. It is designed but not built.
 
 ## Run the game on your computer
@@ -81,7 +81,7 @@ To test and release it:
 | [Release plan](docs/release-plan.md) | How a change reaches players |
 | [Privacy and consent](docs/privacy-and-consent.md) | What we tell parents, the terms, and the risk assessment |
 
-For sign-in, the cloud save and online play, which are not built yet:
+For sign-in, the cloud save and online play, which players cannot use yet:
 
 | Read | To learn |
 |---|---|

@@ -23,6 +23,7 @@ export default defineConfig({
   jsPlugins: [
     { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
     { name: "anti-slop-effect", specifier: "./tools/oxlint/anti-slop/effect/index.ts" },
+    { name: "laris", specifier: "./tools/oxlint/laris/index.ts" },
   ],
   rules: {
     // The web app is Solid. The preset's React rules read `class`, refs and Solid's effects as React mistakes.
@@ -109,6 +110,72 @@ export default defineConfig({
           },
         ],
       },
+    },
+    {
+      // The two sides share code only through game and protocol.
+      files: ["apps/web/**"],
+      rules: {
+        "laris/no-api-fetch": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                regex: String.raw`^(@laris/worker|(\.\.?/)+(apps/)?worker/)`,
+                message: "apps/web and apps/worker never import each other.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ["apps/worker/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                regex: String.raw`^(@laris/web|(\.\.?/)+(apps/)?web/)`,
+                message: "apps/web and apps/worker never import each other.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Its code goes to the browser.
+      files: ["packages/protocol/**"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                // The last two take back a ".." that "!./**" would let through.
+                group: [
+                  "*",
+                  "!effect",
+                  "!effect/**",
+                  "!@laris/game",
+                  "!@laris/game/**",
+                  "!./**",
+                  "**/..",
+                  "**/../**",
+                ],
+                message: "protocol imports only effect and @laris/game.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Only a test may use both sides.
+      files: ["apps/**/*.test.ts", "apps/worker/test/**"],
+      rules: { "no-restricted-imports": "off" },
     },
   ],
 });

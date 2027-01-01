@@ -1,0 +1,11 @@
+{
+  "name": "@laris/worker",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@laris/protocol": "workspace:*"
+  }
+}

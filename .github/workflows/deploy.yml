@@ -32,5 +32,7 @@ jobs:
       - run: nix develop -c bun run size
       - run: nix develop -c bun alchemy deploy --stage prod --yes
         env:
+          # The Worker takes changes only from these addresses.
+          APP_ORIGIN: https://larismanis.rangga.site
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

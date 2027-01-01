@@ -211,7 +211,7 @@ laris-manis/
 ├── alchemy.run.ts       the Cloudflare stack
 ├── apps/
 │   ├── web/             Solid: opening, choosing a child, map, shift screen, settings, sound
-│   └── worker/          Effect: routes and D1, planned for step 2. The Room comes in step 3.
+│   └── worker/          Effect: routes, D1 and the daily cleanup. The Room comes in step 3.
 ├── packages/
 │   ├── art/             icons, stars, badges and other drawings as SVG paths. No dependencies.
 │   ├── game/            stages, customers, prices, stars. No dependencies.

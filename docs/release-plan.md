@@ -28,6 +28,7 @@ merge to master
 ```
 
 - Only `master` reaches production.
+- Production and previews deploy only through the workflows. A deploy from a laptop would bind the local values of its `.env`.
 - Migrations only add things, so the old Worker keeps working while the new one starts. See [the database design](database-design.md), section 6.
 - **Going back:** deploy the last good commit again. Do not undo a migration. This works because old code can read the newer tables.
 - With co-op, do not deploy while many rooms are open. A deploy restarts Rooms. They read their state back, but players see a short pause.

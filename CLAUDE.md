@@ -4,7 +4,7 @@
 
 A math game for children aged 7 to 10, often on a cheap phone, in Indonesian. They run Nenek's shop and add up the prices themselves: the register never does it for them, on any screen.
 
-The solo game is built and comes out first: six worlds of four stages. Sign-in and the cloud save come next, then co-op. The documents already describe both, and the TLA+ models in `specs/` check co-op. None of that code exists yet, so there is no `apps/worker` and no `packages/protocol`.
+The solo game is built and comes out first: six worlds of four stages. Sign-in and the cloud save come next, then co-op. The documents already describe both, and the TLA+ models in `specs/` check co-op. `apps/worker` and `packages/protocol` hold the start of the cloud save, which no screen uses yet. None of co-op exists.
 
 ## What
 
@@ -17,6 +17,8 @@ A Bun workspace in TypeScript, with Solid 2, Vite and our own WebGL2 renderer. T
 - `apps/web/src/village`: the 3D shop and its people, for every world
 - `apps/web/src/world`: what is different in each world, on the page and in its models
 - `apps/web/messages/id.json`: the words of the game
+- `apps/worker`: the Cloudflare Worker and its D1 database, in Effect. `alchemy.run.ts` is the stack.
+- `packages/protocol`: the API between the Worker and the client, written once
 - `design/3d/warung-look-3`: the Blender scripts that make the models and most pictures. Change the script and export again, as the exported files are overwritten.
 - `e2e`: the browser tests
 

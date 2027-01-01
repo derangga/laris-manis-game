@@ -4,12 +4,32 @@ import { execSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import type { Plugin } from "vite";
 import { linkPreview } from "./link-preview.ts";
 import { loadingScreen } from "./loading-screen.ts";
 import { serviceWorker } from "./service-worker.ts";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
 const allowedHosts = [".trycloudflare.com"];
+
+// Under `alchemy dev` the Worker listens apart, and the browser still sees one address. The host
+// stays as the browser sent it, so the Worker's own address is the page's.
+const proxy = {
+  "^/(api|auth)/": { target: `http://localhost:${process.env.WORKER_PORT ?? 1337}` },
+};
+
+// An empty page for an unknown address. Without it Cloudflare would run the Worker to answer one. It is
+// listed after the service worker, so that no phone downloads it.
+const notFoundPage = (): Plugin => ({
+  name: "not-found-page",
+  enforce: "post",
+  generateBundle: {
+    order: "post",
+    handler() {
+      this.emitFile({ type: "asset", fileName: "404.html", source: "" });
+    },
+  },
+});
 
 // The commit of the build. A shallow checkout has it too, and a copy without git still builds.
 function version() {
@@ -37,8 +57,10 @@ export default defineConfig({
     linkPreview(),
     loadingScreen(),
     serviceWorker(),
+    notFoundPage(),
   ],
-  server: { port: 5173, strictPort: true, allowedHosts },
+  // `preview` takes the proxy over from here.
+  server: { port: 5173, strictPort: true, allowedHosts, proxy },
   preview: { port: 5173, strictPort: true, allowedHosts },
   build: {
     manifest: true,

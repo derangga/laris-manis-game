@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. What needs the Worker, D1 or a sign-in is still the plan for step 2, sign-in and the cloud save. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
+Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. What needs a sign-in is still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 
@@ -33,7 +33,7 @@ The browser only opens `localhost:5173`. The client and API then share one addre
 | Worker, Rooms, sockets, alarms | Yes, they run in workerd |
 | D1 | Same SQL, stored in a local file |
 | Google sign-in | Replaced by a dev sign-in. Real Google is optional. |
-| Daily cleanup | Not run on a schedule. A test covers it. |
+| Daily cleanup | Not run on a schedule, as only production has one. A test covers it. |
 | Network delay | None, so use the delay setting in section 6 |
 
 ## 3. Set up
@@ -74,7 +74,7 @@ The models and pictures are in the repo, so you need no art program to run the g
 | Name | Local value | What it does |
 |---|---|---|
 | `DEV_AUTH` | `true` | Turns on dev sign-in. It works only in local dev. |
-| `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker accepts. Separate several with commas. The web build uses the first `https` one for the link preview. |
+| `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker takes changes from. Separate several with commas. Without it, only the Worker's own address. The web build uses the first `https` one for the link preview. |
 | `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
 | `RECONNECT_SECONDS` | `30` | Co-op. How long a paused room waits. Lower it to test Oyen faster. |
@@ -202,7 +202,7 @@ For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then
 
 ## 8. Commands
 
-Today only `dev`, `dev:solo`, `dev:lan`, `build`, `preview`, `phone-test`, `size`, `test`, `typecheck`, `lint`, `format` and `test:e2e` from this table exist, and `dev` starts only the client until step 2.
+All commands in this table exist, except `db:seed`, `verify` and `verify:runs`, which come with co-op.
 
 | Command | Does |
 |---|---|
@@ -233,7 +233,7 @@ bunx playwright install chromium webkit
 
 The install also removes older Playwright browsers that no project uses; set `PLAYWRIGHT_SKIP_BROWSER_GC=1` to keep them.
 
-The test run builds the client into `apps/web/dist-e2e` and serves it on port 5184, so a running `bun run dev` does not matter. CI does not run these tests, because many WebKit tests time out on the GitHub runner, so run them before a deploy.
+The test run builds the client into `apps/web/dist-e2e` and serves it on port 5184. It also starts the Worker on port 1347, with an empty database of its own in `.alchemy/e2e`. A running `bun run dev` and its database are left alone. CI does not run these tests, because many WebKit tests time out on the GitHub runner, so run them before a deploy.
 
 ### Add an API endpoint
 
@@ -262,11 +262,11 @@ Steps 0 and 1, the renderer test and the solo game, are built.
 
 ### Step 2: sign-in and the cloud save
 
-- [ ] `packages/protocol` with the contract for accounts, before any handler or screen
-- [ ] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
-- [ ] `bun run dev` with the Worker and D1, and `db:reset`
+- [x] `packages/protocol` with the JSON routes of the contract for accounts, before any handler or screen. `SignedIn` and `dev.ts` come with dev sign-in.
+- [x] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
+- [x] `bun run dev` with the Worker and D1, and `db:reset`
 - [ ] Dev sign-in, and the test that it does not exist when deployed
-- [ ] Playwright tests with a Worker and a local database
+- [x] Playwright tests with a Worker and a local database
 
 Finished when a star earned in one browser appears in a second one, with no internet and no Cloudflare account.
 

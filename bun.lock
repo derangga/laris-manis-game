@@ -36,11 +36,23 @@
         "vite": "8.4.6",
       },
     },
+    "apps/worker": {
+      "name": "@laris/worker",
+      "dependencies": {
+        "@laris/protocol": "workspace:*",
+      },
+    },
     "packages/art": {
       "name": "@laris/art",
     },
     "packages/game": {
       "name": "@laris/game",
+    },
+    "packages/protocol": {
+      "name": "@laris/protocol",
+      "dependencies": {
+        "@laris/game": "workspace:*",
+      },
     },
     "packages/renderer": {
       "name": "@laris/renderer",
@@ -209,9 +221,13 @@
 
     "@laris/game": ["@laris/game@workspace:packages/game"],
 
+    "@laris/protocol": ["@laris/protocol@workspace:packages/protocol"],
+
     "@laris/renderer": ["@laris/renderer@workspace:packages/renderer"],
 
     "@laris/web": ["@laris/web@workspace:apps/web"],
+
+    "@laris/worker": ["@laris/worker@workspace:apps/worker"],
 
     "@lix-js/sdk": ["@lix-js/sdk@0.20.1", "", { "dependencies": { "@bytecodealliance/jco-transpile": "0.13.0", "binaryen": "130.0.0", "fflate": "^0.8.3" } }, "sha512-oscOFP8Cr1My6Wh2KVYC9+aJ1mHs+d7vnD+7PPJaA4L+Y1FR37Sm99SrFGfvUizaj/XtRi2GlDF2IOFt9iXMNQ=="],
 
