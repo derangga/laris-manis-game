@@ -149,7 +149,8 @@ Made on 31 December 2026. The rules are in the [system design](system-design.md)
 - In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**.
 - One account has one save. There is no nickname, no picture and no "who is playing".
 - After sign-in comes the consent screen. The question about the stars, with the number on each side, comes only when the system design asks for it.
-- On that question and on the one before removing, the button that removes nothing is the big one and comes first. The button that removes is quieter and comes after it, unlike the other screens, where the quieter one is at the left.
+- On that question, on the one before removing, and on the two of deleting the account, the button that removes nothing is the big one and comes first. The button that removes, or goes on towards it, is quieter and comes after it, unlike the other screens, where the quieter one is at the left.
+- **Hapus akun** is underlined words, not a button, so that nothing draws the eye to it. It is at the foot of the card, in the row of the answers on the consent screen, and in the row of the title on the question about the stars.
 
 ## Accounts, co-op and World 1 additions
 
@@ -193,7 +194,6 @@ The smaller parts are `FriendPic`, `FriendPill`, `MessageCard`, `QuickMessages`,
 
 None of these blocks World 1.
 
-- The question before deleting the account. Build it like the one for deleting a child in `AccountScreen`: "Hapus akun ini?" and "Semua bintang di akun ini hilang dan tidak bisa kembali. Anda perlu masuk dengan Google sekali lagi."
 - English text on the screens
 - The co-op stations of Worlds 2 to 6: giving change, scanning, two queues, discounts and the profit report
 - The guide for new steps in Worlds 2 to 6 is not drawn yet. Its lines are in the [system design](system-design.md#guides-in-worlds-2-to-6).

@@ -18,6 +18,15 @@ const TEXT = {
   unavailable: m.account_unavailable,
   notSignedIn: m.account_not_signed_in,
   notSignedOut: m.account_not_signed_out,
+  deleted: m.account_deleted,
+  // Nothing was deleted, and why.
+  kept: m.account_kept,
+  keptOther: m.account_kept_other,
+  keptOffline: m.account_kept_offline,
+  keptStuck: m.account_kept_stuck,
+  keptSignedOut: m.account_kept_signed_out,
+  keptOld: m.account_kept_old,
+  unknown: m.account_delete_unknown,
 };
 
 export type Notice = keyof typeof TEXT;

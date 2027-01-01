@@ -568,3 +568,46 @@ test("replace takes the account's only over the save that was shown", () => {
   save.setSettings({ sound: false });
   expect(read(createSave(() => storage)).data).toMatchObject(theirs);
 });
+
+test("a deleted account takes its own save, whatever the account lacked, and no other", () => {
+  const text = stored({
+    profileId: "p",
+    playerToSend: true,
+    player: "bimo",
+    progress: { "1-1": { stars: 2, gold: false } },
+    settings: { timer: false, sound: false, music: true },
+    seen: ["market"],
+  });
+  for (const kept of [text, stored({ progress: { "1-1": { stars: 2, gold: false } } })]) {
+    const storage = fake(kept);
+    storage.items.set(BROKEN_KEY, "{");
+    createSave(() => storage).clearDeleted(kept === text ? "q" : "p");
+    expect(storage.items.get(KEY)).toBe(kept);
+    expect(storage.items.has(BROKEN_KEY)).toBe(true);
+  }
+  const storage = fake(text);
+  storage.items.set(BROKEN_KEY, "{");
+  createSave(() => storage).clearDeleted("p");
+  expect([...storage.items.keys()]).toEqual([KEY]);
+  expect(JSON.parse(storage.items.get(KEY) ?? "")).toEqual({
+    version: 1,
+    ...fresh(),
+    settings: { timer: false, sound: false, music: true },
+  });
+});
+
+test("a join is taken back from its own profile only, and keeps everything else", () => {
+  const joined = { profileId: "p", playerToSend: true, player: "bimo", seen: ["market"] };
+  const progress = { "1-1": { stars: 2, gold: false } } as const;
+  const storage = fake(stored({ ...joined, progress }));
+  const save = createSave(() => storage);
+  save.unjoin("q");
+  expect(save.latest()).toMatchObject({ profileId: "p", playerToSend: true });
+  save.unjoin("p");
+  expect(read(createSave(() => storage)).data).toEqual({
+    ...fresh(),
+    player: "bimo",
+    progress,
+    seen: ["market"],
+  });
+});

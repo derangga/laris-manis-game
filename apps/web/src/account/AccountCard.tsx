@@ -1,5 +1,5 @@
-// "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, the consent text and
-// whose stars these are.
+// "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, the consent text,
+// whose stars these are, and "Hapus akun".
 import { iconBack, iconClose } from "@laris/art/screen-icons";
 import type { SignInResult } from "@laris/protocol/api";
 import {
@@ -19,18 +19,42 @@ import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
 import { createScreenScale } from "../ui/screen-scale";
-import type { Answered } from "./account";
+import type { Answered, Deletion } from "./account";
 import { account } from "./app";
 import { ConsentView } from "./ConsentView";
+import { DeleteView } from "./DeleteView";
 import { isInAppBrowser } from "./in-app";
+import type { Intent } from "./intent";
+import type { Notice } from "./NoticeCard";
 import { tellAccount } from "./open";
 import { WhoseView } from "./WhoseView";
 import "../settings/settings.css";
 import "./account.css";
 
+// What the parent hears of a deletion that was asked for.
+const NOTICES: Record<Deletion, Notice> = {
+  deleted: "deleted",
+  kept: "kept",
+  signedOut: "keptSignedOut",
+  tooOld: "keptOld",
+  offline: "keptOffline",
+  unavailable: "keptStuck",
+  unknown: "unknown",
+};
+
+// "Lanjut": to Google again.
+const toGoogle = () => {
+  const stopped = account.signInToDelete();
+  if (stopped) {
+    tellAccount({ message: NOTICES[stopped] });
+  }
+};
+
 export function AccountCard(props: {
   // The answer of Google's sign-in, right after it.
   result?: SignInResult | undefined;
+  // The account that the parent came back from Google to delete.
+  asked?: Intent | undefined;
   onClose: () => void;
 }) {
   const press = tapGuard();
@@ -49,11 +73,56 @@ export function AccountCard(props: {
     closed = true;
   });
 
+  const again = () => void look();
   const look = async () => {
-    const seen = await account.look(props.result);
+    const { asked, result } = props;
+    if (asked && result) {
+      const back = await account.toConfirm(asked, result);
+      if (back === "deleted" || back === "done") {
+        if (back === "deleted") {
+          tellAccount({ message: back });
+        }
+        // A card that has gone has no dialog to close.
+        if (!closed) {
+          closeCard?.();
+        }
+        return;
+      }
+      const trouble = back === "offline" || back === "unavailable";
+      // What came of the deletion is said also by a card that the phone's turn has taken away, and
+      // the next card is then quiet.
+      if (back && back !== "sure" && !(closed && trouble)) {
+        const retry = !closed && (trouble || back === "keptOffline" || back === "keptStuck");
+        // Nenek's card runs "leave" on "Oke" too, so it goes only with "Main sendiri".
+        tellAccount({
+          message: back,
+          retry: retry ? again : undefined,
+          leave: retry ? leave : undefined,
+        });
+      }
+      return;
+    }
+    const seen = await account.look(result);
     // A card that has closed did not ask for anything that it must say.
     if (!closed && (seen.show === "offline" || seen.show === "unavailable")) {
-      tellAccount({ message: seen.show, retry: () => void look(), leave });
+      tellAccount({ message: seen.show, retry: again, leave });
+    }
+  };
+  // "Hapus akun" was tapped, and what will be lost is on the card.
+  const [warned, setWarned] = createSignal(false);
+  // The last question. What came of it is said even if the card has closed since.
+  const erase = async () => {
+    const came = await account.deleteAccount();
+    if (!came || came === "newer") {
+      return;
+    }
+    // Back to the first step.
+    if (came === "tooOld") {
+      setWarned(true);
+    }
+    tellAccount({ message: NOTICES[came] });
+    if (came === "deleted" && !closed) {
+      closeCard?.();
     }
   };
   const signIn = () => {
@@ -83,7 +152,7 @@ export function AccountCard(props: {
       if (!(await reloadIntoNewer(() => !closed)) && !closed) {
         tellAccount({ message: "unavailable" });
       }
-    } else if (stopped) {
+    } else if (stopped === "offline" || stopped === "unavailable") {
       tellAccount({ message: stopped });
     } else if (!document.activeElement?.closest(".whose")) {
       // The buttons are gone, and the focus stays on the card. On a question that is still there, it
@@ -97,17 +166,25 @@ export function AccountCard(props: {
     const seen = view();
     return seen?.show === "signedIn" ? seen : undefined;
   };
+  // A parent without a profile never agreed, and "Tidak setuju" deletes them.
+  const deletable = () => signedIn()?.profileId !== undefined;
+  // The two steps of "Hapus akun" on the card: what will be lost, and the last question.
+  const sure = () => signedIn() !== undefined && account.confirming();
+  const lost = () => !account.confirming() && warned() && deletable();
+  const removing = () => sure() || lost();
   // Until the parent agrees to the text of today. After a sign-in as another parent was refused, the
   // card says that first, with "Keluar".
-  const asking = () => signedIn()?.consentNeeded === true && props.result !== "akun-lain";
+  const asking = () =>
+    signedIn()?.consentNeeded === true && props.result !== "akun-lain" && !removing();
   // Whose stars these are, after the consent, and under the same rule.
   const whose = () =>
-    signedIn()?.consentNeeded === false && props.result !== "akun-lain"
+    signedIn()?.consentNeeded === false && props.result !== "akun-lain" && !removing()
       ? account.question()
       : undefined;
-  // The question can go without a tap, with the focus in it. The focus stays on the card.
+  // A question can go without a tap on its last button, with the focus in it. The focus stays on the
+  // card.
   createEffect(
-    () => whose() !== undefined,
+    () => whose() !== undefined || removing(),
     (asks, asked) => {
       if (asked && !asks && document.activeElement === document.body) {
         closeButton.focus();
@@ -126,7 +203,10 @@ export function AccountCard(props: {
       class={cardClass()}
       labelledBy={titleId}
       scale={scale()}
-      onClose={() => props.onClose()}
+      onClose={() => {
+        account.keep();
+        props.onClose();
+      }}
     >
       {(close) => {
         closeCard = close;
@@ -136,6 +216,10 @@ export function AccountCard(props: {
               <h2 id={titleId} class="lm-dialog-title">
                 {m.account_parents()}
               </h2>
+              {/* The card of the question about the stars has no room below. */}
+              <Show when={whose()}>
+                <DeleteLink onClick={press(() => setWarned(true))} />
+              </Show>
               <button
                 type="button"
                 class="lm lm-quiet lm-quiet-icon settings-close"
@@ -150,6 +234,25 @@ export function AccountCard(props: {
               <Switch fallback={<p>{m.account_checking()}</p>}>
                 {/* The consent text is below, outside the part that is read out on each change. */}
                 <Match when={asking()}>{null}</Match>
+                {/* One part for each step, so that the focus and the tap guard start anew. */}
+                <Match when={lost()}>
+                  <DeleteView
+                    sure={false}
+                    email=""
+                    sending={account.sending()}
+                    onKeep={() => setWarned(false)}
+                    onGoOn={toGoogle}
+                  />
+                </Match>
+                <Match when={sure()}>
+                  <DeleteView
+                    sure={true}
+                    email={signedIn()?.email ?? ""}
+                    sending={account.sending()}
+                    onKeep={account.keep}
+                    onGoOn={() => void erase()}
+                  />
+                </Match>
                 <Match when={signedIn()}>
                   {(seen) => (
                     <>
@@ -202,8 +305,11 @@ export function AccountCard(props: {
             <Show
               when={asking()}
               fallback={
-                <Show when={!whose()}>
+                <Show when={!whose() && !removing()}>
                   <Links />
+                  <Show when={deletable()}>
+                    <DeleteLink onClick={press(() => setWarned(true))} />
+                  </Show>
                 </Show>
               }
             >
@@ -212,12 +318,22 @@ export function AccountCard(props: {
                 sending={account.sending()}
                 onAgree={() => void answer(account.agree)}
                 onDecline={() => void answer(account.decline)}
+                onDelete={deletable() ? () => setWarned(true) : undefined}
               />
             </Show>
           </>
         );
       }}
     </Dialog>
+  );
+}
+
+// Quieter than everything else on the card, and away from "Keluar".
+function DeleteLink(props: { onClick: () => void }) {
+  return (
+    <button type="button" class="account-delete" onClick={() => props.onClick()}>
+      {m.account_delete()}
+    </button>
   );
 }
 

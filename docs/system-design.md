@@ -648,6 +648,14 @@ Nenek says when something goes wrong and what to do. A message never appears dur
 | No internet, when signing out | "Anda belum keluar. Keluar perlu internet, supaya bintang anak tersimpan dulu di akun." | Oke |
 | The session of a save with a profile has ended | "Anda perlu masuk lagi. Bintang di HP ini tetap aman." | Masuk dengan Google |
 | A return from Google with another account than the one signed in | "HP ini masih masuk dengan akun di bawah. Untuk memakai akun lain, ketuk Keluar dulu." | Keluar |
+| The account is deleted | "Akun Anda sudah dihapus." | Oke |
+| Back from Google for a deletion, and the last question does not come | "Tidak ada yang dihapus." | Oke |
+| The same, with another Google account | "Itu akun Google yang lain. Tidak ada yang dihapus." | Oke |
+| The same, without internet | "Internetnya putus. Tidak ada yang dihapus." | Coba lagi, Main sendiri |
+| The same, when the server has a problem | "Ada yang macet. Tidak ada yang dihapus. Coba lagi nanti, ya." | Coba lagi, Main sendiri |
+| The same, without a session | "Anda belum masuk. Tidak ada yang dihapus." | Oke |
+| The last question, more than 10 minutes after the sign-in | "Sudah lewat 10 menit sejak Anda masuk. Tidak ada yang dihapus." | Oke |
+| A deletion may have been sent, and no word comes of it | "Belum ada kabar apakah akun sudah terhapus. Nanti cek lagi di Untuk orang tua, ya." | Oke |
 | Sign-in in the browser inside another app | "Google belum bisa dipakai di dalam aplikasi ini. Buka menunya, lalu pilih \"Buka di browser\" untuk pindah ke Chrome atau Safari. Bintang anak tetap tersimpan di aplikasi ini." | Masuk dengan Google |
 | Another Google account, before deleting the account | "Itu akun Google yang lain. Tidak ada yang dihapus." | Oke |
 | The connection drops in co-op | "Sambungan putus. Sebentar, ya." | None. It tries again by itself. |
@@ -732,7 +740,7 @@ This is step 2, sign-in and the cloud save. It comes out before co-op.
 
 The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. The button on the title opens the same screen, so that a parent reads what signing in does before leaving the game. Google refuses sign-in in the browser inside another app, such as Instagram or Facebook. The screen then says so, and how to open the game in Chrome or Safari. The stars stay in that app.
 
-The consent screen and the question whose stars they are are states of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text or the question comes the next time the card opens. **Hapus akun** is not built yet, and with it `POST /api/profiles/gone`: after `NotYourProfile` the game keeps the save and sends no more to that profile in that visit.
+The consent screen and the question whose stars they are are states of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text or the question comes the next time the card opens. A parent who has no profile yet never agreed, so there is nothing for **Hapus akun** to delete, and the card does not show it. On the question about the stars, in both of its steps, **Hapus akun** is in the row of the title, between the title and the close button. A parent can so delete the account without answering first, and the stars on this phone stay as they are.
 
 After **Setuju**, also one that failed, the card asks `GET /api/me` and shows what the server has, and **Tidak setuju** asks first and sends nothing for a parent who agreed. The server deletes only a parent who never agreed, so a yes that seemed to fail is never answered by a no that keeps the account without a word.
 
@@ -797,6 +805,7 @@ A phone that is signed out may also have lost its account. Being signed out is n
   -> the save has no profileId: remove larismanis.account
   -> POST /api/profiles/gone with the profileId  R: Db  E: TooMany, offline -> escape: keep the save, ask next time
     -> yes: the account was deleted, clear the save
+      -> GET /api/me again; only if it says signed out, remove larismanis.account, as another tab may have signed in meanwhile
     -> no: the session only ended, keep the save
 ```
 
@@ -817,6 +826,7 @@ This happens when the parent has agreed and the save's `profileId` is not the ac
 - The device has better stars when `merge()` would raise a result in the account: more stars on a stage, or a gold star.
 - A save whose `profileId` is null belongs to a guest.
 - A save with another `profileId` came from another account. The game always asks before it adds those stars, even when this account has no stars.
+- Before that question, the game asks `POST /api/profiles/gone` for the profile of the save, once for each answer of `GET /api/me`. On a yes that account is deleted: the save is cleared and goes on as one without stars. Without a yes, the question comes.
 - The question asks whether the stars belong to the same child, and shows the number of stars on each side: the sum of the stars of all stages. The email and **Keluar** stay on the card, as the parent may be signed in with the wrong account.
 - The card comes by itself once in a visit, on the title or a map, and never over a shift, a story scene or the choosing screen. It comes only while there is a question. Once a card has shown the question, it does not come by itself again: the question is there when the parent opens the card, and the card comes by itself at the next start.
 - An answer counts only for the save and the account that were shown. The game asks the server again first. When either changed since, nothing is removed, and the question comes with the new numbers or goes away.
@@ -842,13 +852,15 @@ The save is always written on the device first. The account gets it after a pass
   -> the save is already on the device
   -> signed in, and the save is joined
   -> PUT /api/profiles/:id/progress    R: Api           E: offline, or the server fails -> escape: keep the save, send next time
-                                                        E: SignedOut, NoConsent -> escape: keep the save
+                                                        E: SignedOut -> escape: keep the save, POST /api/profiles/gone, clear only on yes
+                                                        E: NoConsent -> escape: keep the save
                                                         E: NotYourProfile -> escape: keep the save, POST /api/profiles/gone, clear only on yes
     -> the Worker keeps the best result and answers with the combined result
   -> merge() the answer into the save
 ```
 
 - A guest's save is joined on the device before its stars are sent, so that after a lost answer they are this account's and the next parent who signs in is asked about them.
+- The save then stays joined, also when the server refuses the request. It goes back to a guest's only when `POST /api/profiles/gone` says that the account is deleted, and nothing of the join can have been written: this visit made the join, each of its requests was refused in so many words (`SignedOut`, `NoConsent` or `NotYourProfile`), and the save has the same stars, and the same choice still to send, as the join left it. In every other case a deleted account takes the joined save.
 - One request runs at a time. A change during a request makes one more afterwards. After an error the next shift, choice, start or return of the internet tries again, and no timer does.
 - The device sends only the results that are better than the account's last answer in that visit, and no request when there is nothing to send.
 - Sending the same stars twice changes nothing, so retries are safe.
@@ -862,7 +874,7 @@ The save is always written on the device first. The account gets it after a pass
 ```
 -> tap Keluar in Untuk orang tua
   -> PUT /api/profiles/:id/progress    R: Api           E: offline, or the server fails -> escape: stay signed in, change nothing, say why
-                                                        E: SignedOut -> escape: keep the save, say that the parent needs to sign in again
+                                                        E: SignedOut -> escape: POST /api/profiles/gone, clear only on yes, else say that the parent needs to sign in again
                                                         E: NoConsent -> escape: keep the save, show the consent screen
                                                         E: NotYourProfile -> escape: keep the save, POST /api/profiles/gone, clear only on yes
   -> POST /auth/signout                R: Api           E: offline, or the server fails -> escape: stay signed in, change nothing, say why
@@ -901,24 +913,34 @@ The picture is one of eight: `oyen`, `donat`, `apel`, `bola`, `payung`, `kelapa`
 
 A parent does this alone, under Pengaturan, then Untuk orang tua. Nobody has to approve it, and it cannot be undone. This step deletes only the whole account. Deleting one child waits for co-op.
 
-The child plays on a device that holds the parent's session. So deleting needs a new Google sign-in, from the last 10 minutes.
+The child plays on a device that holds the parent's session. So deleting needs a new Google sign-in, from the last 10 minutes. Between a child and the deletion are four taps: **Untuk orang tua**, **Hapus akun**, **Lanjut** and **Hapus akun** on the last question. The last two are on a card that says what will be lost. Between them is Google's choice of account, which may ask for no password.
 
 ```
 -> tap Hapus akun
-  -> say what will be lost, and ask once more
+  -> say what will be lost                              "Jangan hapus" comes first, and "Lanjut" goes on
+  -> keep the profile ID for the way back               R: sessionStorage
   -> sign in with Google again         R: GoogleAuth    E: cancelled -> escape: nothing is deleted
     -> only the same parent gets a new sign-in          E: another Google account -> escape: nothing is deleted
-  -> DELETE /api/me                    R: Db            E: SignInTooOld -> escape: nothing is deleted
+  -> ask once more, and only a tap there goes on        "Jangan hapus" comes first
+  -> DELETE /api/me?profileId=         R: Db            E: SignInTooOld -> escape: nothing is deleted
+                                                        E: SignedOut -> escape: POST /api/profiles/gone, yes means deleted
+                                                        E: NotYourProfile -> escape: POST /api/profiles/gone, yes means deleted, else ask who is signed in
                                                         E: DbFailed -> retry x2, then escape: 503
-    -> one statement: delete the parent of this session, if signed in during the last 10 minutes
+                                                        E: 503 or no answer -> escape: keep the save, say that no word came
+    -> one statement: delete the parent of this session, if signed in during the last 10 minutes and the named profile is theirs
   -> clear the cookie and the joined save on this phone, and open the title
 ```
 
-- The game calls `DELETE /api/me` only when the same parent came back from Google. With another Google account, the first parent stays signed in.
+- The game calls `DELETE /api/me` only when the same parent came back from Google, and only after the tap on the last question. With another Google account, the first parent stays signed in.
+- The profile ID for the way back is in `sessionStorage`, so it belongs to one tab. Every start of the game takes it out, and so does an ordinary sign-in. A page load, a page that came back or a tab left open for 10 minutes deletes nothing.
+- `DELETE /api/me` names the profile that the parent was asked about, and the Worker deletes no other. Another tab may have signed in as another parent meanwhile.
+- While the last question waits, the game sends no stars.
+- Once the request has left, the game says that nothing was deleted only when the server said so. A 503, a lost connection, and a second try that gets no word from the server all say that there is no word yet.
+- Back from Google, a parent who is not signed in to that profile hears that nothing was deleted only after `POST /api/profiles/gone` said no, as an earlier try or another phone may have deleted the account. A yes says that it is deleted, and clears the joined save. Without a clear answer the game says that there is no word yet.
 - Deleting removes the parent, every session, the profile and all stars in one statement.
 - The parent can sign up again later. It is a new account without stars.
 - Clearing the save removes the same things as signing out. It happens only when the save is joined to the deleted profile. Stars on this phone that were never added to the account are a guest's, so they stay.
-- **Other phones** clear their save the next time they are online and ask `POST /api/profiles/gone`, as in "Stay signed in". A session that only ended must never cost a child their stars.
+- **Other phones** clear their save the next time they are online and ask `POST /api/profiles/gone`, as in "Stay signed in" and "Join device progress with account progress". A joined save is cleared whole, with the stars that it had not sent yet. A session that only ended must never cost a child their stars.
 
 With co-op, a parent can also delete one child. The save is then cleared only if it belongs to that child. **A co-op shift on another phone** runs to its end. Nothing is saved for the deleted child, and the other child keeps their stars. Before the next shift, the Room checks that both profiles still exist. A deleted child then counts as a player who tapped Leave.
 
@@ -1295,8 +1317,8 @@ Sign-in and the cloud save have these routes, and no others:
 | `POST /api/consent` | Accepts a version of the consent text, and creates the profile |
 | `DELETE /api/consent` | **Tidak setuju** |
 | `PUT /api/profiles/:id/progress` | Takes stars and, when the child chose on this device, the choice. Keeps the best, and answers with the combined result. |
-| `POST /api/profiles/gone` | Tells a signed-out phone whether its profile was deleted |
-| `DELETE /api/me` | Deletes the account. Needs a sign-in from the last 10 minutes. |
+| `POST /api/profiles/gone` | Tells a phone whether the profile of its save was deleted |
+| `DELETE /api/me` | Deletes the account that has the named profile. Needs a sign-in from the last 10 minutes. |
 | `GET /privasi` | The privacy page. A plain page without the game. |
 | `GET /ketentuan` | The terms. A plain page without the game. |
 

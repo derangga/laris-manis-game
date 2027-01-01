@@ -1,11 +1,13 @@
 import { CurrentParent, LarisApi } from "@laris/protocol/api";
 import { DevApi } from "@laris/protocol/dev";
+import { SignedOutError } from "@laris/protocol/errors";
 import type * as Config from "effect/Config";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
@@ -69,6 +71,12 @@ const profilesRoutes = HttpApiBuilder.group(
   }),
 );
 
+// Appended after the one that sends a moved session's cookie again, so this one wins.
+const dropCookie = (cookies: Cookies) =>
+  HttpEffect.appendPreResponseHandler((_request, response) =>
+    Effect.succeed(cookies.session.expire(response)),
+  );
+
 const accountRoutes = (cookies: Cookies) =>
   HttpApiBuilder.group(
     LarisApi,
@@ -96,10 +104,20 @@ const accountRoutes = (cookies: Cookies) =>
           Effect.fn("account.decline")(function* () {
             const parent = yield* CurrentParent;
             yield* consent.decline(parent.parentId, yield* sessionToken(cookies));
-            // Appended after the one that sends a moved session's cookie again, so this one wins.
-            yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-              Effect.succeed(cookies.session.expire(response)),
-            );
+            yield* dropCookie(cookies);
+          }),
+        )
+        .handle(
+          "delete",
+          Effect.fn("account.delete")(function* ({ query }) {
+            const parent = yield* CurrentParent;
+            const token = yield* sessionToken(cookies);
+            // SignedIn has answered this already.
+            if (Option.isNone(token)) {
+              return yield* new SignedOutError();
+            }
+            yield* account.remove(parent.parentId, token.value, query.profileId);
+            yield* dropCookie(cookies);
           }),
         );
     }),
@@ -126,7 +144,8 @@ export const layerRoutes = (config: Config.Success<ReturnType<typeof appConfig>>
     sameOrigin(config.appOrigins),
   ).pipe(
     Layer.provide([Consent.layer, Profiles.layer, SignIn.layer]),
-    Layer.provide([Account.layer, Sessions.layer]),
+    Layer.provide(Account.layer),
+    Layer.provide(Sessions.layer),
     // The builder asks for the platform's services for files and ETags, which no endpoint uses.
     Layer.provide([crypto, HttpServer.layerServices]),
   );

@@ -83,9 +83,11 @@ export const DeclineConsent = HttpApiEndpoint.delete("decline", "/api/consent", 
   error: [SignedOutError, ServiceUnavailableError],
 });
 
+// It names the profile that the parent was asked about, and deletes no other account.
 export const DeleteMe = HttpApiEndpoint.delete("delete", "/api/me", {
+  query: Schema.Struct({ profileId: ProfileId }),
   success: HttpApiSchema.NoContent,
-  error: [SignedOutError, SignInTooOldError, ServiceUnavailableError],
+  error: [SignedOutError, NotYourProfileError, SignInTooOldError, ServiceUnavailableError],
 });
 
 export const SaveProgress = HttpApiEndpoint.put("save", "/api/profiles/:id/progress", {
@@ -108,9 +110,8 @@ export const SignOut = HttpApiEndpoint.post("signOut", "/auth/signout", {
   error: ServiceUnavailableError,
 });
 
-// Only endpoints with a handler. DeleteMe waits for its own.
 export const Account = HttpApiGroup.make("account")
-  .add(GetMe, AcceptConsent, DeclineConsent)
+  .add(GetMe, AcceptConsent, DeclineConsent, DeleteMe)
   .middleware(SignedIn);
 export const Auth = HttpApiGroup.make("auth").add(SignOut);
 // ProfileGone needs no session, so it comes after the middleware.

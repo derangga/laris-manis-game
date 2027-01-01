@@ -107,7 +107,7 @@ export class Sessions extends Context.Service<Sessions>()("Sessions", {
       yield* db.query(...(yield* ending(token)));
     });
 
-    return { find, slide, start, ending, end };
+    return { hash, find, slide, start, ending, end };
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

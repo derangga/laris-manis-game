@@ -8,6 +8,7 @@
   align-items: flex-start;
   gap: var(--space-8);
 }
+/* Also the line of the last question before a deletion. */
 .account-email {
   display: block;
   overflow-wrap: anywhere;
@@ -55,6 +56,37 @@
   content: "";
   position: absolute;
   inset: -6px;
+}
+
+/* "Hapus akun": words with a line under them, no button, so that nothing draws the eye to it. */
+.lm button.account-delete {
+  position: relative;
+  align-self: flex-end;
+  flex: none;
+  padding: var(--space-4);
+  border: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 19px;
+  text-decoration: underline;
+}
+/* Low words, so more above and below: 48px also on a screen that is drawn smaller. */
+.account-delete::after {
+  content: "";
+  position: absolute;
+  inset: -16px -6px;
+}
+.lm button.account-delete:active {
+  transform: translateY(1px);
+}
+/* Below the page links, clear of their tap areas. */
+.account .settings-links + .account-delete {
+  margin-top: var(--space-8);
+}
+/* In the row of the title, and in the row of the answers at the other end from them. */
+.settings-head .account-delete,
+.consent-buttons .account-delete {
+  align-self: center;
 }
 
 /* The consent text: a larger card of one height, so that the text is what scrolls. The screen is at

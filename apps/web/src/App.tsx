@@ -6,6 +6,8 @@ import { createEffect, createSignal, Match, onSettled, Show, Switch } from "soli
 import type { Component } from "solid-js";
 import type { SignInResult } from "@laris/protocol/api";
 import type * as AccountCardModule from "./account/AccountCard";
+import { intent } from "./account/intent";
+import type { Intent } from "./account/intent";
 import { mark } from "./account/mark";
 import type * as NoticeModule from "./account/NoticeCard";
 import {
@@ -109,11 +111,19 @@ const askAccount = async (result?: SignInResult) => {
   );
 };
 
+const deletedSince = (asked: Intent) =>
+  import("./account/app").then(
+    ({ account }) => account.deletedSince(asked),
+    // Without the account's code nothing is known of it.
+    (): "unknown" => "unknown",
+  );
+
 const sendToAccount = () => accountChanged(data().profileId);
 
 // Back from Google by the back button, the page may be the one that left.
 const comeBack = (event: PageTransitionEvent) => {
   if (event.persisted) {
+    intent.remove();
     mark.sync();
     void askAccount();
   }
@@ -244,6 +254,8 @@ export function App() {
   // The account card, and Nenek's card for the account.
   const [accountShown, setAccountShown] = createSignal<{
     result: SignInResult | undefined;
+    // The account that the parent came back to delete.
+    asked?: Intent | undefined;
     loaded: typeof AccountCardModule;
   }>();
   const [accountNote, setAccountNote] = createSignal<{
@@ -279,33 +291,46 @@ export function App() {
     }
   });
   // The answer after Google is shown once, whatever was tapped meanwhile: the address no longer has it.
-  const showReturned = async (result: SignInResult, reload?: Card.Reload) => {
+  const showReturned = async (result: SignInResult, asked?: Intent, reload?: Card.Reload) => {
     if (reload && (await reload(() => true))) {
       return;
     }
     await fetchScreen(accountCard).then(
-      (loaded) => setAccountShown({ result, loaded }),
-      () => noAccountCard((again) => void showReturned(result, again)),
+      (loaded) => setAccountShown({ result, asked, loaded }),
+      () => noAccountCard((again) => void showReturned(result, asked, again)),
     );
   };
-  // Anyone can send this address, so a parent who is signed in is shown that instead.
-  const tellNotSignedIn = async (result: SignInResult) => {
+  // Anyone can send this address, so a parent who is signed in is shown that instead. After "Hapus
+  // akun", the parent also hears that nothing was deleted.
+  const tellNotSignedIn = async (result: SignInResult, asked?: Intent) => {
     const seen = await askAccount(result);
     if (seen?.show === "signedIn") {
-      await showReturned(result);
+      await showReturned(result, asked);
+      return;
+    }
+    // Before any text that says that nothing was deleted.
+    const found = asked && (await deletedSince(asked));
+    if (found) {
+      tellAccount({ message: found });
     } else if (seen?.show === "offline" || seen?.show === "unavailable") {
-      tellAccount({ message: seen.show, retry: () => void tellNotSignedIn(result) });
+      const kept = seen.show === "offline" ? "keptOffline" : "keptStuck";
+      tellAccount({
+        message: asked ? kept : seen.show,
+        retry: () => void tellNotSignedIn(result, asked),
+      });
     } else {
-      tellAccount({ message: "notSignedIn" });
+      tellAccount({ message: asked ? "keptSignedOut" : "notSignedIn" });
     }
   };
   // Back from Google, or with a session that may still be there.
   const startAccount = () => {
     const result = takeResult(window);
+    // On every start, so that no later visit finds it.
+    const asked = intent.take();
     if (result === "ok" || result === "akun-lain") {
-      void showReturned(result);
+      void showReturned(result, asked);
     } else if (result) {
-      void tellNotSignedIn(result);
+      void tellNotSignedIn(result, asked);
     } else {
       // Nobody waits for this answer, so the title's model goes first.
       void globalThis.titleIn.then(sendToAccount);
@@ -681,8 +706,12 @@ export function App() {
         )}
       </Show>
       <Show when={calm() && accountShown()} keyed>
-        {({ result, loaded }: NonNullable<ReturnType<typeof accountShown>>) => (
-          <loaded.AccountCard result={result} onClose={() => setAccountShown(undefined)} />
+        {({ result, asked, loaded }: NonNullable<ReturnType<typeof accountShown>>) => (
+          <loaded.AccountCard
+            result={result}
+            asked={asked}
+            onClose={() => setAccountShown(undefined)}
+          />
         )}
       </Show>
       <Show when={calm() && accountNote()} keyed>

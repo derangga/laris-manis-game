@@ -7,6 +7,7 @@ Draft 7, 1 January 2027. This document covers everything the game stores and why
 | Store | Holds | Lives for |
 |---|---|---|
 | Browser `localStorage` | Solo progress, settings, the chosen child (Bimo or Tala), the ID of the account's profile, and in its own key a mark that a sign-in was started | Until the browser or player deletes it |
+| Browser `sessionStorage` | The profile to delete, and when the parent asked, in the key `larismanis.delete` | Until the game starts again in that tab, as it does after Google, or the tab closes |
 | Room storage (SQLite in the Durable Object) | One co-op session | Until the room closes and its results are saved. Waits for co-op. |
 | D1 | Parents, sessions, profiles, progress | Until the parent deletes the account |
 
@@ -239,12 +240,24 @@ SELECT NOT EXISTS (SELECT 1 FROM profiles WHERE id = ?1) AS gone;
 
 ```sql
 DELETE FROM parents WHERE id = (
-	SELECT parent_id FROM sessions
-	WHERE token_hash = ?1 AND expires_at > ?2 AND signed_in_at > ?2 - 600000
-);
+	SELECT s.parent_id FROM sessions s JOIN profiles p ON p.parent_id = s.parent_id
+	WHERE s.token_hash = ?1 AND s.expires_at > ?2
+		AND s.signed_in_at > ?2 - 600000 AND p.id = ?3
+) RETURNING id;
 ```
 
-`?1` hash of the token, `?2` now. One statement checks the session and deletes. No row changes when the sign-in is older than 10 minutes. Sessions, the profile and progress go with the parent. The flow, also for other phones, is in [the system design](system-design.md), section 5.
+`?1` hash of the token, `?2` now, `?3` the profile that the request names. One statement checks the session, its age and whose profile it is, and deletes. Sessions, the profile and progress go with the parent.
+
+Without a row, a second query says why:
+
+```sql
+SELECT EXISTS (SELECT 1 FROM parents WHERE id = ?1) AS parent,
+	EXISTS (SELECT 1 FROM sessions WHERE token_hash = ?2 AND expires_at > ?3) AS session,
+	EXISTS (SELECT 1 FROM profiles WHERE id = ?4) AS profile,
+	EXISTS (SELECT 1 FROM profiles WHERE id = ?4 AND parent_id = ?1) AS own;
+```
+
+`?1` the parent of the session as the request found it, `?2` hash of the token, `?3` now, `?4` the named profile. Parent and profile gone: an earlier try deleted them, 204. Parent there and session gone: `SignedOut`. Profile not this parent's: `NotYourProfile`. Else the sign-in is older than 10 minutes: `SignInTooOld`. The flow, also for other phones, is in [the system design](system-design.md), section 5.
 
 Deleting one child waits for co-op.
 

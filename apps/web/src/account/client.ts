@@ -3,7 +3,7 @@
 import { CONSENT_VERSION, LarisApi } from "@laris/protocol/api";
 import type { Cloud, Me, Player, Profile, Results } from "@laris/protocol/api";
 import type { ServiceUnavailableError } from "@laris/protocol/errors";
-import type { ProfileId } from "@laris/protocol/ids";
+import { ProfileId } from "@laris/protocol/ids";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -12,7 +12,7 @@ import type * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
-import type * as Schema from "effect/Schema";
+import * as Schema from "effect/Schema";
 
 export type Account = typeof Me.Type;
 export type Trouble = "offline" | "unavailable";
@@ -37,6 +37,9 @@ export type SaveAnswer =
   | { readonly show: "saved"; readonly cloud: typeof Cloud.Type }
   | { readonly show: "signedOut" | "noConsent" | "notYours" | Trouble };
 
+// "tooOld": the sign-in is too long ago for a deletion. "notYours": the session is another parent's.
+export type Removed = "deleted" | "signedOut" | "tooOld" | "notYours" | Trouble;
+
 export type AccountApi = {
   readonly save: (id: ProfileId, sent: Sent) => Promise<SaveAnswer>;
   readonly me: () => Promise<MeAnswer>;
@@ -45,6 +48,10 @@ export type AccountApi = {
   readonly decline: () => Promise<Trouble | undefined>;
   // What stopped it, if anything did.
   readonly signOut: () => Promise<Trouble | undefined>;
+  // "Hapus akun", of the account with this profile.
+  readonly remove: (profileId: string) => Promise<Removed>;
+  // Whether this profile is deleted, as the server says it. Undefined when it did not say.
+  readonly gone: (profileId: string) => Promise<boolean | undefined>;
 };
 
 export class LarisClient extends Context.Service<LarisClient>()("LarisClient", {
@@ -78,6 +85,23 @@ const decline = Effect.gen(function* () {
   const client = yield* LarisClient;
   yield* client.account.decline();
 });
+
+// A save and an intent hold their ID as a plain string.
+const decodeProfileId = Schema.decodeUnknownEffect(ProfileId);
+
+const remove = (id: string) =>
+  Effect.gen(function* () {
+    const client = yield* LarisClient;
+    const profileId = yield* decodeProfileId(id);
+    yield* client.account.delete({ query: { profileId } });
+  });
+
+const gone = (id: string) =>
+  Effect.gen(function* () {
+    const client = yield* LarisClient;
+    const profileId = yield* decodeProfileId(id);
+    return (yield* client.profiles.gone({ payload: { profileId } })).gone;
+  });
 
 const saveProgress = (id: ProfileId, payload: Sent) =>
   Effect.gen(function* () {
@@ -156,5 +180,22 @@ export function createApi(baseUrl: string, limit: Duration.Input = LIMIT): Accou
       ),
     signOut: () =>
       run(signOut.pipe(Effect.as(undefined)), (trouble): Trouble | undefined => trouble),
+    remove: (id) =>
+      run(
+        remove(id).pipe(
+          Effect.as<Removed>("deleted"),
+          Effect.catchTags({
+            SignedOutError: () => Effect.succeed<Removed>("signedOut"),
+            SignInTooOldError: () => Effect.succeed<Removed>("tooOld"),
+            NotYourProfileError: () => Effect.succeed<Removed>("notYours"),
+          }),
+        ),
+        (trouble): Removed => trouble,
+      ),
+    gone: (id) =>
+      run(
+        gone(id).pipe(Effect.catchTags({ RateLimitedError: () => Effect.succeed(undefined) })),
+        () => undefined,
+      ),
   };
 }

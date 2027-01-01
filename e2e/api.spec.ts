@@ -101,3 +101,37 @@ test("signs in with the dev sign-in, and out again", async ({ page }) => {
     after: '401 {"_tag":"SignedOutError"}',
   });
 });
+
+test("DELETE /api/me takes the account and ends the session", async ({ page }) => {
+  await page.goto("/privasi");
+  const answers = await page.evaluate(async () => {
+    const send = async (method: string, path: string, body?: string) => {
+      const response = await fetch(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: body ?? null,
+      });
+      return { status: response.status, text: await response.text() };
+    };
+    const name = `tester-${crypto.randomUUID().slice(0, 8)}`;
+    const signIn = () => send("POST", "/auth/dev", JSON.stringify({ name }));
+    await signIn();
+    const profile = await send("POST", "/api/consent", JSON.stringify({ version: 1 }));
+    const { id }: { id: string } = JSON.parse(profile.text);
+    const remove = (profileId: string) => send("DELETE", `/api/me?profileId=${profileId}`);
+    const unnamed = await send("DELETE", "/api/me");
+    const other = await remove(crypto.randomUUID());
+    const removed = await remove(id);
+    const out = await send("GET", "/api/me");
+    const again = await remove(id);
+    const gone = await send("POST", "/api/profiles/gone", JSON.stringify({ profileId: id }));
+    await signIn();
+    const after = await send("GET", "/api/me");
+    return { unnamed, other, removed, out, again, gone, after };
+  });
+  expect([answers.unnamed.status, answers.other.status]).toEqual([400, 403]);
+  expect(answers.removed.status).toBe(204);
+  expect([answers.out.status, answers.again.status]).toEqual([401, 401]);
+  expect(answers.gone).toEqual({ status: 200, text: '{"gone":true}' });
+  expect(JSON.parse(answers.after.text)).toMatchObject({ consentNeeded: true, profile: null });
+});

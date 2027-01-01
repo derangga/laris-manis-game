@@ -1,5 +1,5 @@
-// What this device knows of the parent's account, what the answers of the API change in it, and what
-// goes between the save and the account (system design, section 5).
+// What this device knows of the parent's account, what the answers of the API change in it, what
+// goes between the save and the account, and the deletion of the account (system design, section 5).
 import { starsOf } from "@laris/game/progress";
 import type { Cloud, Profile, SignInResult } from "@laris/protocol/api";
 import type { ProfileId } from "@laris/protocol/ids";
@@ -8,6 +8,7 @@ import type { SaveData } from "../save/check";
 import { sameStars } from "../save/save";
 import type { createSave } from "../save/save";
 import type { Account, AccountApi, Trouble } from "./client";
+import type { createIntent, Intent } from "./intent";
 import { joinOf, toSend } from "./join";
 import type { Mark } from "./mark";
 
@@ -16,16 +17,44 @@ export type Known =
   | { readonly show: "signedOut" }
   // The parent of a joined save has to sign in again.
   | { readonly show: "ended" }
-  | { readonly show: "signedIn"; readonly email: string; readonly consentNeeded: boolean };
+  | {
+      readonly show: "signedIn";
+      readonly email: string;
+      readonly consentNeeded: boolean;
+      // None until the parent agreed once.
+      readonly profileId?: ProfileId | undefined;
+    };
 
 export type View = Known | { readonly show: Trouble };
 
+// What came of "Hapus akun" on the last question. "unknown": the connection went before the server
+// said anything. "kept": the account is not the one that the question was about.
+export type Deletion = "deleted" | "tooOld" | "signedOut" | "kept" | "unknown" | Trouble;
+
+// What the card does with a return from "Lanjut". "sure": the last question is on. "deleted": tell,
+// and close. "done": close, as it was told before. Else what to tell, once, if anything.
+export type Back =
+  | "sure"
+  | "deleted"
+  | "done"
+  | "kept"
+  | "unknown"
+  | "keptOther"
+  | "keptOffline"
+  | "keptStuck"
+  | Trouble
+  | undefined;
+
 // What came of an answer on the card, if the parent has to hear of it. "newer": the consent text of
 // this build is out of date.
-export type Answered = Trouble | "newer" | undefined;
+export type Answered = Deletion | "newer" | undefined;
 
-// The answers of the card: to the consent text, and to whose stars they are.
-export type Sending = "agree" | "decline" | "combine" | "account";
+// The answers of the card: to the consent text, to whose stars they are, and to the last question
+// before a deletion.
+export type Sending = "agree" | "decline" | "combine" | "account" | "delete";
+
+// As long as the Worker takes a sign-in for a deletion.
+const DELETE_WITHIN_MS = 10 * 60 * 1000;
 
 // Whose stars these are, which only the parent can say: the stars on each side. "other": the save
 // came from another account.
@@ -37,7 +66,11 @@ export type Question = {
 
 type Device = {
   readonly mark: Mark;
-  readonly save: Pick<ReturnType<typeof createSave>, "latest" | "join" | "replace" | "clearChild">;
+  readonly save: Pick<
+    ReturnType<typeof createSave>,
+    "latest" | "join" | "unjoin" | "replace" | "clearChild" | "clearDeleted"
+  >;
+  readonly intent: Pick<ReturnType<typeof createIntent>, "set" | "remove">;
   readonly online: () => boolean;
   // To Google, as a whole page.
   readonly leave: () => void;
@@ -64,10 +97,11 @@ const same = (a: Sides, b: Sides) =>
   sameStars(a.data.progress, b.data.progress) &&
   sameStars(a.account.progress, b.account.progress);
 
-const signedIn = ({ email, consentNeeded }: Account): Known => ({
+const signedIn = ({ email, consentNeeded, profile }: Account): Known => ({
   show: "signedIn",
   email,
   consentNeeded,
+  profileId: profile?.id,
 });
 
 export function createAccount(api: AccountApi, device: Device) {
@@ -86,6 +120,8 @@ export function createAccount(api: AccountApi, device: Device) {
   // The account's profile as it last answered in this visit, and whether no pass has used that yet.
   let cloud: ReturnType<typeof cloudOf> | undefined;
   let news = false;
+  // The answer that "gone" was asked for, about another account's save.
+  let checked: typeof cloud;
   // A profile that the Worker refused. Nothing more is sent to it in this visit.
   let refused: ProfileId | undefined;
   // How many PUTs were answered. An /api/me asked before one of them is older than its answer.
@@ -94,6 +130,48 @@ export function createAccount(api: AccountApi, device: Device) {
   let again = false;
   // The parent's answer on its way, which a card that is opened again shows too.
   const [sending, setSending] = createSignal<Sending>();
+  // The account that the parent came back from Google to delete. Nothing is sent while it is set.
+  let doomed: Intent | undefined;
+  // The last return that was dealt with, and the one whose account is deleted.
+  let returned: Intent | undefined;
+  let finished: Intent | undefined;
+  // The last question before the deletion is on. Memory too, as above.
+  const [confirming, setConfirming] = createSignal(false);
+  let sure = false;
+  const setSure = (on: boolean) => {
+    sure = on;
+    setConfirming(on);
+  };
+  const disarm = () => {
+    doomed = undefined;
+    setSure(false);
+  };
+  // A DELETE left and no word came of it. Until one does, nothing may be called not deleted.
+  let unheard = false;
+  const stopped = <T>(said: T) => (unheard ? "unknown" : said);
+  // The join of a guest's save that this visit made, while no PUT of it can have been written.
+  let joined: SaveData | undefined;
+  // The account of a joined save is deleted. A join that never reached it is taken back instead of
+  // clearing, so that stars which no account had stay.
+  const drop = (id: string) => {
+    const data = device.save.latest();
+    // Still as the join left it: a PUT of another tab would have taken the choice that waited.
+    if (
+      joined?.profileId === id &&
+      data.profileId === id &&
+      data.playerToSend === joined.playerToSend &&
+      sameStars(data.progress, joined.progress)
+    ) {
+      device.save.unjoin(id);
+    } else {
+      device.save.clearDeleted(id);
+    }
+    joined = undefined;
+    // Its last answer must not bring the stars back, also when no newer one comes.
+    if (cloud?.profileId === id) {
+      cloud = undefined;
+    }
+  };
 
   const profileId = () => device.save.latest().profileId;
   const signedOut = (): Known => ({ show: profileId() === null ? "signedOut" : "ended" });
@@ -172,12 +250,39 @@ export function createAccount(api: AccountApi, device: Device) {
 
   // One question at a time, for the card and for a pass.
   const lookUp = () => (looking ??= ask().finally(() => (looking = undefined)));
+  // What the server has now. An earlier question on its way will say what is out of date.
+  const askAnew = () => {
+    changes++;
+    return ask();
+  };
+
+  // The session ended, or the server refused it. Only a clear yes says that the account is deleted.
+  // Its joined save goes then, and the mark only if an /api/me asked afterwards finds no session, as
+  // another tab may have signed in meanwhile.
+  const askGone = async (id: string | null) => {
+    if (id === null) {
+      return false;
+    }
+    const gone = await api.gone(id);
+    if (gone) {
+      drop(id);
+      // The card no longer waits for this parent to sign in again.
+      if (known?.show === "ended") {
+        know({ show: "signedOut" });
+      }
+      await askAnew();
+    }
+    return gone;
+  };
+
   const unagreed = () => known?.show === "signedIn" && known.consentNeeded;
 
   // One round of "Send stars to the account": asks who the account is if need be, and then sends or
   // takes what the table says.
   const pass = async (): Promise<Stopped> => {
     if (!device.online()) {
+      // What was heard is old by the time the internet returns, and no join goes by it.
+      news = false;
       return "offline";
     }
     let data = device.save.latest();
@@ -189,7 +294,11 @@ export function createAccount(api: AccountApi, device: Device) {
     if (!cloud || unagreed() || (data.profileId !== cloud.profileId && !news)) {
       const seen = await lookUp();
       if (seen.show !== "signedIn") {
-        return seen.show === "offline" || seen.show === "unavailable" ? seen.show : "signedOut";
+        if (seen.show === "offline" || seen.show === "unavailable") {
+          return seen.show;
+        }
+        await askGone(profileId());
+        return "signedOut";
       }
       data = device.save.latest();
     }
@@ -197,6 +306,21 @@ export function createAccount(api: AccountApi, device: Device) {
     // None until the parent agrees.
     if (!account) {
       weigh();
+      return undefined;
+    }
+    // A save of a deleted account goes before it would be asked about as another account's. Asked
+    // once for each answer of the account, and the pass starts over, as time has passed.
+    if (
+      !unagreed() &&
+      account !== checked &&
+      data.profileId !== null &&
+      data.profileId !== account.profileId
+    ) {
+      checked = account;
+      if (await api.gone(data.profileId)) {
+        drop(data.profileId);
+      }
+      again = true;
       return undefined;
     }
     const fresh = news;
@@ -217,15 +341,23 @@ export function createAccount(api: AccountApi, device: Device) {
       return "notYours";
     }
     // Joined before the request: after a lost answer, these stars are this account's and no guest's.
-    if (data.profileId === null) {
-      device.save.join(data, account);
+    const first = data.profileId === null;
+    if (first) {
+      // Without the account's stars, which come with the answer, so that the join can be taken back.
+      device.save.join(data, { ...account, progress: {} });
       data = device.save.latest();
       // Another tab cleared the save or joined it elsewhere just now, so the join was refused.
       if (data.profileId !== account.profileId) {
         return undefined;
       }
     }
+    // Kept only while every PUT of the join was refused in so many words.
+    const made = first ? data : joined;
+    joined = undefined;
     const sent = await api.save(account.profileId, toSend(data, account));
+    if (sent.show === "signedOut" || sent.show === "noConsent" || sent.show === "notYours") {
+      joined = made;
+    }
     if (sent.show === "saved") {
       stored++;
       cloud = cloudOf(account.profileId, sent.cloud);
@@ -234,10 +366,12 @@ export function createAccount(api: AccountApi, device: Device) {
     }
     if (sent.show === "signedOut") {
       lost();
+      await askGone(profileId());
     } else if (sent.show === "noConsent" && known?.show === "signedIn") {
       know({ ...known, consentNeeded: true });
     } else if (sent.show === "notYours") {
       refused = account.profileId;
+      await askGone(profileId());
     }
     return sent.show;
   };
@@ -259,8 +393,13 @@ export function createAccount(api: AccountApi, device: Device) {
     syncing ??= passes();
     return syncing;
   };
-  // Never beside a sign-out, which sends by itself.
-  const sync = (): Promise<Stopped> => (leaving ? leaving.then(sync) : run());
+  // Never beside a sign-out, which sends by itself, and not while a deletion is asked about.
+  const sync = (): Promise<Stopped> => {
+    if (doomed) {
+      return Promise.resolve(undefined);
+    }
+    return leaving ? leaving.then(sync) : run();
+  };
   // After an answer that a card asked for.
   const follow = () => {
     if (cloud && !unagreed()) {
@@ -270,6 +409,10 @@ export function createAccount(api: AccountApi, device: Device) {
 
   // "Keluar": sends what is not sent, signs out, and then clears a save that the account has all of.
   const leave = async (): Promise<Trouble | undefined> => {
+    // No pass beside a DELETE.
+    if (answering) {
+      await answering;
+    }
     // The answer of a request on its way may join the save.
     if (syncing) {
       await syncing;
@@ -310,16 +453,10 @@ export function createAccount(api: AccountApi, device: Device) {
     return undefined;
   };
 
-  // What the server has now. An earlier question on its way will say what is out of date.
-  const askAnew = () => {
-    changes++;
-    return ask();
-  };
-
   // One answer at a time. The buttons are off meanwhile.
   const answer = (which: Sending, send: () => Promise<Answered>) => {
     if (!device.online()) {
-      return Promise.resolve<Answered>("offline");
+      return Promise.resolve<Answered>(which === "delete" ? stopped("offline") : "offline");
     }
     if (!answering) {
       setSending(which);
@@ -329,6 +466,120 @@ export function createAccount(api: AccountApi, device: Device) {
       });
     }
     return answering;
+  };
+
+  // "Jangan hapus", or the card is closed. What is on its way is not called back: the question ends
+  // once it is answered.
+  const keep = () => {
+    const asked = doomed;
+    const end = () => {
+      if (asked && doomed === asked) {
+        disarm();
+        // After a DELETE without a word the card is out of date, so the account is asked at once.
+        if (unheard) {
+          void sync();
+        } else {
+          follow();
+        }
+      }
+    };
+    if (answering) {
+      void answering.then(end);
+    } else {
+      end();
+    }
+  };
+
+  // Asked before any text that says that nothing was deleted: an earlier try whose answer was lost,
+  // or another phone, may have deleted the account.
+  const deletedSince = async (asked: Intent) => {
+    const gone = await askGone(asked.profileId);
+    unheard = gone === undefined;
+    if (gone) {
+      finished = asked;
+      return "deleted";
+    }
+    return gone === undefined ? "unknown" : undefined;
+  };
+
+  const look = async (result?: SignInResult): Promise<View> => {
+    // Who is signed in is only known once a sign-out or an answer on its way is done.
+    if (leaving) {
+      await leaving;
+    }
+    if (answering) {
+      await answering;
+    }
+    // Only a return from Google has a last question, also on a page that came back.
+    if (result === undefined) {
+      keep();
+    }
+    if (!device.online()) {
+      return { show: "offline" };
+    }
+    // Right after Google there is a session, also where the mark could not be stored.
+    const justSignedIn = result === "ok" || result === "akun-lain";
+    if (!justSignedIn && !device.mark.has() && profileId() === null) {
+      return know(signedOut());
+    }
+    const seen = await lookUp();
+    follow();
+    return seen;
+  };
+
+  // The only way to the DELETE: a tap on the last question. One request, which names the profile.
+  const erase = async (): Promise<Answered> => {
+    const asked = doomed;
+    if (!asked) {
+      return stopped("kept");
+    }
+    // A tab that was left open deletes nothing.
+    if (Date.now() - asked.at > DELETE_WITHIN_MS) {
+      disarm();
+      return stopped("tooOld");
+    }
+    // A pass on its way ends first.
+    if (syncing) {
+      await syncing;
+    }
+    const removed = await api.remove(asked.profileId);
+    if (removed === "offline" || removed === "unavailable") {
+      // It may be written all the same, so the next pass asks who the account is.
+      cloud = undefined;
+      unheard = true;
+      return "unknown";
+    }
+    disarm();
+    if (removed === "deleted") {
+      device.save.clearDeleted(asked.profileId);
+      signedOutHere();
+      finished = asked;
+      return "deleted";
+    }
+    if (removed === "tooOld") {
+      unheard = false;
+      return removed;
+    }
+    // No session, or another parent's: an earlier try or another phone may have deleted it.
+    const gone = await askGone(asked.profileId);
+    if (gone) {
+      finished = asked;
+      return "deleted";
+    }
+    if (gone === false) {
+      unheard = false;
+    }
+    if (removed === "notYours") {
+      // The card shows a parent that it was not asked about.
+      await askAnew();
+      return stopped("kept");
+    }
+    lost();
+    if (gone === undefined) {
+      unheard = true;
+      return "unknown";
+    }
+    return "signedOut";
   };
 
   // An answer to whose stars they are. It counts only for what the question showed, so the server is
@@ -357,43 +608,88 @@ export function createAccount(api: AccountApi, device: Device) {
       return undefined;
     });
 
+  const toGoogle = () => {
+    if (!device.online()) {
+      return false;
+    }
+    changes++;
+    device.mark.set();
+    device.leave();
+    return true;
+  };
+
   return {
     // For a screen, which follows it.
     view,
     question,
     sending,
+    confirming,
     sync,
     // Asks the server only when there may be a session. A second call waits for the first.
-    async look(returned?: SignInResult): Promise<View> {
-      // Who is signed in is only known once a sign-out or an answer on its way is done.
-      if (leaving) {
-        await leaving;
+    look,
+    // False without internet, where leaving would end on the browser's own error page.
+    signIn() {
+      device.intent.remove();
+      return toGoogle();
+    },
+    // "Lanjut" after what will be lost: to Google again, with the account to delete kept for the
+    // way back. It says what to tell when there is no internet to leave by.
+    signInToDelete() {
+      if (device.online() && known?.show === "signedIn" && known.profileId) {
+        device.intent.set(known.profileId);
       }
+      return toGoogle() ? undefined : stopped<Trouble>("offline");
+    },
+    // Back from Google after "Lanjut": the last question, only for the same account. A card that
+    // comes again, as after the phone was turned, asks this again.
+    async toConfirm(asked: Intent, result: SignInResult): Promise<Back> {
+      // An answer on its way decides first.
       if (answering) {
         await answering;
       }
-      if (!device.online()) {
-        return { show: "offline" };
+      if (asked === finished) {
+        return "done";
       }
-      // Right after Google there is a session, also where the mark could not be stored.
-      const justSignedIn = returned === "ok" || returned === "akun-lain";
-      if (!justSignedIn && !device.mark.has() && profileId() === null) {
-        return know(signedOut());
+      if (asked !== returned) {
+        returned = asked;
+        doomed = asked;
       }
-      const seen = await lookUp();
+      const seen = await look(result);
+      // A tap on the last question meanwhile: its answer is the one that is told.
+      if (answering) {
+        await answering;
+        return finished === asked ? "done" : undefined;
+      }
+      const trouble =
+        seen.show === "offline" || seen.show === "unavailable" ? seen.show : undefined;
+      // Answered, or the card closed: it says nothing more of the deletion.
+      if (doomed !== asked) {
+        return finished === asked ? "done" : trouble;
+      }
+      const mine = seen.show === "signedIn" && seen.profileId === asked.profileId;
+      // Another account than the one asked about, as after another tab's sign-in, ends the question.
+      if (sure && (mine || trouble)) {
+        return "sure";
+      }
+      if (result === "ok" && mine && Date.now() - asked.at <= DELETE_WITHIN_MS) {
+        setSure(true);
+        return "sure";
+      }
+      disarm();
+      const found = mine ? undefined : await deletedSince(asked);
       follow();
-      return seen;
-    },
-    // False without internet, where leaving would end on the browser's own error page.
-    signIn() {
-      if (!device.online()) {
-        return false;
+      if (found) {
+        return found;
       }
-      changes++;
-      device.mark.set();
-      device.leave();
-      return true;
+      if (trouble) {
+        return trouble === "offline" ? "keptOffline" : "keptStuck";
+      }
+      return result === "akun-lain" ? "keptOther" : "kept";
     },
+    keep,
+    deletedSince,
+    // "Hapus akun" on the last question.
+    deleteAccount: () => answer("delete", erase),
     // What stopped it, and then the parent stays signed in.
     signOut() {
       leaving ??= leave().finally(() => (leaving = undefined));

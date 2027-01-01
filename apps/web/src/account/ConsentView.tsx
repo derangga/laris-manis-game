@@ -14,6 +14,8 @@ export function ConsentView(props: {
   sending: Sending | undefined;
   onAgree: () => void;
   onDecline: () => void;
+  // "Hapus akun", for a parent who has a profile: deleting never needs agreeing first.
+  onDelete?: (() => void) | undefined;
 }) {
   const press = tapGuard();
   const [ticked, setTicked] = createSignal(false);
@@ -97,6 +99,13 @@ export function ConsentView(props: {
           <span>{m.consent_agree()}</span>
         </label>
         <div class="consent-buttons">
+          <Show when={props.onDelete}>
+            {(remove) => (
+              <button type="button" class="account-delete" onClick={press(() => remove()())}>
+                {m.account_delete()}
+              </button>
+            )}
+          </Show>
           <p class="consent-hint" aria-live="polite">
             <Show when={ticked() && !read()}>{m.consent_scroll()}</Show>
           </p>

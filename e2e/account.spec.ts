@@ -3,7 +3,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import { deploy } from "./deploy";
 import { endShift, newPlayer, serveCustomer, tapWhenReady } from "./play";
 
@@ -70,6 +72,17 @@ const joined = (page: Page) =>
       return profileId !== null && !playerToSend;
     })
     .toBe(true);
+// A card pops in by the real clock, which page.clock does not move, and axe would read it half faded.
+const faded = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((one) => one.effect?.getTiming().iterations !== Infinity)
+        .map((one) => one.finished),
+    ),
+  );
+
 // The stars in the account of the parent who is signed in here, by stage.
 const inAccount = async (page: Page): Promise<Array<string>> => {
   const me: { profile: { results: Array<{ stageId: string }> } } = await (
@@ -77,6 +90,37 @@ const inAccount = async (page: Page): Promise<Array<string>> => {
   ).json();
   return me.profile.results.map(({ stageId }) => stageId);
 };
+
+const D1 = ".alchemy/e2e/local/d1/cloudflare-runtime-D1DatabaseObject";
+// The local database of this run. The game has no way to make a sign-in or a consent old.
+function database<Result>(use: (db: DatabaseSync) => Result): Result {
+  const file = readdirSync(D1).find(
+    (name) => name.endsWith(".sqlite") && name !== "metadata.sqlite",
+  );
+  const db = new DatabaseSync(`${D1}/${file}`);
+  try {
+    db.exec("PRAGMA busy_timeout = 5000");
+    return use(db);
+  } finally {
+    db.close();
+  }
+}
+const parentOf = (email: string) =>
+  database((db) => String(db.prepare("SELECT id FROM parents WHERE email = ?").get(email)?.["id"]));
+// How much is left of a parent, in every table.
+const rowsOf = (parent: string) =>
+  database((db) => ({
+    ...db
+      .prepare(
+        `SELECT (SELECT COUNT(*) FROM parents WHERE id = :parent) AS parents,
+          (SELECT COUNT(*) FROM sessions WHERE parent_id = :parent) AS sessions,
+          (SELECT COUNT(*) FROM profiles WHERE parent_id = :parent) AS profiles,
+          (SELECT COUNT(*) FROM progress JOIN profiles ON profiles.id = profile_id
+            WHERE parent_id = :parent) AS stars`,
+      )
+      .get({ parent }),
+  }));
+const GONE = { parents: 0, sessions: 0, profiles: 0, stars: 0 };
 
 // A save with a star, written from a page of the game without the game.
 async function seed(page: Page, { mark = false, save = SAVE } = {}) {
@@ -491,6 +535,7 @@ test.describe("signing in", () => {
       await page.goto(`/?masuk=${result}`);
       await expect(says(page, text)).toBeVisible();
       await expect(page).toHaveURL("/");
+      await faded(page);
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       if (text === NOT_IN) {
         await tap(page, "Oke");
@@ -1497,12 +1542,442 @@ test.describe("signing in", () => {
               ),
             ),
           ).toEqual([]);
+          await faded(page);
           const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
           expect(violations).toEqual([]);
         };
         await fits();
         await tap(page, "Pakai akun");
         await expect(says(page, SURE)).toBeVisible();
+        await fits();
+      });
+    }
+
+    for (const whose of ["a guest's", "another account's"] as const) {
+      test(`Hapus akun without an answer: the account goes, and ${whose} stars stay`, async ({
+        page,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width: 640, height: 360 });
+        const name = `${newName()}.${newName()}`;
+        await standInForGoogle(page, baseURL!, name);
+        let save = SAVE;
+        if (whose === "another account's") {
+          // The profile of another parent, who is not signed in here.
+          await devSignIn(page, baseURL!, newName());
+          const other: { profile: { id: string } } = await (
+            await page.request.get("/api/me")
+          ).json();
+          save = SAVE.replace('"profileId":null', `"profileId":"${other.profile.id}"`);
+          await page.context().clearCookies();
+        }
+        await start(page, baseURL!, { save, name });
+        await expect(question(page)).toBeVisible();
+        const parent = parentOf(`${name}@dev.test`);
+        // In the row of the title, a finger from the title and from the close button.
+        const fits = async () => {
+          await page.clock.runFor(1000);
+          await expect
+            .poll(() => faultsOf(page, "dialog.account button, dialog.account a"))
+            .toEqual([]);
+          const link = (await button(page, "Hapus akun").boundingBox())!;
+          const close = (await card(page).getByRole("button", { name: "Tutup" }).boundingBox())!;
+          const words = await card(page)
+            .locator("h2")
+            .evaluate((title) => {
+              const range = document.createRange();
+              range.selectNodeContents(title);
+              return range.getBoundingClientRect().right;
+            });
+          expect(link.x - words).toBeGreaterThan(48);
+          expect(close.x - (link.x + link.width)).toBeGreaterThan(48);
+          await faded(page);
+          const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
+          expect(violations).toEqual([]);
+        };
+        await fits();
+        await tap(page, "Pakai akun");
+        await expect(says(page, SURE)).toBeVisible();
+        await fits();
+
+        await tap(page, "Hapus akun");
+        await tap(page, "Lanjut");
+        await expect(says(page, "Hapus akun ini sekarang?")).toBeVisible();
+        await tap(page, "Hapus akun");
+        await expect(says(page, "Akun Anda sudah dihapus.")).toBeVisible();
+        await tap(page, "Oke");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        expect(rowsOf(parent)).toEqual(GONE);
+        expect((await stored(page)).save).toBe(save);
+      });
+    }
+  });
+
+  test.describe("Hapus akun", () => {
+    const LOST = "Hapus akun ini?";
+    const SURE_DELETE = "Hapus akun ini sekarang?";
+
+    const openCard = async (page: Page) => {
+      await tap(page, "Pengaturan");
+      await tap(page, "Untuk orang tua");
+    };
+    // A parent whose phone has its star in the account, with the card open on the title.
+    const signedIn = async (page: Page, baseURL: string, name: string) => {
+      await seed(page, { mark: true });
+      await devSignIn(page, baseURL, name);
+      await page.goto("/");
+      await joined(page);
+      await openCard(page);
+      return parentOf(`${name}@dev.test`);
+    };
+    // "Hapus akun", "Lanjut", and the way back from "Google".
+    const toLastQuestion = async (page: Page) => {
+      await tap(page, "Hapus akun");
+      await tap(page, "Lanjut");
+      await expect(says(page, SURE_DELETE)).toBeVisible();
+    };
+    // "Google" answers with this, and signs nobody in.
+    const googleSays = (page: Page, result: string) =>
+      page.route("**/auth/google/start", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<meta http-equiv="refresh" content="0;url=/?masuk=${result}">`,
+        }),
+      );
+    const told = async (page: Page, text: string) => {
+      await expect(says(page, text)).toBeVisible();
+      await tap(page, "Oke");
+    };
+
+    test("says what is lost, asks after Google, and then takes the account and the stars", async ({
+      page,
+      baseURL,
+    }) => {
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name);
+      const parent = await signedIn(page, baseURL!, name);
+      // From the map, and it ends on the title.
+      await closeCard(page);
+      // The settings, which were under it.
+      await tap(page, "Tutup");
+      await tap(page, "Main");
+      await openCard(page);
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, profiles: 1, stars: 1 });
+
+      await tap(page, "Hapus akun");
+      await expect(says(page, "Semua bintang di akun ini juga hilang di semua HP")).toBeVisible();
+      await tap(page, "Jangan hapus");
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await toLastQuestion(page);
+      await expect(says(page, `${name}@dev.test`)).toBeVisible();
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+
+      await tap(page, "Hapus akun");
+      await told(page, "Akun Anda sudah dihapus.");
+      await expect(button(page, "Masuk")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(rowsOf(parent)).toEqual(GONE);
+      expect(await savedOf(page)).toEqual(CLEARED);
+      expect((await stored(page)).mark).toBeNull();
+
+      // The same parent again: a new account without a star, and the consent text first.
+      await standInForGoogle(page, baseURL!, name, { agreed: false });
+      await tap(page, "Masuk");
+      await tap(page, "Masuk dengan Google");
+      await expect(button(page, "Setuju")).toBeVisible();
+      const me: unknown = await (await page.request.get("/api/me")).json();
+      expect(me).toMatchObject({ consentNeeded: true, profile: null });
+    });
+
+    for (const [how, result, text] of [
+      ["a cancelled sign-in", "batal", "Tidak ada yang dihapus."],
+      ["another Google account", "akun-lain", "Itu akun Google yang lain. Tidak ada yang dihapus."],
+    ] as const) {
+      test(`${how}: nothing is deleted, and the parent is told`, async ({ page, baseURL }) => {
+        const parent = await signedIn(page, baseURL!, newName());
+        const before = await stored(page);
+        await googleSays(page, result);
+        await tap(page, "Hapus akun");
+        await tap(page, "Lanjut");
+        await told(page, text);
+        // "Oke" leaves the parent on the card. A card that closes is gone after its fade.
+        await page.clock.runFor(1000);
+        await expect(says(page, SIGNED_IN)).toBeVisible();
+        await expect(says(page, SURE_DELETE)).toHaveCount(0);
+        expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+        expect(await stored(page)).toEqual(before);
+      });
+    }
+
+    for (const result of ["batal", "ok"] as const) {
+      test(`back with "${result}" after the account was deleted: says so, and clears`, async ({
+        page,
+        baseURL,
+      }) => {
+        const name = newName();
+        await standInForGoogle(page, baseURL!, name);
+        const parent = await signedIn(page, baseURL!, name);
+        // As after a DELETE whose answer was lost: gone on the server, and the card does not know.
+        await page.route("**/auth/google/start", async (route) => {
+          database((db) => db.prepare("DELETE FROM parents WHERE id = ?").run(parent));
+          if (result === "ok") {
+            // A new account, without a star.
+            await devSignIn(page, baseURL!, name, { agreed: false });
+          }
+          await route.fulfill({
+            contentType: "text/html",
+            body: `<meta http-equiv="refresh" content="0;url=/?masuk=${result}">`,
+          });
+        });
+        await tap(page, "Hapus akun");
+        await tap(page, "Lanjut");
+        await told(page, "Akun Anda sudah dihapus.");
+        await expect.poll(() => savedOf(page)).toEqual(CLEARED);
+        expect(rowsOf(parent)).toEqual(GONE);
+      });
+    }
+
+    test("a sign-in of over 10 minutes ago deletes nothing, and it starts again", async ({
+      page,
+      baseURL,
+    }) => {
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name);
+      const parent = await signedIn(page, baseURL!, name);
+      const before = await stored(page);
+      await toLastQuestion(page);
+      database((db) =>
+        db
+          .prepare("UPDATE sessions SET signed_in_at = signed_in_at - 660000 WHERE parent_id = ?")
+          .run(parent),
+      );
+      await tap(page, "Hapus akun");
+      await told(page, "Sudah lewat 10 menit sejak Anda masuk. Tidak ada yang dihapus.");
+      await expect(says(page, LOST)).toBeVisible();
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+      expect(await stored(page)).toEqual(before);
+    });
+
+    test("no internet, a server that fails or a lost answer delete nothing, and a reload asks nothing", async ({
+      page,
+      baseURL,
+      context,
+    }) => {
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name);
+      const parent = await signedIn(page, baseURL!, name);
+      const before = await stored(page);
+      await toLastQuestion(page);
+      let fails: "503" | "lost" = "503";
+      // The DELETE names the profile in its query.
+      const toMe = /\/api\/me(\?|$)/;
+      await page.route(toMe, (route) => {
+        if (route.request().method() !== "DELETE") {
+          return route.continue();
+        }
+        return fails === "lost"
+          ? route.abort()
+          : route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: '{"_tag":"ServiceUnavailableError"}',
+            });
+      });
+      const UNKNOWN = "Belum ada kabar apakah akun sudah terhapus.";
+      await context.setOffline(true);
+      await tap(page, "Hapus akun");
+      await told(page, "Internetnya putus. Tidak ada yang dihapus.");
+      await context.setOffline(false);
+      await tap(page, "Hapus akun");
+      await told(page, UNKNOWN);
+      fails = "lost";
+      await tap(page, "Hapus akun");
+      await told(page, UNKNOWN);
+      // A request left before, so this one cannot say that nothing was deleted.
+      await context.setOffline(true);
+      await tap(page, "Hapus akun");
+      await told(page, UNKNOWN);
+      await context.setOffline(false);
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+      expect(await stored(page)).toEqual(before);
+
+      // With the last question on the card: no load and no way back deletes.
+      await page.unroute(toMe);
+      await page.reload();
+      await expect(button(page, "Main")).toBeVisible();
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await openCard(page);
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+      await expect(says(page, SURE_DELETE)).toHaveCount(0);
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+    });
+
+    test("with the keyboard: no button has the focus when a question comes", async ({
+      page,
+      baseURL,
+      browserName,
+    }) => {
+      const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name);
+      const parent = await signedIn(page, baseURL!, name);
+      const question = card(page).locator(".whose");
+      const focused = card(page).locator(":focus");
+      const enterOn = async (label: string) => {
+        await page.keyboard.press(key);
+        await expect(focused).toHaveAccessibleName(label);
+        await expect(focused).toHaveCSS("outline-style", "solid");
+      };
+      const open = async () => {
+        await card(page).getByRole("button", { name: "Hapus akun" }).focus();
+        await page.clock.runFor(700);
+        await page.keyboard.press("Enter");
+        await expect(question).toBeFocused();
+        await expect(question).toHaveAccessibleName(LOST);
+      };
+
+      await open();
+      await enterOn("Jangan hapus");
+      await enterOn("Lanjut");
+      await page.clock.runFor(700);
+      await page.keyboard.press("Enter");
+
+      await expect(question).toHaveAccessibleName(SURE_DELETE);
+      await expect(question).toBeFocused();
+      await page.clock.runFor(700);
+      await page.keyboard.press("Enter");
+      await enterOn("Jangan hapus");
+      await page.clock.runFor(700);
+      await page.keyboard.press("Enter");
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      await expect(says(page, SIGNED_IN)).toBeVisible();
+
+      // Escape closes the card, and the last question does not come back.
+      await open();
+      await page.keyboard.press("Escape");
+      await expect(card(page)).toHaveCount(0);
+      expect(rowsOf(parent)).toMatchObject({ parents: 1, stars: 1 });
+    });
+
+    test("another phone clears on a yes, and one whose session only ended keeps its stars", async ({
+      page,
+      baseURL,
+      browser,
+    }) => {
+      // Another phone with this parent, with its star in the account.
+      const phone = async (name: string) => {
+        const other = await browser.newContext({
+          baseURL: baseURL!,
+          viewport: { width: 844, height: 390 },
+          hasTouch: true,
+          serviceWorkers: "block",
+        });
+        const second = await other.newPage();
+        second.on("pageerror", (error) => errors.push(String(error)));
+        await second.clock.install();
+        await seed(second, { mark: true });
+        await devSignIn(second, baseURL!, name);
+        await second.goto("/");
+        await joined(second);
+        return { context: other, page: second };
+      };
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name);
+      const parent = await signedIn(page, baseURL!, name);
+      const same = await phone(name);
+      const ended = await phone(newName());
+      const kept = (await stored(ended.page)).save;
+      await ended.context.clearCookies();
+
+      await toLastQuestion(page);
+      await tap(page, "Hapus akun");
+      await told(page, "Akun Anda sudah dihapus.");
+      expect(rowsOf(parent)).toEqual(GONE);
+
+      await same.page.reload();
+      await expect.poll(() => savedOf(same.page)).toEqual(CLEARED);
+      expect((await stored(same.page)).mark).toBeNull();
+      await expect(button(same.page, "Main")).toBeVisible();
+
+      const answered = ended.page.waitForResponse("**/api/profiles/gone");
+      await ended.page.reload();
+      expect(await (await answered).json()).toEqual({ gone: false });
+      await expect(button(ended.page, "Main")).toBeVisible();
+      expect((await stored(ended.page)).save).toBe(kept);
+      await same.context.close();
+      await ended.context.close();
+    });
+
+    test("the consent screen has it too, and deletes without agreeing first", async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 640, height: 360 });
+      const name = newName();
+      await standInForGoogle(page, baseURL!, name, { agreed: false });
+      await seed(page, { mark: true });
+      await devSignIn(page, baseURL!, name);
+      const parent = parentOf(`${name}@dev.test`);
+      // As a parent who agreed to an older text.
+      database((db) =>
+        db.prepare("UPDATE parents SET consent_version = 0 WHERE id = ?").run(parent),
+      );
+      await page.goto("/");
+      await openCard(page);
+      await expect(button(page, "Setuju")).toBeVisible();
+      await page.clock.runFor(1000);
+      await expect.poll(() => faultsOf(page, "dialog.account .consent-buttons button")).toEqual([]);
+      await faded(page);
+      const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
+      expect(violations).toEqual([]);
+
+      await toLastQuestion(page);
+      await tap(page, "Hapus akun");
+      await told(page, "Akun Anda sudah dihapus.");
+      expect(rowsOf(parent)).toEqual(GONE);
+      // A guest's stars, which no account ever had.
+      expect((await stored(page)).save).toBe(SAVE);
+    });
+
+    for (const [width, height] of [
+      [640, 360],
+      [844, 390],
+    ] as const) {
+      test(`the card and both questions fit at ${width} x ${height}`, async ({ page, baseURL }) => {
+        await page.setViewportSize({ width, height });
+        const name = `${newName()}.${newName()}`;
+        await standInForGoogle(page, baseURL!, name);
+        await signedIn(page, baseURL!, name);
+        const fits = async () => {
+          await page.clock.runFor(1000);
+          // Not cardFaults: the settings are under this card, and come last in the page.
+          await expect
+            .poll(() => faultsOf(page, "dialog.account button, dialog.account a"))
+            .toEqual([]);
+          expect(
+            await card(page).evaluate((dialog) =>
+              [...dialog.querySelectorAll("h2, h3, p, span, .lm-button")].flatMap((one) =>
+                one.clientWidth > 0 && one.scrollWidth > one.clientWidth + 1
+                  ? [one.outerHTML.slice(0, 80)]
+                  : [],
+              ),
+            ),
+          ).toEqual([]);
+          await faded(page);
+          const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
+          expect(violations).toEqual([]);
+        };
+        await fits();
+        // Far from "Keluar", which a hurried tap may be after.
+        const out = (await button(page, "Keluar").boundingBox())!;
+        const remove = (await button(page, "Hapus akun").boundingBox())!;
+        expect(remove.y - (out.y + out.height)).toBeGreaterThan(48);
+        await tap(page, "Hapus akun");
+        await expect(says(page, LOST)).toBeVisible();
+        await fits();
+        await tap(page, "Lanjut");
+        await expect(says(page, SURE_DELETE)).toBeVisible();
         await fits();
       });
     }

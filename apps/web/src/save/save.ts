@@ -184,6 +184,23 @@ export function createSave(
         dropBroken();
       }
     },
+    // The account of this profile is deleted: the child's part goes, whatever it holds.
+    clearDeleted(profileId: string) {
+      let cleared = false;
+      write((data) => {
+        cleared = data.profileId === profileId;
+        return cleared ? { ...fresh(), settings: data.settings } : data;
+      });
+      if (cleared) {
+        dropBroken();
+      }
+    },
+    // Takes back a join that the server refused: nothing was written, so the save is a guest's again.
+    unjoin(profileId: string) {
+      write((data) =>
+        data.profileId === profileId ? { ...data, profileId: null, playerToSend: undefined } : data,
+      );
+    },
     // "Pakai akun": the child's part goes and the account's comes, in one write. A save that is no
     // longer what the parent saw is left as it is.
     replace(shown: SaveData, cloud: Cloud) {
