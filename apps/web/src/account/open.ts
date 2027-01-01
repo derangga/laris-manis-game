@@ -12,6 +12,18 @@ const [asked, setAsked] = createSignal<object>();
 export const accountAsked = asked;
 export const openAccount = () => void setAsked({});
 
+// A question about whose stars these are, which nobody has seen. App opens the card for it, only
+// while it waits. Once a card has shown it, none comes by itself again in this visit.
+const [waiting, setWaiting] = createSignal(false);
+let seen = false;
+export const questionWaits = waiting;
+// `asked`: there is a question now.
+export const askWhose = (asked: boolean) => void setWaiting(asked && !seen);
+export const sawQuestion = () => {
+  seen = true;
+  setWaiting(false);
+};
+
 export type Told = {
   readonly message: Notice;
   // "Coba lagi".

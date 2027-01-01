@@ -5,12 +5,13 @@ import { m } from "../paraglide/messages.js";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
 import { QuietButton } from "../ui/QuietButton";
+import type { Sending } from "./account";
 
 export function ConsentView(props: {
   // The card's title, which is the first line of the text.
   titleId: string;
   // The answer that is on its way. Box and buttons are off until it is in.
-  sending: "agree" | "decline" | undefined;
+  sending: Sending | undefined;
   onAgree: () => void;
   onDecline: () => void;
 }) {

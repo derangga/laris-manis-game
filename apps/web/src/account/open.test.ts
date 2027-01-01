@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { takeResult } from "./open";
+import { flush } from "solid-js";
+import { askWhose, questionWaits, sawQuestion, takeResult } from "./open";
 
 function page(href: string) {
   const replaced: Array<[string, string]> = [];
@@ -31,4 +32,22 @@ test("leaves an unknown value, and an address without one", () => {
     expect(takeResult(back)).toBeUndefined();
     expect(back.replaced).toEqual([]);
   }
+});
+
+test("a card comes by itself while a question waits, and not again once one has shown it", () => {
+  const waits = () => {
+    flush();
+    return questionWaits();
+  };
+  askWhose(true);
+  expect(waits()).toBe(true);
+  // Gone before anyone saw it, so a later one may still come.
+  askWhose(false);
+  expect(waits()).toBe(false);
+  askWhose(true);
+  expect(waits()).toBe(true);
+  sawQuestion();
+  expect(waits()).toBe(false);
+  askWhose(true);
+  expect(waits()).toBe(false);
 });

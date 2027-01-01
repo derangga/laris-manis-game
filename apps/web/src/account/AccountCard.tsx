@@ -1,7 +1,9 @@
-// "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, and the consent text.
+// "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, the consent text and
+// whose stars these are.
 import { iconBack, iconClose } from "@laris/art/screen-icons";
 import type { SignInResult } from "@laris/protocol/api";
 import {
+  createEffect,
   createSignal,
   createUniqueId,
   For,
@@ -22,6 +24,7 @@ import { account } from "./app";
 import { ConsentView } from "./ConsentView";
 import { isInAppBrowser } from "./in-app";
 import { tellAccount } from "./open";
+import { WhoseView } from "./WhoseView";
 import "../settings/settings.css";
 import "./account.css";
 
@@ -72,7 +75,7 @@ export function AccountCard(props: {
       closeButton.focus();
     }
   };
-  // As signOut: what stopped it is said even if the card has closed since. The text stays as it was.
+  // As signOut: what stopped it is said even if the card has closed since. The card stays as it was.
   const answer = async (send: () => Promise<Answered>) => {
     const stopped = await send();
     if (stopped === "newer") {
@@ -82,8 +85,9 @@ export function AccountCard(props: {
       }
     } else if (stopped) {
       tellAccount({ message: stopped });
-    } else {
-      // The buttons are gone, and the focus stays on the card.
+    } else if (!document.activeElement?.closest(".whose")) {
+      // The buttons are gone, and the focus stays on the card. On a question that is still there, it
+      // is where it should be.
       closeButton.focus();
     }
   };
@@ -96,10 +100,30 @@ export function AccountCard(props: {
   // Until the parent agrees to the text of today. After a sign-in as another parent was refused, the
   // card says that first, with "Keluar".
   const asking = () => signedIn()?.consentNeeded === true && props.result !== "akun-lain";
+  // Whose stars these are, after the consent, and under the same rule.
+  const whose = () =>
+    signedIn()?.consentNeeded === false && props.result !== "akun-lain"
+      ? account.question()
+      : undefined;
+  // The question can go without a tap, with the focus in it. The focus stays on the card.
+  createEffect(
+    () => whose() !== undefined,
+    (asks, asked) => {
+      if (asked && !asks && document.activeElement === document.body) {
+        closeButton.focus();
+      }
+    },
+  );
+  const cardClass = () => {
+    if (asking()) {
+      return "settings account account-consent";
+    }
+    return whose() ? "settings account account-whose" : "settings account";
+  };
 
   return (
     <Dialog
-      class={asking() ? "settings account account-consent" : "settings account"}
+      class={cardClass()}
       labelledBy={titleId}
       scale={scale()}
       onClose={() => props.onClose()}
@@ -132,17 +156,30 @@ export function AccountCard(props: {
                       <Show when={props.result === "akun-lain"}>
                         <p>{m.account_other()}</p>
                       </Show>
-                      <p>
-                        {m.account_signed_in()}
-                        <span class="account-email">{seen().email}</span>
-                      </p>
-                      <button
-                        type="button"
-                        class="lm lm-quiet account-out"
-                        onClick={press(() => void signOut())}
-                      >
-                        <span>{leaving() ? m.account_checking() : m.account_sign_out()}</span>
-                      </button>
+                      <div class="account-who">
+                        <p>
+                          {m.account_signed_in()}
+                          <span class="account-email">{seen().email}</span>
+                        </p>
+                        <button
+                          type="button"
+                          class="lm lm-quiet account-out"
+                          onClick={press(() => void signOut())}
+                        >
+                          <span>{leaving() ? m.account_checking() : m.account_sign_out()}</span>
+                        </button>
+                      </div>
+                      <Show when={whose()}>
+                        {(question) => (
+                          <WhoseView
+                            question={question()}
+                            sending={account.sending()}
+                            leaving={leaving()}
+                            onCombine={() => void answer(account.combine)}
+                            onAccount={() => void answer(account.useAccount)}
+                          />
+                        )}
+                      </Show>
                     </>
                   )}
                 </Match>
@@ -162,7 +199,14 @@ export function AccountCard(props: {
                 </Match>
               </Switch>
             </div>
-            <Show when={asking()} fallback={<Links />}>
+            <Show
+              when={asking()}
+              fallback={
+                <Show when={!whose()}>
+                  <Links />
+                </Show>
+              }
+            >
               <ConsentView
                 titleId={titleId}
                 sending={account.sending()}

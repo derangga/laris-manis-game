@@ -8,7 +8,14 @@ import type { SignInResult } from "@laris/protocol/api";
 import type * as AccountCardModule from "./account/AccountCard";
 import { mark } from "./account/mark";
 import type * as NoticeModule from "./account/NoticeCard";
-import { accountAsked, accountChanged, accountTold, takeResult, tellAccount } from "./account/open";
+import {
+  accountAsked,
+  accountChanged,
+  accountTold,
+  questionWaits,
+  takeResult,
+  tellAccount,
+} from "./account/open";
 import type { Told } from "./account/open";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
@@ -311,6 +318,24 @@ export function App() {
   createEffect(
     () => !upright() && (screen() === "title" || screen() === "map"),
     (next) => void setCalm(next),
+  );
+  // The card for a question, which comes by itself: nobody tapped, so no later tap gives it up, and a
+  // card that is open stays. The question can go while the card waits for its screen or downloads, and
+  // then none comes. If it does not download, the next title or map tries again.
+  createEffect(
+    () => questionWaits() && calm(),
+    (due) => {
+      if (due) {
+        void fetchScreen(accountCard).then(
+          (loaded) => {
+            if (questionWaits() && calm()) {
+              setAccountShown((shown) => shown ?? { result: undefined, loaded });
+            }
+          },
+          () => {},
+        );
+      }
+    },
   );
 
   // "Keluar" on a map clears the child, and then the title comes, as for a new player.

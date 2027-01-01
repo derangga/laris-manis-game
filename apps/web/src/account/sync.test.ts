@@ -13,6 +13,7 @@ import { fresh, parse } from "../save/check";
 import type { Player, SaveData } from "../save/check";
 import { BROKEN_KEY, createSave, KEY } from "../save/save";
 import { createAccount } from "./account";
+import type { Question } from "./account";
 import type { AccountApi, MeAnswer, SaveAnswer, Sent, Trouble } from "./client";
 import { ACCOUNT_KEY, createMark } from "./mark";
 
@@ -34,6 +35,11 @@ const settle = () =>
 const resultsOf = (progress: Progress) =>
   Object.entries(progress).map(([stageId, best]) => ({ stageId: stageId as StageId, ...best! }));
 const count = (progress: Progress) => Object.keys(progress).length;
+const starsOf = (progress: Progress) =>
+  Object.values(progress).reduce((sum, best) => sum + best!.stars, 0);
+
+// An answer of the parent: what was tapped, for which save and which account.
+type Yes = { which: "combine" | "useAccount"; parent: Parent; save: SaveData };
 
 type Start = {
   // The save on the device. Null is no save yet.
@@ -42,6 +48,8 @@ type Start = {
   readonly choice?: Player | null;
   readonly signedIn?: Parent | undefined;
   readonly consentNeeded?: boolean;
+  // The question is on the card before the events start.
+  readonly asked?: boolean;
 };
 
 function world({
@@ -59,7 +67,7 @@ function world({
   let tokens = 0;
   // The browser's cookie, which every tab shares.
   let cookie = "";
-  // A sign-out cleared the save, and nobody has signed in since.
+  // A sign-out or "Pakai akun" cleared the child's part, and nobody has signed in since.
   let cleared = false;
   const signIn = (parent: Parent) => {
     cleared = false;
@@ -76,19 +84,33 @@ function world({
   const broken: Array<string> = [];
   const items = new Map<string, string>();
   const read = (text = items.get(KEY)) => (text === undefined ? fresh() : parse(text, {}));
-  // Every write of the save is checked, not only the state after a step.
-  const checkWrite = (before: SaveData, after: SaveData) => {
+  // Every write of the save is checked, not only the state after a step. `yes`: the parent's answer
+  // that is on its way in the tab that writes.
+  const checkWrite = (before: SaveData, after: SaveData, yes?: Yes) => {
     cleared ||= before.profileId !== null && after.profileId === null;
     if (cleared && after.profileId !== null) {
       broken.push("a cleared save came back");
     }
+    // The save that the parent saw, now joined to the account that the parent saw.
+    const answered =
+      yes !== undefined &&
+      after.profileId === IDS[yes.parent] &&
+      before.profileId === yes.save.profileId &&
+      count(raises(before.progress, yes.save.progress)) === 0;
     if (count(raises(before.progress, after.progress)) > 0) {
-      const cleared = before.profileId !== null && after.profileId === null;
-      const missing = cleared
+      const signedOut = before.profileId !== null && after.profileId === null;
+      const missing = signedOut
         ? raises(before.progress, accounts[ownerOf(before.profileId)].results)
         : raises(before.progress, after.progress);
-      if (count(missing) > 0) {
+      // Only the second yes takes away a star that no account has.
+      if (count(missing) > 0 && !(answered && yes.which === "useAccount")) {
         broken.push(`lost from the device: ${Object.keys(missing).join()}`);
+      }
+    }
+    // "Combine": the parent says that these are the same child's stars.
+    if (answered && yes.which === "combine") {
+      for (const stage of Object.keys(before.progress)) {
+        origin.set(stage, yes.parent);
       }
     }
     for (const stage of Object.keys(after.progress)) {
@@ -126,9 +148,17 @@ function world({
   const log: Array<string> = [];
   const sentBodies: Array<Sent> = [];
   const state = { online: true, consentNeeded };
+  // A choice reached the Worker after one that was sent later. The Worker keeps the one that came
+  // last, and the device hears of it at the next visit.
+  let chosen = 0;
+  let overtaken = false;
 
   function openTab() {
-    const tab = { dead: false };
+    // `waits`: the store says that there is a question, for which the card may come by itself.
+    const tab: { dead: boolean; waits: boolean; yes?: Yes | undefined } = {
+      dead: false,
+      waits: false,
+    };
     // What this tab last heard of each account.
     const told = new Map<ProfileId, Progress>();
     // `serve` is what the Worker does, with the session that the request brought.
@@ -201,7 +231,7 @@ function world({
             broken.push(`${stageId} of ${owner} sent to ${ownerOf(id)}`);
           }
         }
-        sentBodies.push(sent);
+        const nth = sentBodies.push(sent);
         return request<SaveAnswer>(
           "save",
           (parent) => {
@@ -220,6 +250,10 @@ function world({
             );
             mine.results = merge(mine.results, got);
             mine.player = sent.player ?? mine.player;
+            if (sent.player) {
+              overtaken ||= nth < chosen;
+              chosen = nth;
+            }
             // Whether the answer arrives or not.
             for (const stage of Object.keys(got)) {
               origin.set(stage, parent);
@@ -256,16 +290,19 @@ function world({
       setItem(key: string, value: string) {
         if (key === KEY) {
           const before = read();
-          const joins = before.profileId === null ? read(value).profileId : null;
-          if (
-            joins &&
-            count(before.progress) > 0 &&
-            count(told.get(joins as ProfileId) ?? {}) > 0
-          ) {
-            broken.push("a guest's stars joined to an account with stars");
+          const after = read(value);
+          const joins = before.profileId === after.profileId ? null : after.profileId;
+          const theirs = told.get(joins as ProfileId) ?? {};
+          // Another account's save, or better stars of a guest than the account's.
+          const asks =
+            before.profileId !== null ||
+            (count(theirs) > 0 && count(raises(before.progress, theirs)) > 0);
+          if (joins && asks && !tab.yes) {
+            broken.push("joined without the parent's answer");
           }
+          checkWrite(before, after, tab.yes);
         }
-        storage.setItem(key, value);
+        items.set(key, value);
       },
     };
     const mark = createMark(() => mine);
@@ -284,13 +321,26 @@ function world({
       save,
       online: () => state.online,
       leave: () => {},
+      askWhose: (asked) => {
+        tab.waits = asked;
+      },
     });
+    // The parent answers what the card shows now.
+    const answer = (which: Yes["which"]) => {
+      flush();
+      const view = account.view();
+      if (tab.yes || !account.question() || view?.show !== "signedIn") {
+        return undefined;
+      }
+      tab.yes = { which, parent: view.email.startsWith("A") ? "A" : "B", save: read() };
+      return account[which]().finally(() => (tab.yes = undefined));
+    };
     const start = () => {
       if (save.latest().profileId !== null || mark.has()) {
         void account.sync();
       }
     };
-    return Object.assign(tab, { save, mark, account, start });
+    return Object.assign(tab, { save, mark, account, start, answer });
   }
 
   let tab = openTab();
@@ -351,6 +401,10 @@ function world({
     otherOut: () => void other.account.signOut(),
     inA: () => google("A"),
     inB: () => google("B"),
+    combine: () => void tab.answer("combine"),
+    useAccount: () => void tab.answer("useAccount"),
+    // The card is closed before an answer: the game has nothing to do.
+    close: () => {},
     // A star from another phone.
     elsewhere: () => {
       const stage = newStage();
@@ -369,6 +423,12 @@ function world({
         if (owner) {
           broken.push(`${stage} of ${owner} stays in a guest's save`);
         }
+      }
+    }
+    flush();
+    for (const it of [tab, other]) {
+      if (it.waits !== (it.account.question() !== undefined)) {
+        broken.push("a card may come by itself without a question, or a question has none");
       }
     }
     expect(broken).toEqual([]);
@@ -404,17 +464,27 @@ function world({
     const device = read();
     const parent = session();
     if (parent && items.has(ACCOUNT_KEY) && !state.consentNeeded) {
-      const held =
-        device.profileId === null &&
-        count(device.progress) > 0 &&
-        count(accounts[parent].results) > 0;
-      if (!held && (device.profileId === null || device.profileId === IDS[parent])) {
+      const theirs = accounts[parent].results;
+      const asks =
+        device.profileId === null
+          ? count(theirs) > 0 && count(raises(device.progress, theirs)) > 0
+          : device.profileId !== IDS[parent];
+      flush();
+      if (asks) {
+        // Left as it is, with the question and its numbers.
+        expect(tab.account.question()).toEqual({
+          from: device.profileId === null ? "guest" : "other",
+          here: starsOf(device.progress),
+          there: starsOf(theirs),
+        } satisfies Question);
+      } else {
+        expect(tab.account.question()).toBeUndefined();
         expect(device.profileId).toBe(IDS[parent]);
-        expect(raises(device.progress, accounts[parent].results)).toEqual({});
+        expect(raises(device.progress, theirs)).toEqual({});
         expect(device.playerToSend).toBeUndefined();
-        const theirs = accounts[parent].player;
-        if (device.player && theirs) {
-          expect(device.player).toBe(theirs);
+        const player = accounts[parent].player;
+        if (device.player && player && !overtaken) {
+          expect(device.player).toBe(player);
         }
       }
     }
@@ -461,6 +531,8 @@ const EVENTS = [
   "inA",
   "inB",
   "elsewhere",
+  "combine",
+  "useAccount",
 ] as const;
 
 const one: Progress = { "1-1": STAR };
@@ -470,6 +542,20 @@ const STARTS: Record<string, Start> = {
   guest: { save: { progress: one } },
   "guest, stars on both sides": { save: { progress: one }, account: { "1-2": STAR } },
   "guest without stars": { account: one, choice: "tala" },
+  "another account's save": {
+    save: { profileId: IDS.B, progress: one, player: "bimo" },
+    account: { "1-2": STAR },
+  },
+  "another account's save, for an account without stars": {
+    save: { profileId: IDS.B, progress: one, player: "bimo" },
+  },
+  "guest, asked": { save: { progress: one }, account: { "1-2": STAR }, asked: true },
+  "another account's save, asked": {
+    save: { profileId: IDS.B, progress: one, player: "bimo" },
+    account: { "1-2": STAR },
+    choice: "tala",
+    asked: true,
+  },
 };
 
 describe("no star is lost, lowered or sent to another profile", () => {
@@ -481,6 +567,9 @@ describe("no star is lost, lowered or sent to another profile", () => {
             const it = world(start);
             it.tab().start();
             await settle();
+            if (start.asked) {
+              await it.release();
+            }
             const order = [first, second, ...(third ? [third] : [])];
             try {
               for (const event of order) {
@@ -498,7 +587,12 @@ describe("no star is lost, lowered or sent to another profile", () => {
 
   test("random runs of 40 events, seeds 1 to 1500", async () => {
     // The answers more often, so that a run gets somewhere.
-    const pool = [...EVENTS, "ok", "ok", "ok", "ok", "ok", "late", "shift", "out", "inA"] as const;
+    const pool = [
+      ...EVENTS,
+      "close",
+      ...(["ok", "ok", "ok", "ok", "ok", "late", "shift", "out", "inA"] as const),
+      ...(["combine", "combine", "useAccount", "useAccount"] as const),
+    ] as const;
     const starts = Object.values(STARTS);
     for (let seed = 1; seed <= 1500; seed++) {
       const draw = createRandom(seed, 0);
@@ -648,13 +742,6 @@ describe("sending", () => {
       expect(it.accounts.A.results).toEqual({ "1-2": STAR });
       expect(it.log).not.toContain("save");
     }
-  });
-
-  test("the same with stars that the account has too: they are not better, and stay", async () => {
-    const it = world({ save: { progress: one }, account: one });
-    const before = it.storage.items.get(KEY);
-    await it.drain();
-    expect(it.storage.items.get(KEY)).toBe(before);
   });
 
   test("without the consent nothing is sent", async () => {
@@ -854,6 +941,367 @@ describe("sending", () => {
     expect(it.device().progress["1-2"]).toEqual(STAR);
     expect(it.device().profileId).toBe(IDS.A);
     expect(it.storage.items.has(ACCOUNT_KEY)).toBe(true);
+  });
+});
+
+// System design section 5, "Join device progress with account progress".
+describe("whose stars they are", () => {
+  const GOLD: Best = { stars: 3, gold: true };
+  // The device has a better star than the account: 2 stars here, 5 there.
+  const SAVE: Partial<SaveData> = {
+    player: "bimo",
+    progress: one,
+    failsInARow: { "1-2": 2 },
+    seen: ["market"],
+    settings: { timer: false, sound: false, music: true },
+  };
+  const ACCOUNT: Progress = { "1-2": GOLD, "1-3": STAR };
+  const GUEST = { from: "guest", here: 2, there: 5 } as const;
+
+  // After the start of the game, with the account heard.
+  const started = async (start: Start = {}) => {
+    const it = world({ save: SAVE, account: ACCOUNT, choice: "tala", ...start });
+    it.tab().start();
+    await settle();
+    await it.release();
+    return it;
+  };
+  const question = (it: Awaited<ReturnType<typeof started>>) => {
+    flush();
+    return it.tab().account.question();
+  };
+  // Both sides as they are now, byte for byte.
+  const sides = (it: Awaited<ReturnType<typeof started>>) =>
+    JSON.stringify([[...it.storage.items], it.accounts]);
+  const answer = async (
+    it: Awaited<ReturnType<typeof started>>,
+    which: "combine" | "useAccount",
+    mode: Mode = "ok",
+  ) => {
+    const done = it.tab().answer(which);
+    await settle();
+    await it.release(mode);
+    return done;
+  };
+
+  test("none better on the device: takes the account's, and asks nothing", async () => {
+    const it = await started({
+      save: { progress: one },
+      account: { "1-1": GOLD, "1-2": STAR },
+      choice: null,
+    });
+    expect(question(it)).toBeUndefined();
+    expect(it.tab().waits).toBe(false);
+    expect(it.device()).toMatchObject({
+      profileId: IDS.A,
+      progress: { "1-1": GOLD, "1-2": STAR },
+    });
+    expect(it.log).toEqual(["me"]);
+  });
+
+  test("better on the device: asks, and writes and sends nothing", async () => {
+    const it = world({ save: SAVE, account: ACCOUNT, choice: "tala" });
+    const before = sides(it);
+    await it.drain();
+    expect(question(it)).toEqual(GUEST);
+    expect(it.tab().waits).toBe(true);
+    expect(sides(it)).toBe(before);
+    expect(it.log).not.toContain("save");
+  });
+
+  test("a save of another account is asked about, also with no stars on either side", async () => {
+    for (const progress of [one, {}]) {
+      for (const account of [{ "1-2": STAR }, {}]) {
+        const it = world({ save: { profileId: IDS.B, progress }, account });
+        const before = sides(it);
+        await it.drain();
+        expect(question(it)).toEqual({
+          from: "other",
+          here: count(progress) * 2,
+          there: count(account) * 2,
+        });
+        expect(it.tab().waits).toBe(true);
+        expect(sides(it)).toBe(before);
+        expect(it.log).not.toContain("save");
+      }
+    }
+  });
+
+  test("Combine: joined here first, then sent, and both sides have the best", async () => {
+    const it = await started();
+    await answer(it, "combine");
+    const best = { ...ACCOUNT, ...one };
+    // Before the Worker has answered, and so also when it never does.
+    expect(it.device()).toMatchObject({
+      profileId: IDS.A,
+      progress: best,
+      player: "bimo",
+      playerToSend: true,
+    });
+    expect(question(it)).toBeUndefined();
+    await it.release();
+    expect(it.accounts.A).toEqual({ player: "bimo", results: best });
+    expect(it.device().progress).toEqual(best);
+    expect(it.device().playerToSend).toBeUndefined();
+  });
+
+  test("Combine of another account's save: its choice goes too, and that account keeps its own", async () => {
+    const it = await started({ save: { ...SAVE, profileId: IDS.B } });
+    it.accounts.B.results = one;
+    await answer(it, "combine");
+    await it.release();
+    expect(it.accounts.A).toEqual({ player: "bimo", results: { ...ACCOUNT, ...one } });
+    expect(it.accounts.B).toEqual({ player: null, results: one });
+    expect(it.device()).toMatchObject({ profileId: IDS.A, player: "bimo" });
+  });
+
+  test("Pakai akun: the child's part goes and the account's comes, in one write", async () => {
+    for (const profileId of [null, IDS.B]) {
+      const it = await started({ save: { ...SAVE, profileId } });
+      it.storage.items.set(BROKEN_KEY, "{");
+      const { items } = it.storage;
+      const set = items.set.bind(items);
+      const writes: Array<string> = [];
+      items.set = (key, value) => {
+        writes.push(key);
+        return set(key, value);
+      };
+      await answer(it, "useAccount");
+      expect(writes.filter((key) => key === KEY)).toEqual([KEY]);
+      expect(it.device()).toEqual({
+        ...fresh(),
+        settings: SAVE.settings!,
+        profileId: IDS.A,
+        player: "tala",
+        progress: ACCOUNT,
+      });
+      expect(items.has(BROKEN_KEY)).toBe(false);
+      expect(question(it)).toBeUndefined();
+      // The choice that went is never sent.
+      await it.drain();
+      expect(it.log).not.toContain("save");
+      expect(it.accounts.A).toEqual({ player: "tala", results: ACCOUNT });
+    }
+  });
+
+  test("Pakai akun of an account without a choice or a star clears the choice", async () => {
+    const it = await started({ save: { ...SAVE, profileId: IDS.B }, account: {}, choice: null });
+    await answer(it, "useAccount");
+    await it.drain();
+    expect(it.device()).toMatchObject({ profileId: IDS.A, progress: {}, player: null });
+    expect(it.device().playerToSend).toBeUndefined();
+    expect(it.accounts.A).toEqual({ player: null, results: {} });
+  });
+
+  test("closed before an answer: neither side changes, and it is still there at the next start", async () => {
+    const it = await started();
+    const before = sides(it);
+    // The card is closed and opened again, and the internet returns.
+    void it.tab().account.look();
+    await settle();
+    await it.release();
+    await it.step("online");
+    await it.release();
+    expect(question(it)).toEqual(GUEST);
+    expect(sides(it)).toBe(before);
+    // New numbers too.
+    it.tab().save.finishShift("1-4", outcome);
+    await settle();
+    await it.release();
+    expect(question(it)).toEqual({ ...GUEST, here: 4 });
+
+    await it.step("reload");
+    await it.release();
+    expect(question(it)).toEqual({ ...GUEST, here: 4 });
+    expect(it.tab().waits).toBe(true);
+    expect(it.accounts.A.results).toEqual(ACCOUNT);
+    expect(it.device().profileId).toBeNull();
+  });
+
+  // The card that would come by itself waits for a map, or is still downloading.
+  test("a session that ends before the card is up: the store takes the question back", async () => {
+    const it = await started();
+    expect(it.tab().waits).toBe(true);
+    it.expire();
+    // The shift ends.
+    await it.step("shift");
+    while (it.pending.length > 0) {
+      await it.release();
+    }
+    expect(question(it)).toBeUndefined();
+    expect(it.tab().waits).toBe(false);
+  });
+
+  test("another tab that answers before the card is up: the store takes the question back", async () => {
+    const it = await started();
+    expect(it.tab().waits).toBe(true);
+    await it.step("card");
+    void it.other.account.look();
+    await settle();
+    while (it.pending.length > 0) {
+      await it.release();
+    }
+    void it.other.answer("combine");
+    await settle();
+    while (it.pending.length > 0) {
+      await it.release();
+    }
+    await it.step("shift");
+    while (it.pending.length > 0) {
+      await it.release();
+    }
+    expect(question(it)).toBeUndefined();
+    expect(it.tab().waits).toBe(false);
+  });
+
+  test("the same numbers keep the same question, so that the card does not start over", async () => {
+    const it = await started();
+    const shown = question(it);
+    await it.step("online");
+    await it.release();
+    expect(question(it)).toBe(shown);
+  });
+
+  for (const which of ["combine", "useAccount"] as const) {
+    test(`${which}: a star from another tab since asks again, with the new numbers`, async () => {
+      const it = await started();
+      it.other.save.finishShift("1-4", outcome);
+      await settle();
+      // The other tab's question of the server, and then this tab's.
+      while (it.pending.length > 0) {
+        await it.release();
+      }
+      await answer(it, which);
+      expect(it.device()).toMatchObject({ profileId: null, progress: { ...one, "1-4": STAR } });
+      expect(it.accounts.A.results).toEqual(ACCOUNT);
+      expect(question(it)).toEqual({ ...GUEST, here: 4 });
+    });
+
+    test(`${which}: stars from another phone since ask again, with the new numbers`, async () => {
+      const it = await started();
+      await it.step("elsewhere");
+      const theirs = it.accounts.A.results;
+      await answer(it, which);
+      expect(it.device()).toMatchObject({ profileId: null, progress: one });
+      expect(it.accounts.A.results).toEqual(theirs);
+      expect(question(it)).toEqual({ ...GUEST, there: 7 });
+    });
+
+    test(`${which}: another parent who signed in since gets nothing removed`, async () => {
+      // Also one whose account has the very same stars.
+      for (const theirs of [{ "1-4": STAR }, ACCOUNT]) {
+        const it = await started();
+        it.accounts.B.results = theirs;
+        it.signIn("B");
+        await answer(it, which);
+        expect(it.device()).toMatchObject({ profileId: null, progress: one });
+        expect(it.accounts.A.results).toEqual(ACCOUNT);
+        expect(it.accounts.B.results).toEqual(theirs);
+        expect(question(it)).toEqual({ ...GUEST, there: starsOf(theirs) });
+        expect(it.tab().account.view()).toMatchObject({ email: "B@dev.test" });
+      }
+    });
+
+    test(`${which}: after a sign-out elsewhere the question goes, and nothing changes`, async () => {
+      const it = await started();
+      const before = it.storage.items.get(KEY);
+      it.expire();
+      await answer(it, which);
+      expect(it.storage.items.get(KEY)).toBe(before);
+      expect(question(it)).toBeUndefined();
+      expect(it.tab().account.view()).toEqual({ show: "signedOut" });
+    });
+
+    test(`${which}: Keluar while it is on its way removes nothing`, async () => {
+      const it = await started();
+      const before = it.storage.items.get(KEY);
+      const done = it.tab().answer(which);
+      const leaving = it.tab().account.signOut();
+      await settle();
+      while (it.pending.length > 0) {
+        await it.release();
+      }
+      await Promise.all([done, leaving]);
+      expect(it.storage.items.get(KEY)).toBe(before);
+      expect(it.accounts.A.results).toEqual(ACCOUNT);
+      expect(question(it)).toBeUndefined();
+    });
+
+    test(`${which}: without internet or with a failing server the save stays as it was`, async () => {
+      for (const mode of ["offline", "unavailable", "lost"] as const) {
+        const it = await started();
+        const before = sides(it);
+        expect(await answer(it, which, mode)).toBe(mode === "lost" ? "offline" : mode);
+        expect(sides(it)).toBe(before);
+        expect(question(it)).toEqual(GUEST);
+      }
+      const off = await started();
+      off.state.online = false;
+      expect(await off.tab().answer(which)).toBe("offline");
+      expect(off.log).toEqual(["me"]);
+    });
+  }
+
+  test("a server that fails after Combine leaves the save completely joined", async () => {
+    for (const mode of ["offline", "unavailable", "lost"] as const) {
+      const it = await started();
+      await answer(it, "combine");
+      await it.release(mode);
+      expect(it.device()).toMatchObject({ profileId: IDS.A, progress: { ...ACCOUNT, ...one } });
+      void it.tab().account.sync();
+      await settle();
+      while (it.pending.length > 0) {
+        await it.release();
+      }
+      expect(it.accounts.A.results).toEqual({ ...ACCOUNT, ...one });
+    }
+  });
+
+  test("a lost answer after Combine, then another parent: asked, and gets nothing", async () => {
+    const it = await started();
+    await answer(it, "combine");
+    await it.release("lost");
+    it.expire();
+    await it.step("inB");
+    await it.release();
+    expect(question(it)).toEqual({ from: "other", here: 7, there: 0 });
+    expect(it.accounts.B.results).toEqual({});
+  });
+
+  test("two taps are one answer", async () => {
+    const it = await started();
+    const first = it.tab().account.combine();
+    const second = it.tab().account.useAccount();
+    expect(second).toBe(first);
+    flush();
+    expect(it.tab().account.sending()).toBe("combine");
+    await settle();
+    expect(it.log).toEqual(["me", "me"]);
+  });
+
+  test("before the consent there is no question", async () => {
+    const it = await started({ consentNeeded: true });
+    expect(question(it)).toBeUndefined();
+    expect(it.tab().waits).toBe(false);
+  });
+
+  test("a sign-out elsewhere clears for good, also for a pass that an answer overtook", async () => {
+    const it = await started();
+    // A pass that waits for the server, and an answer that asks after it.
+    void it.tab().account.sync();
+    const done = it.tab().answer("useAccount");
+    await settle();
+    await it.release("ok", 1);
+    await done;
+    const leaving = it.other.account.signOut();
+    await settle();
+    await it.release("ok", 1);
+    await it.release("ok", 1);
+    await leaving;
+    expect(it.device()).toMatchObject({ profileId: null, progress: {} });
+    await it.release();
+    expect(it.device()).toMatchObject({ profileId: null, progress: {} });
+    it.check();
   });
 });
 

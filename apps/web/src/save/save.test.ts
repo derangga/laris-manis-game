@@ -532,3 +532,39 @@ test("a guest's written stars stay when the storage is emptied, damaged or full 
     expect(Object.keys(read(createSave(() => storage)).data.progress)).toEqual(["1-1", "1-2"]);
   }
 });
+
+test("replace takes the account's only over the save that was shown", () => {
+  const one = { "1-2": { stars: 1, gold: false } } as const;
+  const theirs = { profileId: "q", player: null, progress: one };
+  const passed = { "1-1": { stars: 2, gold: false } } as const;
+  const shown = { ...fresh(), progress: passed };
+
+  // A star that another instance earned since, and a save that another joined meanwhile.
+  const more = { ...passed, "1-3": { stars: 1, gold: false } };
+  for (const since of [
+    { progress: more },
+    { progress: {} },
+    { profileId: "p", progress: passed },
+  ]) {
+    const storage = fake(stored(since));
+    storage.items.set(BROKEN_KEY, "{");
+    const save = createSave(() => storage);
+    const before = storage.items.get(KEY);
+    save.replace(shown, theirs);
+    expect(JSON.parse(storage.items.get(KEY)!)).toEqual(JSON.parse(before!));
+    expect(storage.items.has(BROKEN_KEY)).toBe(true);
+  }
+
+  // Full storage: the old save is still stored, and so is its copy. The game goes on with the new one,
+  // which the next write stores.
+  const storage = fake(stored({ progress: passed }));
+  storage.items.set(BROKEN_KEY, "{");
+  const save = createSave(() => storage);
+  storage.full = true;
+  save.replace(shown, theirs);
+  expect(read(save).data).toMatchObject(theirs);
+  expect(storage.items.has(BROKEN_KEY)).toBe(true);
+  storage.full = false;
+  save.setSettings({ sound: false });
+  expect(read(createSave(() => storage)).data).toMatchObject(theirs);
+});

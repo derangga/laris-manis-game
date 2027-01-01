@@ -1123,6 +1123,391 @@ test.describe("signing in", () => {
     }
   });
 
+  test.describe("whose stars they are", () => {
+    const SAME = "Apakah ini bintang anak yang sama?";
+    const SURE = "Hapus bintang di HP ini?";
+    const OTHER = "Bintang di HP ini berasal dari akun lain.";
+    // 5 stars, none of them on the stage of SAVE, which has 3.
+    const RESULTS = [
+      { stageId: "1-2", stars: 3, gold: true },
+      { stageId: "1-3", stars: 2, gold: false },
+    ];
+    const question = (page: Page) => card(page).getByRole("group", { name: SAME });
+    // One side of the question, by its words.
+    const side = (page: Page, where: string) =>
+      card(page).locator(".whose-sides > div").filter({ hasText: where }).locator("dd");
+    const openCard = async (page: Page) => {
+      await tap(page, "Pengaturan");
+      await tap(page, "Untuk orang tua");
+    };
+    // A parent whose account has stars, and a device with `save`, at the start of the game.
+    const start = async (
+      page: Page,
+      baseURL: string,
+      { save = SAVE, results = RESULTS, name = newName() } = {},
+    ) => {
+      await seed(page, { mark: true, save });
+      await devSignIn(page, baseURL, name);
+      const me: { profile: { id: string } } = await (await page.request.get("/api/me")).json();
+      const sent = await page.request.put(`/api/profiles/${me.profile.id}/progress`, {
+        data: { player: "bimo", results },
+        headers: { origin: baseURL },
+      });
+      expect(sent.status()).toBe(200);
+      await page.goto("/");
+    };
+
+    test("Gabungkan: the card comes by itself, and both sides get the best of both", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await expect(question(page)).toBeVisible();
+      await expect(side(page, "Di HP ini")).toHaveText("3 bintang");
+      await expect(side(page, "Di akun Anda")).toHaveText("5 bintang");
+      // The wrong account can still be left.
+      await expect(button(page, "Keluar")).toBeVisible();
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+      expect(await inAccount(page)).toEqual(["1-2", "1-3"]);
+
+      await tap(page, "Gabungkan");
+      await expect(question(page)).toHaveCount(0);
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      await expect.poll(() => inAccount(page)).toEqual(["1-1", "1-2", "1-3"]);
+      await joined(page);
+      expect(Object.keys((await savedOf(page)).progress).sort()).toEqual(["1-1", "1-2", "1-3"]);
+      // A guest's choice goes with the stars.
+      expect((await savedOf(page)).player).toBe("tala");
+    });
+
+    test("Pakai akun: asks once more, going back changes nothing, then takes the account's", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await page.evaluate(() => localStorage.setItem("larismanis.save.broken", "{"));
+      await tap(page, "Pakai akun");
+      await expect(says(page, SURE)).toBeVisible();
+      await expect(says(page, "3 bintang di HP ini akan dihapus")).toBeVisible();
+      // Read first: the button that removes is not the one with the focus, nor the first.
+      await expect(card(page).locator(".whose")).toBeFocused();
+      await expect(card(page).locator(".whose-buttons button")).toHaveText([
+        "Jangan hapus",
+        "Hapus bintang",
+      ]);
+      await tap(page, "Jangan hapus");
+      await expect(question(page)).toBeVisible();
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+
+      await tap(page, "Pakai akun");
+      // A second tap on the same spot, at once, removes nothing.
+      await button(page, "Hapus bintang").tap();
+      await expect(says(page, SURE)).toBeVisible();
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+      await tap(page, "Hapus bintang");
+      await expect(question(page)).toHaveCount(0);
+      await expect(says(page, SURE)).toHaveCount(0);
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      expect(await savedOf(page)).toEqual({
+        ...CLEARED,
+        player: "bimo",
+        progress: { "1-2": { stars: 3, gold: true }, "1-3": { stars: 2, gold: false } },
+        profileId: expect.any(String),
+      });
+      expect(await page.evaluate(() => localStorage.getItem("larismanis.save.broken"))).toBeNull();
+      expect(await inAccount(page)).toEqual(["1-2", "1-3"]);
+    });
+
+    test("new numbers take the second question back, and the focus stays on the card", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await tap(page, "Pakai akun");
+      await expect(says(page, SURE)).toBeVisible();
+      await button(page, "Hapus bintang").focus();
+      // Another tab earns a star, and then the internet returns.
+      await anotherStar(page);
+      await online(page);
+      await expect(question(page)).toBeFocused();
+      await expect(side(page, "Di HP ini")).toHaveText("4 bintang");
+      await expect(says(page, SURE)).toHaveCount(0);
+    });
+
+    // A star that another tab earned.
+    const anotherStar = (page: Page) =>
+      page.evaluate(() => {
+        const save = JSON.parse(localStorage.getItem("larismanis.save")!);
+        save.progress["1-4"] = { stars: 1, gold: false };
+        localStorage.setItem("larismanis.save", JSON.stringify(save));
+      });
+    const online = (page: Page) => page.evaluate(() => dispatchEvent(new Event("online")));
+    // The session ends, and the game hears of it. A guest then has no question.
+    const sessionEnds = async (page: Page) => {
+      await page.context().clearCookies();
+      const heard = page.waitForResponse("**/api/me");
+      await online(page);
+      await heard;
+      await expect.poll(async () => (await stored(page)).mark).toBeNull();
+    };
+
+    test("a question that goes by itself leaves the focus on the card", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await expect(question(page)).toBeVisible();
+      await button(page, "Gabungkan").focus();
+      await sessionEnds(page);
+      await expect(question(page)).toHaveCount(0);
+      await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+    });
+
+    test("an answer to numbers that changed keeps the focus on the question", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await expect(question(page)).toBeVisible();
+      await page.clock.runFor(700);
+      await anotherStar(page);
+      await button(page, "Gabungkan").focus();
+      await page.keyboard.press("Enter");
+      await expect(side(page, "Di HP ini")).toHaveText("4 bintang");
+      await expect(question(page)).toBeFocused();
+      expect((await savedOf(page)).profileId).toBeNull();
+    });
+
+    test("no card comes for a question that went while a shift ran", async ({ page, baseURL }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/me", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const asked = page.waitForRequest("**/api/me");
+      await start(page, baseURL!);
+      await asked;
+      await tap(page, "Main");
+      await tapWhenReady(page, page.getByRole("button", { name: /^Warung 1-2/ }));
+      await tap(page, "Mulai");
+      await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+      const answered = page.waitForResponse("**/api/me");
+      release();
+      await answered;
+      await page.waitForTimeout(500);
+      await sessionEnds(page);
+
+      await tap(page, "Jeda");
+      await tap(page, "Peta");
+      await expect(button(page, "Pengaturan")).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    test("no card comes for a question that went while the card downloaded", async ({
+      page,
+      baseURL,
+    }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/assets/AccountCard-*.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const asked = page.waitForRequest("**/assets/AccountCard-*.js");
+      await start(page, baseURL!);
+      await asked;
+      await sessionEnds(page);
+      const loaded = page.waitForResponse("**/assets/AccountCard-*.js");
+      release();
+      await loaded;
+      await page.waitForTimeout(500);
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    });
+
+    test("another account's save is asked about, also for an account without stars", async ({
+      page,
+      baseURL,
+    }) => {
+      await seed(page, { mark: true, save: JOINED });
+      await devSignIn(page, baseURL!, newName());
+      await page.goto("/");
+      await expect(says(page, OTHER)).toBeVisible();
+      await expect(side(page, "Di HP ini")).toHaveText("3 bintang");
+      await expect(side(page, "Di akun Anda")).toHaveText("0 bintang");
+      expect(await stored(page)).toEqual({ save: JOINED, mark: "1" });
+      expect(await inAccount(page)).toEqual([]);
+
+      await tap(page, "Gabungkan");
+      await expect.poll(() => inAccount(page)).toEqual(["1-1"]);
+      await joined(page);
+      expect((await savedOf(page)).profileId).not.toBe("p1");
+    });
+
+    test("reloaded or closed: nothing changes, and after a close it stays away", async ({
+      page,
+      baseURL,
+    }) => {
+      await start(page, baseURL!);
+      await expect(question(page)).toBeVisible();
+      await page.reload();
+      await expect(question(page)).toBeVisible();
+
+      await closeCard(page);
+      await tap(page, "Main");
+      // The scene before the map is not one for a child who has a star.
+      await expect(button(page, "Pengaturan")).toBeVisible();
+      await page.evaluate(() => dispatchEvent(new Event("online")));
+      await page.waitForTimeout(500);
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+      expect(await inAccount(page)).toEqual(["1-2", "1-3"]);
+      await openCard(page);
+      await expect(question(page)).toBeVisible();
+    });
+
+    test("an answer that comes during a shift waits for the map", async ({ page, baseURL }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/me", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const asked = page.waitForRequest("**/api/me");
+      // Not page.request, which the route does not hold.
+      await start(page, baseURL!);
+      await asked;
+      await tap(page, "Main");
+      await tapWhenReady(page, page.getByRole("button", { name: /^Warung 1-2/ }));
+      await tap(page, "Mulai");
+      await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+      const answered = page.waitForResponse("**/api/me");
+      release();
+      await answered;
+      await page.waitForTimeout(500);
+      await page.clock.runFor(2000);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await tap(page, "Jeda");
+      await tap(page, "Peta");
+      await expect(question(page)).toBeVisible();
+    });
+
+    test("a tap while the card downloads does not give it up", async ({ page, baseURL }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/assets/AccountCard-*.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const asked = page.waitForRequest("**/assets/AccountCard-*.js");
+      await start(page, baseURL!);
+      await asked;
+      await tap(page, "Main");
+      await expect(button(page, "Pengaturan")).toBeVisible();
+      release();
+      await expect(question(page)).toBeVisible();
+    });
+
+    test("with the keyboard: both questions, and the focus stays on the card", async ({
+      page,
+      browserName,
+      baseURL,
+    }) => {
+      const key = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      await start(page, baseURL!);
+      await expect(question(page)).toBeVisible();
+      await page.clock.runFor(700);
+      const focused = card(page).locator(":focus");
+      const next = async (name: string) => {
+        await page.keyboard.press(key);
+        await expect(focused).toHaveAccessibleName(name);
+        await expect(focused).toHaveCSS("outline-style", "solid");
+      };
+      await card(page).getByRole("button", { name: "Tutup" }).focus();
+      await next("Keluar");
+      await next("Gabungkan");
+      await next("Pakai akun");
+      await page.keyboard.press("Enter");
+      await expect(says(page, SURE)).toBeVisible();
+      await expect(card(page).locator(".whose")).toBeFocused();
+      await page.clock.runFor(700);
+      await next("Jangan hapus");
+      await next("Hapus bintang");
+      await page.keyboard.press(key);
+      expect(
+        await page.evaluate(() => {
+          const at = document.activeElement;
+          return at === document.body || !!at?.closest("dialog.account");
+        }),
+      ).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(card(page)).toHaveCount(0);
+      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    });
+
+    // The last two are upright, where the game is drawn sideways.
+    for (const [width, height] of [
+      [640, 360],
+      [667, 331],
+      [844, 390],
+      [1024, 768],
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      test(`both questions fit at ${width} x ${height}`, async ({ page, baseURL }) => {
+        await page.setViewportSize({ width, height });
+        // A phone that cannot lock landscape, as iPhone Safari.
+        await page.addInitScript(() => {
+          Object.assign(Element.prototype, { requestFullscreen: undefined });
+          Object.defineProperty(ScreenOrientation.prototype, "lock", {
+            configurable: true,
+            value: undefined,
+          });
+        });
+        // The tallest: a long email, and the line about another account.
+        await start(page, baseURL!, { save: JOINED, name: `${newName()}.${newName()}` });
+        if (height > width) {
+          await tapWhenReady(page, page.getByRole("dialog").getByRole("button", { name: "Main" }));
+        }
+        await expect(says(page, OTHER)).toBeVisible();
+        const fits = async () => {
+          await page.clock.runFor(1000);
+          // Every button on the screen and tappable, and so all that lies between them too.
+          await expect.poll(() => cardFaults(page)).toEqual([]);
+          expect(
+            await card(page).evaluate((dialog) =>
+              // The parts with words. The buttons have tap areas that reach past them.
+              [...dialog.querySelectorAll("h2, h3, p, dt, dd, span, .lm-button")].flatMap((one) =>
+                one.clientWidth > 0 && one.scrollWidth > one.clientWidth + 1
+                  ? [one.outerHTML.slice(0, 80)]
+                  : [],
+              ),
+            ),
+          ).toEqual([]);
+          const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
+          expect(violations).toEqual([]);
+        };
+        await fits();
+        await tap(page, "Pakai akun");
+        await expect(says(page, SURE)).toBeVisible();
+        await fits();
+      });
+    }
+  });
+
   test.describe("inside another app", () => {
     test.use({
       userAgent:

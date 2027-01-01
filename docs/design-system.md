@@ -149,6 +149,7 @@ Made on 31 December 2026. The rules are in the [system design](system-design.md)
 - In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**.
 - One account has one save. There is no nickname, no picture and no "who is playing".
 - After sign-in comes the consent screen. The question about the stars, with the number on each side, comes only when the system design asks for it.
+- On that question and on the one before removing, the button that removes nothing is the big one and comes first. The button that removes is quieter and comes after it, unlike the other screens, where the quieter one is at the left.
 
 ## Accounts, co-op and World 1 additions
 

@@ -2,7 +2,7 @@ import type { Best, Progress } from "@laris/game/progress";
 import { expect, test } from "bun:test";
 import { fresh } from "../save/check";
 import type { SaveData } from "../save/check";
-import { bothHaveStars, joinOf, toSend } from "./join";
+import { joinOf, toSend } from "./join";
 
 const one: Best = { stars: 1, gold: false };
 const two: Best = { stars: 2, gold: false };
@@ -33,8 +33,6 @@ test("stars on both sides, none better on the device: takes the account's", () =
   const theirs = cloud({ "1-1": two, "1-2": one });
   for (const progress of [{ "1-1": one }, { "1-1": two }, { "1-2": one }]) {
     expect(joinOf(save({ progress }), theirs)).toBe("take");
-    // Until #172 asks, a pass changes nothing here.
-    expect(bothHaveStars(save({ progress }), theirs)).toBe(true);
   }
 });
 

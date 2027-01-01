@@ -1,11 +1,14 @@
 // What this device knows of the parent's account, what the answers of the API change in it, and what
 // goes between the save and the account (system design, section 5).
+import { starsOf } from "@laris/game/progress";
 import type { Cloud, Profile, SignInResult } from "@laris/protocol/api";
 import type { ProfileId } from "@laris/protocol/ids";
 import { createSignal } from "solid-js";
+import type { SaveData } from "../save/check";
+import { sameStars } from "../save/save";
 import type { createSave } from "../save/save";
 import type { Account, AccountApi, Trouble } from "./client";
-import { bothHaveStars, joinOf, toSend } from "./join";
+import { joinOf, toSend } from "./join";
 import type { Mark } from "./mark";
 
 // Who is signed in, which the card shows.
@@ -17,16 +20,29 @@ export type Known =
 
 export type View = Known | { readonly show: Trouble };
 
-// What came of an answer to the consent text, if the parent has to hear of it. "newer": the text of
+// What came of an answer on the card, if the parent has to hear of it. "newer": the consent text of
 // this build is out of date.
 export type Answered = Trouble | "newer" | undefined;
 
+// The answers of the card: to the consent text, and to whose stars they are.
+export type Sending = "agree" | "decline" | "combine" | "account";
+
+// Whose stars these are, which only the parent can say: the stars on each side. "other": the save
+// came from another account.
+export type Question = {
+  readonly from: "guest" | "other";
+  readonly here: number;
+  readonly there: number;
+};
+
 type Device = {
   readonly mark: Mark;
-  readonly save: Pick<ReturnType<typeof createSave>, "latest" | "join" | "clearChild">;
+  readonly save: Pick<ReturnType<typeof createSave>, "latest" | "join" | "replace" | "clearChild">;
   readonly online: () => boolean;
   // To Google, as a whole page.
   readonly leave: () => void;
+  // There is a question now, or there is none. The card may come by itself for it.
+  readonly askWhose: (asked: boolean) => void;
 };
 
 // What stopped a pass, if anything did.
@@ -37,6 +53,16 @@ const cloudOf = (profileId: ProfileId, { player, results }: typeof Cloud.Type) =
   player,
   progress: Object.fromEntries(results.map(({ stageId, ...best }) => [stageId, best])),
 });
+
+// A save and an account that a question is about.
+type Sides = { readonly data: SaveData; readonly account: ReturnType<typeof cloudOf> };
+
+// Whether both are still what a question showed.
+const same = (a: Sides, b: Sides) =>
+  a.data.profileId === b.data.profileId &&
+  a.account.profileId === b.account.profileId &&
+  sameStars(a.data.progress, b.data.progress) &&
+  sameStars(a.account.progress, b.account.progress);
 
 const signedIn = ({ email, consentNeeded }: Account): Known => ({
   show: "signedIn",
@@ -51,6 +77,9 @@ export function createAccount(api: AccountApi, device: Device) {
   let looking: Promise<View> | undefined;
   let leaving: Promise<Trouble | undefined> | undefined;
   let answering: Promise<Answered> | undefined;
+  const [question, setQuestion] = createSignal<Question>();
+  // What the question shows: an answer counts for this only.
+  let shown: Sides | undefined;
   const [view, setView] = createSignal<Known>();
   // Memory too: a signal read is stale until Solid flushes.
   let known: Known | undefined;
@@ -64,7 +93,7 @@ export function createAccount(api: AccountApi, device: Device) {
   let syncing: Promise<Stopped> | undefined;
   let again = false;
   // The parent's answer on its way, which a card that is opened again shows too.
-  const [sending, setSending] = createSignal<"agree" | "decline">();
+  const [sending, setSending] = createSignal<Sending>();
 
   const profileId = () => device.save.latest().profileId;
   const signedOut = (): Known => ({ show: profileId() === null ? "signedOut" : "ended" });
@@ -72,10 +101,30 @@ export function createAccount(api: AccountApi, device: Device) {
     cloud = profile ? cloudOf(profile.id, profile) : undefined;
     news = true;
   };
+  // Sets the question, or takes it away. The same sides keep the same question, so that a card does
+  // not start over.
+  const weigh = (next?: Sides) => {
+    if (next && shown && same(next, shown)) {
+      return;
+    }
+    shown = next;
+    setQuestion(
+      next && {
+        from: next.data.profileId === null ? "guest" : "other",
+        here: starsOf(next.data.progress),
+        there: starsOf(next.account.progress),
+      },
+    );
+    device.askWhose(next !== undefined);
+  };
   // A trouble is not kept: it says nothing about who is signed in.
   const know = (next: Known) => {
     if (next.show !== "signedIn") {
       cloud = undefined;
+    }
+    // Only a parent who is signed in and agreed can answer.
+    if (next.show !== "signedIn" || next.consentNeeded) {
+      weigh();
     }
     known = next;
     setView(next);
@@ -101,12 +150,13 @@ export function createAccount(api: AccountApi, device: Device) {
     const storedBefore = stored;
     const markedBefore = device.mark.has();
     const found = await api.me();
-    if (before !== changes) {
-      return known ?? signedOut();
-    }
-    // Gone meanwhile: another tab signed out, and this answer must not bring the save back.
+    // Gone meanwhile: another tab signed out, and this answer must not bring the save back. Also for
+    // an overtaken answer, as the pass that waits for it goes on.
     if (markedBefore && !device.mark.has()) {
       return know(signedOut());
+    }
+    if (before !== changes) {
+      return known ?? signedOut();
     }
     if (found.show === "signedIn") {
       // Again, for a browser that lost the mark or cannot store it.
@@ -132,6 +182,7 @@ export function createAccount(api: AccountApi, device: Device) {
     }
     let data = device.save.latest();
     if (data.profileId === null && !device.mark.has()) {
+      weigh();
       return undefined;
     }
     // A join never goes by an old answer, as stars may have reached the account since.
@@ -145,17 +196,16 @@ export function createAccount(api: AccountApi, device: Device) {
     const account = cloud;
     // None until the parent agrees.
     if (!account) {
+      weigh();
       return undefined;
     }
     const fresh = news;
     news = false;
     const join = joinOf(data, account);
-    if (join === "ask" || bothHaveStars(data, account)) {
-      return undefined;
-    }
     if (unagreed()) {
       return join === "send" ? "noConsent" : undefined;
     }
+    weigh(join === "ask" ? { data, account } : undefined);
     // Only a new answer: an old one could bring back a choice that has changed since.
     if (join === "take" && fresh) {
       device.save.join(data, account);
@@ -266,8 +316,8 @@ export function createAccount(api: AccountApi, device: Device) {
     return ask();
   };
 
-  // One answer to the consent text at a time. The buttons are off meanwhile.
-  const answer = (which: "agree" | "decline", send: () => Promise<Answered>) => {
+  // One answer at a time. The buttons are off meanwhile.
+  const answer = (which: Sending, send: () => Promise<Answered>) => {
     if (!device.online()) {
       return Promise.resolve<Answered>("offline");
     }
@@ -281,9 +331,36 @@ export function createAccount(api: AccountApi, device: Device) {
     return answering;
   };
 
+  // An answer to whose stars they are. It counts only for what the question showed, so the server is
+  // asked who the account is first. Then a pass sends, or asks with the new numbers.
+  const choose = (which: "combine" | "account", apply: (sides: Sides) => void) =>
+    answer(which, async () => {
+      const asked = shown;
+      if (!asked) {
+        return undefined;
+      }
+      const looked = askAnew();
+      const before = changes;
+      const now = await looked;
+      if (now.show === "offline" || now.show === "unavailable") {
+        return now.show;
+      }
+      // Not after a tap on sign in or a sign-out that came meanwhile.
+      if (before === changes && !leaving && cloud && !unagreed()) {
+        const sides = { data: device.save.latest(), account: cloud };
+        if (same(asked, sides)) {
+          apply(sides);
+          weigh();
+        }
+      }
+      void sync();
+      return undefined;
+    });
+
   return {
     // For a screen, which follows it.
     view,
+    question,
     sending,
     sync,
     // Asks the server only when there may be a session. A second call waits for the first.
@@ -364,6 +441,10 @@ export function createAccount(api: AccountApi, device: Device) {
         }
         return trouble;
       }),
+    // "Gabungkan". Joined here first, so that after a lost answer the stars are this account's.
+    combine: () => choose("combine", ({ data, account }) => device.save.join(data, account)),
+    // "Pakai akun", after its second yes.
+    useAccount: () => choose("account", ({ data, account }) => device.save.replace(data, account)),
   };
 }
 

@@ -43,13 +43,15 @@
 /* A screen may be drawn a little smaller than designed, and the tap areas stay 48px. */
 .account-out,
 .notice .lm-quiet,
-.consent-buttons .lm-quiet {
+.consent-buttons .lm-quiet,
+.whose-buttons .lm-quiet {
   position: relative;
 }
 .account-google::after,
 .account-out::after,
 .notice .lm-quiet::after,
-.consent-buttons .lm-quiet::after {
+.consent-buttons .lm-quiet::after,
+.whose-buttons .lm-quiet::after {
   content: "";
   position: absolute;
   inset: -6px;
@@ -161,6 +163,91 @@
 .settings .consent-hint {
   flex: 1;
 }
+/* Whose stars these are: wider, so that the two sides lie beside each other, and tight, as all of it
+   has to be in view on a screen 360 high. */
+.lm.settings.account-whose {
+  width: 624px;
+  gap: var(--space-4);
+  padding-block: var(--space-10) var(--space-12);
+}
+/* Only in that card: who is signed in and "Keluar" in one row. */
+.account-who {
+  display: contents;
+}
+.account-whose .account-who {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.account-whose .account-body {
+  gap: var(--space-4);
+}
+.whose {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  /* It takes the focus only to be read. */
+  outline: none;
+}
+.whose h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 900;
+}
+.whose-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  margin: 0;
+}
+.whose-sides > div {
+  padding: var(--space-6) var(--space-12) var(--space-4);
+  border: var(--outline) solid var(--ink);
+  border-radius: var(--radius-key);
+  background: var(--paper);
+  text-align: center;
+}
+.whose-sides dt {
+  padding-top: var(--nudge-3);
+  font-size: 16px;
+  line-height: 19px;
+}
+.whose-sides dd {
+  margin: 0;
+  padding-top: var(--nudge-3);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 900;
+}
+/* What the two buttons do stands beside them, as there is no height for a row of its own. */
+.whose-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.whose-foot > p {
+  flex: 1;
+}
+.whose-foot span {
+  display: block;
+}
+.whose-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.whose-buttons:disabled button {
+  opacity: 0.6;
+}
+
 /* Below the rule that takes the ring away without a keyboard, which has to win. */
 /* A link's ring goes round its words: one round the tap area would be cut by the scroll area. */
 .consent a:focus-visible {

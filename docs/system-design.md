@@ -732,7 +732,7 @@ This is step 2, sign-in and the cloud save. It comes out before co-op.
 
 The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. The button on the title opens the same screen, so that a parent reads what signing in does before leaving the game. Google refuses sign-in in the browser inside another app, such as Instagram or Facebook. The screen then says so, and how to open the game in Chrome or Safari. The stars stay in that app.
 
-The consent screen is a state of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text comes the next time the card opens. The question whose stars they are is not built yet, so a save that is not joined stays as it is while both sides have stars. **Hapus akun** is not built yet either, and with it `POST /api/profiles/gone`: after `NotYourProfile` the game keeps the save and sends no more to that profile in that visit.
+The consent screen and the question whose stars they are are states of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text or the question comes the next time the card opens. **Hapus akun** is not built yet, and with it `POST /api/profiles/gone`: after `NotYourProfile` the game keeps the save and sends no more to that profile in that visit.
 
 After **Setuju**, also one that failed, the card asks `GET /api/me` and shows what the server has, and **Tidak setuju** asks first and sends nothing for a parent who agreed. The server deletes only a parent who never agreed, so a yes that seemed to fail is never answered by a no that keeps the account without a word.
 
@@ -817,7 +817,10 @@ This happens when the parent has agreed and the save's `profileId` is not the ac
 - The device has better stars when `merge()` would raise a result in the account: more stars on a stage, or a gold star.
 - A save whose `profileId` is null belongs to a guest.
 - A save with another `profileId` came from another account. The game always asks before it adds those stars, even when this account has no stars.
-- The question asks whether the stars belong to the same child, and shows the number of stars on each side.
+- The question asks whether the stars belong to the same child, and shows the number of stars on each side: the sum of the stars of all stages. The email and **Keluar** stay on the card, as the parent may be signed in with the wrong account.
+- The card comes by itself once in a visit, on the title or a map, and never over a shift, a story scene or the choosing screen. It comes only while there is a question. Once a card has shown the question, it does not come by itself again: the question is there when the parent opens the card, and the card comes by itself at the next start.
+- An answer counts only for the save and the account that were shown. The game asks the server again first. When either changed since, nothing is removed, and the question comes with the new numbers or goes away.
+- Both answers need internet. Without internet, or when the server fails, the save on the device stays as it was. After **Combine** it may already be joined, and then completely.
 - **Combine** keeps the best of both.
 - **Use only the account's** warns that the stars on this device will be removed, and asks once more. It then [clears the child's part of the save](database-design.md#what-gets-cleared), and takes the account's.
 - Closing the game before an answer changes neither side. The question comes again next time.

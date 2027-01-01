@@ -168,7 +168,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 
 - ProfitReportScreen keeps the number panel, so it looks like the shift: the board at the left, Nenek at the right, and no clock.
 - The board hangs at the left, Nenek stands at the right with her bubble between them, and the buttons lie on the counter under the board.
-- The quieter button is at the left of the red one.
+- The quieter button is at the left of the red one. The two questions about stars on the account card are the exception: the red button, which removes nothing, comes first.
 - In the opening the buttons stay at the bottom right in every picture.
 - Oyen, the jar and the buttons stand on the counter. Nothing else does.
 - Portrait has one screen, TurnPhoneScreen. The game itself is landscape only.

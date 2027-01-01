@@ -66,6 +66,7 @@ function device({ marked = false, profileId = null as string | null, online = tr
       leave: () => {
         state.left++;
       },
+      askWhose: () => {},
     },
   );
   const untouched = () => {

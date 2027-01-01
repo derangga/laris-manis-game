@@ -25,6 +25,10 @@ export type Cloud = {
   readonly progress: Progress;
 };
 
+// Whether two have the same results, so that neither would raise the other.
+export const sameStars = (a: Progress, b: Progress) =>
+  Object.keys(raises(a, b)).length === 0 && Object.keys(raises(b, a)).length === 0;
+
 type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 type Change = (data: SaveData) => SaveData;
@@ -100,6 +104,17 @@ export function createSave(
     setState(current);
   }
 
+  // The copy of a damaged save goes with a cleared save. That of a save that is still stored stays.
+  function dropBroken() {
+    if (!current.cannotSave) {
+      try {
+        open().removeItem(BROKEN_KEY);
+      } catch {
+        // Blocked: the copy of a damaged save stays.
+      }
+    }
+  }
+
   return {
     state,
     // A stopped shift has no outcome, so it never gets here.
@@ -138,10 +153,10 @@ export function createSave(
         if (cleared || (data.profileId !== asked.profileId && data.profileId !== cloud.profileId)) {
           return data;
         }
-        // A guest's choice was never sent, and a choice made since the request is newer than the
-        // answer. Both stay, and wait to be sent.
+        // A save that is not joined yet, a guest's or another account's, never sent its choice there,
+        // and a choice made since the request is newer than the answer. Both stay, and wait to be sent.
         const newer =
-          data.profileId === null
+          data.profileId !== cloud.profileId
             ? data.player !== cloud.player
             : data.player !== asked.player || (data.playerToSend && !asked.playerToSend);
         const waits = newer && data.player !== null;
@@ -165,13 +180,23 @@ export function createSave(
           Object.keys(raises(data.progress, cloud.progress)).length === 0;
         return cleared ? { ...fresh(), settings: data.settings } : data;
       });
-      // A guest's damaged copy, and that of a save that is still stored, stay.
-      if (cleared && !current.cannotSave) {
-        try {
-          open().removeItem(BROKEN_KEY);
-        } catch {
-          // Blocked: the copy of a damaged save stays.
-        }
+      if (cleared) {
+        dropBroken();
+      }
+    },
+    // "Pakai akun": the child's part goes and the account's comes, in one write. A save that is no
+    // longer what the parent saw is left as it is.
+    replace(shown: SaveData, cloud: Cloud) {
+      let replaced = false;
+      write((data) => {
+        replaced = data.profileId === shown.profileId && sameStars(data.progress, shown.progress);
+        const { profileId, player, progress } = cloud;
+        return replaced
+          ? { ...fresh(), settings: data.settings, profileId, player, progress }
+          : data;
+      });
+      if (replaced) {
+        dropBroken();
       }
     },
     // Takes only the switches that were turned, so the others stay as another instance left them.

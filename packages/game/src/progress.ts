@@ -82,8 +82,11 @@ export function outcome({ stage, served, wrongFirstTries }: Shift): Outcome {
   return { served, wrongFirstTries, stars, gold: stars === 3 && wrongFirstTries === 0 };
 }
 
-const starsOf = (progress: Progress, stages: ReadonlyArray<SavedStageId>): number =>
-  stages.reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
+// The stars of these stages, or of every stage passed.
+export const starsOf = (
+  progress: Progress,
+  stages: ReadonlyArray<SavedStageId> = Object.keys(progress).filter(isSavedStageId),
+): number => stages.reduce((sum, id) => sum + (progress[id]?.stars ?? 0), 0);
 
 export function openStages(
   progress: Progress,

@@ -8,14 +8,10 @@ import type { Cloud } from "../save/save";
 import type { Sent } from "./client";
 
 // "send": the account lacks something. "take": the save gets what the account has, and joins it.
-// "ask": the parent decides (#172).
+// "ask": the parent decides.
 export type Join = "nothing" | "send" | "take" | "ask";
 
 const any = (progress: Progress) => Object.keys(progress).length > 0;
-
-// Until #172 asks, a save that is not joined stays as it is while both sides have stars.
-export const bothHaveStars = (save: SaveData, cloud: Cloud) =>
-  save.profileId === null && any(save.progress) && any(cloud.progress);
 
 // What the account does not have of this save. Only a stage of this build can be sent.
 export function toSend(save: SaveData, cloud: Cloud): Sent {
@@ -32,7 +28,12 @@ export function joinOf(save: SaveData, cloud: Cloud): Join {
   if (save.profileId !== null && save.profileId !== cloud.profileId) {
     return "ask";
   }
-  if (bothHaveStars(save, cloud) && any(raises(save.progress, cloud.progress))) {
+  // A guest's better stars join an account with stars only by the parent's word.
+  if (
+    save.profileId === null &&
+    any(cloud.progress) &&
+    any(raises(save.progress, cloud.progress))
+  ) {
     return "ask";
   }
   const { results, player } = toSend(save, cloud);
