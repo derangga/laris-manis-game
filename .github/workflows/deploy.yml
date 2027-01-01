@@ -34,5 +34,9 @@ jobs:
         env:
           # The Worker takes changes only from these addresses.
           APP_ORIGIN: https://larismanis.rangga.site
+          # Without these three the deploy works, and Google sign-in is off.
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          COOKIE_KEY: ${{ secrets.COOKIE_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

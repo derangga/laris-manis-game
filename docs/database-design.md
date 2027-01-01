@@ -113,14 +113,14 @@ UPDATE sessions SET expires_at = ?2 + 7776000000
 WHERE token_hash = ?1 AND expires_at > ?2 AND expires_at <= ?2 + 7689600000;
 ```
 
-`?1` hash of the token, `?2` now. The end moves to 90 days from now, only when it is 89 days away or less. So a session is written at most once a day. When a row changes, the Worker sends the cookie again.
+`?1` hash of the token, `?2` now. The Worker adds `RETURNING token_hash`, to know whether a row changed. The end moves to 90 days from now, only when it is 89 days away or less. So a session is written at most once a day. When a row changes, the Worker sends the cookie again.
 
 ### Find or create the parent
 
 ```sql
 INSERT INTO parents (id, google_sub, email, created_at) VALUES (?1, ?2, ?3, ?4)
 ON CONFLICT (google_sub) DO UPDATE SET email = excluded.email
-RETURNING id, consent_version;
+RETURNING id;
 ```
 
 `?1` a new parent ID, `?2` Google's ID, `?3` email, `?4` now. A parent who is already there keeps their ID. We never look a parent up by email.

@@ -25,6 +25,13 @@ export class NoConsentError extends Schema.TaggedError<NoConsentError>()(
   { httpApiStatus: 403 },
 ) {}
 
+// This browser is signed in as another parent, who has to sign out first.
+export class OtherParentError extends Schema.TaggedError<OtherParentError>()(
+  "OtherParentError",
+  {},
+  { httpApiStatus: 409 },
+) {}
+
 // The parent accepted a consent text that is no longer the current one.
 export class ConsentVersionError extends Schema.TaggedError<ConsentVersionError>()(
   "ConsentVersionError",

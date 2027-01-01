@@ -14,23 +14,33 @@ export function memoryDb() {
     sqlite.run(readFileSync(new URL(name, migrations), "utf8"));
   }
   let failures = 0;
+  const run = <A>(work: () => A) =>
+    Effect.try({
+      try: () => {
+        if (failures > 0) {
+          failures -= 1;
+          throw new Error("D1 is down");
+        }
+        return work();
+      },
+      catch: () => new DbFailed(),
+    });
   const layer = Layer.succeed(Db, {
-    query: (sql, ...params) =>
-      Effect.try({
-        try: () => {
-          if (failures > 0) {
-            failures -= 1;
-            throw new Error("D1 is down");
+    query: (sql, ...params) => run(() => sqlite.query(sql).all(...params)),
+    // One transaction, as a D1 batch is.
+    batch: (statements) =>
+      run(
+        sqlite.transaction(() => {
+          for (const [sql, ...params] of statements) {
+            sqlite.query(sql).run(...params);
           }
-          return sqlite.query(sql).all(...params);
-        },
-        catch: () => new DbFailed(),
-      }),
+        }),
+      ),
   });
   return {
     sqlite,
     layer,
-    // The next `count` queries fail, as D1 would.
+    // The next `count` queries and batches fail, as D1 would.
     failNext: (count: number) => {
       failures = count;
     },

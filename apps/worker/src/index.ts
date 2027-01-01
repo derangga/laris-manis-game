@@ -2,12 +2,14 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { cleanup } from "./cleanup";
-import { AppConfig } from "./config";
+import { appConfig } from "./config";
 import { layerD1 } from "./db";
-import { layerRateLimiter } from "./rate-limiter";
+import { layerGoogleAuth } from "./google";
+import { layerRateLimiter, layerSignInLimiter } from "./rate-limiter";
 import { layerRoutes } from "./routes";
 
 // Vite puts a hash in these names, so a browser may keep them for good. Everything else, /sw.js too,
@@ -41,6 +43,12 @@ export default class Web extends Cloudflare.Worker<Web>()(
       main: import.meta.url,
       compatibility: { date: "2026-11-17" },
       dev: { port, strictPort: true },
+      // Cloudflare would log the callback's address, which holds the code and the state.
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: { enabled: true, invocationLogs: false },
+      },
       // Alchemy finds the zone rangga.site by this name, and makes the DNS record and the certificate.
       // The zone itself stays out of the stack, because a destroy would take other sites down with it.
       ...(isProd && { domain: "larismanis.rangga.site" }),
@@ -59,19 +67,29 @@ export default class Web extends Cloudflare.Worker<Web>()(
     } as const;
   }),
   Effect.gen(function* () {
-    const { appOrigins } = yield* AppConfig;
+    const stage = yield* Alchemy.Stage;
+    const config = yield* appConfig(stage);
     const db = layerD1(yield* Cloudflare.D1.QueryDatabase(yield* Database));
-    // 10 a minute for each address. The id is ours alone in the Cloudflare account.
+    // 10 a minute for each address. The ids are ours alone in the Cloudflare account.
     const addressLimit = yield* Cloudflare.Workers.RateLimit("ADDRESS_LIMIT", {
       namespaceId: 16_601,
       simple: { limit: 10, period: 60 },
     });
+    const signInLimit = yield* Cloudflare.Workers.RateLimit("SIGN_IN_LIMIT", {
+      namespaceId: 16_701,
+      simple: { limit: 10, period: 60 },
+    });
     // A free account has 5 cron triggers, and a preview's database goes with it. So only production.
-    if ((yield* Alchemy.Stage) === "prod") {
+    if (stage === "prod") {
       yield* Cloudflare.Workers.cron("0 3 * * *", () => cleanup().pipe(Effect.provide(db)));
     }
-    const routes = layerRoutes(appOrigins).pipe(
-      Layer.provide(Layer.mergeAll(db, layerRateLimiter(addressLimit))),
+    const routes = layerRoutes(config).pipe(
+      Layer.provide([
+        db,
+        layerRateLimiter(addressLimit),
+        layerSignInLimiter(signInLimit),
+        layerGoogleAuth(config.google).pipe(Layer.provide(FetchHttpClient.layer)),
+      ]),
     );
     return { fetch: yield* HttpRouter.toHttpEffect(routes) };
   }).pipe(

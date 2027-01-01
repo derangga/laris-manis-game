@@ -10,8 +10,10 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
+import { config } from "../test/app";
 import { memoryDb } from "../test/db-sqlite";
-import { RateLimiter } from "./rate-limiter";
+import { layerGoogleAuth } from "./google";
+import { RateLimiter, SignInLimiter } from "./rate-limiter";
 import { layerRoutes } from "./routes";
 
 const HOME = "https://game.test";
@@ -38,8 +40,16 @@ function serve({ allow = true, appOrigins = [HOME] } = {}) {
       return allow ? Effect.void : Effect.fail(new RateLimitedError());
     },
   });
+  const settings = { ...config({}), appOrigins };
   const web = HttpRouter.toWebHandler(
-    layerRoutes(appOrigins).pipe(Layer.provide(Layer.mergeAll(db.layer, limiter))),
+    layerRoutes(settings).pipe(
+      Layer.provide([
+        db.layer,
+        limiter,
+        Layer.succeed(SignInLimiter, { check: () => Effect.void }),
+        layerGoogleAuth(settings.google).pipe(Layer.provide(FetchHttpClient.layer)),
+      ]),
+    ),
     { disableLogger: true },
   );
   disposals.push(web.dispose);

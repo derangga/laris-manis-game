@@ -1,4 +1,9 @@
-import { LarisApi } from "@laris/protocol/api";
+import { CurrentParent, LarisApi } from "@laris/protocol/api";
+import { DevApi } from "@laris/protocol/dev";
+import type * as Config from "effect/Config";
+import * as Digest from "effect/crypto/Digest";
+import * as Mac from "effect/crypto/Mac";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -6,8 +11,14 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
+import { Account } from "./account";
+import { authRoutes, devRoutes, layerGoogleRoutes } from "./auth-routes";
+import type { appConfig } from "./config";
+import { cookiesFor } from "./cookies";
 import { Profiles } from "./profiles";
 import { RateLimiter } from "./rate-limiter";
+import { layerSignedIn, Sessions } from "./sessions";
+import { SignIn } from "./sign-in";
 
 // Around the whole router, so that a route that is added later is covered too.
 const sameOrigin = (appOrigins: ReadonlyArray<string>) =>
@@ -48,12 +59,47 @@ const profilesRoutes = HttpApiBuilder.group(
   }),
 );
 
-export const layerRoutes = (appOrigins: ReadonlyArray<string>) =>
-  Layer.mergeAll(
-    HttpApiBuilder.layer(LarisApi).pipe(
-      Layer.provide(profilesRoutes.pipe(Layer.provide(Profiles.layer))),
-      // The builder asks for the platform's services for files and ETags, which no endpoint uses.
-      Layer.provide(HttpServer.layerServices),
-    ),
-    sameOrigin(appOrigins),
+const accountRoutes = HttpApiBuilder.group(
+  LarisApi,
+  "account",
+  Effect.fn(function* (handlers) {
+    const account = yield* Account;
+    return handlers.handle(
+      "me",
+      Effect.fn("account.me")(function* () {
+        const parent = yield* CurrentParent;
+        return yield* account.load(parent.parentId);
+      }),
+    );
+  }),
+);
+
+const crypto = Layer.mergeAll(Digest.layerWebCrypto, Mac.layerWebCrypto).pipe(
+  Layer.provideMerge(SecureRandom.layerWebCrypto),
+);
+
+// Needs `Db`, `GoogleAuth` and both limiters.
+export const layerRoutes = (config: Config.Success<ReturnType<typeof appConfig>>) => {
+  const cookies = cookiesFor(config.secureCookies);
+  const api = HttpApiBuilder.layer(LarisApi).pipe(
+    Layer.provide([
+      accountRoutes.pipe(Layer.provide(layerSignedIn(cookies))),
+      authRoutes(cookies),
+      profilesRoutes,
+    ]),
   );
+  const dev = config.devSignIn
+    ? HttpApiBuilder.layer(DevApi).pipe(Layer.provide(devRoutes(cookies)))
+    : Layer.empty;
+  return Layer.mergeAll(
+    api,
+    dev,
+    layerGoogleRoutes({ appOrigins: config.appOrigins, google: config.google, cookies }),
+    sameOrigin(config.appOrigins),
+  ).pipe(
+    Layer.provide([Account.layer, Profiles.layer, SignIn.layer]),
+    Layer.provide(Sessions.layer),
+    // The builder asks for the platform's services for files and ETags, which no endpoint uses.
+    Layer.provide([crypto, HttpServer.layerServices]),
+  );
+};

@@ -1,10 +1,9 @@
-import { ServiceUnavailableError } from "@laris/protocol/errors";
 import type { ProfileId } from "@laris/protocol/ids";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { Db } from "./db";
+import { Db, dbUnavailable } from "./db";
 
 const Gone = Schema.Tuple([Schema.Struct({ gone: Schema.Literals([0, 1]) })]);
 
@@ -21,10 +20,7 @@ export class Profiles extends Context.Service<Profiles>()("Profiles", {
         return row.gone === 1;
       },
       Effect.catchTags({
-        DbFailed: () =>
-          Effect.logError("DbFailed").pipe(
-            Effect.andThen(Effect.fail(new ServiceUnavailableError())),
-          ),
+        DbFailed: dbUnavailable,
         // A bad row is our bug.
         SchemaError: (error) => Effect.die(error),
       }),

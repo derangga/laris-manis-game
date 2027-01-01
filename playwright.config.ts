@@ -38,6 +38,9 @@ export default defineConfig({
         ALCHEMY_TELEMETRY_DISABLED: "1",
         APP_ORIGIN: `http://localhost:${PORT}`,
         DEV_CLIENT: "false",
+        // The tests sign in without Google, over http.
+        DEV_AUTH: "true",
+        SESSION_COOKIE_SECURE: "false",
         WORKER_PORT: String(WORKER_PORT),
       },
     },

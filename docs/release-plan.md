@@ -43,6 +43,21 @@ merge to master
 
 No secret is in the repo, in `.env.example` or in the client.
 
+### Google sign-in
+
+The account owner makes two OAuth clients in Google Cloud, one for production and one for previews, and adds these repository secrets in GitHub:
+
+| For production | For previews | What it is |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` | `PREVIEW_GOOGLE_CLIENT_ID` | The client ID |
+| `GOOGLE_CLIENT_SECRET` | `PREVIEW_GOOGLE_CLIENT_SECRET` | The client secret |
+| `COOKIE_KEY` | `PREVIEW_COOKIE_KEY` | Signs the sign-in cookie. Make one for each with `openssl rand -base64 32`. |
+
+Without them a deploy still works, and Google sign-in answers "try again".
+
+- The redirect address of the production client is `https://larismanis.rangga.site/auth/google/callback`.
+- Google takes no wildcard. Add `https://laris-manis-pr-<number>.<subdomain>.workers.dev/auth/google/callback` to the preview client for each preview that must sign in.
+
 ### Turn on previews
 
 `.github/workflows/preview.yml` deploys each pull request from this repo as the stage `pr-<number>`, the Worker `laris-manis-pr-<number>`, and removes it when the pull request closes. Pull requests from forks never run it. Until both secrets below are set, it is skipped with a note. It has not run against a real account yet.

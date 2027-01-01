@@ -59,6 +59,10 @@ jobs:
       - id: alchemy
         shell: bash
         env:
+          # The test client of previews. Without these three the deploy works, and Google sign-in is off.
+          GOOGLE_CLIENT_ID: ${{ secrets.PREVIEW_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.PREVIEW_GOOGLE_CLIENT_SECRET }}
+          COOKIE_KEY: ${{ secrets.PREVIEW_COOKIE_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |

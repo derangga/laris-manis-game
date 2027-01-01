@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. What needs a sign-in is still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
+Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. The Worker signs a parent in. The screens and the cloud save are still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 
@@ -77,6 +77,7 @@ The models and pictures are in the repo, so you need no art program to run the g
 | `APP_ORIGIN` | `http://localhost:5173` | Addresses the Worker takes changes from. Separate several with commas. Without it, only the Worker's own address. The web build uses the first `https` one for the link preview. |
 | `SESSION_COOKIE_SECURE` | `false` | Local pages use HTTP, so the cookie cannot be `Secure` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Empty | Fill in only to test real Google sign-in |
+| `COOKIE_KEY` | Empty | Signs the sign-in cookie, at least 32 bytes. Make one with `openssl rand -base64 32`. Google sign-in needs all three. Without one of them it answers "try again", and dev sign-in still works. |
 | `RECONNECT_SECONDS` | `30` | Co-op. How long a paused room waits. Lower it to test Oyen faster. |
 | `ROOM_IDLE_SECONDS` | `600` | Co-op. How long an unused room stays open |
 | `ALCHEMY_TELEMETRY_DISABLED` | `1` | Stops Alchemy from sending usage data |
@@ -103,7 +104,15 @@ To see the opening again, tap the face on the map and then "Lihat cerita", or de
 4. In a private window, sign in as `ibu-bimo` again. The star on 1-1 must be there.
 5. Sign out. The stars must be gone from that window, and still there in the first one.
 
-Dev sign-in uses the name to find the parent, so the same name opens the same account again.
+Dev sign-in uses the name to find the parent, so the same name opens the same account again. The screens are not built yet. Until then, run this in the console of the page, and then open `/api/me`:
+
+```js
+await fetch("/auth/dev", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ name: "ibu-bimo" }),
+});
+```
 
 ### Two players on one computer
 
@@ -262,10 +271,10 @@ Steps 0 and 1, the renderer test and the solo game, are built.
 
 ### Step 2: sign-in and the cloud save
 
-- [x] `packages/protocol` with the JSON routes of the contract for accounts, before any handler or screen. `SignedIn` and `dev.ts` come with dev sign-in.
+- [x] `packages/protocol` with the JSON routes of the contract for accounts, before any handler or screen. `SignedIn` and `dev.ts` came with dev sign-in.
 - [x] Lint rules: no hand-written `fetch` to our API, and no imports between `apps/web` and `apps/worker`
 - [x] `bun run dev` with the Worker and D1, and `db:reset`
-- [ ] Dev sign-in, and the test that it does not exist when deployed
+- [x] Dev sign-in, and the test that it does not exist when deployed
 - [x] Playwright tests with a Worker and a local database
 
 Finished when a star earned in one browser appears in a second one, with no internet and no Cloudflare account.

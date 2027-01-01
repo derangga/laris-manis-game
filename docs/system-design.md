@@ -18,7 +18,7 @@ The game rules live in one package, `packages/game`. Solo play runs those rules 
 
 If the server is down, children can still play solo, because a service worker keeps the game's files on the device after the first visit. See section 4.
 
-The solo game is built. Sign-in and the cloud save come next (section 5), then co-op (section 6). Neither is built yet.
+The solo game is built. Sign-in and the cloud save come next (section 5): the Worker signs a parent in, and the screens and the cloud save are not built yet. Co-op (section 6) comes later.
 
 ### How to read the call graphs
 
@@ -50,7 +50,8 @@ IDs are branded types, so one kind of ID cannot be used as another.
 
 | Shape | What it is |
 |---|---|
-| `ParentId`, `ProfileId`, `ShiftId` | Random IDs with a prefix: `pa_`, `pr_`, `sh_` |
+| `ParentId`, `ProfileId` | Random UUIDs |
+| `ShiftId` | A random ID with the prefix `sh_`, with co-op |
 | `RoomCode` | 6 characters from 29 that are easy to tell apart. Also the Room's name. |
 | `StageId` | World and stage, such as `1-3` |
 | `Money` | An amount of game money. A small whole number, 0 or more, with no unit. |
@@ -736,12 +737,14 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
 -> a parent taps the sign-in button
   -> set larismanis.account           R: SaveStore
   -> GET /auth/google/start
-    -> rate limit                      R: RateLimiter   E: TooMany -> escape: 429
-    -> make state and PKCE values      R: SecureRandom
+    -> rate limit                      R: SignInLimiter E: TooMany -> escape: back to the game with a message
+    -> make state, PKCE and nonce      R: SecureRandom
     -> keep them in a signed cookie for 15 minutes
--> GET /auth/google/callback                            E: cancelled, or no answer -> escape: back to the game with a message
+-> GET /auth/google/callback                            every answer clears that cookie
+  -> rate limit                        R: SignInLimiter E: TooMany -> escape: back to the game with a message
   -> check state                                        E: BadState -> escape: back to the game with a message
-  -> swap the code for an identity     R: GoogleAuth    E: network -> retry x2, then escape: back to the game with a message
+  -> the parent cancelled                               escape: back to the game with a message
+  -> swap the code for an identity     R: GoogleAuth    E: network or 5xx -> retry x2, then escape: back to the game with a message
   -> this browser has a session of another parent -> escape: change nothing, back to the game with a message
   -> find or create the parent         R: Db            E: DbFailed -> retry x2, then escape: back to the game with a message
   -> create a session                  R: Db, SecureRandom
@@ -760,7 +763,9 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
     -> merge() the answer into the save, set profileId
 ```
 
-- After sign-in the Worker sends the browser to an address in the game, never to an address from the request.
+- After sign-in the Worker sends the browser to an address in the game, never to an address from the request. It is `/?masuk=` and a result: `ok`, `batal` (the parent cancelled), `akun-lain` (this browser is signed in as another parent, and nothing changed), or `coba-lagi` (everything else that did not work). The list is `SignInResult` in `packages/protocol`.
+- The identity is the ID token that Google's token endpoint answers with. The Worker checks who issued it, who it is for, when it ends and its nonce, and stores no token of Google.
+- A browser sends both cookies with the prefix `__Host-` on a deployed Worker.
 - When sign-in is cancelled or does not work, the save on the device stays as it was.
 - The Worker finds a parent only by Google's ID, never by email.
 - A parent who has not agreed has no profile, so there is nothing to keep stars in.
@@ -773,6 +778,7 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
 - It ends after 90 days without use. To save writes, the Worker moves the end at most once a day, and then sends the cookie again.
 - Signing in again in a browser that already has a session deletes the old session.
 - A browser with a session can sign in again only as the same parent. To use another Google account, sign out first.
+- We accept one gap: when two returns from Google overlap in one browser, the later one wins. It takes one person with two accounts of their own within seconds, exposes no data of others, and the profile ID in the path keeps the stars apart.
 - When a session has ended, the child goes on with the save on the device. **Untuk orang tua** says that the parent needs to sign in again.
 
 A phone that is signed out may also have lost its account. Being signed out is never enough reason to clear a save.
@@ -1097,7 +1103,7 @@ Each dependency is an Effect service. The program stays the same everywhere, and
 |---|---|---|---|---|
 | `Db` | D1 | Local D1 | In-memory SQLite | Sign-in |
 | `GoogleAuth` | Google | Dev sign-in, or Google | Fixed identity | Sign-in |
-| `RateLimiter` | Cloudflare binding | Same, in workerd | Always allow, or always refuse | Sign-in |
+| `RateLimiter`, `SignInLimiter` | Cloudflare binding | Same, in workerd | Always allow, or always refuse | Sign-in |
 | `SecureRandom` | Web Crypto | Web Crypto | Fixed values | Sign-in |
 | `Clock` | Real time | Real time | `TestClock` | Sign-in |
 | `RoomStorage` | Object SQLite | Object SQLite in workerd | In-memory SQLite | Co-op |
@@ -1252,6 +1258,8 @@ The compiler checks one version of the code. It cannot see a phone that still ha
 
 The Google sign-in routes are browser redirects, and `/ws/rooms/:code` is a socket that waits for co-op. The Worker adds them as plain routes. Their paths are constants in `packages/protocol`, so both sides still share them.
 
+Sign-out is an endpoint of the contract, `POST /auth/signout`, because the web client writes no `fetch` by hand. It answers 204 also without a session.
+
 ### Routes
 
 Sign-in and the cloud save have these routes, and no others:
@@ -1260,7 +1268,7 @@ Sign-in and the cloud save have these routes, and no others:
 |---|---|
 | `GET /auth/google/start` | Starts sign-in |
 | `GET /auth/google/callback` | Finishes sign-in, and sends the browser back to the game |
-| `POST /auth/signout` | Ends the session |
+| `POST /auth/signout` | Ends the session, and answers 204 also without one |
 | `POST /auth/dev` | Local sign-in. Does not exist on a deployed stage. |
 | `GET /api/me` | The parent's email, whether consent is needed, and the profile with its choice and stars, or none |
 | `POST /api/consent` | Accepts a version of the consent text, and creates the profile |
@@ -1288,10 +1296,11 @@ These routes wait for co-op:
 - Every request that changes data, and every socket, must come from our own origin. This includes `POST /auth/signout` and every `DELETE`.
 - The Room learns who a player is from the Worker, never from the message itself.
 - Logs hold IDs and error names. They never hold tokens, emails or Google IDs, and in co-op no nicknames or room codes.
+- The address of the Google callback holds a code and the state. So Cloudflare keeps no log for each request, and removes the query string from the addresses in its logs.
 
 | Limit | Value |
 |---|---|
-| Sign-in requests | 10 a minute for each address |
+| Sign-in | 10 starts and 10 returns from Google a minute for each address |
 | Checks for a deleted profile | 10 a minute for each address |
 | Child profiles | 1 for each parent. Up to 5 with co-op. |
 | New rooms, with co-op | 5 a minute for each parent |

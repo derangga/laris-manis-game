@@ -1,8 +1,10 @@
 import { STAGES } from "@laris/game/stages";
+import * as Context from "effect/Context";
 import * as Schema from "effect/Schema";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import {
   ConsentVersionError,
@@ -14,11 +16,35 @@ import {
   SignInTooOldError,
 } from "./errors";
 import { ProfileId, StageId } from "./ids";
+import type { ParentId } from "./ids";
 
-// Browser redirects and sign-out are plain routes of the Worker. Only their paths are shared.
+// Browser redirects are plain routes of the Worker. Only their paths are shared.
 export const GOOGLE_START_PATH = "/auth/google/start";
 export const GOOGLE_CALLBACK_PATH = "/auth/google/callback";
-export const SIGN_OUT_PATH = "/auth/signout";
+
+// Google sign-in ends in the game at `/?masuk=<result>`.
+export const SignInResult = Schema.Literals(["ok", "batal", "coba-lagi", "akun-lain"]);
+export type SignInResult = typeof SignInResult.Type;
+
+// A parent who accepted another version is asked again.
+export const CONSENT_VERSION = 1;
+
+// The parent of the session cookie.
+export class CurrentParent extends Context.Service<
+  CurrentParent,
+  {
+    readonly parentId: ParentId;
+    readonly signedInAt: number;
+    // Null until the parent agrees.
+    readonly consentVersion: number | null;
+  }
+>()("CurrentParent") {}
+
+// The Worker holds the code that reads the session.
+export class SignedIn extends HttpApiMiddleware.Service<SignedIn, { provides: CurrentParent }>()(
+  "SignedIn",
+  { error: [SignedOutError, ServiceUnavailableError] },
+) {}
 
 export const Player = Schema.Literals(["bimo", "tala"]);
 
@@ -76,7 +102,15 @@ export const ProfileGone = HttpApiEndpoint.post("gone", "/api/profiles/gone", {
   error: [RateLimitedError, ServiceUnavailableError],
 });
 
-// Only endpoints with a handler. GetMe, AcceptConsent, DeclineConsent, DeleteMe and SaveProgress wait for SignedIn.
+// Answers the same without a session.
+export const SignOut = HttpApiEndpoint.post("signOut", "/auth/signout", {
+  success: HttpApiSchema.NoContent,
+  error: ServiceUnavailableError,
+});
+
+// Only endpoints with a handler. AcceptConsent, DeclineConsent, DeleteMe and SaveProgress wait for theirs.
+export const Account = HttpApiGroup.make("account").add(GetMe).middleware(SignedIn);
+export const Auth = HttpApiGroup.make("auth").add(SignOut);
 export const Profiles = HttpApiGroup.make("profiles").add(ProfileGone);
 
-export const LarisApi = HttpApi.make("LarisApi").add(Profiles);
+export const LarisApi = HttpApi.make("LarisApi").add(Account, Auth, Profiles);
