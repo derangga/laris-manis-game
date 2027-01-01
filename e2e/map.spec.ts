@@ -539,7 +539,7 @@ test("Enter on a stage opens its card, and the focus goes back to the stage", as
   await expect(card(page, "1-1")).toBeVisible();
   await expect(button(page, /^Mulai$/)).toBeFocused();
   await page.clock.runFor(700);
-  // Not Escape: WebKit under Playwright does not close a dialog with it.
+  // Not Escape: Main went fullscreen, and the first Escape in WebKit only leaves that.
   await button(page, /^Tutup$/).focus();
   await page.keyboard.press("Enter");
   await expect(card(page)).toHaveCount(0);

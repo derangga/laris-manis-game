@@ -656,6 +656,8 @@ test.describe("Lihat cerita", () => {
       Promise.all(dialog.getAnimations().map((one) => one.finished)),
     );
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    // Main went fullscreen, and the first Escape in WebKit only leaves that.
+    await page.evaluate(() => document.exitFullscreen());
     await page.keyboard.press("Escape");
     await expect(card(page)).toHaveCount(0);
     await expect(button).toBeFocused();
