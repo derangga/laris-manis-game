@@ -1,8 +1,11 @@
-// What this device knows of the parent's account, and what the answers of the API change in it. The
-// save is only read: nothing here changes or clears it.
-import type { SignInResult } from "@laris/protocol/api";
+// What this device knows of the parent's account, what the answers of the API change in it, and what
+// goes between the save and the account (system design, section 5).
+import type { Cloud, Profile, SignInResult } from "@laris/protocol/api";
+import type { ProfileId } from "@laris/protocol/ids";
 import { createSignal } from "solid-js";
+import type { createSave } from "../save/save";
 import type { Account, AccountApi, Trouble } from "./client";
+import { bothHaveStars, joinOf, toSend } from "./join";
 import type { Mark } from "./mark";
 
 // Who is signed in, which the card shows.
@@ -20,13 +23,21 @@ export type Answered = Trouble | "newer" | undefined;
 
 type Device = {
   readonly mark: Mark;
-  readonly profileId: () => string | null;
+  readonly save: Pick<ReturnType<typeof createSave>, "latest" | "join" | "clearChild">;
   readonly online: () => boolean;
   // To Google, as a whole page.
   readonly leave: () => void;
 };
 
-// Runs after every successful /api/me, and after "Setuju". The join (#171) starts from here.
+// What stopped a pass, if anything did.
+type Stopped = Trouble | "signedOut" | "noConsent" | "notYours" | undefined;
+
+const cloudOf = (profileId: ProfileId, { player, results }: typeof Cloud.Type) => ({
+  profileId,
+  player,
+  progress: Object.fromEntries(results.map(({ stageId, ...best }) => [stageId, best])),
+});
+
 const signedIn = ({ email, consentNeeded }: Account): Known => ({
   show: "signedIn",
   email,
@@ -43,12 +54,29 @@ export function createAccount(api: AccountApi, device: Device) {
   const [view, setView] = createSignal<Known>();
   // Memory too: a signal read is stale until Solid flushes.
   let known: Known | undefined;
+  // The account's profile as it last answered in this visit, and whether no pass has used that yet.
+  let cloud: ReturnType<typeof cloudOf> | undefined;
+  let news = false;
+  // A profile that the Worker refused. Nothing more is sent to it in this visit.
+  let refused: ProfileId | undefined;
+  // How many PUTs were answered. An /api/me asked before one of them is older than its answer.
+  let stored = 0;
+  let syncing: Promise<Stopped> | undefined;
+  let again = false;
   // The parent's answer on its way, which a card that is opened again shows too.
   const [sending, setSending] = createSignal<"agree" | "decline">();
 
-  const signedOut = (): Known => ({ show: device.profileId() === null ? "signedOut" : "ended" });
+  const profileId = () => device.save.latest().profileId;
+  const signedOut = (): Known => ({ show: profileId() === null ? "signedOut" : "ended" });
+  const heard = (profile: typeof Profile.Type | null) => {
+    cloud = profile ? cloudOf(profile.id, profile) : undefined;
+    news = true;
+  };
   // A trouble is not kept: it says nothing about who is signed in.
   const know = (next: Known) => {
+    if (next.show !== "signedIn") {
+      cloud = undefined;
+    }
     known = next;
     setView(next);
     return next;
@@ -56,7 +84,7 @@ export function createAccount(api: AccountApi, device: Device) {
   // The server says that there is no session.
   const lost = () => {
     // With a profile the mark stays, so that the game asks again (database design).
-    if (device.profileId() === null) {
+    if (profileId() === null) {
       device.mark.remove();
     }
     return know(signedOut());
@@ -70,16 +98,166 @@ export function createAccount(api: AccountApi, device: Device) {
 
   const ask = async (): Promise<View> => {
     const before = changes;
+    const storedBefore = stored;
+    const markedBefore = device.mark.has();
     const found = await api.me();
     if (before !== changes) {
       return known ?? signedOut();
     }
+    // Gone meanwhile: another tab signed out, and this answer must not bring the save back.
+    if (markedBefore && !device.mark.has()) {
+      return know(signedOut());
+    }
     if (found.show === "signedIn") {
       // Again, for a browser that lost the mark or cannot store it.
       device.mark.set();
+      // An older answer still says who is signed in, but not what that account has now.
+      if (stored === storedBefore || found.account.profile?.id !== cloud?.profileId) {
+        heard(found.account.profile);
+      }
       return know(signedIn(found.account));
     }
     return found.show === "signedOut" ? lost() : found;
+  };
+
+  // One question at a time, for the card and for a pass.
+  const lookUp = () => (looking ??= ask().finally(() => (looking = undefined)));
+  const unagreed = () => known?.show === "signedIn" && known.consentNeeded;
+
+  // One round of "Send stars to the account": asks who the account is if need be, and then sends or
+  // takes what the table says.
+  const pass = async (): Promise<Stopped> => {
+    if (!device.online()) {
+      return "offline";
+    }
+    let data = device.save.latest();
+    if (data.profileId === null && !device.mark.has()) {
+      return undefined;
+    }
+    // A join never goes by an old answer, as stars may have reached the account since.
+    if (!cloud || unagreed() || (data.profileId !== cloud.profileId && !news)) {
+      const seen = await lookUp();
+      if (seen.show !== "signedIn") {
+        return seen.show === "offline" || seen.show === "unavailable" ? seen.show : "signedOut";
+      }
+      data = device.save.latest();
+    }
+    const account = cloud;
+    // None until the parent agrees.
+    if (!account) {
+      return undefined;
+    }
+    const fresh = news;
+    news = false;
+    const join = joinOf(data, account);
+    if (join === "ask" || bothHaveStars(data, account)) {
+      return undefined;
+    }
+    if (unagreed()) {
+      return join === "send" ? "noConsent" : undefined;
+    }
+    // Only a new answer: an old one could bring back a choice that has changed since.
+    if (join === "take" && fresh) {
+      device.save.join(data, account);
+    }
+    if (join !== "send") {
+      return undefined;
+    }
+    if (account.profileId === refused) {
+      return "notYours";
+    }
+    // Joined before the request: after a lost answer, these stars are this account's and no guest's.
+    if (data.profileId === null) {
+      device.save.join(data, account);
+      data = device.save.latest();
+      // Another tab cleared the save or joined it elsewhere just now, so the join was refused.
+      if (data.profileId !== account.profileId) {
+        return undefined;
+      }
+    }
+    const sent = await api.save(account.profileId, toSend(data, account));
+    if (sent.show === "saved") {
+      stored++;
+      cloud = cloudOf(account.profileId, sent.cloud);
+      device.save.join(data, cloud);
+      return undefined;
+    }
+    if (sent.show === "signedOut") {
+      lost();
+    } else if (sent.show === "noConsent" && known?.show === "signedIn") {
+      know({ ...known, consentNeeded: true });
+    } else if (sent.show === "notYours") {
+      refused = account.profileId;
+    }
+    return sent.show;
+  };
+  const passes = async () => {
+    try {
+      let stopped: Stopped;
+      do {
+        again = false;
+        stopped = await pass();
+      } while (again);
+      return stopped;
+    } finally {
+      syncing = undefined;
+    }
+  };
+  // One run at a time. A call during one makes one more pass afterwards.
+  const run = () => {
+    again = syncing !== undefined;
+    syncing ??= passes();
+    return syncing;
+  };
+  // Never beside a sign-out, which sends by itself.
+  const sync = (): Promise<Stopped> => (leaving ? leaving.then(sync) : run());
+  // After an answer that a card asked for.
+  const follow = () => {
+    if (cloud && !unagreed()) {
+      void sync();
+    }
+  };
+
+  // "Keluar": sends what is not sent, signs out, and then clears a save that the account has all of.
+  const leave = async (): Promise<Trouble | undefined> => {
+    // The answer of a request on its way may join the save.
+    if (syncing) {
+      await syncing;
+    }
+    // Only a joined save is sent and cleared.
+    while (profileId() !== null) {
+      const stopped = await run();
+      if (stopped === "offline" || stopped === "unavailable") {
+        return stopped;
+      }
+      // Without a session or the consent, the parent and the save stay as they are.
+      if (stopped === "signedOut" || stopped === "noConsent") {
+        return undefined;
+      }
+      const data = device.save.latest();
+      // Again while the account lacks something, such as a star from another tab.
+      if (
+        stopped === "notYours" ||
+        data.profileId !== cloud?.profileId ||
+        joinOf(data, cloud) !== "send"
+      ) {
+        break;
+      }
+    }
+    const trouble = await api.signOut();
+    if (trouble) {
+      return trouble;
+    }
+    const account = cloud;
+    signedOutHere();
+    if (account) {
+      device.save.clearChild(account);
+    }
+    // A save that was not cleared waits for its parent.
+    if (profileId() !== null) {
+      know({ show: "ended" });
+    }
+    return undefined;
   };
 
   // What the server has now. An earlier question on its way will say what is out of date.
@@ -107,6 +285,7 @@ export function createAccount(api: AccountApi, device: Device) {
     // For a screen, which follows it.
     view,
     sending,
+    sync,
     // Asks the server only when there may be a session. A second call waits for the first.
     async look(returned?: SignInResult): Promise<View> {
       // Who is signed in is only known once a sign-out or an answer on its way is done.
@@ -121,11 +300,12 @@ export function createAccount(api: AccountApi, device: Device) {
       }
       // Right after Google there is a session, also where the mark could not be stored.
       const justSignedIn = returned === "ok" || returned === "akun-lain";
-      if (!justSignedIn && !device.mark.has() && device.profileId() === null) {
+      if (!justSignedIn && !device.mark.has() && profileId() === null) {
         return know(signedOut());
       }
-      looking ??= ask().finally(() => (looking = undefined));
-      return looking;
+      const seen = await lookUp();
+      follow();
+      return seen;
     },
     // False without internet, where leaving would end on the browser's own error page.
     signIn() {
@@ -139,15 +319,7 @@ export function createAccount(api: AccountApi, device: Device) {
     },
     // What stopped it, and then the parent stays signed in.
     signOut() {
-      leaving ??= api
-        .signOut()
-        .then((trouble) => {
-          if (!trouble) {
-            signedOutHere();
-          }
-          return trouble;
-        })
-        .finally(() => (leaving = undefined));
+      leaving ??= leave().finally(() => (leaving = undefined));
       return leaving;
     },
     // "Setuju".
@@ -155,6 +327,7 @@ export function createAccount(api: AccountApi, device: Device) {
       answer("agree", async () => {
         const sent = await api.agree();
         if (sent.show === "agreed" && known?.show === "signedIn") {
+          heard(sent.profile);
           know(signedIn({ email: known.email, consentNeeded: false, profile: sent.profile }));
         } else if (sent.show === "signedOut") {
           lost();
@@ -162,6 +335,7 @@ export function createAccount(api: AccountApi, device: Device) {
         // Also after trouble: a yes that seemed to fail may be written. And another tab may have
         // signed in as another parent.
         const now = await askAnew();
+        follow();
         if (sent.show === "agreed" || sent.show === "signedOut") {
           return undefined;
         }
@@ -176,6 +350,8 @@ export function createAccount(api: AccountApi, device: Device) {
       answer("decline", async () => {
         // A parent who agreed is not declined: the server would keep the account without a word.
         const now = await askAnew();
+        // No pass follows this answer, so a later join asks again.
+        news = false;
         if (now.show === "offline" || now.show === "unavailable") {
           return now.show;
         }

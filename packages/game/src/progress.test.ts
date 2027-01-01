@@ -7,6 +7,7 @@ import {
   newestWorld,
   openStages,
   outcome,
+  raises,
   WORLD_1,
   WORLD_2,
   WORLD_3,
@@ -86,6 +87,23 @@ test("merge keeps the best of each stage, in any order and any number of times",
   expect(merge(merge(a, b), b)).toEqual(best);
   expect(merge(best, best)).toEqual(best);
   expect(merge({}, a)).toEqual(a);
+});
+
+test("raises gives the results that a merge would keep from the first, and no others", () => {
+  const a: Progress = {
+    "1-1": { stars: 2, gold: false },
+    "1-2": { stars: 3, gold: true },
+    "1-3": { stars: 1, gold: false },
+    "1-4": { stars: 2, gold: false },
+  };
+  const b: Progress = {
+    "1-1": { stars: 2, gold: false },
+    "1-2": { stars: 3, gold: false },
+    "1-3": { stars: 3, gold: false },
+    "2-1": { stars: 1, gold: false },
+  };
+  expect(Object.keys(raises(a, b))).toEqual(["1-2", "1-4"]);
+  expect(raises(a, merge(a, b))).toEqual({});
 });
 
 const three = { stars: 3, gold: false } as const;

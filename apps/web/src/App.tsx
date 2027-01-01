@@ -8,7 +8,7 @@ import type { SignInResult } from "@laris/protocol/api";
 import type * as AccountCardModule from "./account/AccountCard";
 import { mark } from "./account/mark";
 import type * as NoticeModule from "./account/NoticeCard";
-import { accountAsked, accountTold, takeResult, tellAccount } from "./account/open";
+import { accountAsked, accountChanged, accountTold, takeResult, tellAccount } from "./account/open";
 import type { Told } from "./account/open";
 import { WARUNG_MAP } from "./map/art";
 import { MapScreen } from "./map/MapScreen";
@@ -101,6 +101,8 @@ const askAccount = async (result?: SignInResult) => {
     () => undefined,
   );
 };
+
+const sendToAccount = () => accountChanged(data().profileId);
 
 // Back from Google by the back button, the page may be the one that left.
 const comeBack = (event: PageTransitionEvent) => {
@@ -299,7 +301,7 @@ export function App() {
       void tellNotSignedIn(result);
     } else {
       // Nobody waits for this answer, so the title's model goes first.
-      void globalThis.titleIn.then(() => askAccount());
+      void globalThis.titleIn.then(sendToAccount);
     }
   };
   // The account's cards wait for the title or a map: never over a shift or a scene. Set after that
@@ -309,6 +311,16 @@ export function App() {
   createEffect(
     () => !upright() && (screen() === "title" || screen() === "map"),
     (next) => void setCalm(next),
+  );
+
+  // "Keluar" on a map clears the child, and then the title comes, as for a new player.
+  createEffect(
+    () => screen() === "map" && data().player === null,
+    (cleared) => {
+      if (cleared) {
+        setScreen("title");
+      }
+    },
   );
 
   // The scene on the way to a map or a shift.
@@ -530,7 +542,9 @@ export function App() {
     addEventListener("pageshow", comeBack);
     // Another tab signed in or out.
     addEventListener("storage", mark.sync);
+    addEventListener("online", sendToAccount);
     return () => {
+      removeEventListener("online", sendToAccount);
       removeEventListener("pageshow", comeBack);
       removeEventListener("storage", mark.sync);
       removeEventListener("click", count, true);
@@ -578,7 +592,7 @@ export function App() {
         <Match when={screen() === "story" && told()} keyed>
           {({ Tale, next }: NonNullable<ReturnType<typeof told>>) => <Tale onDone={next} />}
         </Match>
-        <Match when={screen() === "map" && map()} keyed>
+        <Match when={screen() === "map" && data().player !== null && map()} keyed>
           {(shown: WorldMap) => (
             <MapScreen
               map={shown}

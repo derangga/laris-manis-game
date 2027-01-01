@@ -336,7 +336,7 @@ One key, `larismanis.save`, holds the solo save:
 }
 ```
 
-- Two open copies of the game share this save. Each save writes only its own changes on top of what is stored, so a choice made in the other copy stays.
+- Two open copies of the game share this save. Each save writes only its own changes on top of what is stored, so a choice made in the other copy stays. Stars and seen scenes that a copy only holds in memory go into the save when it is joined to the same profile as before, and never otherwise, so what a sign-out cleared does not come back.
 - `player` is `"bimo"`, `"tala"` or `null`. It is `null` until the child chooses.
 - The opening plays when `player` is `null`, so we do not store separately that it was seen. If a child closes the game before choosing, the opening plays again.
 - Changing `player` never changes `progress`.
@@ -365,6 +365,8 @@ Signing out and deleting the account clear these parts of a joined save:
 - `player`
 - `playerToSend`
 - `profileId`
+
+Signing out clears only when the account has every result and the choice. A save with anything more, such as a star that another copy of the game earned during the sign-out, is kept with its `profileId`.
 
 `settings` stay. **Use only the account's** clears the same parts before the save takes the account's. So does a phone that hears that its profile was deleted.
 

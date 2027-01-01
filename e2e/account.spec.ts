@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { deploy } from "./deploy";
-import { newPlayer, serveCustomer, tapWhenReady } from "./play";
+import { endShift, newPlayer, serveCustomer, tapWhenReady } from "./play";
 
 const SAVE = JSON.stringify({
   version: 1,
@@ -40,6 +40,43 @@ const stored = (page: Page) =>
     save: localStorage.getItem("larismanis.save"),
     mark: localStorage.getItem("larismanis.account"),
   }));
+
+type Stored = {
+  readonly player: string | null;
+  readonly profileId: string | null;
+  readonly playerToSend?: boolean;
+  readonly progress: Readonly<Record<string, { stars: number }>>;
+};
+const savedOf = async (page: Page) => {
+  const none = '{"player":null,"profileId":null,"progress":{}}';
+  const save: Stored = JSON.parse((await stored(page)).save ?? none);
+  return save;
+};
+// The save as signing out leaves it, with the switches of SAVE.
+const CLEARED = {
+  version: 1,
+  player: null,
+  progress: {},
+  failsInARow: {},
+  settings: { timer: true, sound: false, music: false },
+  profileId: null,
+};
+// Joined, and the answer is in: the join is written before the stars are sent. SAVE and NEW_CHILD have
+// a child that a new account does not have, so that choice waits until then.
+const joined = (page: Page) =>
+  expect
+    .poll(async () => {
+      const { profileId, playerToSend } = await savedOf(page);
+      return profileId !== null && !playerToSend;
+    })
+    .toBe(true);
+// The stars in the account of the parent who is signed in here, by stage.
+const inAccount = async (page: Page): Promise<Array<string>> => {
+  const me: { profile: { results: Array<{ stageId: string }> } } = await (
+    await page.request.get("/api/me")
+  ).json();
+  return me.profile.results.map(({ stageId }) => stageId);
+};
 
 // A save with a star, written from a page of the game without the game.
 async function seed(page: Page, { mark = false, save = SAVE } = {}) {
@@ -91,7 +128,10 @@ test.describe("signing in", () => {
   });
   test.afterEach(() => expect(errors).toEqual([]));
 
-  test("from the title: in, and out again, with the save as it was", async ({ page, baseURL }) => {
+  test("from the title: in, the stars go to the account, and out again", async ({
+    page,
+    baseURL,
+  }) => {
     const name = newName();
     await standInForGoogle(page, baseURL!, name);
     await seed(page);
@@ -106,12 +146,15 @@ test.describe("signing in", () => {
     await expect(says(page, SIGNED_IN)).toBeVisible();
     await expect(says(page, `${name}@dev.test`)).toBeVisible();
     await expect(page).toHaveURL("/");
-    expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    await joined(page);
+    expect(await inAccount(page)).toEqual(["1-1"]);
+    expect((await stored(page)).mark).toBe("1");
 
     await tap(page, "Keluar");
     await expect(button(page, "Masuk dengan Google")).toBeVisible();
     await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
-    expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+    expect(await savedOf(page)).toEqual(CLEARED);
+    expect((await stored(page)).mark).toBeNull();
     await tap(page, "Tutup");
     await expect(button(page, "Masuk")).toBeVisible();
 
@@ -195,6 +238,8 @@ test.describe("signing in", () => {
     await tap(page, "Pengaturan");
     await tap(page, "Untuk orang tua");
     await expect(says(page, SIGNED_IN)).toBeVisible();
+    await joined(page);
+    const before = await stored(page);
 
     await context.setOffline(true);
     await tap(page, "Keluar");
@@ -203,7 +248,7 @@ test.describe("signing in", () => {
     // Chromium removes it a frame later, and the next wait must not find this one.
     await expect(says(page, NOT_OUT)).toHaveCount(0);
     await expect(says(page, SIGNED_IN)).toBeVisible();
-    expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+    expect(await stored(page)).toEqual(before);
     // With a keyboard, the focus comes back to the button that asked. WebKit focuses no tapped one.
     await button(page, "Keluar").focus();
     await page.keyboard.press("Enter");
@@ -214,6 +259,7 @@ test.describe("signing in", () => {
     await context.setOffline(false);
     await tap(page, "Keluar");
     await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    expect(await savedOf(page)).toEqual(CLEARED);
   });
 
   test("without internet: the card and the sign-in say so, and offer to play", async ({
@@ -308,7 +354,8 @@ test.describe("signing in", () => {
     await expect(card(page)).toBeVisible();
     held[1]!(204);
     await expect(button(page, "Masuk dengan Google")).toBeVisible();
-    expect(await stored(page)).toEqual({ save: SAVE, mark: null });
+    expect(await savedOf(page)).toEqual(CLEARED);
+    expect((await stored(page)).mark).toBeNull();
   });
 
   test("the answer after Google waits out a shift, whatever was tapped", async ({
@@ -454,9 +501,184 @@ test.describe("signing in", () => {
       await expect(button(page, "Main")).toBeVisible();
       await page.clock.runFor(2000);
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      expect((await stored(page)).save).toBe(SAVE);
+      if (result === "ok" || result === "akun-lain") {
+        await joined(page);
+      } else {
+        expect((await stored(page)).save).toBe(SAVE);
+      }
     });
   }
+
+  // The map of World 1, of a save that has its child.
+  const toShift = async (page: Page, stage: RegExp) => {
+    await tap(page, "Main");
+    await tapWhenReady(page, page.getByRole("button", { name: stage }));
+    const results = page.waitForEvent("requestfinished", (request) =>
+      request.url().includes("/assets/results-"),
+    );
+    await tap(page, "Mulai");
+    await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+    return results;
+  };
+  // Two customers pass a stage with one star.
+  const pass = async (page: Page) => {
+    await serveCustomer(page);
+    await serveCustomer(page);
+    await endShift(page);
+    await tap(page, "Lanjut");
+  };
+  const STAGE_1 = /^Warung 1-1, main berikutnya/;
+  const NEW_CHILD = SAVE.replace('"1-1":{"stars":3,"gold":false}', "");
+
+  test("a star earned in one browser is there in a second one, with the child", async ({
+    page,
+    baseURL,
+    browser,
+  }) => {
+    const name = newName();
+    await standInForGoogle(page, baseURL!, name);
+    await page.goto("/");
+    await tap(page, "Masuk");
+    await tap(page, "Masuk dengan Google");
+    // Back from "Google" first, as the page moves.
+    await expect(says(page, SIGNED_IN)).toBeVisible();
+    await joined(page);
+    await tap(page, "Tutup");
+
+    await newPlayer(page, () => tap(page, "Lewati"));
+    await pass(page);
+    await expect.poll(() => inAccount(page)).toEqual(["1-1"]);
+
+    const other = await browser.newContext({
+      baseURL: baseURL!,
+      viewport: { width: 844, height: 390 },
+      hasTouch: true,
+      serviceWorkers: "block",
+    });
+    const second = await other.newPage();
+    second.on("pageerror", (error) => errors.push(String(error)));
+    await second.clock.install();
+    await standInForGoogle(second, baseURL!, name);
+    await second.goto("/");
+    await tap(second, "Masuk");
+    await tap(second, "Masuk dengan Google");
+    await expect(says(second, SIGNED_IN)).toBeVisible();
+    await expect.poll(async () => (await savedOf(second)).player).toBe("tala");
+    expect((await savedOf(second)).progress).toEqual((await savedOf(page)).progress);
+    await tap(second, "Tutup");
+    // Straight to the map, without the opening.
+    await tap(second, "Main");
+    await expect(button(second, "Ganti pemain. Sekarang Tala")).toBeVisible();
+    await expect(
+      second.getByRole("button", { name: /^Warung 1-2, main berikutnya/ }),
+    ).toBeVisible();
+    await other.close();
+  });
+
+  for (const later of ["when the internet returns", "at the next start"] as const) {
+    test(`a shift without internet reaches the account ${later}`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await seed(page, { mark: true, save: NEW_CHILD });
+      await devSignIn(page, baseURL!, newName());
+      const puts: Array<string> = [];
+      page.on("request", (request) => {
+        if (request.method() === "PUT") {
+          puts.push(request.url());
+        }
+      });
+      await page.goto("/");
+      await joined(page);
+      // A shift with internet first, as a blocked service worker keeps no file for the end of a shift.
+      await toShift(page, STAGE_1);
+      await pass(page);
+      await expect.poll(() => inAccount(page)).toEqual(["1-1"]);
+      puts.length = 0;
+      await tapWhenReady(page, page.getByRole("button", { name: /^Warung 1-2, main berikutnya/ }));
+      await tap(page, "Mulai");
+      await expect(page.getByLabel(/pelanggan terlayani$/)).toBeVisible();
+
+      await context.setOffline(true);
+      await pass(page);
+      expect(Object.keys((await savedOf(page)).progress)).toEqual(["1-1", "1-2"]);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(puts).toEqual([]);
+
+      if (later === "when the internet returns") {
+        await context.setOffline(false);
+        await expect.poll(() => inAccount(page)).toEqual(["1-1", "1-2"]);
+        return;
+      }
+      // The game is closed, and opened again with the internet back.
+      await page.close();
+      await context.setOffline(false);
+      const again = await context.newPage();
+      await again.goto("/");
+      await expect.poll(() => inAccount(again)).toEqual(["1-1", "1-2"]);
+    });
+  }
+
+  test("a server that fails never stops a shift, and says nothing", async ({ page, baseURL }) => {
+    await seed(page, { mark: true, save: NEW_CHILD });
+    await devSignIn(page, baseURL!, newName());
+    await page.goto("/");
+    await joined(page);
+    let failed = 0;
+    await page.route("**/api/profiles/*/progress", (route) => {
+      failed++;
+      return route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: '{"_tag":"ServiceUnavailableError"}',
+      });
+    });
+    await toShift(page, STAGE_1);
+    await pass(page);
+    await expect.poll(() => failed).toBe(1);
+    await expect(button(page, "Warung 1-2, main berikutnya, belum ada bintang")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(Object.keys((await savedOf(page)).progress)).toEqual(["1-1"]);
+  });
+
+  test("Keluar from the map of a later world goes to the title", async ({ page, baseURL }) => {
+    const passed = { stars: 2, gold: false };
+    const progress = { "1-1": passed, "1-2": passed, "1-3": passed, "1-4": passed };
+    await seed(page, {
+      mark: true,
+      save: JSON.stringify({ ...JSON.parse(SAVE), progress }),
+    });
+    await devSignIn(page, baseURL!, newName());
+    await page.goto("/");
+    await joined(page);
+    await tap(page, "Main");
+    // The scene before World 2.
+    await tap(page, "Lewati");
+    await tap(page, "Pengaturan");
+    await tap(page, "Untuk orang tua");
+    await tap(page, "Keluar");
+    await expect(button(page, "Masuk dengan Google")).toBeVisible();
+    await tap(page, "Tutup");
+    await expect(button(page, "Main")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await savedOf(page)).toEqual(CLEARED);
+  });
+
+  test("a guest downloads nothing of the account and sends nothing", async ({ page, context }) => {
+    const asked: Array<string> = [];
+    page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await page.goto("/");
+    await newPlayer(page, () => tap(page, "Lewati"));
+    await pass(page);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    // Real time, for a download that would start by itself.
+    await page.waitForTimeout(1000);
+    expect(
+      asked.filter((path) => /^\/(api|auth)\/|\/assets\/(app|AccountCard)-/.test(path)),
+    ).toEqual([]);
+  });
 
   test("an unknown result is ignored", async ({ page }) => {
     await page.goto("/?masuk=lain");
@@ -575,10 +797,13 @@ test.describe("signing in", () => {
       await tap(page, "Setuju");
       await expect(says(page, SIGNED_IN)).toBeVisible();
       await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
+      // Then the stars of this device join the account.
+      await joined(page);
       const agreed = await me(page);
-      expect(agreed).toMatchObject({ consentNeeded: false, profile: { results: [] } });
-      // The join with the stars of this device comes later.
-      expect(await stored(page)).toEqual({ save: SAVE, mark: "1" });
+      expect(agreed).toMatchObject({
+        consentNeeded: false,
+        profile: { player: "tala", results: [{ stageId: "1-1", stars: 3, gold: false }] },
+      });
 
       // A second device is not asked again.
       const other = await browser.newContext({

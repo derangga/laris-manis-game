@@ -175,3 +175,16 @@ export function merge(a: Progress, b: Progress): Progress {
   }
   return merged;
 }
+
+// The results of `a` that would raise one of `b` in a merge().
+export function raises(a: Progress, b: Progress): Progress {
+  const better: Partial<Record<SavedStageId, Best>> = {};
+  for (const id of Object.keys(a).filter(isSavedStageId)) {
+    const ours = a[id];
+    const theirs = b[id];
+    if (ours && (!theirs || ours.stars > theirs.stars || (ours.gold && !theirs.gold))) {
+      better[id] = ours;
+    }
+  }
+  return better;
+}

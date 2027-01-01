@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import { flush } from "solid-js";
 import { createSave, KEY } from "../save/save";
 import { createAccount } from "./account";
-import type { AgreeAnswer, MeAnswer, Trouble } from "./client";
+import type { AgreeAnswer, MeAnswer, SaveAnswer, Trouble } from "./client";
 import { ACCOUNT_KEY, createMark } from "./mark";
 
 const PARENT = { email: "ibu@contoh.test", consentNeeded: true, profile: null };
@@ -55,12 +55,13 @@ function device({ marked = false, profileId = null as string | null, online = tr
   const signOut = later<Trouble | undefined>();
   const agree = later<AgreeAnswer>();
   const decline = later<Trouble | undefined>();
+  const put = later<SaveAnswer>();
   const state = { online, left: 0 };
   const account = createAccount(
-    { me: me.ask, signOut: signOut.ask, agree: agree.ask, decline: decline.ask },
+    { me: me.ask, save: put.ask, signOut: signOut.ask, agree: agree.ask, decline: decline.ask },
     {
       mark,
-      profileId: () => save.state().data.profileId,
+      save,
       online: () => state.online,
       leave: () => {
         state.left++;
@@ -470,31 +471,36 @@ describe("the consent text", () => {
   });
 });
 
-// Every answer, in every order, also when the card has closed and nobody reads it.
+// Every answer, in every order, also when the card has closed and nobody reads it. The save is a
+// guest's, or of a profile that is not this parent's.
 test("the save stays byte for byte, and only a sign-out or a signed out answer drops the mark", async () => {
   for (const me of ME_ANSWERS) {
     for (const out of SIGN_OUT_ANSWERS) {
       for (const profileId of [null, "p"]) {
-        for (const meFirst of [true, false]) {
+        // A joined save asks who the account is before it signs out, so that answer comes first.
+        for (const meFirst of profileId === null ? [true, false] : [true]) {
           const it = device({ marked: true, profileId });
           const looked = it.account.look();
           const signedOut = it.account.signOut();
-          const answers = [() => it.me.calls[0]!(me), () => it.signOut.calls[0]!(out)];
+          const answers = [() => it.me.calls[0]!(me), () => it.signOut.calls[0]?.(out)];
           for (const answer of meFirst ? answers : answers.toReversed()) {
             answer();
             await Bun.sleep(0);
           }
           await Promise.all([looked, signedOut]);
           it.untouched();
+          // Without that answer, a joined save does not sign out.
+          const sent = profileId === null || me.show === "signedIn";
           // A signed in answer that comes after the sign-out does not bring the mark back.
-          const gone = !out || (me.show === "signedOut" && profileId === null);
-          expect([me.show, out, profileId, meFirst, it.mark.has()]).toEqual([
+          const gone = (sent && !out) || (me.show === "signedOut" && profileId === null);
+          expect([
             me.show,
             out,
             profileId,
             meFirst,
-            !gone,
-          ]);
+            it.signOut.calls.length,
+            it.mark.has(),
+          ]).toEqual([me.show, out, profileId, meFirst, sent ? 1 : 0, !gone]);
         }
       }
     }

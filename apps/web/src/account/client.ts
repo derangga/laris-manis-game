@@ -1,8 +1,9 @@
 // The API of the account, derived from the contract. Effect stays in here: what comes out is a
 // promise that never rejects for a failure of the network or the server.
 import { CONSENT_VERSION, LarisApi } from "@laris/protocol/api";
-import type { Me, Profile } from "@laris/protocol/api";
+import type { Cloud, Me, Player, Profile, Results } from "@laris/protocol/api";
 import type { ServiceUnavailableError } from "@laris/protocol/errors";
+import type { ProfileId } from "@laris/protocol/ids";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -26,7 +27,18 @@ export type AgreeAnswer =
   // "newer": the server asks for a newer text than this build has.
   | { readonly show: "signedOut" | "newer" | Trouble };
 
+// What is sent of a save. `player` only when a child chose on this device.
+export type Sent = {
+  readonly results: typeof Results.Type;
+  readonly player?: typeof Player.Type;
+};
+
+export type SaveAnswer =
+  | { readonly show: "saved"; readonly cloud: typeof Cloud.Type }
+  | { readonly show: "signedOut" | "noConsent" | "notYours" | Trouble };
+
 export type AccountApi = {
+  readonly save: (id: ProfileId, sent: Sent) => Promise<SaveAnswer>;
   readonly me: () => Promise<MeAnswer>;
   readonly agree: () => Promise<AgreeAnswer>;
   // "Tidak setuju". What stopped it, if anything did: without a session it is done.
@@ -67,6 +79,12 @@ const decline = Effect.gen(function* () {
   yield* client.account.decline();
 });
 
+const saveProgress = (id: ProfileId, payload: Sent) =>
+  Effect.gen(function* () {
+    const client = yield* LarisClient;
+    return yield* client.profiles.save({ params: { id }, payload });
+  });
+
 // What every call handles the same way, and so all that a call may leave open.
 type ApiCall<A> = Effect.Effect<
   A,
@@ -95,6 +113,18 @@ export function createApi(baseUrl: string, limit: Duration.Input = LIMIT): Accou
     return Effect.runPromise(handled);
   };
   return {
+    save: (id, sent) =>
+      run(
+        saveProgress(id, sent).pipe(
+          Effect.map((cloud): SaveAnswer => ({ show: "saved", cloud })),
+          Effect.catchTags({
+            SignedOutError: () => Effect.succeed<SaveAnswer>({ show: "signedOut" }),
+            NoConsentError: () => Effect.succeed<SaveAnswer>({ show: "noConsent" }),
+            NotYourProfileError: () => Effect.succeed<SaveAnswer>({ show: "notYours" }),
+          }),
+        ),
+        (show): SaveAnswer => ({ show }),
+      ),
     me: () =>
       run(
         me.pipe(

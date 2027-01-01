@@ -16,6 +16,7 @@ function fake(stored?: string) {
       }
       items.set(key, value);
     },
+    removeItem: (key: string) => void items.delete(key),
   };
   return storage;
 }
@@ -200,7 +201,10 @@ test("blocked storage does not stop the game", () => {
   const blocked = () => {
     throw new Error("SecurityError");
   };
-  for (const open of [blocked, () => ({ getItem: blocked, setItem: blocked })]) {
+  for (const open of [
+    blocked,
+    () => ({ getItem: blocked, setItem: blocked, removeItem: blocked }),
+  ]) {
     const save = createSave(open);
     expect(read(save).cannotSave).toBe(true);
     save.finishShift("1-1", result(3));
@@ -336,8 +340,195 @@ test("a second open instance sees a scene as seen, and never takes it back", () 
   const c = createSave(() => fake(stored()));
   expect(c.latest().seen).toBeUndefined();
 
-  const stale = createSave(() => storage);
-  storage.setItem(KEY, stored({ seen: ["later"] }));
+  // Memory counts only for a save joined to the same profile.
+  const joined = fake(stored({ profileId: "p", seen: ["market"] }));
+  const stale = createSave(() => joined);
+  joined.setItem(KEY, stored({ profileId: "p", seen: ["later"] }));
   stale.setPlayer("bimo");
-  expect(read(createSave(() => storage)).data.seen).toEqual(["later", "market"]);
+  expect(read(createSave(() => joined)).data.seen).toEqual(["later", "market"]);
+});
+
+test("scenes that another instance cleared never come back from a guest's memory", () => {
+  const storage = fake(stored());
+  createSave(() => storage).seeScene("market");
+  const stale = createSave(() => storage);
+  const other = createSave(() => storage);
+  const cloud = { profileId: "p", player: null, progress: {} };
+  other.join(other.latest(), cloud);
+  other.clearChild(cloud);
+  stale.setSettings({ timer: false });
+  expect(read(createSave(() => storage)).data.seen).toBeUndefined();
+});
+
+test("a choice waits for the account only after the join", () => {
+  const guest = fake(stored());
+  createSave(() => guest).setPlayer("tala");
+  expect(read(createSave(() => guest)).data.playerToSend).toBeUndefined();
+
+  const joined = fake(stored({ profileId: "p" }));
+  createSave(() => joined).setPlayer("tala");
+  expect(read(createSave(() => joined)).data).toMatchObject({ player: "tala", playerToSend: true });
+  expect(read(createSave(() => fake(stored({ playerToSend: 1 })))).damaged).toBe(true);
+});
+
+test("the account hears of a passed shift and a choice, after they are written", () => {
+  const storage = fake();
+  const heard: Array<string> = [];
+  const save = createSave(
+    () => storage,
+    {},
+    () => void heard.push(storage.items.get(KEY) ?? ""),
+  );
+  save.finishShift("1-1", result(0));
+  save.setSettings({ timer: false });
+  save.seeScene("market");
+  save.join(save.latest(), { profileId: "p", player: null, progress: {} });
+  expect(heard).toEqual([]);
+  save.finishShift("1-1", result(1));
+  save.setPlayer("bimo");
+  expect(heard).toHaveLength(2);
+  expect(heard[1]).toContain('"player":"bimo"');
+});
+
+test("an answer of the account is added with merge, and never to a save cleared since", () => {
+  const storage = fake(stored({ progress: { "1-1": { stars: 3, gold: true } } }));
+  const save = createSave(() => storage);
+  const asked = save.latest();
+  const cloud = {
+    profileId: "p",
+    player: "tala",
+    progress: { "1-1": { stars: 1, gold: false }, "1-2": { stars: 2, gold: false } },
+  } as const;
+  save.join(asked, cloud);
+  expect(read(createSave(() => storage)).data).toEqual({
+    ...fresh(),
+    profileId: "p",
+    player: "tala",
+    progress: { "1-1": { stars: 3, gold: true }, "1-2": { stars: 2, gold: false } },
+  });
+
+  // Cleared by a sign-out while the answer was on its way.
+  const joined = save.latest();
+  storage.setItem(KEY, stored());
+  save.join(joined, cloud);
+  save.join(asked, cloud);
+  expect(storage.items.get(KEY)).toBe(stored());
+});
+
+test("only a save that the account has all of is cleared, with the damaged copy", () => {
+  const best = { "1-1": { stars: 2, gold: false } } as const;
+  const text = stored({
+    profileId: "p",
+    player: "bimo",
+    progress: best,
+    failsInARow: { "1-2": 1 },
+    settings: { timer: false, sound: false, music: true },
+    seen: ["market"],
+  });
+  const cloud = { profileId: "p", player: "bimo", progress: best } as const;
+  for (const refused of [
+    { ...cloud, profileId: "q" },
+    { ...cloud, progress: {} },
+  ]) {
+    const storage = fake(text);
+    storage.items.set(BROKEN_KEY, "{");
+    createSave(() => storage).clearChild(refused);
+    expect(storage.items.get(KEY)).toBe(text);
+    expect(storage.items.has(BROKEN_KEY)).toBe(true);
+  }
+  const waiting = fake(text.replace('"profileId":"p"', '"profileId":"p","playerToSend":true'));
+  createSave(() => waiting).clearChild(cloud);
+  expect(read(createSave(() => waiting)).data.profileId).toBe("p");
+
+  const storage = fake(text);
+  storage.items.set(BROKEN_KEY, "{");
+  createSave(() => storage).clearChild(cloud);
+  expect([...storage.items.keys()]).toEqual([KEY]);
+  expect(JSON.parse(storage.items.get(KEY) ?? "")).toEqual({
+    version: 1,
+    ...fresh(),
+    settings: { timer: false, sound: false, music: true },
+  });
+});
+
+// Both ways: a copy of the game that is still open never undoes what the other one did.
+test("after a clear or a join in another instance, only changes never written go on top", () => {
+  const best = { stars: 2, gold: false } as const;
+  const joined = { profileId: "p", player: "tala", progress: { "1-1": best }, seen: ["market"] };
+  const storage = fake(stored(joined));
+  const stale = createSave(() => storage);
+  const guest = createSave(() => fake(stored(joined)));
+  createSave(() => storage).clearChild({
+    profileId: "p",
+    player: "tala",
+    progress: { "1-1": best },
+  });
+  stale.finishShift("1-2", result(1));
+  expect(read(createSave(() => storage)).data).toEqual({
+    ...fresh(),
+    progress: { "1-2": { stars: 1, gold: false } },
+    failsInARow: { "1-2": 0 },
+  });
+  expect(guest.latest().profileId).toBe("p");
+
+  // A guest's instance, open since before the other one joined and cleared.
+  const old = fake(stored({ progress: { "1-1": best } }));
+  const before = createSave(() => old);
+  old.setItem(KEY, stored());
+  before.setSettings({ timer: false });
+  expect(read(createSave(() => old)).data.progress).toEqual({});
+
+  // And the other way round: it was a guest's, and is joined by now.
+  const later = fake(stored({ progress: { "1-1": best } }));
+  const early = createSave(() => later);
+  later.setItem(KEY, stored({ profileId: "p", progress: { "1-2": best } }));
+  early.setPlayer("bimo");
+  expect(read(createSave(() => later)).data).toMatchObject({
+    profileId: "p",
+    player: "bimo",
+    playerToSend: true,
+    progress: { "1-2": best },
+  });
+});
+
+test("a sign-out takes the damaged copy only with a save that it cleared", () => {
+  const cloud = { profileId: "p", player: null, progress: {} };
+  // A guest's save, never joined.
+  const guest = fake(stored());
+  guest.items.set(BROKEN_KEY, "{");
+  createSave(() => guest).clearChild(cloud);
+  expect(guest.items.has(BROKEN_KEY)).toBe(true);
+
+  // Full storage: the joined save is still stored.
+  const full = fake(stored({ profileId: "p" }));
+  full.items.set(BROKEN_KEY, "{");
+  full.full = true;
+  createSave(() => full).clearChild(cloud);
+  expect(full.items.has(BROKEN_KEY)).toBe(true);
+
+  // Cleared by another instance, which took its own copy with it. A later one is not ours.
+  const shared = fake(stored({ profileId: "p" }));
+  const stale = createSave(() => shared);
+  createSave(() => shared).clearChild(cloud);
+  shared.items.set(BROKEN_KEY, "{");
+  stale.clearChild(cloud);
+  expect(shared.items.has(BROKEN_KEY)).toBe(true);
+});
+
+test("a guest's written stars stay when the storage is emptied, damaged or full meanwhile", () => {
+  const spoils = [
+    (storage: ReturnType<typeof fake>) => storage.removeItem(KEY),
+    (storage: ReturnType<typeof fake>) => storage.items.set(KEY, "{"),
+    (storage: ReturnType<typeof fake>) => (storage.full = true),
+  ];
+  for (const spoil of spoils) {
+    const storage = fake();
+    const save = createSave(() => storage);
+    save.finishShift("1-1", result(2));
+    spoil(storage);
+    save.finishShift("1-2", result(1));
+    storage.full = false;
+    save.setPlayer("tala");
+    expect(Object.keys(read(createSave(() => storage)).data.progress)).toEqual(["1-1", "1-2"]);
+  }
 });

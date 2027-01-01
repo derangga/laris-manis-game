@@ -16,6 +16,8 @@ export type SaveData = {
   readonly failsInARow: Readonly<Partial<Record<SavedStageId, number>>>;
   readonly settings: Settings;
   readonly profileId: string | null;
+  // A child chose here after the join, and the account does not have that choice yet.
+  readonly playerToSend?: true;
   // The scenes of the story seen to the end or skipped. Absent: none. A newer version's are kept.
   readonly seen?: ReadonlyArray<string>;
 };
@@ -64,6 +66,7 @@ function check(raw: object): SaveData {
     failsInARow,
     settings,
     profileId,
+    playerToSend = false,
     seen = [],
   } = raw as Record<string, unknown>;
   const { timer, sound, music } = object(settings) as Record<string, unknown>;
@@ -72,6 +75,9 @@ function check(raw: object): SaveData {
   }
   if (profileId !== null && typeof profileId !== "string") {
     return fail("profileId");
+  }
+  if (typeof playerToSend !== "boolean") {
+    return fail("playerToSend");
   }
   if (typeof timer !== "boolean" || typeof sound !== "boolean" || typeof music !== "boolean") {
     return fail("settings");
@@ -83,6 +89,7 @@ function check(raw: object): SaveData {
     failsInARow: stages(failsInARow, count),
     settings: { timer, sound, music },
     profileId,
+    ...(playerToSend && { playerToSend }),
     ...(scenes.length > 0 && { seen: scenes }),
   };
 }

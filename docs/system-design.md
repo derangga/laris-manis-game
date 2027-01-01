@@ -18,7 +18,7 @@ The game rules live in one package, `packages/game`. Solo play runs those rules 
 
 If the server is down, children can still play solo, because a service worker keeps the game's files on the device after the first visit. See section 4.
 
-The solo game is built. Sign-in and the cloud save come next (section 5): a parent signs in and agrees to the consent text, and the game does not send stars yet. Co-op (section 6) comes later.
+The solo game is built. Sign-in and the cloud save come next (section 5): a parent signs in and agrees to the consent text, and the game then keeps the stars in the account. Co-op (section 6) comes later.
 
 ### How to read the call graphs
 
@@ -732,7 +732,7 @@ This is step 2, sign-in and the cloud save. It comes out before co-op.
 
 The title has a small sign-in button next to **Main**, but quieter. A new phone then gets the stars back before the opening asks for Bimo or Tala. The title also has one short line with links to the terms and the privacy page. Playing asks for no consent. In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**. The button on the title opens the same screen, so that a parent reads what signing in does before leaving the game. Google refuses sign-in in the browser inside another app, such as Instagram or Facebook. The screen then says so, and how to open the game in Chrome or Safari. The stars stay in that app.
 
-The consent screen is a state of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text comes the next time the card opens. The Worker takes stars already, and the game does not send them yet. **Hapus akun** is not built yet.
+The consent screen is a state of the card **Untuk orang tua**. After a sign-in as another parent was refused, the card first shows who is signed in and **Keluar**, and the consent text comes the next time the card opens. The question whose stars they are is not built yet, so a save that is not joined stays as it is while both sides have stars. **Hapus akun** is not built yet either, and with it `POST /api/profiles/gone`: after `NotYourProfile` the game keeps the save and sends no more to that profile in that visit.
 
 After **Setuju**, also one that failed, the card asks `GET /api/me` and shows what the server has, and **Tidak setuju** asks first and sends nothing for a parent who agreed. The server deletes only a parent who never agreed, so a yes that seemed to fail is never answered by a no that keeps the account without a word.
 
@@ -766,8 +766,9 @@ The game asks the server only when the save has a `profileId`, or `localStorage`
       -> sign out
   -> join the save on the device with the account, as below
     -> ask only in the last row of the table, or when the save came from another account
+  -> set profileId in the save on the device
   -> PUT /api/profiles/:id/progress    R: Db
-    -> merge() the answer into the save, set profileId
+    -> merge() the answer into the save
 ```
 
 - After sign-in the Worker sends the browser to an address in the game, never to an address from the request. It is `/?masuk=` and a result: `ok`, `batal` (the parent cancelled), `akun-lain` (this browser is signed in as another parent, and nothing changed), or `coba-lagi` (everything else that did not work). The list is `SignInResult` in `packages/protocol`.
@@ -825,6 +826,7 @@ This happens when the parent has agreed and the save's `profileId` is not the ac
 The choice of Bimo or Tala does not follow the table. The last choice that reaches the Worker wins, and no time of the choice is stored.
 
 - The device sends the choice only when the child made it there and it was not sent yet. A guest's choice was never sent.
+- A choice that the child makes while a request is on its way is newer than the answer, so it stays and goes next.
 - When the device has nothing to send, it takes the account's choice.
 - A choice from another account's save is sent only if the parent answers **Combine**. A choice that **Use only the account's** cleared is never sent.
 
@@ -843,6 +845,9 @@ The save is always written on the device first. The account gets it after a pass
   -> merge() the answer into the save
 ```
 
+- A guest's save is joined on the device before its stars are sent, so that after a lost answer they are this account's and the next parent who signs in is asked about them.
+- One request runs at a time. A change during a request makes one more afterwards. After an error the next shift, choice, start or return of the internet tries again, and no timer does.
+- The device sends only the results that are better than the account's last answer in that visit, and no request when there is nothing to send.
 - Sending the same stars twice changes nothing, so retries are safe.
 - The profile ID is in the path. Stars of one account can then never land in another when the session changed meanwhile.
 - The Worker refuses a stage that does not exist, and more than 3 stars.

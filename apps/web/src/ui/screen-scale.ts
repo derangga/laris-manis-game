@@ -9,7 +9,12 @@ export function createScreenScale() {
   const measure = () => screenFor(under.clientWidth, under.clientHeight).scale;
   const [scale, setScale] = createSignal(measure());
   onSettled(() => {
-    const observer = new ResizeObserver(() => setScale(measure()));
+    const observer = new ResizeObserver(() => {
+      // Gone when "Keluar" on a map leads to the title: a card left open keeps its size.
+      if (under.isConnected) {
+        setScale(measure());
+      }
+    });
     observer.observe(under);
     return () => observer.disconnect();
   });

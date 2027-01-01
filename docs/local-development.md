@@ -1,6 +1,6 @@
 # Laris Manis: local development
 
-Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. A parent signs in and out from the title and the settings, and agrees to the consent text. Sending stars and **Hapus akun** are still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
+Draft 7, 1 January 2027. The solo game is built, and this is the guide to run and test it. The Worker and D1 run, for step 2, sign-in and the cloud save. A parent signs in and out from the title and the settings, and agrees to the consent text. The game sends the stars to the account, and **Hapus akun** is still the plan. What needs the Room is step 3, co-op. Section 9 lists what is left to build.
 
 ## 1. The goal
 

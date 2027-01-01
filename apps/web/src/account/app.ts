@@ -7,7 +7,7 @@ import { mark } from "./mark";
 
 export const account = createAccount(createApi(location.origin), {
   mark,
-  profileId: () => save.state().data.profileId,
+  save,
   online: () => navigator.onLine,
   leave: () => location.assign(GOOGLE_START_PATH),
 });

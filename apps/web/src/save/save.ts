@@ -1,5 +1,5 @@
-import { merge } from "@laris/game/progress";
-import type { Outcome } from "@laris/game/progress";
+import { merge, raises } from "@laris/game/progress";
+import type { Outcome, Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
 import { createSignal } from "solid-js";
 import { fresh, parse, VERSION } from "./check";
@@ -18,12 +18,24 @@ export type SaveState = {
   readonly damaged: boolean;
 };
 
-type SaveStorage = Pick<Storage, "getItem" | "setItem">;
+// The stars and the choice that the account has.
+export type Cloud = {
+  readonly profileId: string;
+  readonly player: Player | null;
+  readonly progress: Progress;
+};
+
+type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 type Change = (data: SaveData) => SaveData;
 
-// `open` is a function because reading `localStorage` itself can throw.
-export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
+// `open` is a function because reading `localStorage` itself can throw. `changed` hears of each passed
+// shift and each choice of a child, for the account.
+export function createSave(
+  open: () => SaveStorage,
+  upgrades: Upgrades = {},
+  changed: (data: SaveData) => void = () => {},
+) {
   // Changes of this game that the stored save does not have yet.
   let pending: Array<Change> = [];
   let current: SaveState = { data: fresh(), cannotSave: false, damaged: false };
@@ -52,9 +64,14 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
       return;
     }
     const ours = pending.reduce((data, change) => change(data), stored);
-    // Stars and scenes also come from memory, so nothing earned is lost.
-    const progress = merge(stored.progress, current.data.progress);
-    const seen = [...new Set([...(ours.seen ?? []), ...(current.data.seen ?? [])])];
+    // Stars and scenes also come from memory, so nothing earned is lost. Only for a save joined to the
+    // same profile as before: else another instance may have cleared it, and memory must not undo that.
+    const same =
+      stored.profileId !== null &&
+      stored.profileId === current.data.profileId &&
+      ours.profileId === current.data.profileId;
+    const progress = same ? merge(ours.progress, current.data.progress) : ours.progress;
+    const seen = [...new Set([...(ours.seen ?? []), ...((same && current.data.seen) || [])])];
     const data = { ...ours, progress, ...(seen.length > 0 && { seen }) };
     current = { ...current, data };
   }
@@ -99,8 +116,64 @@ export function createSave(open: () => SaveStorage, upgrades: Upgrades = {}) {
           failsInARow: { ...failsInARow, [stage]: 0 },
         };
       });
+      if (stars > 0) {
+        changed(current.data);
+      }
     },
-    setPlayer: (player: Player) => write((data) => ({ ...data, player })),
+    setPlayer(player: Player) {
+      // A guest's choice needs no mark, as it was never sent.
+      write((data) => ({
+        ...data,
+        player,
+        playerToSend: data.profileId === null ? undefined : true,
+      }));
+      changed(current.data);
+    },
+    // The account's answer to what `asked` held. A save that was cleared or joined elsewhere since is
+    // left as it is.
+    join(asked: SaveData, cloud: Cloud) {
+      write((data) => {
+        // Cleared, and then the stars that were asked about are gone.
+        const cleared = Object.keys(raises(asked.progress, data.progress)).length > 0;
+        if (cleared || (data.profileId !== asked.profileId && data.profileId !== cloud.profileId)) {
+          return data;
+        }
+        // A guest's choice was never sent, and a choice made since the request is newer than the
+        // answer. Both stay, and wait to be sent.
+        const newer =
+          data.profileId === null
+            ? data.player !== cloud.player
+            : data.player !== asked.player || (data.playerToSend && !asked.playerToSend);
+        const waits = newer && data.player !== null;
+        return {
+          ...data,
+          profileId: cloud.profileId,
+          progress: merge(data.progress, cloud.progress),
+          player: waits ? data.player : (cloud.player ?? data.player),
+          playerToSend: waits ? true : undefined,
+        };
+      });
+    },
+    // After a sign-out: clears the child's part of a save, only if the account has all of it.
+    clearChild(cloud: Cloud) {
+      // The last run of the change is the one on the stored save.
+      let cleared = false;
+      write((data) => {
+        cleared =
+          data.profileId === cloud.profileId &&
+          !data.playerToSend &&
+          Object.keys(raises(data.progress, cloud.progress)).length === 0;
+        return cleared ? { ...fresh(), settings: data.settings } : data;
+      });
+      // A guest's damaged copy, and that of a save that is still stored, stay.
+      if (cleared && !current.cannotSave) {
+        try {
+          open().removeItem(BROKEN_KEY);
+        } catch {
+          // Blocked: the copy of a damaged save stays.
+        }
+      }
+    },
     // Takes only the switches that were turned, so the others stay as another instance left them.
     setSettings: (part: Partial<Settings>) =>
       write((data) => ({ ...data, settings: { ...data.settings, ...part } })),
