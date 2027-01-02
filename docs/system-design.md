@@ -466,7 +466,7 @@ The register and the scanner never add anything up.
 
 ### Single player
 
-The player does every step, one customer at a time, as Bimo or Tala behind the counter. Prices stay on the receipt, so the game does not become a memory test. Oyen packs the bags, and in World 3 the player picks the trays for the boxes. The target is lower than in co-op. Later stages get harder through longer lists and bigger numbers, not through doing two things at once.
+The player does every step, one customer at a time, as Bimo or Tala behind the counter. The same child is behind the title and the results, and Tala is at the title until one is chosen. The still picture that the title shows until the shop is in always has Tala. Prices stay on the receipt, so the game does not become a memory test. Oyen packs the bags, and in World 3 the player picks the trays for the boxes. The target is lower than in co-op. Later stages get harder through longer lists and bigger numbers, not through doing two things at once.
 
 ### Actions
 

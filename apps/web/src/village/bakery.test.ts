@@ -18,21 +18,24 @@ import { partOf, standAt } from "./figures";
 import type { Spot } from "./figures";
 import { villageLayout } from "./layout";
 import { apartBoxes, bubbleSize, faceOf, standing } from "./measure";
-import { readChain } from "./models";
+import { behind, crossed, readChain } from "./models";
 import { played } from "./played";
 import { createThings } from "./things";
 
 const model = await readChain("village", "market-people", "bakery-people", "bakery");
+const CHILDREN = await behind(model);
 const views = viewsOf(model, BAKERY);
 const STAGE_IDS: ReadonlyArray<StageId> = ["3-1", "3-2", "3-3", "3-4"];
 const CUSTOMERS = Object.values(BAKERY.looks);
 const bone = (name: string) => model.bones.findIndex((one) => one.name === name);
 
-describe.each([
-  [640, 360],
-  [844, 390],
-  [1024, 768],
-])("the bakery at %i x %i", (screenWidth, screenHeight) => {
+describe.each(
+  crossed(CHILDREN, [
+    [640, 360],
+    [844, 390],
+    [1024, 768],
+  ]),
+)("the bakery behind %s at %i x %i", (child, screenWidth, screenHeight, model) => {
   const layout = villageLayout(layoutFor(screenWidth, screenHeight, 2, 3), model, BAKERY);
   const size = { width: layout.scene, height: layout.view.height };
   const through = (camera: Camera) => {
@@ -46,7 +49,7 @@ describe.each([
 
   const faceAt = (name: string, at: Spot, turn: number) => faceOf(model, view, name, at, turn);
   const counter = CUSTOMERS.map((name) => faceAt(name, BAKERY.station.at, BAKERY.station.turn));
-  const tala = faceAt("Tala", BAKERY.tala.at, BAKERY.tala.turn);
+  const tala = faceAt(child, BAKERY.tala.at, BAKERY.tala.turn);
   // Her hair is wider than her face: every corner of her head counts across, from the forehead down.
   const nenekAt = (at: Spot, turn: number) => {
     const { part, scale } = model.people.get("Nenek")!;

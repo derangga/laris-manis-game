@@ -20,14 +20,16 @@ Read this first when you continue the new 3D look. Written on 2026-12-25.
 
 World 6 has so far the file of its first five customers, `branch-people`, which follows `hypermarket-people`, and the shops of its four cities, `bandung`, `yogya`, `bali`, `jakarta`, which follow `branch-people`. A file of a city holds the shared shop and that city alone, so a shift loads only its own. `village.ts` does not name them yet.
 
-- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each city of World 6 160 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
+`bimo.glb`, the boy behind the counter, is in no chain. It borrows from `village.glb` alone, and for a player who chose him the game adds him to a world that is already joined, whichever it is (`addPerson` in `packages/renderer/src/look3/model.ts`). That works because every file's list of looks and of pictures starts with the village's. He may use plain colors, his face and the pictures that every chain keeps, so not `brick`, `stonebrick` or `ground-far`.
+
+- `bun run size` checks the models and the JavaScript against the limits in `scripts/size.ts` of the project. For models, gzipped: village 600 KB, `bimo` 50 KB, `market-people` and `market` 560 KB together, `hypermarket-people` 300 KB, each other people file 260 KB, each city of World 6 160 KB, each other place 360 KB. A sharp floor is at most 250 KB for a phone and 400 KB for a larger screen. A picture of the story, the choice, the title or a badge is at most 220 KB, and 300 KB in its large size.
 - The owner tried the phone test (`/dev/village`) and the game on a Poco F4 on 2026-12-25 and said everything is good. No numbers were written down, Worlds 3 to 5 are newer than that test, and no cheap phone has run it.
 
 ## Differences from the film
 
 - The game uses its own ways and times, in `apps/web/src/village/places.ts` and `things.ts`, because the step to the counter takes 0.9 s, and in Worlds 2 to 5 the way in from the edge 2.6 s. In 4-3 and 4-4 a walk takes as long as its distance needs, at 1.6 m/s.
 - Customers leave to the left, and the camera is back in the wide view when they wave, so no hand goes off the screen.
-- Nenek stands behind Tala and comes forward after a wrong total. In the market and the bakery Nenek stands on the customer's side of Tala, so that the tails of her bubbles end at her.
+- Nenek stands behind the child at the counter and comes forward after a wrong total. In the market and the bakery Nenek stands on the customer's side of the child, so that the tails of her bubbles end at her.
 - The boy's face is lighter under his cap.
 
 ## Files
@@ -51,6 +53,7 @@ The film and the village of World 1:
 | `scripts/light.py` | Writes the light copy of the scene that the game uses. |
 | `scripts/stage.py` | Adds what the game needs to the light scene: egg, bag, note, wider trays, a place for Nenek, and the movement `Cheer` of the result. Run it after `light.py` and before `export3.py`. |
 | `scripts/grounds.py` | Paints the sharp floor of a world in two sizes, with more detail than the picture inside its model. The game puts it over that one (`apps/web/src/village/ground.ts`). Needs `ffmpeg`. Run it again after a change to the light scene or to `ground()` in `village3.py`, and for a later world after a change to its place script: the floor also holds the soft dark under what stands on it. |
+| `scripts/bimoexport.py` | Writes `bimo.glb` from `bimo()` of `people3.py`, with the triangles of Tala. He moves with the movements of `village.glb`. |
 | `scripts/export3.py` | Writes a `.glb` of the game. Alone it writes `village.glb` from the light scene; the other export scripts run it for what they built. |
 | `scripts/walks.ts`, `scripts/hits_game.py` | Check that nobody walks through anything in the game, at the title or at its results. Only the stages of Worlds 1 and 2. In Worlds 3 to 5 the tests of the game check the walks (`bakery.test.ts`, `minimarket.test.ts` and `hypermarket.test.ts` in `apps/web/src/village`), by how close two people come and not by their shapes. The first lines of `walks.ts` have the commands. |
 | `scripts/title.mjs` | Makes `village.webp` and `village-large.webp` in `apps/web/src/title`, the still picture that the title shows until 3D is ready. Run it after a new model. Its first lines have the commands. |
@@ -124,11 +127,12 @@ $B -b --factory-startup ../warung-look-3-light.blend -P scripts/export3.py -- ..
 PYTHONHASHSEED=0 $B -b --factory-startup ../warung-look-3-light.blend -P scripts/grounds.py -- ../../../apps/web/src/world/ground   # the sharp floor of World 1
 ```
 
-Worlds 2 to 5 come from their scripts alone, without a scene file. They borrow from `village.glb`, and each file borrows from those before it, so keep this order. `PYTHONHASHSEED=0` keeps the grain of the wood the same from run to run. Even so, an export is never byte for byte the same, so do not commit a new one of a file you did not mean to change.
+Worlds 2 to 5 come from their scripts alone, without a scene file. They borrow from `village.glb`, and each file borrows from those before it, so keep this order. Bimo borrows from `village.glb` alone. `PYTHONHASHSEED=0` keeps the grain of the wood the same from run to run. Even so, an export is never byte for byte the same, so do not commit a new one of a file you did not mean to change.
 
 ```sh
 export PYTHONHASHSEED=0
 W=../../../apps/web/src/world
+$B -b --factory-startup -P scripts/bimoexport.py -- $W/bimo.glb
 node scripts/bakerytex.mjs                                                                 # 2 textures of the bakery
 node scripts/branchtex.mjs                                                                 # the sign of 6-4
 $B -b --factory-startup -P scripts/marketexport.py -- $W/market-people.glb people
@@ -153,14 +157,14 @@ for city in bandung yogya bali jakarta; do $B -b --factory-startup -P scripts/gr
 
 | After a new | Export again, in this order |
 |---|---|
-| `village.glb` | all thirteen files above |
+| `village.glb` | all fourteen files above |
 | `market-people.glb` | `market`, `bakery-people`, `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
 | `bakery-people.glb` | `minimarket-people`, `hypermarket-people`, `branch-people`, `bakery`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
 | `minimarket-people.glb` | `hypermarket-people`, `branch-people`, `minimarket`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
 | `hypermarket-people.glb` | `branch-people`, `hypermarket`, `bandung`, `yogya`, `bali`, `jakarta` |
 | `branch-people.glb` | `bandung`, `yogya`, `bali`, `jakarta` |
 
-Nothing borrows from a place.
+Nothing borrows from a place or from `bimo.glb`.
 
 The maps and badges write large pictures to the first folder and the files of the game to the second. They need ffmpeg.
 

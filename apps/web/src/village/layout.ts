@@ -224,7 +224,7 @@ export function villageLayout(base: Layout, model: Look3Model, place: Place): La
       // Beside the eyes, and under the pills of the top bar.
       y: Math.max(58, count(station.at, EYES).y - 62),
       maxWidth: Math.min(260, width - bubbleX - MARGIN),
-      // Over their shoulder, so that it leaves Tala free.
+      // Over their shoulder, so that it leaves the child free.
       goodbye: { x: goodbyeX, y: goodbye.y - 78 },
     },
     meter,

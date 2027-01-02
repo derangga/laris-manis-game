@@ -1,5 +1,6 @@
 // The village behind the title: a still picture at once, and then the live village over it.
 import { createSignal, onSettled, Show, untrack } from "solid-js";
+import type { Player } from "../save/check";
 import { loadTitleVillage, titleVillage } from "../shift/view";
 import type * as View from "../shift/view";
 import type { Screen } from "../ui/screen";
@@ -11,16 +12,21 @@ import picture from "./village.webp";
 
 const pictureIn = () => globalThis.loaded?.("picture");
 
-export function TitleVillage(props: { screen: Screen }) {
-  const ready = untrack(titleVillage);
+export function TitleVillage(props: { child: Player; screen: Screen }) {
+  const child = untrack(() => props.child);
+  const ready = titleVillage(child);
   const [village, setVillage] = createSignal(ready);
   let gone = false;
   const load = () =>
-    void loadTitleVillage().then((loaded) => {
-      if (!loaded) {
-        globalThis.loaded?.("title");
-      } else if (!gone) {
+    void loadTitleVillage(child).then((loaded) => {
+      // Whoever took its place tells the loading screen, and without one it leaves after 8 seconds.
+      if (gone) {
+        return;
+      }
+      if (loaded) {
         setVillage(loaded);
+      } else {
+        globalThis.loaded?.("title");
       }
     });
   // At once, as the loading screen waits longest for the model.

@@ -9,13 +9,14 @@ let arrive = () => {};
 // The worlds whose memory was given back.
 let freed: Array<string> = [];
 
-const village = (world: string) => ({
+const village = (world: string, child: string) => ({
   prepare: () => draws,
   free: () => freed.push(world),
   world,
+  child,
 });
 await mock.module("../village/village", () => ({
-  loadVillage: async (world: string) => {
+  loadVillage: async (world: string, child: string) => {
     asked.push(`model ${world}`);
     if (model === "missing") {
       throw new Error("A model did not load");
@@ -25,7 +26,7 @@ await mock.module("../village/village", () => ({
         arrive = resolve;
       });
     }
-    return village(world);
+    return village(world, child);
   },
   fetchWorld: async () => {},
 }));
@@ -62,14 +63,14 @@ beforeEach(() => {
 
 test("slow in World 1: every later shift starts light", async () => {
   const view = await visit();
-  await view.loadView("1-1");
+  await view.loadView("1-1", "tala");
   expect(drawnBy(view, "1-1")).toBe("1");
   expect(view.lightFor()).toBe(false);
   view.slowDown();
   expect(view.lightFor()).toBe(true);
-  await view.loadView("1-1");
+  await view.loadView("1-1", "tala");
   expect(drawnBy(view, "1-1")).toBe("1");
-  await view.loadView("5-1");
+  await view.loadView("5-1", "tala");
   expect(drawnBy(view, "5-1")).toBe("5");
   expect(view.lightFor()).toBe(true);
   expect(view.endOf("5-1")).toBeDefined();
@@ -84,7 +85,7 @@ test("a late model is waited for, in World 1 as in World 5", async () => {
     for (const stage of ["1-1", "5-1"] as const) {
       const before = asked.length;
       let opened = false;
-      const opening = view.loadView(stage).then(() => (opened = true));
+      const opening = view.loadView(stage, "tala").then(() => (opened = true));
       // The import of the village is not on the fake clock.
       while (asked.length === before) {
         await Promise.resolve();
@@ -105,13 +106,13 @@ test("a late model is waited for, in World 1 as in World 5", async () => {
 test("a model that arrives after a newer world was asked for is freed", async () => {
   const view = await visit();
   model = "late";
-  const first = rejection(view.loadView("1-1"));
+  const first = rejection(view.loadView("1-1", "tala"));
   while (asked.length === 0) {
     await Promise.resolve();
   }
   const arriveFirst = arrive;
   model = "in";
-  await view.loadView("5-1");
+  await view.loadView("5-1", "tala");
   arriveFirst();
   // Whoever waited for it has no view.
   expect(await first).toBe("Error");
@@ -125,9 +126,9 @@ test.each(["1-1", "5-1"] as const)(
   async (stage) => {
     const view = await visit();
     model = "missing";
-    expect(await rejection(view.loadView(stage))).toBe("Error");
+    expect(await rejection(view.loadView(stage, "tala"))).toBe("Error");
     model = "in";
-    await view.loadView(stage);
+    await view.loadView(stage, "tala");
     expect(drawnBy(view, stage)).toBe(stage[0]!);
     expect(asked).toEqual([`model ${stage[0]}`, `model ${stage[0]}`]);
   },
@@ -137,7 +138,7 @@ test.each(["1-1", "5-1"] as const)(
   "without WebGL2 %s cannot be drawn, and asks for no model",
   async (stage) => {
     const view = await visit(false);
-    expect(await rejection(view.loadView(stage))).toBe("CannotDraw");
+    expect(await rejection(view.loadView(stage, "tala"))).toBe("CannotDraw");
     expect(asked).toEqual([]);
   },
 );
@@ -147,11 +148,30 @@ test.each(["1-1", "5-1"] as const)(
   async (stage) => {
     const view = await visit();
     draws = false;
-    expect(await rejection(view.loadView(stage))).toBe("CannotDraw");
+    expect(await rejection(view.loadView(stage, "tala"))).toBe("CannotDraw");
     draws = true;
-    await view.loadView(stage);
+    await view.loadView(stage, "tala");
     expect(drawnBy(view, stage)).toBe(stage[0]!);
     // The memory of the first one was given back.
     expect(asked).toEqual([`model ${stage[0]}`, `model ${stage[0]}`]);
   },
 );
+
+test("a change of child draws the next shift with that child, and back again", async () => {
+  const view = await visit();
+  const childBehind = () => (view.viewFor("1-1") as unknown as { child: string }).child;
+  for (const child of ["tala", "bimo", "bimo", "tala"] as const) {
+    await view.loadView("1-1", child);
+    expect(childBehind()).toBe(child);
+  }
+  // Loaded again for each change only, and the one before is freed.
+  expect(asked).toEqual(["model 1", "model 1", "model 1"]);
+  expect(freed).toEqual(["1", "1"]);
+});
+
+test("the title has no village of the other child", async () => {
+  const view = await visit();
+  await view.loadView("1-1", "bimo");
+  expect(view.titleVillage("bimo")).toBeDefined();
+  expect(view.titleVillage("tala")).toBeUndefined();
+});

@@ -1,9 +1,10 @@
 // The village: one drawing for the title, the shift and its result.
-import { decodePictures, readLook3 } from "@laris/renderer/look3/model";
+import { addPerson, decodePictures, readLook3 } from "@laris/renderer/look3/model";
 import type { Look3Model } from "@laris/renderer/look3/model";
 import { createLook3 } from "@laris/renderer/look3/renderer";
 import type { Look3Renderer } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
+import type { Player } from "../save/check";
 import { layoutFor } from "../shift/layout";
 import { lightFor, slowDown } from "../shift/view";
 import type { Village, VillageWorld } from "../shift/view";
@@ -12,6 +13,7 @@ import bakeryPeople from "../world/bakery-people.glb?url";
 import bakery from "../world/bakery.glb?url";
 import bali from "../world/bali.glb?url";
 import bandung from "../world/bandung.glb?url";
+import bimo from "../world/bimo.glb?url";
 import branchPeople from "../world/branch-people.glb?url";
 import hypermarketPeople from "../world/hypermarket-people.glb?url";
 import hypermarket from "../world/hypermarket.glb?url";
@@ -293,14 +295,23 @@ const fetchOnce = (file: string): Promise<ArrayBuffer> => {
 const worldOf = (world: VillageWorld) => present(WORLDS[world], "the models of a world");
 
 export const fetchWorld = (world: VillageWorld) => Promise.all(worldOf(world).files.map(fetchOnce));
+// Bimo's file is in no chain, and only a player who chose him downloads it.
+export const fetchBimo = () => fetchOnce(bimo);
 
 // Rejects when a model does not download or cannot be read.
-export async function loadVillage(world: VillageWorld): Promise<Village> {
-  let joined: Look3Model | undefined;
-  for (const file of await fetchWorld(world)) {
+export async function loadVillage(world: VillageWorld, child: Player): Promise<Village> {
+  const [files, his] = await Promise.all([
+    fetchWorld(world),
+    child === "bimo" ? fetchBimo() : undefined,
+  ]);
+  // Every chain starts with the village, which Bimo's file borrows from.
+  const [first, ...rest] = files;
+  const start = readLook3(present(first, "the village"));
+  let joined: Look3Model = start;
+  for (const file of rest) {
     joined = readLook3(file, joined);
   }
-  const model = present(joined, "a model");
+  const model = his ? addPerson(joined, start, his) : joined;
   // Never awaited, and asked for once the model is in, so that it takes none of its time.
   const floor = loadGround(world, fetchOnce);
   return villageOf(model, await decodePictures(model), worldOf(world).place, floor);

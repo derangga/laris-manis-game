@@ -1,6 +1,6 @@
 # Who walks through what in the game. Run walks.ts first; it says how.
-# Fine: Tala with 'plank.002' and 'base' (she stands at the counter), and Ibu with 'kecap.006',
-# 'pack.030' and 'soap.003' (only the film has them). At the market, Tala or Nenek at the counter.
+# Fine: Tala or Bimo with 'plank.002' and 'base' (they stand at the counter), and Ibu with 'kecap.006',
+# 'pack.030' and 'soap.003' (only the film has them). At the market, Tala, Bimo or Nenek at the counter.
 # Anything else is a mistake.
 import bpy,sys,json,os
 import numpy as np

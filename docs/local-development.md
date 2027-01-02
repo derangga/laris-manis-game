@@ -172,6 +172,7 @@ http://localhost:5173/dev/shift?stage=1-3&seed=42&speed=4
 | Option | Does |
 |---|---|
 | `stage` | Opens a stage without unlocking it |
+| `child=bimo` | Puts Bimo behind the counter in place of Tala |
 | `seed` | Gives the same customers and prices each time. Add it to every bug report. |
 | `speed` | Runs time faster or slower |
 | `timer=off` | Turns on no-timer mode |

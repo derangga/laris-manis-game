@@ -40,9 +40,13 @@ const VILLAGE_LIMIT = 600 * 1024;
 const MARKET_LIMIT = 560 * 1024;
 const MARKET_MODEL = /(^|\/)market[-.]/;
 
+// One child, whom only a player who chose him downloads.
+const BIMO_LIMIT = 50 * 1024;
+
 // The first that fits: the name of a model of people starts with the name of its place.
 const MODEL_LIMITS = [
   [/(^|\/)village[-.]/, VILLAGE_LIMIT],
+  [/(^|\/)bimo[-.]/, BIMO_LIMIT],
   [MARKET_MODEL, MARKET_LIMIT],
   [/(^|\/)bakery-people[-.]/, 260 * 1024],
   [/(^|\/)bakery[-.]/, 360 * 1024],

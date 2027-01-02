@@ -7,15 +7,17 @@ import type { Drawn3 } from "@laris/renderer/look3/renderer";
 import { screenFor } from "../ui/screen";
 import { duskAt, backdropCamera, resultLayout, backdropThings } from "./backdrop";
 import { partOf } from "./figures";
-import { readChain, readMarket } from "./models";
+import { behind, readChain, readMarket } from "./models";
 
 const village = await readChain("village");
 // The title is always of World 1, and the results are of the world of the shift.
 const market = await readMarket();
+const inWorld = async (name: string, world: typeof village) =>
+  (await behind(world)).map(([child, model]) => [`${name} with ${child}`, model] as const);
 
 describe.each([
-  ["the village", village],
-  ["the market", market],
+  ...(await inWorld("the village", village)),
+  ...(await inWorld("the market", market)),
 ])("behind %s", (_, model) => {
   const view = new DataView(model.vertices);
   const camera = backdropCamera(model);

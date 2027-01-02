@@ -7,6 +7,7 @@ import { createEffect, createSignal, flush, onSettled, Show, untrack } from "sol
 import { offer } from "../dev/panel/hooks";
 import { record } from "../playtest/playtest";
 import { present } from "../present";
+import type { Player } from "../save/check";
 import type * as Results from "../result/results";
 import { loadSet as loadWorld } from "../world/load";
 import type { WorldSet } from "../world/set";
@@ -17,8 +18,8 @@ import { loadView } from "./view";
 export { loadSet as loadMapSet, setFor } from "../world/load";
 
 // For whoever opens a stage: its set and the view of its shift must be in first.
-export async function loadSet(stage: StageId): Promise<WorldSet> {
-  const [set] = await Promise.all([loadWorld(stage), loadView(stage)]);
+export async function loadSet(stage: StageId, child: Player): Promise<WorldSet> {
+  const [set] = await Promise.all([loadWorld(stage), loadView(stage, child)]);
   return set;
 }
 

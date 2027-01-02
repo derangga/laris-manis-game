@@ -20,7 +20,7 @@ import { facing, partOf, sized } from "./figures";
 import { BRANCH } from "./branch-place";
 import { villageLayout } from "./layout";
 import { apartBoxes, bodyAt, boneOf, boxOf, cornersOf, standing } from "./measure";
-import { readChain } from "./models";
+import { behind, crossed, readChain } from "./models";
 import { COUNTER } from "./places";
 import type { Place } from "./places";
 import { played } from "./played";
@@ -47,6 +47,9 @@ const wearing = (name: (look: number) => string): Place => ({
 
 const [width, height] = [640, 360];
 const views = viewsOf(model, PLACE);
+const CHILDREN = await behind(model);
+// It has both children, for the corners of whoever is drawn.
+const [, [, both]] = CHILDREN;
 const layoutOf = (waiting = 2) => villageLayout(layoutFor(width, height, 2, waiting), model, PLACE);
 const through = (camera: Camera, layout: Layout) => {
   const size = { width: layout.scene, height: layout.view.height };
@@ -56,7 +59,7 @@ const through = (camera: Camera, layout: Layout) => {
 
 const corners = new Map<string, ReturnType<typeof cornersOf>>();
 const cornersFor = (name: string) => {
-  const known = corners.get(name) ?? cornersOf(model, name);
+  const known = corners.get(name) ?? cornersOf(both, name);
   corners.set(name, known);
   return known;
 };
@@ -109,18 +112,18 @@ function moneyFrames(): readonly [held: Played, lies: Played] {
 }
 const [held, lies] = moneyFrames();
 
-function pay(name: string, value: number, { shift, moments, now }: Played) {
+function pay(name: string, value: number, { shift, moments, now }: Played, world = model) {
   const page = layoutOf(waitingNow(shift));
   const paid: Shift = { ...shift, customer: { ...shift.customer, payment: money(value) } };
   const things = createThings(
-    model,
+    world,
     "6-1",
     wearing(() => name),
   );
   const drawn = things(page, paid, moments, now, false);
   const view = through(cameraAt(views, paid, moments, now, false), page);
   const notes = drawn.filter((one) =>
-    ["Uang50", "Uang100"].some((note) => one.part === partOf(model, note)),
+    ["Uang50", "Uang100"].some((note) => one.part === partOf(world, note)),
   );
   return { page, drawn, view, notes };
 }
@@ -179,13 +182,18 @@ describe.each(PAYERS)("the money of %s", (name) => {
     expect(between(notes[0]!, notes.at(-1)!)).toBeCloseTo(1.8 * 0.45, 3);
   });
 
-  test.each(PAYMENTS)("%i stays in the picture and off every face", (value) => {
+  test.each(
+    crossed(
+      CHILDREN,
+      PAYMENTS.map((value) => [value] as const),
+    ),
+  )("behind %s %i stays in the picture and off every face", (_, value, world) => {
     for (const frame of [held, lies]) {
-      const { page, drawn, view, notes } = pay(name, value, frame);
+      const { page, drawn, view, notes } = pay(name, value, frame, world);
       expect(notes.map(({ part }) => part)).toEqual(
-        notesOf(money(value)).map((note) => partOf(model, `Uang${note}`)),
+        notesOf(money(value)).map((note) => partOf(world, `Uang${note}`)),
       );
-      const faces = standing(model, drawn).map((one) =>
+      const faces = standing(world, drawn).map((one) =>
         boxOf(
           cornersFor(one.name)
             .filter(({ face }) => face)

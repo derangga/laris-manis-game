@@ -183,6 +183,12 @@ export function mirrored({ bones }: Pick<Look3Model, "bones">, stance: Stance): 
   return into;
 }
 
+// The player behind the counter: Bimo in a model that he was added to, and else Tala.
+export const childIn = ({ people }: Pick<Look3Model, "people">) =>
+  people.has("Bimo") ? "Bimo" : "Tala";
+// Both players rest their hands on the counter.
+export const restOf = (name: string) => (name === "Tala" || name === "Bimo" ? "Counter" : "Idle");
+
 /** The matrices of a body that stands there and does these acts, the last one on top. */
 export function pose(
   model: Look3Model,
@@ -192,7 +198,7 @@ export function pose(
   acts: ReadonlyArray<Act>,
 ): Float32Array {
   const { scale } = present(model.people.get(name), name);
-  const stance: Stance = stanceAt(model, name === "Tala" ? "Counter" : "Idle", frame, true);
+  const stance: Stance = stanceAt(model, restOf(name), frame, true);
   for (const act of acts) {
     if (act.how > 0) {
       const into = act.arm ? stance.slice() : stance;

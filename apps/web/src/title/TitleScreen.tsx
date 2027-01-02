@@ -5,6 +5,7 @@ import { mark } from "../account/mark";
 import { openAccount } from "../account/open";
 import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
+import type { Player } from "../save/check";
 import { SettingsButton } from "../settings/SettingsButton";
 import { Button } from "../ui/Button";
 import { tapGuard } from "../ui/guard";
@@ -12,7 +13,7 @@ import { ScaledScreen } from "../ui/ScaledScreen";
 import { TitleVillage } from "./TitleVillage";
 import "./title.css";
 
-export function TitleScreen(props: { onPlay: () => void }) {
+export function TitleScreen(props: { child: Player; onPlay: () => void }) {
   const press = tapGuard();
   const nameId = createUniqueId();
   const subtitleId = createUniqueId();
@@ -34,7 +35,10 @@ export function TitleScreen(props: { onPlay: () => void }) {
             ref={(element) => (title = element)}
           >
             <div class="title-scene" style={{ "--scale": screen().scale }}>
-              <TitleVillage screen={screen()} />
+              {/* A save from an account may change the child while the title shows. */}
+              <Show when={props.child} keyed>
+                {(child: Player) => <TitleVillage child={child} screen={screen()} />}
+              </Show>
             </div>
             <div
               class={["title-stage", { "title-wide": wide() }]}

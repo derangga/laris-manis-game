@@ -3,6 +3,7 @@
 import type { Shift } from "@laris/game/shift";
 import type { StageId } from "@laris/game/stages";
 import { present } from "../present";
+import type { Player } from "../save/check";
 import type { Screen as Size } from "../ui/screen";
 import type { Goal, Trail } from "../world/basket/queues";
 import type { WorldSet } from "../world/set";
@@ -65,9 +66,14 @@ export class CannotDraw extends Error {
 export type VillageWorld = "1" | "2" | "3" | "4" | "5" | "6-1" | "6-2" | "6-3" | "6-4";
 // Those that have a model, whose files ../village/village.ts names.
 const WORLDS: ReadonlyArray<VillageWorld> = ["1", "2", "3", "4", "5", "6-1", "6-2", "6-3", "6-4"];
-// The one world that is in, or on its way. Each takes over 45 MB.
+// The one world that is in, or on its way, with the child behind its counter. Each takes over 45 MB.
 let loaded:
-  | { readonly world: VillageWorld; readonly coming: Promise<void>; village?: Village }
+  | {
+      readonly world: VillageWorld;
+      readonly child: Player;
+      readonly coming: Promise<void>;
+      village?: Village;
+    }
   | undefined;
 // The village of the last shift.
 let shown: Village | undefined;
@@ -98,15 +104,15 @@ export const freeWorld = () => {
 };
 
 // One download for everyone who waits. After a failed one, the next stage that opens tries again.
-const loadWorld = (world: VillageWorld): Promise<void> => {
-  if (loaded?.world === world) {
+const loadWorld = (world: VillageWorld, child: Player): Promise<void> => {
+  if (loaded?.world === world && loaded.child === child) {
     return loaded.coming;
   }
   // First, so that a phone never holds two.
   freeWorld();
   const load = async () => {
     const { loadVillage } = await import("../village/village");
-    const village = await loadVillage(world);
+    const village = await loadVillage(world, child);
     // One that was dropped meanwhile would keep its pictures in memory.
     if (loaded === mine) {
       mine.village = village;
@@ -114,7 +120,7 @@ const loadWorld = (world: VillageWorld): Promise<void> => {
       village.free();
     }
   };
-  const mine: NonNullable<typeof loaded> = { world, coming: load() };
+  const mine: NonNullable<typeof loaded> = { world, child, coming: load() };
   loaded = mine;
   mine.coming.catch(() => {
     if (loaded === mine) {
@@ -139,14 +145,22 @@ export function fetchAhead(stage: StageId): void {
   }
 }
 
+// As soon as he is the player, so that the first shift with him finds him without internet.
+export function fetchBimo(): void {
+  void import("../village/village")
+    .then((village) => village.fetchBimo())
+    // The shift asks again.
+    .catch(() => {});
+}
+
 // Must be in before a stage opens: a shift never starts its clock without a picture. A late model is
 // waited for, as there is nothing else to show.
-export async function loadView(stage: StageId): Promise<void> {
+export async function loadView(stage: StageId, child: Player): Promise<void> {
   const world = worldOf(stage);
   if (!world) {
     throw new CannotDraw();
   }
-  await loadWorld(world);
+  await loadWorld(world, child);
   if (!present(villageFor(stage), "the village of the shift").prepare()) {
     freeWorld();
     throw new CannotDraw();
@@ -170,14 +184,15 @@ export function viewFor(stage: StageId): Village {
 // A result looks like the shift before it. Without one, on a dev page, like a new one.
 export const endOf = (stage: StageId): Village | undefined => shown ?? villageFor(stage);
 
-// The village for the title, if it is in.
-export const titleVillage = () => villageFor("1-1");
+// The village for the title, if it is in with this child.
+export const titleVillage = (child: Player) =>
+  loaded?.child === child ? villageFor("1-1") : undefined;
 
 // Fetches it for the title, and so for the first stage. The title keeps its picture without it.
-export async function loadTitleVillage(): Promise<Village | undefined> {
+export async function loadTitleVillage(child: Player): Promise<Village | undefined> {
   const world = worldOf("1-1");
   if (world) {
-    await loadWorld(world).catch(() => {});
+    await loadWorld(world, child).catch(() => {});
   }
-  return titleVillage();
+  return titleVillage(child);
 }

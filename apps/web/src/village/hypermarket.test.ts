@@ -20,7 +20,7 @@ import { HYPERMARKET } from "./hypermarket-place";
 import { villageLayout } from "./layout";
 import { apartBoxes, boxOf, bubbleSize, cornersOf, standing, wholeFace } from "./measure";
 import type { Box } from "./measure";
-import { readChain } from "./models";
+import { behind, crossed, readChain } from "./models";
 import { played } from "./played";
 import type { Played } from "./played";
 import { createThings } from "./things";
@@ -40,6 +40,9 @@ const SIZES: ReadonlyArray<readonly [number, number]> = [
 ];
 const STAGE_IDS: ReadonlyArray<StageId> = ["5-1", "5-2", "5-3", "5-4"];
 const views = viewsOf(model, HYPERMARKET);
+const CHILDREN = await behind(model);
+// It has both children, for the corners of whoever is drawn.
+const [, [, both]] = CHILDREN;
 
 const layoutOf = (width: number, height: number, waiting = 2) =>
   villageLayout(layoutFor(width, height, 2, waiting), model, HYPERMARKET);
@@ -52,7 +55,7 @@ const through = (camera: Camera, layout: Layout) => {
 // Each body is measured often.
 const corners = new Map<string, ReturnType<typeof cornersOf>>();
 const cornersFor = (name: string) => {
-  const known = corners.get(name) ?? cornersOf(model, name);
+  const known = corners.get(name) ?? cornersOf(both, name);
   corners.set(name, known);
   return known;
 };
@@ -162,7 +165,7 @@ describe.each(STAGE_IDS)("in %s", (stage) => {
   }, 60_000);
 });
 
-describe.each(SIZES)("at %i x %i", (width, height) => {
+describe.each(crossed(CHILDREN, SIZES))("behind %s at %i x %i", (child, width, height, model) => {
   const two = layoutOf(width, height);
   const meterBox = (layout: Layout): Rect => ({
     ...layout.meter,

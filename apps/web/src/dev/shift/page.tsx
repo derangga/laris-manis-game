@@ -12,11 +12,12 @@ const RESULTS = ["0", "1", "2", "3", "gold"];
 
 // The page draws at once, so the set of the asked stage is loaded before it.
 const asked = new URLSearchParams(location.search).get("stage") ?? "";
+const child = new URLSearchParams(location.search).get("child") === "bimo" ? "bimo" : "tala";
 if (isStageId(asked)) {
-  await loadSet(asked);
+  await loadSet(asked, child);
   // A result opened alone looks like one after a shift.
   if (new URLSearchParams(location.search).has("result")) {
-    await loadView(asked);
+    await loadView(asked, child);
   }
 }
 

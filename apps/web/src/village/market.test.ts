@@ -17,12 +17,13 @@ import type { Spot } from "./figures";
 import { villageLayout } from "./layout";
 import { MARKET } from "./market-place";
 import { apartBoxes, bodyAt, bubbleSize, faceOf, standing } from "./measure";
-import { readMarket } from "./models";
+import { behind, crossed, readMarket } from "./models";
 import { slotsFor, TRAY } from "./places";
 import { played } from "./played";
 import { createThings } from "./things";
 
 const model = await readMarket();
+const CHILDREN = await behind(model);
 const data = new DataView(model.vertices);
 const views = viewsOf(model, MARKET);
 const drawerView = views.drawer!;
@@ -39,11 +40,13 @@ const palmOf = (name: string) => {
   return pointOn(rows, bone("hand.L"), [x!, y!, z!]);
 };
 
-describe.each([
-  [640, 360],
-  [844, 390],
-  [1024, 768],
-])("the market at %i x %i", (screenWidth, screenHeight) => {
+describe.each(
+  crossed(CHILDREN, [
+    [640, 360],
+    [844, 390],
+    [1024, 768],
+  ]),
+)("the market behind %s at %i x %i", (child, screenWidth, screenHeight, model) => {
   const base = layoutFor(screenWidth, screenHeight, 2, 4);
   const layout = villageLayout(base, model, MARKET);
   const change = layout.change!;
@@ -60,7 +63,7 @@ describe.each([
 
   const facesIn = (view: ReturnType<typeof through>, nenek: ReadonlyArray<Spot>) => [
     ...CUSTOMERS.map((name) => faceOf(model, view, name, MARKET.station.at, MARKET.station.turn)),
-    faceOf(model, view, "Tala", MARKET.tala.at, MARKET.tala.turn),
+    faceOf(model, view, child, MARKET.tala.at, MARKET.tala.turn),
     ...nenek.map((at) => faceOf(model, view, "Nenek", at, 0)),
   ];
 
@@ -105,7 +108,7 @@ describe.each([
 
   test("Tala and Nenek are in the picture, and neither hides the other", () => {
     for (const view of [count, drawer]) {
-      const tala = faceOf(model, view, "Tala", MARKET.tala.at, MARKET.tala.turn);
+      const tala = faceOf(model, view, child, MARKET.tala.at, MARKET.tala.turn);
       const nenek = faceOf(model, view, "Nenek", MARKET.nenek.at, MARKET.nenek.turn);
       expect(nenek.right).toBeLessThan(tala.left + 8);
       expect(tala.right).toBeLessThan(size.width);

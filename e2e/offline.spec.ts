@@ -225,6 +225,45 @@ test("after one visit to the market, its scene plays without internet", async ({
   await expect(page.getByRole("region", { name: "Dunia 2: Pasar" })).toBeVisible();
 });
 
+const BIMO = /\/bimo-[\w-]{8}\.glb$/;
+
+test("a child who chose Bimo plays with him without internet", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit is not tried offline here.");
+  test.slow();
+  const kept = await open(page, { "1-1": passed });
+  const tap = (name: string | RegExp) =>
+    tapWhenReady(page, page.getByRole("button", { name, exact: true }));
+  await tap("Main");
+  await tap(/^Ganti pemain/);
+  await tap("Bimo");
+  await tap("Pilih Bimo");
+  // World 1 came with the title. He comes with the choice, before any stage.
+  await expect.poll(() => kept(BIMO)).toBe(true);
+
+  await context.setOffline(true);
+  await tap(/^Warung 1-2/);
+  await tap("Mulai");
+  await serveCustomer(page);
+  await expect(page.getByLabel(/^1 dari \d+ pelanggan terlayani$/)).toBeVisible();
+});
+
+test("a visit of a Tala player asks for nothing of Bimo's model", async ({ page }) => {
+  const asked: Array<string> = [];
+  page.on("request", (request) => {
+    if (BIMO.test(request.url())) {
+      asked.push(request.url());
+    }
+  });
+  const kept = await open(page, { "1-1": passed });
+  await openStage(page, /^Warung 1-2/);
+  expect(asked).toEqual([]);
+  expect(await kept(BIMO)).toBe(false);
+});
+
 const WORLD_2 = { "2-1": passed, "2-2": passed, "2-3": passed, "2-4": passed };
 const WORLD_3 = { "3-1": passed, "3-2": passed, "3-3": passed, "3-4": passed };
 const WORLD_4 = { "4-1": passed, "4-2": passed, "4-3": passed, "4-4": passed };

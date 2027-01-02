@@ -40,6 +40,7 @@ test("fails when a chunk of a shift is missing", () => {
 
 test("each model has its own limit", () => {
   expect(modelLimit("assets/village-Ab_1.glb")).toBe(600 * 1024);
+  expect(modelLimit("assets/bimo-Ab_1.glb")).toBe(50 * 1024);
   expect(modelLimit("assets/market-Ab_1.glb")).toBe(560 * 1024);
   expect(modelLimit("assets/market-people-Ab_1.glb")).toBe(560 * 1024);
   expect(modelLimit("assets/bakery-people-Ab_1.glb")).toBe(260 * 1024);

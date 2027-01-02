@@ -1,5 +1,5 @@
 // The village behind the title and both results. At the title Nenek waves. After a shift Nenek
-// cheers and Tala waves, or the evening comes. They stand right of the logo or the board. At a
+// cheers and the child waves, or the evening comes. They stand right of the logo or the board. At a
 // result the jar is on the counter beside them.
 import { project, viewProjection } from "@laris/renderer/3d/camera";
 import type { Shot } from "@laris/renderer/3d/camera";
@@ -12,7 +12,7 @@ import type { StageId } from "@laris/game/stages";
 import type { Backdrop, ResultLayout } from "../shift/view";
 import { present } from "../present";
 import type { Screen } from "../ui/screen";
-import { blinks, camerasOf, facing, oyenOf, partOf, pose, ramp, sized } from "./figures";
+import { blinks, camerasOf, childIn, facing, oyenOf, partOf, pose, ramp, sized } from "./figures";
 import type { Act, Spot } from "./figures";
 import { COUNTER } from "./places";
 import type { Place } from "./places";
@@ -35,7 +35,7 @@ const DUSK = 1.4;
 const CAKE_AT: Spot = [0.32, -0.1];
 // From how high the blind of a closing shop comes down, in meters.
 const BLIND_UP = 3.5;
-// Over the head of Tala, and the left side of the head of Nenek. In meters.
+// Over the head of the child, and the left side of the head of Nenek. In meters.
 const OVER = 1.45;
 const HEAD = 0.24;
 // "Tutup" hangs from the front edge of the counter, in front of the two. Its width in pixels.
@@ -86,7 +86,7 @@ export function backdropThings(
   const wave = { move: "Wave", frame: 8 + (now % 24) };
   return [
     // Only the arm away from Nenek, whose arms need the room.
-    person("Tala", 0, TALA_AT, wave, cheers),
+    person(childIn(model), 0, TALA_AT, wave, cheers),
     person(
       ...(["Nenek", 1, NENEK_AT] as const),
       titled ? wave : { move: "Cheer", frame: now, repeats: true },

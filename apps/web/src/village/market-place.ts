@@ -26,7 +26,7 @@ export const MARKET: Place = {
   ],
   // At the bag that is handed over.
   tala: { at: [0.62, 0.52], turn: -10 },
-  // On the side of the customer, so that the tails of her bubbles end at her and not at Tala.
+  // On the side of the customer, so that the tails of her bubbles end at her and not at the child.
   nenek: { at: [0, 1.02], turn: -12 },
   // Only a step forward, so that her bubbles have the room between the customer and her.
   helping: [

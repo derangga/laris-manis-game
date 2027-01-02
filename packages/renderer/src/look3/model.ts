@@ -226,9 +226,8 @@ const partOf = ({ count, min, max, line }: Stored, first: number): Part => ({
 // What a model draws of its own place, and never of the one it borrows from.
 const PLACE = new Set(["World", "Casters", "Ground", "Counter"]);
 
-// The people, the things and the movements of `base`, in the place of `own`. `base` may be joined itself:
-// a model of people borrows from those before it, and the place comes last, with the cameras and the sun.
-function join(base: Look3Model, own: Look3Model): Look3Model {
+// The corners and triangles of `own` behind those of `base`, and its parts and people moved with them.
+function append(base: Look3Model, own: Look3Model) {
   const vertices = new Uint8Array(base.vertices.byteLength + own.vertices.byteLength);
   vertices.set(new Uint8Array(base.vertices));
   vertices.set(new Uint8Array(own.vertices), base.vertices.byteLength);
@@ -241,28 +240,34 @@ function join(base: Look3Model, own: Look3Model): Look3Model {
   );
   const after = (part: Part): Part => ({ ...part, first: part.first + base.indices.length });
   return {
-    ...own,
     vertices: vertices.buffer,
     indices,
-    parts: new Map([
-      ...[...base.parts].filter(([name]) => !PLACE.has(name)),
-      ...[...own.parts].map(([name, part]) => [name, after(part)] as const),
-    ]),
+    parts: [...own.parts].map(([name, part]) => [name, after(part)] as const),
+    people: [...own.people].map(
+      ([name, { part, scale }]) => [name, { part: after(part), scale }] as const,
+    ),
+  };
+}
+
+// The people, the things and the movements of `base`, in the place of `own`. `base` may be joined itself:
+// a model of people borrows from those before it, and the place comes last, with the cameras and the sun.
+function join(base: Look3Model, own: Look3Model): Look3Model {
+  const added = append(base, own);
+  return {
+    ...own,
+    vertices: added.vertices,
+    indices: added.indices,
+    parts: new Map([...[...base.parts].filter(([name]) => !PLACE.has(name)), ...added.parts]),
     bones: base.bones,
     moves: base.moves,
     keys: base.keys,
-    people: new Map([
-      ...base.people,
-      ...[...own.people].map(
-        ([name, { part, scale }]) => [name, { part: after(part), scale }] as const,
-      ),
-    ]),
+    people: new Map([...base.people, ...added.people]),
     places: new Map([...base.places, ...own.places]),
   };
 }
 
-/** Throws on a file that it cannot read. A model that borrows needs the one it borrows from. */
-export function readLook3(file: ArrayBuffer, base?: Look3Model): Look3Model {
+// What the file has of its own, with the pictures that it borrows from `base`.
+function decode(file: ArrayBuffer, base?: Look3Model): Look3Model {
   const head = new DataView(file);
   if (file.byteLength < 28 || head.getUint32(0, true) !== MAGIC) {
     fail("not a .glb");
@@ -366,7 +371,7 @@ export function readLook3(file: ArrayBuffer, base?: Look3Model): Look3Model {
     const hips = i % columns >= columns - 3;
     return value / (hips ? TURN_STEPS * HIP_SCALE : TURN_STEPS);
   });
-  const own: Look3Model = {
+  return {
     vertices,
     indices,
     parts,
@@ -394,7 +399,43 @@ export function readLook3(file: ArrayBuffer, base?: Look3Model): Look3Model {
     places: new Map(Object.entries(extras.places)),
     sun: extras.sun,
   };
+}
+
+/** Throws on a file that it cannot read. A model that borrows needs the one it borrows from. */
+export function readLook3(file: ArrayBuffer, base?: Look3Model): Look3Model {
+  const own = decode(file, base);
   return base ? join(base, own) : own;
+}
+
+/**
+ * Adds the people of a file that borrows from the village alone to a world of any chain. Each list of
+ * looks and pictures starts with that of the village, so only what the file adds moves.
+ */
+export function addPerson(world: Look3Model, village: Look3Model, file: ArrayBuffer): Look3Model {
+  const own = decode(file, village);
+  // A look and a picture of the file's own go behind those of the world, and their numbers with them.
+  const bytes = new Uint8Array(own.vertices);
+  const move = (at: number, theirs: number, ours: number) => {
+    const number = bytes[at] ?? 0;
+    if (number >= theirs) {
+      bytes[at] = number + ours - theirs;
+    }
+  };
+  for (let at = OFFSETS.kind; at < bytes.length; at += STRIDE) {
+    move(at, village.looks.length, world.looks.length);
+    // The ground is a picture and no layer, on both sides.
+    move(at + 1, village.pictures.length - 1, world.pictures.length - 1);
+  }
+  const added = append(world, own);
+  return {
+    ...world,
+    vertices: added.vertices,
+    indices: added.indices,
+    parts: new Map([...world.parts, ...added.parts]),
+    people: new Map([...world.people, ...added.people]),
+    looks: [...world.looks, ...own.looks.slice(village.looks.length)],
+    pictures: [...world.pictures, ...own.pictures.slice(village.pictures.length)],
+  };
 }
 
 // Decoded once and kept, because a phone may drop the graphics and need them again.

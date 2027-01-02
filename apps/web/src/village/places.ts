@@ -111,7 +111,7 @@ const ENTERS: Stand = { at: [-5.3, -0.42], turn: 90 };
 // In front of those who wait.
 export const LEAVING: ReadonlyArray<Spot> = [STATION.at, [-2.25, -1.4], [-5.3, -1.6]];
 export const TALA: Stand = { at: [0.42, 0.52], turn: -6 };
-// She waits behind Tala, and walks around her to help.
+// She waits behind the child, and walks around them to help.
 export const NENEK: Stand = { at: [0.95, 1], turn: -18 };
 export const HELPING: ReadonlyArray<Spot> = [NENEK.at, [0.15, 1.12], [-0.26, 0.64]];
 // From behind a house, through the gate and down the path, past the right edge of the picture.
@@ -140,7 +140,7 @@ const TRAYS = { few: FEW, many: MANY, size: 1 };
 /** The trays for an order of this many items. */
 export const slotsFor = (items: number, { few, many }: NonNullable<Place["trays"]> = TRAYS) =>
   items > few.length ? many : few;
-// The bag stands with Tala until the total is right, and then with the customer. The money that was
+// The bag stands with the child until the total is right, and then with the customer. The money that was
 // taken lies where the bag stood.
 const BAG_WAITS: Spot = [0.62, -0.1];
 const BAG_GIVEN: Spot = [-1.37, -0.12];

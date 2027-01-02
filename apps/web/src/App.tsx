@@ -35,6 +35,7 @@ import { dropOldEntry } from "./shift/back";
 import { settingsShown, showSettings } from "./settings/open";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
+import { fetchBimo } from "./shift/view";
 import { TitleScreen } from "./title/TitleScreen";
 import { enterLandscape } from "./turn/enter-landscape";
 import { blocked, watchTurn } from "./turn/portrait";
@@ -66,7 +67,7 @@ const fetchScreen = <T,>(lazy: LazyScreen<T>) =>
 
 // The set of a stage's world, which the chunk of a shift downloads.
 const loadWorld = (stage: StageId) => () =>
-  fetchScreen(playScreen).then((play) => play.loadSet(stage));
+  fetchScreen(playScreen).then((play) => play.loadSet(stage, child()));
 
 // A map needs only the set, and a phone that cannot draw the shop still shows its map.
 const loadMap = (stage: StageId) => () =>
@@ -88,6 +89,8 @@ const offlineStage = (stage: StageId) =>
 type Screen = "returning" | "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
+// Tala until a child is chosen.
+const child = () => data().player ?? "tala";
 
 const NOTE_AFTER_MS = 800;
 // The last tap that asked for what is on its way. A later tap gives it up.
@@ -384,6 +387,17 @@ export function App() {
     },
   );
 
+  // Chosen here or brought by an account, so that his next shift needs no internet.
+  createEffect(
+    () => data().player,
+    (player, before) => {
+      // This runs at every write of the save, also with the same child.
+      if (player === "bimo" && before !== "bimo") {
+        fetchBimo();
+      }
+    },
+  );
+
   // The scene on the way to a map or a shift.
   const [told, setTold] = createSignal<{
     Tale: Component<{ onDone: () => void }>;
@@ -676,6 +690,7 @@ export function App() {
       <Switch>
         <Match when={screen() === "title"}>
           <TitleScreen
+            child={child()}
             onPlay={() => {
               // A phone or a tablet, as in TurnPhoneScreen.
               if (matchMedia("(pointer: coarse)").matches) {

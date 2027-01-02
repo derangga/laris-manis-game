@@ -5,7 +5,7 @@ import type { Look3Model } from "@laris/renderer/look3/model";
 import { bend, pointOn, stanceAt } from "@laris/renderer/look3/moves";
 import type { Drawn3 } from "@laris/renderer/look3/renderer";
 import { present } from "../present";
-import { OPEN_WRIST, standAt, turnWrist } from "./figures";
+import { OPEN_WRIST, restOf, standAt, turnWrist } from "./figures";
 import type { Spot } from "./figures";
 
 export type Box = { left: number; right: number; top: number; bottom: number };
@@ -24,9 +24,7 @@ export const boneOf = (model: Look3Model, name: string) =>
 
 // A body that stands there, or one with the open hand out.
 export const bodyAt = (model: Look3Model, name: string, at: Spot, turn: number, open = false) => {
-  const stance = open
-    ? stanceAt(model, "Pay", 20)
-    : stanceAt(model, name === "Tala" ? "Counter" : "Idle", 0);
+  const stance = open ? stanceAt(model, "Pay", 20) : stanceAt(model, restOf(name), 0);
   if (open) {
     turnWrist(model, stance, 1, OPEN_WRIST);
   }

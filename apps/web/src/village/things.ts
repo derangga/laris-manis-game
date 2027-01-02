@@ -35,6 +35,7 @@ import {
   basketAt,
   basketOn,
   blinks,
+  childIn,
   facing,
   noteIn,
   OPEN_WRIST,
@@ -216,6 +217,7 @@ export function createThings(
     const index = model.bones.findIndex((bone) => bone.name === name);
     return { index, head: present(model.bones[index], name).head };
   };
+  const child = childIn(model);
   const hand = boneOf("hand.L");
   const arm = boneOf("forearm.L").head;
   // The middle of the palm: a little further than the wrist.
@@ -646,15 +648,15 @@ export function createThings(
       }
     }
 
-    // Tala waves at the first one of the day, and at everyone who paid.
+    // The child waves at the first one of the day, and at everyone who paid.
     const { served = false, at: leftAt } = departure ?? {};
     const thanks =
       phase === "paying" ||
       phase === "change" ||
       (served && time - present(leftAt, "a time") < GOODBYE_MS);
-    person("Tala", 5, place.tala, thanks ? "happy" : "calm", [
-      ...(departure ? [] : [waving("Tala", arrivedAt)]),
-      ...(served && leftAt !== undefined ? [waving("Tala", leftAt + 200)] : []),
+    person(child, 5, place.tala, thanks ? "happy" : "calm", [
+      ...(departure ? [] : [waving(child, arrivedAt)]),
+      ...(served && leftAt !== undefined ? [waving(child, leftAt + 200)] : []),
     ]);
 
     // Nenek helps from the second wrong total, or wrong change, until the right one, and then walks
@@ -683,7 +685,7 @@ export function createThings(
     const { meters, ...stand } = helps
       ? walkOn(place.helping, done, place.nenek.turn, 0)
       : walkOn(place.helping.toReversed(), doneAt === undefined ? 1 : done, 0, place.nenek.turn);
-    // She points at the goods as she starts to help, and not into the wave of Tala.
+    // She points at the goods as she starts to help, and not into the wave of the child.
     const showsAt = there && misses < 2 ? arrivedAt + WAVE_MS : (helpAt ?? time) + HELP_MS;
     const shows = helps && !report && !still ? frames(showsAt) : 0;
     // With reduced motion, one still pose of the cheer.
@@ -731,7 +733,7 @@ export function createThings(
     }
 
     // The boxes and the bag of the one at the station. A box that closed comes from the table to the
-    // counter. Tala hands the bag over when the goods are in.
+    // counter. The child hands the bag over when the goods are in.
     const atStation = !report && (departure?.index !== here || !served);
     const packing = isPacking(shift, moments, time);
     const theirs = holds(shift.customer, packing ? isBoxClosed(moments, time) : undefined);

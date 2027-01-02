@@ -23,7 +23,7 @@ import { villageLayout } from "./layout";
 import { apartBoxes, bodyAt, boxOf, bubbleSize, cornersOf, standing, wholeFace } from "./measure";
 import type { Box } from "./measure";
 import { MINIMARKET } from "./minimarket-place";
-import { readChain } from "./models";
+import { behind, crossed, readChain } from "./models";
 import { lengthOf, onTrail, walkMsOf } from "./places";
 import type { Place, Stand } from "./places";
 import { played } from "./played";
@@ -47,9 +47,24 @@ const STAGE_IDS: ReadonlyArray<StageId> = ["4-1", "4-2", "4-3", "4-4"];
 const CUSTOMERS = Object.values(MINIMARKET.looks);
 const queues = MINIMARKET.queues!;
 const views = viewsOf(model, MINIMARKET);
+const CHILDREN = await behind(model);
 const PLACES = [
-  { name: "the bakery", place: BAKERY, model: bakeryModel, stages: ["3-1", "3-3", "3-4"], holds },
-  { name: "the minimarket", place: MINIMARKET, model, stages: STAGE_IDS, holds: undefined },
+  {
+    name: "the bakery",
+    place: BAKERY,
+    model: bakeryModel,
+    children: await behind(bakeryModel),
+    stages: ["3-1", "3-3", "3-4"],
+    holds,
+  },
+  {
+    name: "the minimarket",
+    place: MINIMARKET,
+    model,
+    children: CHILDREN,
+    stages: STAGE_IDS,
+    holds: undefined,
+  },
 ] as const;
 
 const through = (camera: Camera, layout: Layout) => {
@@ -66,8 +81,9 @@ const rectBox = ({ x, y, width, height }: Rect): Box => ({
   bottom: y + height,
 });
 
-describe.each(PLACES)("$name", ({ place, model: look }) => {
-  test.each(SIZES)("at %i x %i the bar covers no face down to the chin", (width, height) => {
+describe.each(PLACES)("$name", ({ place, children }) => {
+  const name = "behind %s at %i x %i the bar covers no face down to the chin";
+  test.each(crossed(children, SIZES))(name, (child, width, height, look) => {
     const layout = layoutOf(place, look, width, height);
     const view = through(viewsOf(look, place).work, layout);
     const bar = rectBox({ ...layout.meter, width: layout.wide ? 90 : 72, height: 24 });
@@ -76,7 +92,7 @@ describe.each(PLACES)("$name", ({ place, model: look }) => {
       ...Object.values(place.looks).flatMap((name) =>
         place.queue.slice(0, 3).map((stand) => [name, stand] as const),
       ),
-      ["Tala", place.tala],
+      [child, place.tala],
       ["Nenek", place.nenek],
     ];
     for (const [name, { at, turn }] of who) {
@@ -104,7 +120,8 @@ describe.each(PLACES)("$name", ({ place, model: look }) => {
   });
 });
 
-describe.each(SIZES)("the choice between two queues at %i x %i", (width, height) => {
+const CHOICE = "the choice between two queues behind %s at %i x %i";
+describe.each(crossed(CHILDREN, SIZES))(CHOICE, (child, width, height, model) => {
   const layout = layoutOf(MINIMARKET, model, width, height);
   const { picks, bars, other, sorry, hand } = layout.sides!;
   const view = through(views.work, layout);
@@ -182,7 +199,7 @@ describe.each(SIZES)("the choice between two queues at %i x %i", (width, height)
     };
     const faces = [
       ...CUSTOMERS.map((name) => faceOf(name, left)),
-      faceOf("Tala", MINIMARKET.tala),
+      faceOf(child, MINIMARKET.tala),
       faceOf("Nenek", MINIMARKET.nenek),
     ];
     for (const [name, box] of [
