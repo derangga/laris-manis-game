@@ -44,7 +44,7 @@ def WOVEN2():
     def f(n):
         p=n.add('ShaderNodeTexCoord').outputs['Object']; return n.add('ShaderNodeTexChecker',ins={'Vector':p,'Scale':34.,'Color1':srgb('#ecc68a'),'Color2':srgb('#d3a05c')}).outputs[0]
     return toon('woven2',f)
-def sculpt(name,parts,triangles,mat,parent,uv,voxel=.0055,soft=9):
+def sculpt(name,parts,triangles,mat,parent,uv,voxel=.0055,soft=9,side=lambda c:abs(c.x)>.08):
     """many balls and tubes become one soft skin, as in sculpting: join, voxel remesh, smooth, and fewer triangles. One half
     is made and mirrored, so that both sides are the same and an edge runs down the middle. uv(x,z,front) with x from the middle"""
     bm=bmesh.new(); bpy.context.view_layer.update()
@@ -63,37 +63,46 @@ def sculpt(name,parts,triangles,mat,parent,uv,voxel=.0055,soft=9):
             for v in e.verts: v.co.x=0
     vs=[v.co.copy() for v in bm.verts]; fs=[[v.index for v in f.verts] for f in bm.faces]; bm.free(); k=len(vs); other=[i if v.x==0 else k+i for i,v in enumerate(vs)]
     bm=bmesh.new(); V_=[bm.verts.new(v) for v in vs]+[bm.verts.new((-v.x,v.y,v.z)) for v in vs]
-    for f in fs: bm.faces.new([V_[i] for i in f]); bm.faces.new([V_[other[i]] for i in reversed(f)])
+    made=set()
+    for f in fs:
+        k_=frozenset(f)
+        if k_ in made or all(vs[i].x==0 for i in f): continue     # twice the same, or flat on the middle, where its mirror is the same
+        made.add(k_)
+        bm.faces.new([V_[i] for i in f]); bm.faces.new([V_[other[i]] for i in reversed(f)])
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); o=obj(name,bm,mat,parent=parent); l=o.data.uv_layers.new(name='uv')
     for p in o.data.polygons:
-        for i in p.loop_indices: c=o.data.vertices[o.data.loops[i].vertex_index].co; l.data[i].uv=uv(abs(c.x),c.z,p.normal.y<.35 and(p.center.y<0 or abs(p.center.x)>.08))
+        for i in p.loop_indices: c=o.data.vertices[o.data.loops[i].vertex_index].co; l.data[i].uv=uv(abs(c.x),c.z,p.normal.y<.35 and(p.center.y<0 or side(p.center)))
     return o
 def oyen(loc,turn,s=1,wave=False):
-    """Oyen, a chubby kitten. His picture, tex/oyen.png, has half of his head at the left, half of his body in the middle and
-    his tail at the right, all 2560 pixels to a metre and seen from the front. faces3.mjs draws it"""
-    into('Cat'); P=empty('Oyen',loc,turn,s); H=empty('OH',(0,-.035,.362)); H.parent=P; H.rotation_euler=(radians(-7),0,0); PX=2560/1024
-    F=toon('fur',lambda n:img(n,'oyen.png',n.add('ShaderNodeTexCoord').outputs['UV'],'EXTEND').outputs[0],shade=srgb('#e3ab9b'),soft=(.0,.10),rim=.10,ao=.25); bare=(660/1024,120/1024)
-    b=[ball('tmp',(.112,.112,.105),(0,.025,.100),None),ball('tmp',(.082,.080,.105),(0,-.022,.180),None),ball('tmp',(.060,.060,.05),(0,-.02,.26),None)]
+    """Oyen, a slim kitten who sits. His picture, tex/oyen.png, has half of his head at the left, half of his body in the
+    middle and his tail at the right, seen from the front: the head 2560 pixels to a metre and the body 2100. faces3.mjs draws it"""
+    into('Cat'); P=empty('Oyen',loc,turn,s); H=empty('OH',(0,-.040,.425),0,.90); H.parent=P; H.rotation_euler=(radians(-4),radians(5),0); PX=2560/1024
+    F=toon('fur',lambda n:img(n,'oyen.png',n.add('ShaderNodeTexCoord').outputs['UV'],'EXTEND').outputs[0],shade=srgb('#efc8b4'),soft=(-.06,.10),rim=.10,ao=.25); bare=(660/1024,120/1024)
+    b=[tube('tmp',[(0,.075,.085),(0,.050,.17),(0,.005,.26),(0,-.020,.36)],[.098,.094,.070,.044],None),ball('tmp',(.066,.054,.095),(0,-.040,.225),None)]
     for q in(-1,1):
-        b+=[ball('tmp',(.062,.094,.076),(q*.090,-.004,.074),None),ball('tmp',(.036,.058,.026),(q*.112,-.086,.025),None)]
-        b+=[tube('tmp',[(q*.046,-.060,.18),(q*.050,-.098,.10),(q*.050,-.108,.03)],[.040,.036,.034],None),ball('tmp',(.040,.050,.030),(q*.050,-.124,.029),None)]
-    sculpt('cat',b,860,F,P,lambda x,z,front:(470/1024+x*PX,304/1024+z*PX) if front else bare,soft=5)
+        b+=[ball('tmp',(.056,.096,.084),(q*.084,.040,.080),None),ball('tmp',(.034,.056,.025),(q*.112,-.052,.025),None)]
+        b+=[tube('tmp',[(q*.046,-.022,.235),(q*.046,-.062,.14),(q*.044,-.076,.03)],[.040,.033,.031],None),ball('tmp',(.036,.046,.028),(q*.044,-.092,.027),None)]
+    BX=2100/1024; sculpt('cat',b,1000,F,P,lambda x,z,front:(470/1024+x*BX,304/1024+z*BX) if front else bare,soft=6)
     def face(c):
+        "wide at the cheeks and narrow at the chin"
         x,y,z=c; low=max(0,-z)
-        return x*(1+.10*sin(pi*min(1,low*1.15))),(y*(.94+.06*abs(y)) if y<0 else y),z*(1.-.06*low)
-    h=[ball('tmp',(.166,.136,.138),(0,0,0),None,shape=face),ball('tmp',(.080,.040,.062),(0,-.092,-.050),None)]
-    for q in(-1,1): h+=[tube('tmp',[(q*.080,.012,.060),(q*.099,.010,.130),(q*.113,.006,.190)],lambda t:.072-.057*t,None,flatten=.6,up=(0,1,0)),ball('tmp',(.016,.011,.016),(q*.113,.006,.190),None)]
-    sculpt('cat-head',h,1200,F,H,lambda x,z,front:(x*PX,(z+.158)*PX) if front else bare,soft=14)
-    # the tail in one piece with a round end. Its stripes are in the picture, from its root at the bottom to its end at the top
-    way=[(.03,.09,.05),(.15,.135,.045),(.245,.10,.085),(.268,.065,.175),(.238,.045,.255),(.262,.035,.335)]; n=26; t=tube('tail',way,lambda t:(.033+.009*t)*math.sqrt(max(0,1-max(0,(t-.80)/.20)**2)),F,P,seg=8,n=n)
-    for p in t.data.polygons:
-        for i in p.loop_indices: t.data.uv_layers[0].data[i].uv=(960/1024,.01+.98*(t.data.loops[i].vertex_index//8)/n)
-    # whiskers, and a red bow with his bell
-    w=toon('whisker','#fff6e6',ao=0,rim=0)
+        return x*(1+.06*sin(pi*min(1,low*1.3))-.20*low*low),(y*(.94+.06*abs(y)) if y<0 else y),z*(1-.04*low)
+    h=[ball('tmp',(.156,.132,.134),(0,0,0),None,shape=face)]
     for q in(-1,1):
-        for z,u,l in((-.040,.020,.200),(-.060,-.010,.200)): tube('in-whisker',[(q*.108,-.092,z),(q*.155,-.106,z+u*.6),(q*l,-.092,z+u)],[.0028,.0024,.0008],w,H,seg=3,n=4)
-        r=red_(); tube('bow',[(q*.004,-.112,.212),(q*.034,-.120,.217),(q*.064,-.112,.221)],[.011,.026,.031],r,P,seg=10,n=5,flatten=.5,up=(0,1,0)); tube('bow',[(q*.004,-.112,.206),(q*.020,-.122,.182),(q*.034,-.122,.160)],[.008,.013,.016],r,P,seg=8,n=4,flatten=.4,up=(0,1,0))
-    ball('bell',.018,(0,-.126,.211),toon('gold','#f5c542',gloss=.5),P,seg=9); return P
+        h+=[ball('tmp',(.034,.034,.028),(q*.020,-.110,-.050),None)]
+        h+=[tube('tmp',[(q*.070,.012,.055),(q*.100,.008,.125),(q*.116,.002,.200)],lambda t:.078*(1-t)**.75+.012,None,flatten=.5,up=(0,1,0)),ball('tmp',(.016,.012,.016),(q*.115,.002,.196),None)]
+    sculpt('cat-head',h,1300,F,H,lambda x,z,front:(x*PX,(z+.158)*PX) if front else bare,voxel=.005,soft=16,side=lambda c:c.z>.07)
+    # the tail in one piece with a round end, curled around him on the counter. Its rings are in the picture, from its root at the bottom to its end at the top
+    way=[(.02,.13,.045),(.13,.165,.038),(.225,.10,.037),(.255,.01,.037),(.225,-.065,.037),(.170,-.100,.037)]; n=26; t=tube('tail',way,lambda t:(.032+.006*t)*math.sqrt(max(0,1-max(0,(t-.86)/.14)**2)),F,P,seg=10,n=n)
+    for p in t.data.polygons:
+        for i in p.loop_indices: t.data.uv_layers[0].data[i].uv=(960/1024,.01+.98*(t.data.loops[i].vertex_index//10)/n)
+    # whiskers, and a red bow with his bell
+    w=toon('whisker','#fff6e6',ao=0,rim=0); r=red_()
+    for q in(-1,1):
+        for z,u,l in((-.042,.022,.205),(-.056,-.014,.200)): tube('in-whisker',[(q*.042,-.143,z),(q*.120,-.138,z+u*.5),(q*l,-.100,z+u)],[.0028,.0024,.0008],w,H,seg=3,n=4)
+        tube('bow',[(q*.004,-.082,.288),(q*.034,-.090,.293),(q*.064,-.082,.297)],[.011,.026,.031],r,P,seg=10,n=5,flatten=.5,up=(0,1,0)); tube('bow',[(q*.004,-.082,.282),(q*.020,-.104,.258),(q*.034,-.104,.236)],[.008,.013,.016],r,P,seg=8,n=4,flatten=.4,up=(0,1,0))
+    ball('bell',.018,(0,-.108,.287),toon('gold','#f5c542',gloss=.5),P,seg=9)
+    return P
 def stall():
     into('Stall'); top=wood('wood-top','#f2b95c','#ffd383',0); dk=wood('wood-dark','#b9713a','#d28b4c',0); up=wood('wood-up','#b9713a','#d28b4c',2); teal=toon('teal','#1fa39a'); td=toon('teal-d','#157f7b'); cream=toon('cream','#fff1cf')
     W=2.9

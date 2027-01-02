@@ -203,7 +203,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 |---|---|---|
 | Breathing | 1.4% taller | 3.2s, repeats |
 | Blinking | Eyes close for a moment | 4.6s, repeats |
-| Oyen's tail | 5 degrees left, 9 right | 2.4s, repeats |
+| Oyen's tail | 7 degrees each way, along the counter | 2.4s, repeats |
 | Hanging sachets | 1.6 degrees each way | 4s, repeats |
 | Waving | 7 degrees left, 12 right | 0.7s, repeats |
 | Tap hand | 8px | 1s, repeats |

@@ -124,7 +124,8 @@ export function noteIn(
 /** Oyen on the counter. */
 export function oyenOf(model: Look3Model, seconds: number): Array<Drawn3> {
   const { position, rotation, scale } = present(model.places.get("Oyen"), "Oyen");
-  const swing = turnAround([0, 0, 1], 0.12 * Math.sin(seconds * 2.6));
+  // His tail lies on the counter, so it sweeps along it and does not go up and down.
+  const swing = turnAround([0, 1, 0], 0.12 * Math.sin(seconds * 2.6));
   const rowsWith = (turn: Quat) => rowsOf(compose(position, turn, sized(scale)));
   return [
     { part: partOf(model, "Oyen"), rows: rowsWith(rotation) },

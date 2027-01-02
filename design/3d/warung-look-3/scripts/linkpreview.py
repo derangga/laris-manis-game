@@ -15,5 +15,5 @@ stage({},sign=False); o=D['Oyen']; o.location=(0,-.06,CT); o.rotation_euler=(0,0
 # the shelves behind him go soft, so that he stands out at the size of an icon
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=4.8; cam.data.dof.aperture_fstop=1.1
 look((.07,-5,1.565),7,12.2); cam.data.shift_y=0; shot(OUT+'icon.png',512,512,2*DRAFT)
-look((0,-5,1.69),7,5.6); cam.data.shift_y=0; shot(OUT+'face.png',192,192,2*DRAFT)
+look((0,-5,1.745),7,5.1); cam.data.shift_y=0; shot(OUT+'face.png',192,192,2*DRAFT)
 ''',{**ns,'os':os})

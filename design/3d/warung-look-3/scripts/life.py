@@ -212,7 +212,7 @@ def oyen_mover(rest=(500,2600)):
     P.update({'ear1':(0,13,0,0),'ear2':(0,24,0,0),'blink':(0,0,1,0),'up1':(0,0,0,4),'up2':(0,0,0,10),'up3':(0,0,0,15),'up4':(0,0,0,18),**{'flick%d'%i:(a,0,0,18) for i,a in enumerate((-5,-9,4,8))}})
     def put_(key):
         swish,ear,blink,up=P[key.split()[1]] if key else(0,0,0,0)
-        shape(tail,turned(Q,Vector((.03,.09,.05)),'Y',swish*2.2,lambda i,p:ss(i//seg/26,.05,1)))
+        shape(tail,turned(Q,Vector((.02,.13,.045)),'Z',swish*1.4,lambda i,p:ss(i//seg/26,.05,1)))
         shape(head,turned(E,Vector((.085,.008,.09)),'Y',ear,lambda i,p:ss(p.z,.085,.15) if p.x>.04 else 0))
         head.data.materials[0]=shut if blink else fur; OH.rotation_euler.x=rx-radians(up); bpy.context.view_layer.update()
     m=Mover('oyen','oyen','rest',put_,lambda:[tail,*(o for o in OH.children if o.type=='MESH')]); k=lambda n:'oyen '+n

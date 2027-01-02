@@ -98,28 +98,32 @@ const kembang=()=>{let s=`<rect width="512" height="512" fill="#f2857c"/>`;
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=j*128+(i%2)*64,y=i*128+64,k=(i+j)%2?1:.72; for(const dx of [0,-512,512]) s+=`<g transform="translate(${x+dx} ${y}) scale(${k})">`+[0,72,144,216,288].map(a=>`<ellipse transform="rotate(${a})" cy="-26" rx="16" ry="22" fill="#fff6e2"/>`).join("")+`<circle r="12" fill="#ffc53d"/></g>`;}
  return s};
 const market_=[["sayur",512,160,board("Sayur","#2f8a43")],["roti",512,160,board("Roti","#c23a6e")],["buah",512,160,board("Buah","#2f6fc4")],["jagung",256,256,corn()],["uang10",512,288,value("10","#a77be0","#4b2a86")],["uang20",512,288,value("20","#5cbf7a","#1b5e36")],["kembang",512,512,kembang()]];
-// Oyen: half of his head, half of his body and his tail, as oyen() in scene3.py lays them on. 2560 pixels to a metre
+// Oyen: half of his head, half of his body and his tail, as oyen() in scene3.py lays them on. The head has 2560 pixels to a metre, the body 2100
 const oyen=(shut)=>{
   const fur="#f7953a",dark="#dc6a1e",cream="#fff3e0",ink="#3b1f1a",K=2560;
-  const hx=(x)=>x*K,hy=(z)=>1024-(z+.158)*K,bx=(x)=>470+x*K,by=(z)=>720-z*K;
-  const e=(cx,cy,rx,ry,fill,more="")=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`;
+  const hx=(x)=>x*K,hy=(z)=>1024-(z+.158)*K,bx=(x)=>470+x*2100,by=(z)=>720-z*2100;
+  const e=(cx,cy,rx,ry,fill)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
   const stripe=(x0,y0,cx,cy,x1,y1,w)=>`<path d="M${x0} ${y0-w/2} Q${cx} ${cy-w/2} ${x1} ${y1} Q${cx} ${cy+w/2} ${x0} ${y0+w/2}Z" fill="${dark}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"/>`;
+  const line=(x0,z0,cx,cz,x1,z1,w)=>`<path d="M${hx(x0)} ${hy(z0)} Q${hx(cx)} ${hy(cz)} ${hx(x1)} ${hy(z1)}" stroke="${dark}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   const X=hx(.078),Y=hy(-.006);
-  const head=e(0,hy(-.092),hx(.098),.056*K,cream)+`<path d="M0 ${hy(.052)} C26 ${hy(.02)} 34 ${hy(-.02)} 120 ${hy(-.05)} L0 ${hy(-.07)}Z" fill="${cream}"/>`
-    +`<path d="M${hx(.080)} ${hy(.118)} L${hx(.124)} ${hy(.182)} L${hx(.140)} ${hy(.100)} Q${hx(.112)} ${hy(.092)} ${hx(.080)} ${hy(.118)}Z" fill="#f6a5a0" stroke="#f6a5a0" stroke-width="10" stroke-linejoin="round"/>`
-    +`<path d="M0 ${hy(.128)} H17 L10 ${hy(.070)} Q0 ${hy(.062)} 0 ${hy(.062)}Z" fill="${dark}"/><path d="M${hx(.028)} ${hy(.124)} L${hx(.043)} ${hy(.120)} L${hx(.036)} ${hy(.076)}Z" fill="${dark}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"/>`
-    +stripe(460,hy(.004),410,hy(.004),hx(.134),hy(-.006),34)+stripe(460,hy(-.034),410,hy(-.036),hx(.138),hy(-.040),32)
-    +e(hx(.112),hy(-.062),44,25,"#f47c66",'opacity=".5"')
+  // a white stripe between the eyes that widens into the muzzle and the chin
+  const head=`<path d="M0 ${hy(.092)} C${hx(.012)} ${hy(.060)} ${hx(.012)} ${hy(.020)} ${hx(.034)} ${hy(-.018)} C${hx(.050)} ${hy(-.040)} ${hx(.072)} ${hy(-.044)} ${hx(.078)} ${hy(-.066)} C${hx(.084)} ${hy(-.095)} ${hx(.060)} ${hy(-.120)} ${hx(.050)} ${hy(-.158)} H0Z" fill="${cream}"/>`
+    // inside the ear
+    +`<path d="M${hx(.072)} ${hy(.108)} C${hx(.084)} ${hy(.150)} ${hx(.100)} ${hy(.176)} ${hx(.114)} ${hy(.186)} C${hx(.128)} ${hy(.170)} ${hx(.140)} ${hy(.130)} ${hx(.138)} ${hy(.096)} Q${hx(.110)} ${hy(.082)} ${hx(.072)} ${hy(.108)}Z" fill="#ffd9cc"/>`
+    // on his cheek, and above his eye
+    +line(.122,.000,.146,.004,.168,-.010,22)+line(.104,-.050,.128,-.036,.160,-.050,22)+line(.098,-.080,.118,-.070,.146,-.086,20)
+    +line(.024,.126,.032,.100,.030,.070,18)+line(.046,.122,.056,.096,.056,.068,18)+line(.066,.112,.078,.092,.080,.066,16)
     +(shut?`<path d="M${X-80} ${Y} Q${X} ${Y+70} ${X+88} ${Y-6}" stroke="${ink}" stroke-width="22" fill="none" stroke-linecap="round"/>`
-    :`<path d="M${X-88} ${Y-22} Q${X-70} ${Y-112} ${X+6} ${Y-112} Q${X+84} ${Y-108} ${X+104} ${Y-52} L${X+80} ${Y-30}Z" fill="${ink}"/>`+e(X,Y,86,104,ink)+e(X,Y+7,77,92,"#3f8f3a")+e(X,Y+44,62,54,"#a6dc62")+e(X-1,Y+4,57,76,"#1d1416")+e(X-25,Y-38,28,32,"#fff")+e(X+24,Y+44,13,15,"#fff"))
-    +`<path d="M0 ${hy(-.034)} H24 Q34 ${hy(-.035)} 26 ${hy(-.042)} Q12 ${hy(-.050)} 0 ${hy(-.050)}Z" fill="#e8647a"/>`
-    +`<path d="M0 ${hy(-.048)} V${hy(-.057)} Q8 ${hy(-.069)} 28 ${hy(-.068)} Q48 ${hy(-.066)} 54 ${hy(-.055)}" stroke="#6b3427" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    :`<path d="M${X-88} ${Y-22} Q${X-70} ${Y-112} ${X+6} ${Y-112} Q${X+84} ${Y-108} ${X+104} ${Y-52} L${X+80} ${Y-30}Z" fill="${ink}"/>`+e(X,Y,86,104,ink)+e(X,Y+7,77,92,"#d9861a")+e(X,Y+44,62,54,"#ffce4a")+e(X-1,Y+4,57,76,"#1d1416")+e(X-25,Y-38,28,32,"#fff")+e(X+24,Y+44,13,15,"#fff"))
+    +`<path d="M0 ${hy(-.024)} H27 Q40 ${hy(-.025)} 30 ${hy(-.034)} Q14 ${hy(-.043)} 0 ${hy(-.043)}Z" fill="#e8647a"/>`
+    +`<path d="M0 ${hy(-.041)} V${hy(-.052)} Q10 ${hy(-.066)} 32 ${hy(-.065)} Q56 ${hy(-.063)} 66 ${hy(-.050)}" stroke="#6b3427" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   const toe=(x)=>`<path d="M${bx(x)} ${by(.006)} V${by(.024)}" stroke="#c99a86" stroke-width="8" stroke-linecap="round"/>`;
-  const body=`<path d="M${bx(0)} ${by(.30)} H${bx(.052)} Q${bx(.066)} ${by(.19)} ${bx(.034)} ${by(.118)} Q${bx(.016)} ${by(.09)} ${bx(.012)} ${by(.0)} H${bx(0)}Z" fill="${cream}"/>`
-    +`<path d="M${bx(0)} 760 V${by(.046)} Q${bx(.024)} ${by(.060)} ${bx(.050)} ${by(.054)} Q${bx(.080)} ${by(.056)} ${bx(.092)} ${by(.036)} Q${bx(.12)} ${by(.054)} ${bx(.156)} ${by(.032)} V760Z" fill="${cream}"/>`
-    +stripe(870,by(.128),bx(.13),by(.134),bx(.098),by(.118),30)+stripe(870,by(.092),bx(.13),by(.096),bx(.102),by(.084),30)+stripe(bx(.092),by(.10),bx(.07),by(.106),bx(.046),by(.098),20)
-    +toe(.040)+toe(.061)+toe(.106)+toe(.124);
-  const tail=[.30,.46,.62].map((v)=>`<rect x="890" y="${1024*(1-v)-34}" width="134" height="68" fill="${dark}"/>`).join("")+`<rect x="890" y="0" width="134" height="190" fill="${cream}"/>`;
+  // the white chest and front leg, and the white back paw
+  const body=`<path d="M${bx(0)} ${by(.37)} H${bx(.050)} C${bx(.064)} ${by(.29)} ${bx(.050)} ${by(.24)} ${bx(.052)} ${by(.20)} C${bx(.054)} ${by(.16)} ${bx(.066)} ${by(.13)} ${bx(.0835)} ${by(.120)} V765 H${bx(0)}Z" fill="${cream}"/><path d="M${bx(.080)} 765 V${by(.040)} Q${bx(.116)} ${by(.056)} ${bx(.156)} ${by(.036)} V765Z" fill="${cream}"/>`
+    +stripe(870,by(.150),bx(.13),by(.158),bx(.098),by(.146),30)+stripe(870,by(.110),bx(.14),by(.118),bx(.100),by(.106),30)+stripe(870,by(.072),bx(.14),by(.080),bx(.108),by(.068),28)
+    +stripe(bx(.094),by(.262),bx(.084),by(.268),bx(.068),by(.256),24)+stripe(bx(.094),by(.222),bx(.082),by(.228),bx(.064),by(.216),24)
+    +toe(.034)+toe(.054)+toe(.102)+toe(.122);
+  const tail=[.24,.40,.56,.72,.88].map((v)=>`<rect x="890" y="${1024*(1-v)-36}" width="134" height="72" fill="${cream}"/>`).join("");
   return `<rect width="1024" height="1024" fill="${fur}"/><svg x="0" y="0" width="462" height="1024">${head}</svg><svg x="466" y="0" width="414" height="770" viewBox="466 0 414 770">${body}</svg>${tail}`;
 };
 const page_=[...market_,...sewn_,...Object.keys(who).map((n)=>['face-'+n,2048,2048,atlas(n)]),["sign",1024,256,sign],["kawung",512,512,kaw()],["batik",512,512,batik()],
