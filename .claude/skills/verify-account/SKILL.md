@@ -7,7 +7,7 @@ description: Check that a child's stars stay safe between the save on a phone, i
 
 `specs/Account.tla` is a TLA+ model of the cloud save: joining, sending, signing out, another parent, and "Hapus akun". everystate checks every order of events in it, up to the bounds below. The path is TLA+ only. The user chose everystate, so do not use the Java TLC.
 
-Last confirmed against the code at commit `62b98ab`.
+Last confirmed against the code at commit `485cdba`.
 
 ## The promises
 
@@ -40,7 +40,7 @@ Before you hand off, run the whole command.
 List what changed since the last confirmed commit:
 
 ```sh
-git diff --stat 62b98ab -- apps/web/src/account apps/web/src/save apps/worker/src/profiles.ts apps/worker/src/account.ts apps/worker/src/sessions.ts apps/worker/src/sign-in.ts apps/worker/src/auth-routes.ts
+git diff --stat 485cdba -- apps/web/src/account apps/web/src/save apps/worker/src/profiles.ts apps/worker/src/account.ts apps/worker/src/sessions.ts apps/worker/src/sign-in.ts apps/worker/src/auth-routes.ts
 ```
 
 | Code | In the model |
