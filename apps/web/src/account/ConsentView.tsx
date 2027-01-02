@@ -101,7 +101,11 @@ export function ConsentView(props: {
         <div class="consent-buttons">
           <Show when={props.onDelete}>
             {(remove) => (
-              <button type="button" class="account-delete" onClick={press(() => remove()())}>
+              <button
+                type="button"
+                class="account-link account-delete"
+                onClick={press(() => remove()())}
+              >
                 {m.account_delete()}
               </button>
             )}

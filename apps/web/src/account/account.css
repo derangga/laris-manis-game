@@ -5,8 +5,9 @@
 .account-body {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-8);
+  gap: var(--space-12);
+  /* "Sebentar, ya." gives way to a row with a button, and the card keeps its height. */
+  min-height: var(--size-touch);
 }
 /* Also the line of the last question before a deletion. */
 .account-email {
@@ -22,9 +23,9 @@
    the phone's own: the game ships one typeface, and loads none from another site. */
 .lm button.account-google {
   position: relative;
-  align-self: center;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   height: 48px;
   padding: 0 14px;
@@ -37,9 +38,15 @@
     Roboto,
     "Noto Sans",
     sans-serif;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .lm button.account-google:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm button.account-google:active {
+    transform: none;
+  }
 }
 /* A screen may be drawn a little smaller than designed, and the tap areas stay 48px. */
 .account-out,
@@ -58,35 +65,46 @@
   inset: -6px;
 }
 
-/* "Hapus akun": words with a line under them, no button, so that nothing draws the eye to it. */
-.lm button.account-delete {
+/* The foot of the card: what a parent rarely needs, under a line, so that the one button above it is
+   what to do here. */
+.account-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding-top: var(--space-12);
+  margin-top: var(--space-8);
+  border-top: 2px solid rgba(18, 54, 58, 0.2);
+}
+/* The words start where the text above does. */
+.account-foot .account-link:first-child {
+  margin-left: calc(-1 * var(--space-4));
+}
+.account-foot .account-delete {
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-4));
+}
+/* The pages and "Hapus akun": words with a line under them, no button, so that nothing draws the eye
+   to them. */
+.lm a.account-link,
+.lm button.account-link {
   position: relative;
-  align-self: flex-end;
   flex: none;
   padding: var(--space-4);
   border: 0;
+  color: var(--ink);
   background: none;
   font-size: 16px;
   line-height: 19px;
   text-decoration: underline;
 }
 /* Low words, so more above and below: 48px also on a screen that is drawn smaller. */
-.account-delete::after {
+.account-link::after {
   content: "";
   position: absolute;
   inset: -16px -6px;
 }
-.lm button.account-delete:active {
+.account-link:active {
   transform: translateY(1px);
-}
-/* Below the page links, clear of their tap areas. */
-.account .settings-links + .account-delete {
-  margin-top: var(--space-8);
-}
-/* In the row of the title, and in the row of the answers at the other end from them. */
-.settings-head .account-delete,
-.consent-buttons .account-delete {
-  align-self: center;
 }
 
 /* The consent text: a larger card of one height, so that the text is what scrolls. The screen is at
@@ -99,6 +117,7 @@
 /* Still there to be read out, and it takes no room. */
 .account-consent .account-body {
   position: absolute;
+  min-height: 0;
 }
 .consent {
   flex: 1;
@@ -202,22 +221,26 @@
   gap: var(--space-4);
   padding-block: var(--space-10) var(--space-12);
 }
-/* Only in that card: who is signed in and "Keluar" in one row. */
+/* Who is signed in and "Keluar" in one row. Below it is room, so that a hurried second tap on "Keluar"
+   does not land on "Hapus akun". */
 .account-who {
-  display: contents;
-}
-.account-whose .account-who {
   display: flex;
-  align-self: stretch;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
+  margin-block: var(--space-12) var(--space-24);
+}
+.account-who .account-out {
+  flex: none;
+}
+/* There "Hapus akun" is in the row of the title, and no height is left. */
+.account-whose .account-who {
+  margin-block: 0;
 }
 .account-whose .account-body {
   gap: var(--space-4);
 }
 .whose {
-  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);

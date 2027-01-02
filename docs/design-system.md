@@ -147,10 +147,11 @@ Made on 31 December 2026. The rules are in the [system design](system-design.md)
 
 - A parent signs in with Google, from the title or from the settings. The button on the title is small, next to **Main** but quieter. One short line on the title links to the terms and the privacy page.
 - In the settings, **Untuk orang tua** has sign-in, the terms and the privacy page. After sign-in it shows the email, **Keluar** and **Hapus akun**.
+- At the top that card has what there is to do: the sign-in button, as wide as the text above it, or the email with **Keluar** beside it. Under a thin line at the foot are the links to the terms and the privacy page, as underlined words like on the title.
 - One account has one save. There is no nickname, no picture and no "who is playing".
 - After sign-in comes the consent screen. The question about the stars, with the number on each side, comes only when the system design asks for it.
 - On that question, on the one before removing, and on the two of deleting the account, the button that removes nothing is the big one and comes first. The button that removes, or goes on towards it, is quieter and comes after it, unlike the other screens, where the quieter one is at the left.
-- **Hapus akun** is underlined words, not a button, so that nothing draws the eye to it. It is at the foot of the card, in the row of the answers on the consent screen, and in the row of the title on the question about the stars.
+- **Hapus akun** is underlined words, not a button, so that nothing draws the eye to it. It is at the right of the foot of the card, in the row of the answers on the consent screen, and in the row of the title on the question about the stars.
 
 ## Accounts, co-op and World 1 additions
 

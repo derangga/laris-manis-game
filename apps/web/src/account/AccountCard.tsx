@@ -1,12 +1,11 @@
 // "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, the consent text,
 // whose stars these are, and "Hapus akun".
-import { iconBack, iconClose } from "@laris/art/screen-icons";
+import { iconClose } from "@laris/art/screen-icons";
 import type { SignInResult } from "@laris/protocol/api";
 import {
   createEffect,
   createSignal,
   createUniqueId,
-  For,
   Match,
   onCleanup,
   onSettled,
@@ -306,10 +305,17 @@ export function AccountCard(props: {
               when={asking()}
               fallback={
                 <Show when={!whose() && !removing()}>
-                  <Links />
-                  <Show when={deletable()}>
-                    <DeleteLink onClick={press(() => setWarned(true))} />
-                  </Show>
+                  <div class="account-foot">
+                    <a class="lm account-link" href="/ketentuan">
+                      {m.title_terms()}
+                    </a>
+                    <a class="lm account-link" href="/privasi">
+                      {m.settings_privacy()}
+                    </a>
+                    <Show when={deletable()}>
+                      <DeleteLink onClick={press(() => setWarned(true))} />
+                    </Show>
+                  </div>
                 </Show>
               }
             >
@@ -328,32 +334,12 @@ export function AccountCard(props: {
   );
 }
 
-// Quieter than everything else on the card, and away from "Keluar".
+// Words as quiet as the page links, at the other end of their row, and away from "Keluar".
 function DeleteLink(props: { onClick: () => void }) {
   return (
-    <button type="button" class="account-delete" onClick={() => props.onClick()}>
+    <button type="button" class="account-link account-delete" onClick={() => props.onClick()}>
       {m.account_delete()}
     </button>
-  );
-}
-
-function Links() {
-  return (
-    <div class="settings-links">
-      <For
-        each={[
-          ["/ketentuan", m.title_terms()],
-          ["/privasi", m.settings_privacy()],
-        ]}
-      >
-        {([href, name]) => (
-          <a class="lm lm-quiet settings-link" href={href}>
-            <span>{name}</span>
-            <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
-          </a>
-        )}
-      </For>
-    </div>
   );
 }
 
