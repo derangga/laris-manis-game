@@ -42,10 +42,22 @@ a:focus-visible {
 }
 .back,
 .mail,
-.more {
-  display: inline-block;
+footer a {
   padding: 12px 0;
   font-weight: 700;
+}
+/* .mail stays in its sentence: there the padding only makes it easier to tap. */
+.back,
+footer a {
+  display: inline-block;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  margin-top: 2rem;
+  padding-top: 8px;
+  border-top: 2px solid #12363a33;
 }
 img {
   display: block;

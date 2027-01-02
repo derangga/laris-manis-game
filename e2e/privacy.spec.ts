@@ -19,7 +19,7 @@ test("a parent opens the privacy page from the settings and goes back", async ({
   await expect(page).toHaveURL("/privasi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privasi di Laris Manis");
   await expect(page.locator("script")).toHaveCount(0);
-  await expect(page.getByText("dikelola oleh Dimas Rangga")).toBeVisible();
+  await expect(page.getByText("Dimas Rangga membuat dan mengelola Laris Manis")).toBeVisible();
   await expect(page.getByRole("link", { name: "contact@rangga.site" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("[");
 
@@ -87,13 +87,13 @@ test("a parent opens the terms from the title, goes on to privacy, and back to t
   await expect(page.getByRole("link", { name: "contact@rangga.site" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.getByRole("link", { name: "Baca Privasi di Laris Manis" }).tap();
+  await page.getByRole("link", { name: "Privasi" }).tap();
   await expect(page).toHaveURL("/privasi");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-  await page.getByRole("link", { name: "Baca Ketentuan Laris Manis" }).tap();
+  await page.getByRole("link", { name: "Ketentuan" }).tap();
   await expect(page).toHaveURL("/ketentuan");
-  await page.getByRole("link", { name: "Kembali ke game" }).first().tap();
+  await page.getByRole("link", { name: "Kembali ke game" }).tap();
   await expect(playButton(page)).toBeVisible();
 });
 
