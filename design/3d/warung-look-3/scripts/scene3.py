@@ -65,9 +65,9 @@ def sculpt(name,parts,triangles,mat,parent,uv,voxel=.0055,soft=9,side=lambda c:a
     bm=bmesh.new(); V_=[bm.verts.new(v) for v in vs]+[bm.verts.new((-v.x,v.y,v.z)) for v in vs]
     made=set()
     for f in fs:
-        k_=frozenset(f)
-        if k_ in made or all(vs[i].x==0 for i in f): continue     # twice the same, or flat on the middle, where its mirror is the same
-        made.add(k_)
+        corners=frozenset(f)
+        if corners in made or all(vs[i].x==0 for i in f): continue     # twice the same, or flat on the middle, where its mirror is the same
+        made.add(corners)
         bm.faces.new([V_[i] for i in f]); bm.faces.new([V_[other[i]] for i in reversed(f)])
     bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); o=obj(name,bm,mat,parent=parent); l=o.data.uv_layers.new(name='uv')
     for p in o.data.polygons:
