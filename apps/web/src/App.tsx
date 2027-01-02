@@ -14,6 +14,7 @@ import {
   accountAsked,
   accountChanged,
   accountTold,
+  openAccount,
   questionWaits,
   takeResult,
   tellAccount,
@@ -31,6 +32,7 @@ import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
 import { dropOldEntry } from "./shift/back";
+import { settingsShown, showSettings } from "./settings/open";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { TitleScreen } from "./title/TitleScreen";
@@ -38,6 +40,8 @@ import { enterLandscape } from "./turn/enter-landscape";
 import { blocked, watchTurn } from "./turn/portrait";
 import type { Story } from "./story/before";
 import type * as Turn from "./turn/TurnPhoneScreen";
+import { wayBack } from "./way-back";
+import type { Left } from "./way-back";
 import type { WorldMap } from "./world/set";
 
 // A screen downloaded on its own, and kept here once it is in.
@@ -80,7 +84,8 @@ const offline = (stage: StageId) => (stage.startsWith("6-") ? "offlineBranch" : 
 const offlineStage = (stage: StageId) =>
   stage.startsWith("1-") ? "offlineWarung" : offline(stage);
 
-type Screen = "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
+// "returning": nothing yet, under the loading screen, until the map that a parent left is in.
+type Screen = "returning" | "title" | "opening" | "choosing" | "story" | "map" | "badge" | StageId;
 
 const data = () => save.state().data;
 
@@ -120,10 +125,11 @@ const deletedSince = (asked: Intent) =>
 
 const sendToAccount = () => accountChanged(data().profileId);
 
-// Back from Google by the back button, the page may be the one that left.
+// Back from Google or a page for parents by the back button, the page may be the one that left.
 const comeBack = (event: PageTransitionEvent) => {
   if (event.persisted) {
     intent.remove();
+    wayBack.take();
     mark.sync();
     void askAccount();
   }
@@ -133,7 +139,11 @@ const comeBack = (event: PageTransitionEvent) => {
 // one stage being played, or the badge.
 // There is no router. Only a shift adds to the history, so that Back does not leave it.
 export function App() {
-  const [screen, setScreen] = createSignal<Screen>("title");
+  // Back from a page for parents.
+  const left = wayBack.take();
+  const [screen, setScreen] = createSignal<Screen>(
+    left?.map && data().player ? "returning" : "title",
+  );
   const [upright, setUpright] = createSignal(blocked());
   const stage = () => {
     const shown = screen();
@@ -368,6 +378,7 @@ export function App() {
     () => screen() === "map" && data().player === null,
     (cleared) => {
       if (cleared) {
+        showSettings(false);
         setScreen("title");
       }
     },
@@ -437,6 +448,58 @@ export function App() {
   const showMap = (shown: WorldMap) => {
     setMap(shown);
     setScreen("map");
+  };
+  // The cards to open again, once their screen is in and the phone is held sideways.
+  const [reopen, setReopen] = createSignal<Left>();
+  createEffect(
+    () => (calm() ? reopen() : undefined),
+    (cards) => {
+      if (cards) {
+        setReopen(undefined);
+        showSettings(cards.settings);
+        if (cards.account) {
+          openAccount();
+        }
+      }
+    },
+  );
+  // The links of the game all go to a page for parents. One that opens in a new tab leaves nothing.
+  const keepWayBack = (event: MouseEvent) => {
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+    if (!newTab && isElement(event.target) && event.target.closest("a")) {
+      wayBack.set({
+        map: screen() === "map" ? map().world.stages[0] : undefined,
+        settings: settingsShown(),
+        account: accountShown() !== undefined,
+      });
+    }
+  };
+  // Where a parent was before a page for parents. The map comes without the scene before it.
+  const goBackTo = async (left: Left) => {
+    if (left.map && screen() === "returning") {
+      // The game is in, though it shows nothing yet, so the loading screen gives up after 8 seconds.
+      globalThis.loaded?.("game");
+      const shown =
+        mapOf(left.map) ??
+        (await Promise.race([
+          loadMap(left.map)().then(
+            (set) => set.map,
+            () => undefined,
+          ),
+          globalThis.titleIn.then(() => undefined),
+        ]));
+      if (shown) {
+        showMap(shown);
+        // The loading screen waits for the title, which does not come.
+        globalThis.loaded?.("picture");
+        globalThis.loaded?.("title");
+      } else {
+        setScreen("title");
+      }
+    }
+    // Not while the loading screen waits.
+    await globalThis.titleIn;
+    setReopen(left);
   };
   // A world's map, after its scene if that is due.
   const arrive = (shown: WorldMap, wish: Wish) => {
@@ -567,6 +630,9 @@ export function App() {
     loadTurn();
     dropOldEntry();
     startAccount();
+    if (left) {
+      void goBackTo(left);
+    }
     // Fetched before they are asked for, so that nobody waits for them. After the title is in, so that
     // its model has the connection first.
     void globalThis.titleIn.then(() => {
@@ -587,6 +653,7 @@ export function App() {
     });
     // Capture runs before the button's own handler, so the tap that asks is already counted.
     addEventListener("click", count, true);
+    addEventListener("click", keepWayBack, true);
     // Escape and Android Back close a card without a click. `close` does not bubble.
     addEventListener("close", count, true);
     addEventListener("pageshow", comeBack);
@@ -598,6 +665,7 @@ export function App() {
       removeEventListener("pageshow", comeBack);
       removeEventListener("storage", mark.sync);
       removeEventListener("click", count, true);
+      removeEventListener("click", keepWayBack, true);
       removeEventListener("close", count, true);
       unwatch();
     };

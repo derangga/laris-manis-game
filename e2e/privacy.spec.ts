@@ -48,6 +48,106 @@ test("a parent reads about the game, without script, and opens the privacy page"
   await expect(page).toHaveURL("/privasi");
 });
 
+// Every world passed.
+const SAVE = JSON.stringify({
+  version: 1,
+  player: "tala",
+  progress: Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].flatMap((world) =>
+      [1, 2, 3, 4].map((stage) => [`${world}-${stage}`, { stars: 3, gold: false }]),
+    ),
+  ),
+  failsInARow: {},
+  settings: { timer: true, sound: false, music: false },
+  profileId: null,
+});
+const mapOf = (page: Page, name: string) => page.getByRole("region", { name });
+const settings = (page: Page) => page.getByRole("dialog", { name: "Pengaturan" });
+const parents = (page: Page) => page.getByRole("dialog", { name: "Untuk orang tua" });
+const toMap = async (page: Page) => {
+  await page.clock.install();
+  await page.goto("/privasi");
+  await page.evaluate((save) => localStorage.setItem("larismanis.save", save), SAVE);
+  await page.goto("/");
+  await tapWhenReady(page, playButton(page));
+  await expect(mapOf(page, "Dunia 6: Cabang")).toBeVisible();
+};
+
+test("Kembali ke game leads to the map and the card that the parent left", async ({ page }) => {
+  await toMap(page);
+  await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
+  await tapWhenReady(page, page.getByRole("button", { name: "Untuk orang tua" }));
+  await tapWhenReady(page, inSettings(page, "Privasi"));
+  await expect(page).toHaveURL("/privasi");
+  // On to another page, with the phone upright to read.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("link", { name: "Ketentuan" }).tap();
+  await expect(page).toHaveURL("/ketentuan");
+  await page.getByRole("link", { name: "Kembali ke game" }).tap();
+
+  await expect(page.getByRole("dialog", { name: "Putar HP-mu untuk main" })).toBeVisible();
+  await expect(page.locator("#loading")).toHaveCount(0);
+  await expect(settings(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(parents(page)).toBeVisible();
+  await expect(mapOf(page, "Dunia 6: Cabang")).toHaveCount(1);
+  await tapWhenReady(page, parents(page).getByRole("button", { name: "Tutup" }));
+  await tapWhenReady(page, settings(page).getByRole("button", { name: "Tutup" }));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(mapOf(page, "Dunia 6: Cabang")).toBeVisible();
+
+  await page.reload();
+  await expect(playButton(page)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the browser's Back leads there too, and the title stays the title", async ({ page }) => {
+  await toMap(page);
+  await tapWhenReady(page, page.getByRole("button", { name: "Kembali ke Dunia 5" }));
+  await expect(mapOf(page, "Dunia 5: Hypermarket")).toBeVisible();
+  await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
+  await tapWhenReady(page, inSettings(page, "Tentang"));
+  await expect(page).toHaveURL("/tentang");
+  await page.goBack();
+  await expect(settings(page)).toBeVisible();
+  await expect(mapOf(page, "Dunia 5: Hypermarket")).toHaveCount(1);
+
+  await page.reload();
+  await tapWhenReady(page, titleLink(page, "Privasi"));
+  await expect(page).toHaveURL("/privasi");
+  await page.getByRole("link", { name: "Kembali ke game" }).tap();
+  await expect(playButton(page)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test.describe("without the service worker", () => {
+  // A request that a service worker answers does not reach page.route.
+  test.use({ serviceWorkers: "block" });
+
+  test("a map that never comes: the title after 8 seconds, with the card", async ({ page }) => {
+    await toMap(page);
+    await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
+    await tapWhenReady(page, inSettings(page, "Tentang"));
+    await expect(page).toHaveURL("/tentang");
+    await page.route(/\/assets\/branch-[^/]*\.js$/, () => {});
+    await page.getByRole("link", { name: "Kembali ke game" }).tap();
+    await expect(page.locator("#loading")).toHaveCount(1);
+    await page.clock.runFor(8500);
+    await expect(page.locator("section.title")).toBeVisible();
+    await expect(settings(page)).toBeVisible();
+  });
+});
+
+test("a link opened in a new tab leaves nothing behind in this one", async ({ page }) => {
+  await toMap(page);
+  await tapWhenReady(page, page.getByRole("button", { name: "Pengaturan" }));
+  await page.clock.runFor(700);
+  await inSettings(page, "Tentang").click({ modifiers: ["ControlOrMeta"] });
+  await page.reload();
+  await expect(playButton(page)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 // The longest settings dialog: an iPhone in Safari gets two notes.
 test.describe("on an iPhone", () => {
   test.use({

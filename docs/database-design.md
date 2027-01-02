@@ -8,6 +8,7 @@ Draft 7, 1 January 2027. This document covers everything the game stores and why
 |---|---|---|
 | Browser `localStorage` | Solo progress, settings, the chosen child (Bimo or Tala), the ID of the account's profile, and in its own key a mark that a sign-in was started | Until the browser or player deletes it |
 | Browser `sessionStorage` | The profile to delete, and when the parent asked, in the key `larismanis.delete` | Until the game starts again in that tab, as it does after Google, or the tab closes |
+| Browser `sessionStorage` | Where a parent left the game for `/tentang`, `/ketentuan` or `/privasi`: the world of the map, and which cards were open, in the key `larismanis.back` | Until the game starts again in that tab, or the tab closes |
 | Room storage (SQLite in the Durable Object) | One co-op session | Until the room closes and its results are saved. Waits for co-op. |
 | D1 | Parents, sessions, profiles, progress | Until the parent deletes the account |
 
