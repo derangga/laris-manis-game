@@ -204,6 +204,15 @@ export function createSave(
         dropBroken();
       }
     },
+    // Before each PUT leaves, so that every tab knows of it.
+    // shortcut: while localStorage is full no other tab sees it. Solve it if sign-in shows this happens.
+    countPut() {
+      write((data) => ({ ...data, puts: (data.puts ?? 0) + 1 }));
+    },
+    // That PUT was refused. Absent is 0, and the count stops there.
+    uncountPut() {
+      write((data) => ({ ...data, puts: (data.puts ?? 1) - 1 || undefined }));
+    },
     // Takes back a join that the server refused: nothing was written, so the save is a guest's again.
     unjoin(profileId: string) {
       write((data) =>
@@ -222,6 +231,7 @@ export function createSave(
               ...fresh(),
               settings: data.settings,
               clears: data.clears,
+              puts: data.puts,
               profileId,
               player,
               progress,

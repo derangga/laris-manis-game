@@ -429,6 +429,43 @@ test("a save from before the count of clears loads as it is, and a bad count is 
   }
 });
 
+test("a save from before the count of PUTs loads as it is, and a bad count is damage", () => {
+  const old = stored({ profileId: "p", clears: 1 });
+  const storage = fake(old);
+  expect(read(createSave(() => storage))).toEqual({
+    data: { ...fresh(), profileId: "p", clears: 1 },
+    cannotSave: false,
+    damaged: false,
+  });
+  expect(storage.items.get(KEY)).toBe(old);
+  for (const puts of [-1, 1.5, "1", null]) {
+    expect(read(createSave(() => fake(stored({ puts })))).damaged).toBe(true);
+  }
+});
+
+test("a PUT is counted until it is refused, through a take, until a clear", () => {
+  const storage = fake(stored({ profileId: "p", puts: 2 }));
+  const save = createSave(() => storage);
+  const cloud = { profileId: "q", player: null, progress: {} };
+  const data = () => read(createSave(() => storage)).data;
+  save.countPut();
+  expect(data().puts).toBe(3);
+  save.replace(save.latest(), cloud);
+  expect(data().puts).toBe(3);
+  for (const puts of [2, 1, undefined, undefined]) {
+    save.uncountPut();
+    expect(data().puts).toBe(puts);
+  }
+  expect(storage.items.get(KEY)).not.toContain("puts");
+  save.countPut();
+  save.clearChild(cloud);
+  expect(data()).toEqual({ ...fresh(), clears: 1 });
+  save.join(save.latest(), cloud);
+  save.countPut();
+  save.clearDeleted("q");
+  expect(data()).toEqual({ ...fresh(), clears: 2 });
+});
+
 test("each clear is counted, and neither Pakai akun nor a join taken back starts over", () => {
   const storage = fake(stored({ profileId: "p", clears: 2 }));
   const save = createSave(() => storage);

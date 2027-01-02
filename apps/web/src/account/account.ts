@@ -68,7 +68,14 @@ type Device = {
   readonly mark: Mark;
   readonly save: Pick<
     ReturnType<typeof createSave>,
-    "latest" | "join" | "unjoin" | "replace" | "clearChild" | "clearDeleted"
+    | "latest"
+    | "join"
+    | "countPut"
+    | "uncountPut"
+    | "unjoin"
+    | "replace"
+    | "clearChild"
+    | "clearDeleted"
   >;
   readonly intent: Pick<ReturnType<typeof createIntent>, "set" | "remove">;
   readonly online: () => boolean;
@@ -151,16 +158,19 @@ export function createAccount(api: AccountApi, device: Device) {
   // A DELETE left and no word came of it. Until one does, nothing may be called not deleted.
   let unheard = false;
   const stopped = <T>(said: T) => (unheard ? "unknown" : said);
-  // The join of a guest's save that this visit made, while no PUT of it can have been written.
+  // The join of a guest's save that this visit made.
   let joined: SaveData | undefined;
   // The account of a joined save is deleted. A join that never reached it is taken back instead of
   // clearing, so that stars which no account had stay.
   const drop = (id: string) => {
     const data = device.save.latest();
-    // Still as the join left it: a PUT of another tab would have taken the choice that waited.
+    // Still as the join left it, with no clear since and no PUT that may have been written. The stars
+    // too, as they may have come from the account without a PUT.
     if (
       joined?.profileId === id &&
       data.profileId === id &&
+      data.clears === joined.clears &&
+      !data.puts &&
       data.playerToSend === joined.playerToSend &&
       sameStars(data.progress, joined.progress)
     ) {
@@ -366,17 +376,17 @@ export function createAccount(api: AccountApi, device: Device) {
       if (data.profileId !== account.profileId) {
         return undefined;
       }
+      joined = data;
     }
-    // Kept only while every PUT of the join was refused in so many words.
-    const made = first ? data : joined;
-    joined = undefined;
+    device.save.countPut();
     const sent = await api.save(account.profileId, toSend(data, account));
     // Cleared meanwhile: the answer is about a save that is gone.
     if (device.save.latest().clears !== data.clears) {
       return undefined;
     }
     if (sent.show === "signedOut" || sent.show === "noConsent" || sent.show === "notYours") {
-      joined = made;
+      // Refused in so many words, so it wrote nothing.
+      device.save.uncountPut();
     }
     if (sent.show === "saved") {
       stored++;

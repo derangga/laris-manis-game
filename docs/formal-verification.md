@@ -42,7 +42,7 @@ Each model has a few rules that we can switch off. With all rules on, it must pa
 
 All 12 checks of co-op ended as expected: 3 passed with every rule on, and 9 failed with one rule off. Together they take less than a second. [`suite.json`](../specs/suite.json) lists them.
 
-All 17 checks of the account ended as expected too: 4 passed, 8 failed with one rule off, 2 failed on the bugs in section 4, and 3 show that the model reaches the states that matter. They take about four minutes. [`account.json`](../specs/account.json) lists them. The settings for each check are the `.cfg` files in [`specs/`](../specs).
+All 17 checks of the account ended as expected too: 3 passed with every rule on, 10 failed with one rule off, and 4 show that the model reaches the states that matter. They take about four minutes. [`account.json`](../specs/account.json) lists them. The settings for each check are the `.cfg` files in [`specs/`](../specs).
 
 ### Promises in Account.tla
 
@@ -85,16 +85,13 @@ All 17 checks of the account ended as expected too: 4 passed, 8 failed with one 
 
 ### In the code of the account
 
-The code keeps `NoStarIsLost`, `ClearedStaysCleared` and `StarsArrive`. It breaks `StarsStayInTheirAccount` in two rare orders, which are issue #178. Players cannot sign in yet, so neither affects the solo release. Tests in `apps/web/test/phone.test.ts` replay each one.
+The code keeps all four promises in the model. The model found three rare orders that broke one, and all three are fixed. Tests in `apps/web/test/phone.test.ts` replay each one.
 
-| What can happen | Why |
+| What could happen | Rule we added |
 |---|---|
-| A parent signs in, and the Worker writes the child's stars. Before it reads them back for its answer, the parent deletes the account on another phone. The stars stay on this phone as a guest's, and go to the next parent who signs in, without a question. | The write and the read in `profiles.ts` are two steps. The answer "not yours" then sounds as if nothing was written, and `drop()` takes the join back. |
-| The session ends before the first tab has sent its stars. A second tab signs in and sends the same ones. The account is deleted. The first tab keeps the stars as a guest's. | `drop()` only knows what its own tab has sent. |
-
-An idea for a fix, which the model accepts: `drop()` takes a join back only if it knows that none of its stars reached the account.
-
-A third order broke `ClearedStaysCleared` and is fixed (issue #179). A second tab asked who is signed in, and the answer was slow. Meanwhile the first tab signed out and someone tapped sign in again, or it heard that the account was deleted. The old answer then brought the last child's save back, as only a missing sign-in mark told of a sign-out. The save now counts its clears, and what was asked for before the last one counts for nothing.
+| A parent signs in, and the Worker writes the child's stars. Before it reads them back for its answer, the parent deletes the account on another phone. The answer "not yours" then sounds as if nothing was written. The stars stay on this phone as a guest's, and go to the next parent who signs in, without a question (issue #178). | `profiles.ts` writes and reads the answer in one D1 batch, and never says "not yours" after a try that D1 reported as failed, so "not yours" says that nothing was written |
+| The session ends before the first tab has sent its stars. A second tab signs in and sends the same ones. The account is deleted. The first tab keeps the stars as a guest's (issue #178). | The save counts the `PUT`s of every tab that may have been written, and a tab takes its join back only while there is none |
+| A second tab asked who is signed in, and the answer was slow. Meanwhile the first tab signed out and someone tapped sign in again, or it heard that the account was deleted. The old answer then brought the last child's save back, as only a missing sign-in mark told of a sign-out (issue #179). | The save counts its clears, and what was asked for before the last one counts for nothing |
 
 ### In the design of co-op
 

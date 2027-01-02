@@ -1803,12 +1803,13 @@ describe("Keluar", () => {
         if (unsent) {
           await it.release("offline");
         }
-        const before = it.storage.items.get(KEY);
+        const before = it.device();
         const leaving = it.tab().account.signOut();
         await settle();
         await it.release(mode);
         expect(await leaving).toBe(mode === "lost" ? "offline" : mode);
-        expect(it.storage.items.get(KEY)).toBe(before);
+        // The PUT that left is counted, and nothing else.
+        expect(it.device()).toEqual(unsent ? { ...before, puts: before.puts! + 1 } : before);
         expect(it.storage.items.has(ACCOUNT_KEY)).toBe(true);
         expect(it.storage.items.has(BROKEN_KEY)).toBe(true);
       }

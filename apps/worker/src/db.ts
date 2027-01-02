@@ -23,8 +23,10 @@ export class Db extends Context.Service<
       sql: string,
       ...params: Array<string | number | null>
     ) => Effect.Effect<ReadonlyArray<unknown>, DbFailed>;
-    // All of them are written, or none.
-    readonly batch: (statements: ReadonlyArray<Statement>) => Effect.Effect<void, DbFailed>;
+    // All of them are written, or none. Answers with the rows of each, in the order of the statements.
+    readonly batch: (
+      statements: ReadonlyArray<Statement>,
+    ) => Effect.Effect<ReadonlyArray<ReadonlyArray<unknown>>, DbFailed>;
   }
 >()("Db") {}
 
@@ -57,7 +59,7 @@ export const layerD1 = (d1: Cloudflare.D1.QueryDatabaseClient) =>
             catch: () => new DbFailed(),
           }),
         ),
-        Effect.asVoid,
+        Effect.map((answers) => answers.map(({ results }) => results)),
         Effect.provide(RuntimeContext.phantom),
       ),
   });

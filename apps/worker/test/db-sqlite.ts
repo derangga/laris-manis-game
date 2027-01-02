@@ -35,12 +35,13 @@ export function memoryDb() {
         around = undefined;
         hook?.before?.();
         return run(
-          sqlite.transaction(() => {
-            for (const [sql, ...params] of statements) {
-              sqlite.query(sql).run(...params);
-            }
-          }),
-        ).pipe(Effect.tap(() => Effect.sync(() => hook?.after?.())));
+          sqlite.transaction(() =>
+            statements.map(([sql, ...params]) => sqlite.query(sql).all(...params)),
+          ),
+        ).pipe(
+          // An `after` that throws: written, and reported as failed.
+          Effect.tap(() => Effect.try({ try: () => hook?.after?.(), catch: () => new DbFailed() })),
+        );
       }),
   });
   return {

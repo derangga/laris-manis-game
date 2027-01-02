@@ -1,19 +1,19 @@
 [
   {"spec": "Account.tla", "cfg": "Account.cfg", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.tabs.cfg", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
-  {"spec": "Account.tla", "cfg": "Account.today.cfg", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.arrive.cfg", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noAskTheParent.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noJoinBeforeSending.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noClearOnlyIfStored.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noOnlyAYesClears.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noClearOvertakes.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
+  {"spec": "Account.tla", "cfg": "Account.noSaveIsOneBatch.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
+  {"spec": "Account.tla", "cfg": "Account.noPutsAreCounted.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noReadBeforeWrite.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noPathNamesProfile.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.noOneMorePass.cfg", "expect": "liveness", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
-  {"spec": "Account.tla", "cfg": "Account.foundWrittenThenRefused.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
-  {"spec": "Account.tla", "cfg": "Account.foundSentByAnotherTab.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.reachClearedAfterKeluar.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
   {"spec": "Account.tla", "cfg": "Account.reachStarsOfTwoParents.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
-  {"spec": "Account.tla", "cfg": "Account.reachDeletedByThisPhone.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300}
+  {"spec": "Account.tla", "cfg": "Account.reachDeletedByThisPhone.cfg", "expect": "safety", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300},
+  {"spec": "Account.tla", "cfg": "Account.reachTakenBack.cfg", "expect": "liveness", "args": ["-workers", "auto", "-Xmx8g"], "timeout": 300}
 ]

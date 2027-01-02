@@ -50,7 +50,8 @@ git diff --stat 62b98ab -- apps/web/src/account apps/web/src/save apps/worker/sr
 | `apps/web/src/account/mark.ts` | `mark` |
 | `apps/web/src/save/save.ts`: `latest`, `write`, `join`, `clearChild`, `clearDeleted`, `unjoin`, `replace` | `Latest`, `Write`, `SaveJoin`, `ClearChild`, `ClearDeleted`, `Unjoin`, `Replace` |
 | `save.ts`: `cleared`, the count `clears` in the save | `Clearing`, which marks with `Overtaken` what is on its way or waits. `TooOld` then asks such a `me` again. |
-| `apps/worker/src/profiles.ts`: the save | `PutReads`, `PutWrites`, `PutAnswers` |
+| `save.ts`: `countPut`, `uncountPut`, the count `puts` in the save | `written` and `OnItsWay`, which `Drop` reads. `PutsAreCounted` off ignores them. |
+| `apps/worker/src/profiles.ts`: the save | `PutReads`, `PutWrites`. `SaveIsOneBatch` off splits off `PutAnswers`. |
 | `apps/worker/src/account.ts`: who is signed in, is it gone, delete | `ServeMe`, `ServeGone`, `ServeRemove` |
 | `apps/worker/src/sessions.ts`, `sign-in.ts`, `auth-routes.ts` | `Back`, `ServeSignOut`, `SessionEnds` |
 
@@ -71,38 +72,24 @@ The Worker in `apps/web/test/phone.ts` is written by hand, from the files above.
 
 | Config | Must end |
 |---|---|
-| `Account.cfg` | ok. One tab, two sign-ins, one failed request, a star from another phone, deletion. One constant is a fix that the code does not have yet. |
+| `Account.cfg` | ok. One tab, two sign-ins, one failed request, a star from another phone, deletion. |
 | `Account.tabs.cfg` | ok. As above with two tabs, one sign-in, no failed request and no star from another phone. |
-| `Account.today.cfg` | ok. The code as it is, two tabs, `NoStarIsLost` and `ClearedStaysCleared`. |
-| `Account.arrive.cfg` | ok. The code as it is, `StarsArrive`. |
+| `Account.arrive.cfg` | ok. `StarsArrive`. |
 | `Account.no….cfg` | It fails. Each switches off one guard of the code, and breaks the promise that its first line names. `MarkOvertakes` has none: `ClearOvertakes` catches every order of it that breaks a promise. The test "an old answer after a sign-out that cleared nothing" in `phone.test.ts` guards it. |
-| `Account.found….cfg` | It fails. Each is a known bug in the code, see below. |
 | `Account.reach….cfg` | It fails. Each proves that the model gets to a state that matters. |
 
 `Account.run.cfg` is for `conform.ts`.
 
 ## Known bugs
 
-The code breaks one promise today, in two orders. `docs/formal-verification.md`, section 4, tells each as a story. Both configs are issue #178.
-
-| Config | Test that replays it |
-|---|---|
-| `Account.foundWrittenThenRefused.cfg` | "deleted between the write and its answer" in `phone.test.ts`, and "an account deleted between the write and the read" in `progress.test.ts` |
-| `Account.foundSentByAnotherTab.cfg` | "another tab sent the stars of a refused join" in `phone.test.ts` |
-
-Their tests in `phone.test.ts` are `test.failing`, so they turn red once the bug is fixed. Then:
-
-1. Make it a `test`.
-2. Put the fix into the model as the code has it. `KnowsWhatIsWritten` and `SaveIsOneBatch` are only ideas of a fix.
-3. Set its constant to TRUE in every config, `Account.run.cfg` too. Turn the `found` config into a `no` config that switches the fix off.
-4. Once no fix is missing, drop `Account.today.cfg`, as `Account.tabs.cfg` then is the code.
+None. When you find one that stays for now, add an `Account.found….cfg` that fails and a `test.failing` in `phone.test.ts` that replays it. Once it is fixed, make it a `test`, and turn the config into a `no` config that switches the fix off.
 
 ## When something fails
 
 Read every result with the `anak-intern:statechart` skill. Where that skill uses the Java TLC, use the output of everystate, which prints the same trace. To see one trace, in `specs/`:
 
 ```sh
-nix develop -c everystate -workers auto -Xmx8g -config Account.foundSentByAnotherTab.cfg Account.tla
+nix develop -c everystate -workers auto -Xmx8g -config Account.noPutsAreCounted.cfg Account.tla
 ```
 
 | What failed | What it means |
@@ -112,7 +99,6 @@ nix develop -c everystate -workers auto -Xmx8g -config Account.foundSentByAnothe
 | A config stops at its timeout or runs out of memory | Blocked, not passed. Close what else is running and try again. |
 | `conform.ts` | The code did what the model does not allow. It prints the seed, the steps and the line. Either the change broke the code, or you meant it and the model needs the same change. |
 | A `no…` or `reach…` config ends ok | The check can no longer fail. Stop and ask the user. |
-| A `found…` config ends ok, and nobody fixed the bug | The same. Stop and ask the user. |
 
 Report a bug with its steps in the words of the code. Do not weaken a promise or the model to make a check pass, and do not change the game's code for it unless the user asks.
 
@@ -129,7 +115,7 @@ Ask the user before you change a bound, the timeout, `SameTabs` or `TriggersThat
 | `StarsArrive` with one tab, no deletion and no failed request | That stars arrive after a failure. The next trigger has to send them. |
 | 300 seconds and 8 GB for each check | |
 
-The model has no number for the clears: a clear marks what it overtook. It also leaves out consent, the choice of Bimo or Tala (`playerToSend`), a full or blocked `localStorage`, being offline, real time, and two tabs that write `localStorage` at the same instant.
+The model has no number for the clears or the PUTs: a clear marks what it overtook and forgets each join, and `written` with `OnItsWay` says whether the count of PUTs is over 0. It also leaves out consent, the choice of Bimo or Tala (`playerToSend`), a full or blocked `localStorage`, being offline, a D1 batch that is written but reported as failed (`progress.test.ts` has it), real time, and two tabs that write `localStorage` at the same instant.
 
 ## After a change you meant
 

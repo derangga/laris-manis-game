@@ -1,6 +1,6 @@
 // The orders that Account.tla found to break a promise, on the real account.ts and save.ts
-// (docs/formal-verification.md, section 4). A `test.failing` fails as long as the code allows its
-// order. Once it is fixed, it turns red: then make it a `test`, and follow the skill verify-account.
+// (docs/formal-verification.md, section 4). A new one is a `test.failing` until it is fixed, as the
+// skill verify-account says.
 import { expect, test } from "bun:test";
 import { createPhone } from "./phone";
 import type { Step } from "./phone";
@@ -17,8 +17,8 @@ const run = async (...steps: ReadonlyArray<string>) => {
 
 const SIGN_IN_A = "ToGoogle t1, Back t1 A, Serve t1, Hear t1";
 const SIGN_IN_B = "ToGoogle t1, Back t1 B, Serve t1, Hear t1";
-// The three steps of the Worker, and its answer.
-const SAVED = "Serve t1, Serve t1, Serve t1, Hear t1";
+// The two steps of the Worker, and its answer.
+const SAVED = "Serve t1, Serve t1, Hear t1";
 // "Keluar" with nothing left to send.
 const SIGN_OUT = "TapSignOut t1, Serve t1, Hear t1";
 // The second tab asks who is signed in. Its answer is slow.
@@ -33,30 +33,106 @@ test("without a bad order, a star goes to the account, and a sign-out clears the
   });
 });
 
-test.failing("StarsStayInTheirAccount: deleted between the write and its answer", async () => {
+test("StarsStayInTheirAccount: deleted between the write and its answer", async () => {
   const phone = await run(
     "Shift t1 s1",
     SIGN_IN_A,
-    // The Worker writes the star, another phone deletes the account, and the answer is "not yours".
-    "Serve t1, Serve t1, OtherPhoneDeletes, Serve t1, Hear t1",
-    // "Gone", and the next parent signs in.
-    "Serve t1, Hear t1, Serve t1, Hear t1",
+    // The Worker writes the star and answers in one step, then another phone deletes the account.
+    "Serve t1, Serve t1, OtherPhoneDeletes, Hear t1",
+    // The next visit hears of it, is told "gone", and the next parent signs in.
+    "Reload t1, Serve t1, Hear t1, Serve t1, Hear t1",
     SIGN_IN_B,
-    SAVED,
   );
-  expect(phone.state().acct.b1?.stars).toEqual([]);
+  expect(phone.state()).toMatchObject({
+    dev: { prof: "b1", stars: [] },
+    acct: { b1: { stars: [] } },
+  });
 });
 
-test.failing("StarsStayInTheirAccount: another tab sent the stars of a refused join", async () => {
+// A tab's PUT is refused, and it is told that its account is not deleted.
+const REFUSED = "Serve t1, Hear t1, Serve t1, Hear t1";
+// The same for the first PUT of the first tab, after the session ended. The tab stays open.
+const REFUSED_JOIN = ["Shift t1 s1", SIGN_IN_A, "SessionEnds", REFUSED];
+// Another phone deletes the account, and the first tab is told "gone".
+const DELETED = "OtherPhoneDeletes, Trigger t1, Serve t1, Hear t1, Serve t1, Hear t1";
+const KEPT = { prof: "guest", stars: ["s1"] };
+// Both tabs have the same join on its way.
+const SENT_TWICE = ["Shift t1 s1", SIGN_IN_A, "Trigger t2, Serve t2, Hear t2"];
+
+test("StarsStayInTheirAccount: another tab sent the stars of a refused join", async () => {
   const phone = await run(
-    "Shift t1 s1",
-    SIGN_IN_A,
-    // The session ends before the first PUT, which is refused. The first tab stays open.
-    "SessionEnds, Serve t1, Hear t1, Serve t1, Hear t1",
-    "ToGoogle t2, Back t2 A, Serve t2, Hear t2, Serve t2, Serve t2, Serve t2, Hear t2",
-    "OtherPhoneDeletes, Trigger t1, Serve t1, Hear t1, Serve t1, Hear t1",
+    ...REFUSED_JOIN,
+    "ToGoogle t2, Back t2 A, Serve t2, Hear t2",
+    SAVED.replaceAll("t1", "t2"),
+    DELETED,
   );
-  expect(phone.state().dev.stars).toEqual([]);
+  expect(phone.state().dev).toEqual(GUEST);
+});
+
+test("a star stays when both tabs' PUTs were refused", async () => {
+  const phone = await run(
+    ...SENT_TWICE,
+    "SessionEnds, Serve t1, Serve t2, Hear t1, Hear t2",
+    "Serve t1, Hear t1, Serve t2, Hear t2",
+    DELETED,
+  );
+  expect(phone.state().dev).toEqual(KEPT);
+});
+
+test("StarsStayInTheirAccount: one PUT refused, and the other saved", async () => {
+  const phone = await run(
+    ...SENT_TWICE,
+    SAVED.replaceAll("t1", "t2"),
+    "SessionEnds",
+    REFUSED,
+    DELETED,
+  );
+  expect(phone.state().dev).toEqual(GUEST);
+});
+
+test("one PUT refused, and the other lost, on its way or reloaded: cleared, as not certain", async () => {
+  for (const other of [["Fail t2, Hear t2"], [], ["Reload t2"]]) {
+    const phone = await run(...SENT_TWICE, ...other, "SessionEnds", REFUSED, DELETED);
+    expect(phone.state().dev).toEqual(GUEST);
+  }
+});
+
+test("a star that never reached the deleted account stays, after two refused PUTs", async () => {
+  const phone = await run(
+    ...REFUSED_JOIN,
+    // The second tab signs in again and sends nothing. The first tab sends once more.
+    "ToGoogle t2, Back t2 A, Trigger t1, Serve t1, Hear t1",
+    "SessionEnds",
+    REFUSED,
+    DELETED,
+  );
+  expect(phone.state().dev).toEqual(KEPT);
+});
+
+test("StarsStayInTheirAccount: another tab sends between two refusals", async () => {
+  const phone = await run(
+    ...REFUSED_JOIN,
+    // The first tab hears who is signed in only after the second tab's PUT wrote the star.
+    "ToGoogle t2, Back t2 A, Trigger t1, Serve t1",
+    "Serve t2, Hear t2, Serve t2, Serve t2, Hear t1",
+    "SessionEnds",
+    REFUSED,
+    DELETED,
+  );
+  expect(phone.state().dev).toEqual(GUEST);
+});
+
+test("StarsStayInTheirAccount: a join from before a clear is not taken back", async () => {
+  const phone = await run(
+    ...REFUSED_JOIN,
+    // The second tab sends the star and signs out. Signed in again, it only takes the star back.
+    "ToGoogle t2, Back t2 A, Serve t2, Hear t2",
+    SAVED.replaceAll("t1", "t2"),
+    SIGN_OUT.replaceAll("t1", "t2"),
+    "ToGoogle t2, Back t2 A, Serve t2, Hear t2",
+    DELETED,
+  );
+  expect(phone.state().dev).toEqual(GUEST);
 });
 
 test("ClearedStaysCleared: an old answer after a sign-out and a tap on sign in", async () => {
@@ -155,15 +231,19 @@ test("an answer that a clear of its own tab overtook is asked again", async () =
 
 test("ClearedStaysCleared: a late answer to a save", async () => {
   // The Worker writes before the sign-out in the first run, and reads the request after it in the second.
-  for (const written of [["Serve t2, Serve t2"], []]) {
+  for (const [early, late] of [
+    [["Serve t2, Serve t2"], "Hear t2"],
+    [[], "Serve t2, Hear t2"],
+  ] as const) {
     const phone = await run(
       SIGN_IN_A,
       "Shift t2 s1, Serve t2, Hear t2",
-      ...written,
+      ...early,
       // The first tab sends the star too, and signs out.
       "TapSignOut t1",
       SAVED,
-      "Serve t1, Hear t1, ToGoogle t1, Serve t2, Hear t2",
+      "Serve t1, Hear t1, ToGoogle t1",
+      late,
     );
     // The mark of the new tap on sign in stays too.
     expect(phone.state()).toMatchObject({ dev: GUEST, mark: true });

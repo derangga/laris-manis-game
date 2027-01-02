@@ -1,5 +1,5 @@
 // One phone with the real account.ts, save.ts and mark.ts in two tabs, and a Worker that does one D1
-// statement at a time. Its steps are the actions of Account.tla, under the same names, so that a path
+// statement or batch at a time. Its steps are the actions of Account.tla, under the same names, so that a path
 // of the model runs here, and a run from here can be checked against the model.
 import type { Progress } from "@laris/game/progress";
 import type { StageId } from "@laris/game/stages";
@@ -48,7 +48,7 @@ type Request = {
   readonly token: number;
   readonly profile?: Profile;
   readonly stars: ReadonlyArray<string>;
-  at: "sent" | "read" | "wrote" | "done";
+  at: "sent" | "read" | "done";
   // Who is signed in, as the Worker read it before it writes a PUT.
   reader?: Profile;
   answer?: Answer;
@@ -223,20 +223,13 @@ export function createPhone() {
       request.reader = of;
       return "PutReads";
     }
-    const { reader } = request;
-    if (request.at === "read") {
-      if (theirs(profile!, reader)) {
-        request.stars.forEach((star) => accounts[profile!].stars.add(star));
-      }
-      request.at = "wrote";
-      return "PutWrites";
+    // One batch writes and reads the answer.
+    if (!theirs(profile!, request.reader)) {
+      return done("PutWrites", { show: "notYours" });
     }
-    return done(
-      "PutAnswers",
-      theirs(profile!, reader)
-        ? { show: "saved", cloud: { player: null, results: resultsOf(accounts[profile!].stars) } }
-        : { show: "notYours" },
-    );
+    request.stars.forEach((star) => accounts[profile!].stars.add(star));
+    const cloud = { player: null, results: resultsOf(accounts[profile!].stars) };
+    return done("PutWrites", { show: "saved", cloud });
   };
 
   const state = () => {

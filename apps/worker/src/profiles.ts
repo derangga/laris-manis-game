@@ -8,7 +8,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { Db, dbUnavailable } from "./db";
+import { Db, DbFailed, dbUnavailable } from "./db";
 
 const Gone = Schema.Tuple([Schema.Struct({ gone: Schema.Literals([0, 1]) })]);
 
@@ -104,22 +104,33 @@ export class Profiles extends Context.Service<Profiles>()("Profiles", {
               ] as const,
           ),
         ];
-        if (writes.length > 0) {
-          yield* db.batch(writes).pipe(Effect.retry({ times: 2 }));
-        }
-        const rows = yield* db
-          .query(
-            `SELECT a.consent_version, p.player, g.stage_id, g.stars, g.gold FROM profiles p
-             JOIN parents a ON a.id = p.parent_id
-             LEFT JOIN progress g ON g.profile_id = p.id
-             WHERE p.id = ?1 AND p.parent_id = ?2
-             ORDER BY g.stage_id`,
-            profileId,
-            parentId,
-          )
-          .pipe(Effect.retry({ times: 2 }));
-        const decoded = yield* Schema.decodeUnknownEffect(CloudRows)(rows);
+        const read = [
+          `SELECT a.consent_version, p.player, g.stage_id, g.stars, g.gold FROM profiles p
+           JOIN parents a ON a.id = p.parent_id
+           LEFT JOIN progress g ON g.profile_id = p.id
+           WHERE p.id = ?1 AND p.parent_id = ?2
+           ORDER BY g.stage_id`,
+          profileId,
+          parentId,
+        ] as const;
+        // One batch, so that no deletion comes between: "not yours" then says that nothing was
+        // written, and the client may take its join back.
+        // A try that D1 reported as failed may have been written all the same.
+        let failed = false;
+        const answers = yield* db.batch([...writes, read]).pipe(
+          Effect.tapError(() =>
+            Effect.sync(() => {
+              failed = true;
+            }),
+          ),
+          Effect.retry({ times: 2 }),
+        );
+        const decoded = yield* Schema.decodeUnknownEffect(CloudRows)(answers.at(-1));
         const [first] = decoded;
+        // A refusal tells the client that nothing was written, which only a first try can say.
+        if (failed && first?.consent_version !== CONSENT_VERSION) {
+          return yield* new DbFailed();
+        }
         // Deleted, or another parent's.
         if (first === undefined) {
           return yield* new NotYourProfileError({ profileId });

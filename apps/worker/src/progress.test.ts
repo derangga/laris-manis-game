@@ -189,21 +189,13 @@ describe("who may save", () => {
     expect(stored()).toEqual({ players: [], progress: [] });
   });
 
-  // The write and the read for the answer are two steps, as PutWrites and PutAnswers in
-  // specs/Account.tla. The answer then sounds as if nothing was written.
-  test("an account deleted between the write and the read is refused, though it was written", async () => {
+  // One batch, as PutWrites in specs/Account.tla: "not yours" never comes after a write.
+  test("an account deleted right after the write still gets the answer of the write", async () => {
     const { app, put } = await family();
-    let written: number | undefined;
-    app.db.aroundNextBatch({
-      after: () => {
-        written = app.count("progress");
-        app.db.sqlite.run("DELETE FROM parents");
-      },
-    });
+    app.db.aroundNextBatch({ after: () => app.db.sqlite.run("DELETE FROM parents") });
     const response = await put(sent);
-    expect(written).toBe(1);
-    expect(response.status).toBe(403);
-    expect(await response.text()).toContain("NotYourProfileError");
+    expect(await response.json()).toEqual(sent);
+    expect(app.count("progress")).toBe(0);
   });
 });
 
@@ -220,14 +212,37 @@ describe("when D1 does not answer", () => {
     expect((await put(sent)).status).toBe(200);
   });
 
-  test("between the write and the read: 503, and sending again is safe", async () => {
+  // D1 may commit a batch and still report a failure.
+  const lost = () => {
+    throw new Error("The answer of D1 is lost");
+  };
+
+  test("written but reported as failed: 503, and sending again is safe", async () => {
     const { app, put } = await family();
-    app.db.aroundNextBatch({ after: () => app.db.failNext(3) });
+    app.db.aroundNextBatch({
+      after: () => {
+        app.db.failNext(2);
+        lost();
+      },
+    });
     expect((await put(sent)).status).toBe(503);
     expect(app.count("progress")).toBe(1);
     expect(await (await put(sent)).json()).toEqual({ player: null, results: sent.results });
 
-    app.db.aroundNextBatch({ after: () => app.db.failNext(2) });
+    app.db.aroundNextBatch({ after: lost });
     expect((await put(sent)).status).toBe(200);
+  });
+
+  test("never refused after a try that may have written", async () => {
+    for (const change of ["DELETE FROM parents", "UPDATE parents SET consent_version = 0"]) {
+      const { app, put } = await family();
+      app.db.aroundNextBatch({
+        after: () => {
+          app.db.sqlite.run(change);
+          lost();
+        },
+      });
+      expect((await put(sent)).status).toBe(503);
+    }
   });
 });

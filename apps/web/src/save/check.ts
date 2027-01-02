@@ -20,6 +20,8 @@ export type SaveData = {
   readonly playerToSend?: true;
   // How often the child's part was cleared here, which makes an older answer of the account too old.
   readonly clears?: number;
+  // PUTs of this phone that may have been written. A join is taken back only when there is none.
+  readonly puts?: number;
   // The scenes of the story seen to the end or skipped. Absent: none. A newer version's are kept.
   readonly seen?: ReadonlyArray<string>;
 };
@@ -70,6 +72,7 @@ function check(raw: object): SaveData {
     profileId,
     playerToSend = false,
     clears = 0,
+    puts = 0,
     seen = [],
   } = raw as Record<string, unknown>;
   const { timer, sound, music } = object(settings) as Record<string, unknown>;
@@ -87,6 +90,7 @@ function check(raw: object): SaveData {
   }
   const scenes = names(seen);
   const cleared = count(clears, "clears");
+  const sends = count(puts, "puts");
   return {
     player,
     progress: stages(progress, best),
@@ -95,6 +99,7 @@ function check(raw: object): SaveData {
     profileId,
     ...(playerToSend && { playerToSend }),
     ...(cleared > 0 && { clears: cleared }),
+    ...(sends > 0 && { puts: sends }),
     ...(scenes.length > 0 && { seen: scenes }),
   };
 }

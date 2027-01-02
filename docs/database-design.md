@@ -227,7 +227,7 @@ WHERE p.id = ?1 AND p.parent_id = ?2
 ORDER BY g.stage_id;
 ```
 
-`?1` profile, `?2` parent. No row means that the profile is gone or belongs to another parent. The Worker then answers `NotYourProfile`. A consent version other than the current one means that it changed after the session was read. The Worker then answers `NoConsent`.
+`?1` profile, `?2` parent. It is the last statement of one D1 batch with the choice and the results above, so no deletion comes between. No row means that the profile is gone or belongs to another parent, and that nothing was saved. The Worker then answers `NotYourProfile`. A consent version other than the current one means that it changed after the session was read. The Worker then answers `NoConsent`. After a try that D1 reported as failed, "nothing was saved" is not sure, so the Worker answers 503 in place of either.
 
 ### Was this profile deleted
 
@@ -347,6 +347,7 @@ One key, `larismanis.save`, holds the solo save:
 	"profileId": "pr_4hn7qz",
 	"playerToSend": true,
 	"clears": 1,
+	"puts": 3,
 	"seen": ["market"]
 }
 ```
@@ -360,6 +361,7 @@ One key, `larismanis.save`, holds the solo save:
 - `profileId` is `null` for a guest. Otherwise it is the profile that this save is joined to, in [the system design](system-design.md), section 5.
 - `playerToSend` arrives with sign-in. It says that a child chose on this device after the join, and the account does not have it yet. It is missing when nothing waits, so `version` stays 1. A guest needs no such mark, because a guest's choice was never sent.
 - `clears` counts how often a sign-out or a deletion cleared the child's part on this device. It is missing until the first time, and a save without it is good, so `version` stays 1. A tab compares it to ignore an answer that is older than a clear, as in [the system design](system-design.md), section 5.
+- `puts` counts the `PUT`s of this device, from every tab, that may have been written: one up before a `PUT` leaves, and one down when it is refused. It is missing at 0, and a save without it is good, so `version` stays 1. A join is taken back only while it is missing, as in [the system design](system-design.md), section 5.
 - `failsInARow` goes up after a failed shift and back to 0 when the stage is passed. A shift that the child stops changes nothing.
 - If saving fails, the game keeps the progress in memory and shows the message once in each visit.
 - For a signed-in child, the account has the choice too. On a new phone the game reads it from the account, so the opening does not play again.
@@ -381,10 +383,11 @@ Signing out and deleting the account clear these parts of a joined save:
 - `player`
 - `playerToSend`
 - `profileId`
+- `puts`
 
 Signing out clears only when the account has every result and the choice. A save with anything more, such as a star that another copy of the game earned during the sign-out, is kept with its `profileId`.
 
-`settings` stay, and `clears` goes up by one. The same happens on a phone that hears that its profile was deleted. **Use only the account's** clears the same parts before the save takes the account's, and leaves `clears` as it is.
+`settings` stay, and `clears` goes up by one. The same happens on a phone that hears that its profile was deleted. **Use only the account's** clears the same parts before the save takes the account's, and leaves `clears` and `puts` as they are.
 
 The key `larismanis.save.broken` goes together with the save, on every path that clears the save.
 

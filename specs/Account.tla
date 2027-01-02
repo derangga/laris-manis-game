@@ -17,15 +17,15 @@ CONSTANTS
   OneMorePass,         \* run: a change during a request makes one more pass afterwards
   PathNamesProfile,    \* profiles.save: the stars go to the profile in the path, and only if it is the parent's
   ClearOvertakes,      \* ask, pass: what was asked for before any tab cleared the save counts for nothing
-  \* Two fixes that the code does not have yet. FALSE is the code.
   SaveIsOneBatch,      \* profiles.save: the write and the SELECT for its answer are one batch
-  KnowsWhatIsWritten,  \* drop: a join is taken back only if none of its stars reached the account
+  PutsAreCounted,      \* drop: a join is taken back only while no PUT of the save may have been written
   \* Bounds
   Tabs, PhoneStars, OtherStars, MaxSignIns, MaxFails, MaxReloads, Deletion
 
 VARIABLES
   dev,      \* localStorage "larismanis.save": its profileId and stars
   mark,     \* localStorage "larismanis.account"
+  written,  \* the save: a PUT since the last clear was saved or lost, or nobody will hear of it
   cookie,   \* the token of the browser's session cookie, 0 for none
   tab,      \* the memory of each tab
   acct,     \* D1: whether each profile is there, and its stars
@@ -38,7 +38,7 @@ VARIABLES
   moved,    \* stars that the parent moved to another account: "Gabungkan"
   cleared   \* accounts whose stars a sign-out or a deletion cleared from this phone
 
-vars == <<dev, mark, cookie, tab, acct, sess, late, used, earned, had, given, moved, cleared>>
+vars == <<dev, mark, written, cookie, tab, acct, sess, late, used, earned, had, given, moved, cleared>>
 
 \* Parent A signs up again as a2 after a1 is deleted. Parent B has b1.
 Profiles == {"a1", "a2", "b1"}
@@ -56,7 +56,7 @@ NewTab(d) == [
   known |-> "-",        \* "-", "out", "ended", or the profile that is signed in
   joined |-> None, shown |-> NoAsk,
   pc |-> "idle",        \* the pass: idle, me, other, put, gone, goneMe, leave
-  again |-> FALSE, sent |-> None, made |-> None, ret |-> "-",
+  again |-> FALSE, sent |-> None, ret |-> "-",
   lv |-> "no",          \* "Keluar": no, answer, wait, pass, out
   after |-> 0,          \* the calls of sync() that wait for it. Two act as any more would.
   an |-> "no",          \* the answer on the card: combine, account, wait, remove, since, anew
@@ -70,7 +70,7 @@ NewTab(d) == [
   card |-> NoReq]       \* the request of an answer on the card
 
 Init ==
-  /\ dev = Guest /\ mark = FALSE /\ cookie = 0
+  /\ dev = Guest /\ mark = FALSE /\ written = FALSE /\ cookie = 0
   /\ tab = [t \in Tabs |-> NewTab(Guest)]
   /\ acct = [p \in Profiles |-> [st |-> IF p = "a2" THEN "none" ELSE "live", stars |-> {}]]
   /\ sess = [k \in Tokens |-> "none"]
@@ -100,9 +100,11 @@ SaveJoin(w, asked, cl) ==  \* save.ts: join()
 \* save.ts counts each clear in the save. The model marks what is on its way, or waits, instead.
 Overtaken(x) ==
   [x EXCEPT !.news = FALSE, !.look.over = TRUE, !.card.over = TRUE, !.req.over = TRUE]
+\* A tab after a clear: drop() takes back no join from before it.
+AfterClear(x) == LET y == [x EXCEPT !.joined = None] IN IF ClearOvertakes THEN Overtaken(y) ELSE y
 Clearing(w, F(_), does) ==
   LET v == Write(w, F) IN
-  IF ClearOvertakes /\ does THEN [v EXCEPT !.counted = TRUE, !.t = Overtaken(@)] ELSE v
+  IF does THEN [v EXCEPT !.clear = TRUE, !.wr = FALSE, !.t = AfterClear(@)] ELSE v
 ClearChild(w, cl) ==
   LET May(x) == x.prof = cl.prof /\ (x.stars \subseteq cl.stars \/ ~ClearOnlyIfStored)
       F(x) == IF May(x) THEN Guest ELSE x
@@ -132,10 +134,13 @@ KnowOut(w) == LET a == Latest(w) IN Know(a, IF a.d.prof = "guest" THEN "out" ELS
 Lost(w) == KnowOut(IF w.d.prof = "guest" THEN [w EXCEPT !.m = FALSE] ELSE w)  \* lost()
 SignedOutHere(w) == Know(Changed([w EXCEPT !.m = FALSE]), "out")
 
+\* save.ts counts a PUT until it hears that it was refused. The count is over 0 while one is on its
+\* way, and ever after one that was not refused (written).
+OnItsWay(x) == x.req.k = "put" /\ ~x.req.over
 Drop(w, p) ==  \* drop()
   LET a == Latest(w)
-      back == /\ a.t.joined.prof = p /\ a.t.mem = a.t.joined
-              /\ ~KnowsWhatIsWritten \/ a.t.joined.stars \cap had[p] = {}
+      counted == a.wr \/ a.busy \/ OnItsWay(a.t)
+      back == a.t.joined.prof = p /\ a.t.mem = a.t.joined /\ (~PutsAreCounted \/ ~counted)
       b == IF back THEN Unjoin(a, p) ELSE ClearDeleted(a, p)
   IN [b EXCEPT !.t.joined = None, !.t.cloud = IF @.prof = p THEN None ELSE @]
 
@@ -149,7 +154,7 @@ Sync(w) ==  \* sync()
   ELSE [w EXCEPT !.t.again = OneMorePass]
 
 End(w, ret) ==  \* the end of a pass, in passes()
-  LET e == [w EXCEPT !.t.ret = ret, !.t.sent = None, !.t.made = None] IN
+  LET e == [w EXCEPT !.t.ret = ret, !.t.sent = None] IN
   IF e.t.again THEN PassBegin([e EXCEPT !.t.again = FALSE]) ELSE [e EXCEPT !.t.pc = "idle"]
 
 AskGone(w, ret) ==  \* askGone(profileId())
@@ -178,8 +183,7 @@ PassOn(w) ==  \* pass(), once it is known who the account is
   ELSE IF join # "send" THEN End(c, "done")
   ELSE IF cl.prof = a.t.refused THEN End(b, "notYours")
   ELSE IF JoinBeforeSending /\ AskTheParent /\ now.prof # cl.prof THEN End(j, "done")
-  ELSE [j EXCEPT !.t.pc = "put", !.t.sent = now, !.t.joined = None,
-                 !.t.made = IF first THEN now ELSE j.t.joined,
+  ELSE [j EXCEPT !.t.pc = "put", !.t.sent = now, !.t.joined = IF first THEN now ELSE @,
                  !.t.req = Ask(j, "put", cl.prof, now.stars \ cl.stars)]
 
 PassBegin(w) ==
@@ -238,14 +242,15 @@ Tidy(x) ==
             !.ret = IF x.lv # "no" \/ x.pc \in {"gone", "goneMe"} THEN @ ELSE "-"]
 Do(t, v, gives, moves) ==
   LET w == AfterLeave(Waiting(v)) IN
-  /\ dev' = w.d /\ mark' = w.m /\ cookie' = w.c
-  /\ tab' = [x \in Tabs |-> Tidy(IF x = t THEN w.t ELSE IF w.counted THEN Overtaken(tab[x]) ELSE tab[x])]
+  /\ dev' = w.d /\ mark' = w.m /\ cookie' = w.c /\ written' = w.wr
+  /\ tab' = [x \in Tabs |-> Tidy(IF x = t THEN w.t ELSE IF w.clear THEN AfterClear(tab[x]) ELSE tab[x])]
   /\ moved' = moved \cup moves
   /\ given' = given \cup gives
        \* A deletion takes the joined save whole, with what it had not sent yet.
        \cup IF dev.prof \in Profiles /\ acct[dev.prof].st = "deleted" THEN dev.stars \ w.d.stars ELSE {}
   /\ cleared' = cleared \cup IF dev.prof \in Profiles /\ w.d = Guest THEN {dev.prof} ELSE {}
-W(t) == [d |-> dev, m |-> mark, c |-> cookie, t |-> tab[t], counted |-> FALSE]
+W(t) == [d |-> dev, m |-> mark, c |-> cookie, t |-> tab[t], clear |-> FALSE, wr |-> written,
+         busy |-> \E x \in Tabs \ {t} : OnItsWay(tab[x])]
 Server == UNCHANGED <<acct, sess, had>>
 Here(t) == ~tab[t].away
 
@@ -292,7 +297,7 @@ ToGoogle(t, intent) ==
   /\ IF intent = "-" THEN tab[t].known \in {"out", "ended"} \/ (~mark /\ dev.prof = "guest")
                      ELSE Deletion /\ intent = tab[t].known
   /\ late' = late \cup Given(t)
-  /\ Do(t, [W(t) EXCEPT !.m = TRUE, !.t = [NewTab(dev) EXCEPT !.away = TRUE, !.intent = intent]], {}, {})
+  /\ Do(t, [W(t) EXCEPT !.m = TRUE, !.wr = @ \/ OnItsWay(tab[t]), !.t = [NewTab(dev) EXCEPT !.away = TRUE, !.intent = intent]], {}, {})
   /\ Server /\ UNCHANGED <<used, earned>>
 
 \* Back from Google as parent q: sign-in.ts finish(), and the new page. Another parent than the one
@@ -309,7 +314,7 @@ Back(t, q) ==
         /\ sess' = IF other THEN sess
                    ELSE [k \in Tokens |-> IF k = new THEN p ELSE IF k = cookie THEN "none" ELSE sess[k]]
         /\ acct' = IF other THEN acct ELSE [acct EXCEPT ![p].st = "live"]
-        /\ dev' = dev /\ mark' = mark /\ cookie' = w.c /\ UNCHANGED <<given, moved>>
+        /\ dev' = dev /\ mark' = mark /\ cookie' = w.c /\ UNCHANGED <<written, given, moved>>
         /\ tab' = [tab EXCEPT ![t] = [NewTab(dev) EXCEPT
                      !.doomed = tab[t].intent, !.ok = ~other, !.look = Ask(w, "me", "card", {})]]
         \* Only its own parent brings an account back to this phone.
@@ -320,7 +325,7 @@ Back(t, q) ==
 Reload(t) ==
   /\ used.reloads < MaxReloads /\ used' = [used EXCEPT !.reloads = @ + 1]
   /\ late' = late \cup Given(t)
-  /\ LET w == [W(t) EXCEPT !.t = NewTab(dev)] IN
+  /\ LET w == [W(t) EXCEPT !.wr = @ \/ OnItsWay(tab[t]), !.t = NewTab(dev)] IN
      Do(t, IF w.d.prof # "guest" \/ w.m THEN Sync(w) ELSE w, {}, {})
   /\ Server /\ UNCHANGED earned
 
@@ -364,8 +369,7 @@ PassAnswer(t) ==
   /\ LET q == tab[t].req
          pc == tab[t].pc
          w == [W(t) EXCEPT !.t.req = NoReq]
-         kept == [w EXCEPT !.t.joined = w.t.made]
-         saved == [Stored(w) EXCEPT !.t.cloud = q.ans, !.t.checked = FALSE]
+         saved == [Stored(w) EXCEPT !.t.cloud = q.ans, !.t.checked = FALSE, !.wr = TRUE]
          left == SignedOutHere([w EXCEPT !.c = 0, !.t.lv = "no", !.t.pc = "idle"])
          gone == IF w.t.cloud = None THEN left ELSE ClearChild(left, w.t.cloud)
          \* What a PUT said after a clear is of a save that is gone: pass() only ends.
@@ -373,9 +377,9 @@ PassAnswer(t) ==
      IN Do(t,
           CASE pc = "put" /\ said = "late" -> End(w, "done")
             [] pc = "put" /\ said = "saved" -> End(SaveJoin(saved, w.t.sent, q.ans), "done")
-            [] pc = "put" /\ said = "out" -> AskGone(Lost(kept), "signedOut")
-            [] pc = "put" /\ said = "notYours" -> AskGone([kept EXCEPT !.t.refused = q.p], "notYours")
-            [] pc = "put" /\ said = "fail" -> End(w, "fail")
+            [] pc = "put" /\ said = "out" -> AskGone(Lost(w), "signedOut")
+            [] pc = "put" /\ said = "notYours" -> AskGone([w EXCEPT !.t.refused = q.p], "notYours")
+            [] pc = "put" /\ said = "fail" -> End([w EXCEPT !.wr = TRUE], "fail")
             \* The pass's own clear is of another account than the one that answered: its answer stays news.
             [] pc = "other" ->
                  LET d == IF q.r = "yes" THEN [Drop(w, q.p) EXCEPT !.t.news = w.t.news] ELSE w
@@ -431,7 +435,7 @@ CardAnswer(t) ==
 
 Slots == {"req", "look", "card"}
 Puts(q) == q.k = "put"
-Phone == UNCHANGED <<dev, mark, cookie, late, used, earned>>
+Phone == UNCHANGED <<dev, mark, written, cookie, late, used, earned>>
 Reply(t, slot, r, ans) ==
   tab' = [tab EXCEPT ![t][slot] = [@ EXCEPT !.st = "done", !.r = r, !.ans = ans, !.tok = 0, !.stars = {}]]
 
@@ -468,7 +472,7 @@ ServeRemove(t) ==  \* account.ts remove()
      \/ /\ UNCHANGED <<acct, sess, given, moved>>
         /\ Reply(t, "card", IF p = "none" THEN "out" ELSE IF p = q.p THEN "tooOld" ELSE "notYours", None)
 
-\* profiles.ts save(): the session is read, then one batch writes, then a SELECT makes the answer.
+\* profiles.ts save(): the session is read, then one batch writes and reads the answer.
 PutReads(t) ==
   LET q == tab[t].req
       p == IF q.tok = 0 THEN "none" ELSE sess[q.tok] IN
@@ -502,7 +506,7 @@ Fail(t, slot) ==
   /\ used' = [used EXCEPT !.fails = @ + 1]
   /\ late' = late \cup IF Lives(q) THEN {[k |-> q.k, tok |-> q.tok, p |-> q.p, stars |-> q.stars]} ELSE {}
   /\ Reply(t, slot, "fail", None)
-  /\ Server /\ UNCHANGED <<dev, mark, cookie, earned, given, moved, cleared>>
+  /\ Server /\ UNCHANGED <<dev, mark, written, cookie, earned, given, moved, cleared>>
 ServeLate == \E q \in late :
   /\ late' = late \ {q}
   /\ LET p == IF q.tok = 0 THEN "none" ELSE sess[q.tok] IN
@@ -511,18 +515,18 @@ ServeLate == \E q \in late :
        [] q.k = "signOut" -> /\ sess' = [k \in Tokens |-> IF k = q.tok THEN "none" ELSE sess[k]]
                              /\ UNCHANGED <<acct, had, given, moved>>
        [] OTHER -> UNCHANGED <<acct, sess, had, given, moved>>
-  /\ UNCHANGED <<dev, mark, cookie, tab, used, earned, cleared>>
+  /\ UNCHANGED <<dev, mark, written, cookie, tab, used, earned, cleared>>
 
 \* Another phone: a star for A, the account of A deleted, or this session ended.
 OtherPhone(s) ==
   /\ s \notin earned /\ acct["a1"].st = "live" /\ earned' = earned \cup {s} /\ Stores("a1", {s})
-  /\ UNCHANGED <<dev, mark, cookie, tab, sess, late, used, given, moved, cleared>>
+  /\ UNCHANGED <<dev, mark, written, cookie, tab, sess, late, used, given, moved, cleared>>
 OtherPhoneDeletes ==
   /\ Deletion /\ acct["a1"].st = "live" /\ Wiped("a1")
-  /\ UNCHANGED <<dev, mark, cookie, tab, late, used, earned, had, cleared>>
+  /\ UNCHANGED <<dev, mark, written, cookie, tab, late, used, earned, had, cleared>>
 SessionEnds ==
   /\ cookie # 0 /\ sess[cookie] # "none" /\ sess' = [sess EXCEPT ![cookie] = "none"]
-  /\ UNCHANGED <<dev, mark, cookie, tab, acct, late, used, earned, had, given, moved, cleared>>
+  /\ UNCHANGED <<dev, mark, written, cookie, tab, acct, late, used, earned, had, given, moved, cleared>>
 
 Serve(t, slot) ==
   \/ ServeMe(t, slot) \/ ServeGone(t, slot)
@@ -584,4 +588,6 @@ StarsArrive ==
 ReachClearedAfterKeluar == ~(\E p \in Profiles : p \in cleared /\ acct[p].st = "live" /\ acct[p].stars # {})
 ReachStarsOfTwoParents == ~(had["a1"] # {} /\ had["b1"] # {})
 ReachDeletedByThisPhone == ~(\E t \in Tabs : tab[t].an = "remove" /\ tab[t].card.r = "deleted")
+\* A deletion does not always clear: a join whose stars never left the phone is taken back.
+ReachTakenBack == [][~(dev.prof \in Profiles /\ dev'.prof = "guest" /\ dev'.stars # {})]_vars
 ====
