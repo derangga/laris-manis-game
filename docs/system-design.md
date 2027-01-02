@@ -391,7 +391,7 @@ A passed shift in World 6 ends with one more sum, before the stars.
 - A failed shift has no report.
 - The board says "Pesanan terbesar", with "Laku", "Modal" and "Untung". Under it a bar shows the cost as a part of the sales. The receipt says, for example, "224 − 150 =", with "Untung" beside the answer.
 - The ticket appears with "Lanjut" as soon as the profit is right: "Tiket ke" Yogyakarta after 6-1, Bali after 6-2 and Jakarta after 6-3, and "Tiket pulang ke Warung" after 6-4.
-- The shift is saved as the report comes. "Ulangi" in its pause dialog does what "Main lagi" of the results does.
+- The shift is saved as the report comes, or as Ulangi or Peta leaves a pause card before it. "Ulangi" in its pause dialog does what "Main lagi" of the results does.
 - If a co-op player leaves during the report, Oyen does not answer it. The report closes, and both players see the stars.
 
 ### Rushes
@@ -614,7 +614,7 @@ It also stands while the browser has taken the graphics away, and goes on by its
 
 Every shop is in 3D on every phone. On a slow phone a shift goes on lighter, and so does every later shift until the game is closed. A shop that is slow to download is waited for. A phone that cannot draw 3D still shows the maps, and each stage shows Nenek's card.
 
-A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, or the graphics do not come back, the shift is gone. It is not a fail and changes nothing in the save.
+A solo shift is kept only in memory. If the child closes or reloads the page, or taps Ulangi or Peta, or the graphics do not come back, the shift is gone. It is not a fail and changes nothing in the save. A shift that is already over, as "Tanpa batas waktu" in the pause card can make it, is not gone: Ulangi and Peta save it first, and skip a profit report.
 
 Back, on Android or by a swipe from the edge of the screen, does not leave a shift or its profit report. It opens the pause card, and with the card open it closes it, as Lanjut does. In the last goodbye of a finished shift, and while the phone is held upright, it does nothing. On the title, a map or a result it leaves the game.
 
@@ -726,7 +726,7 @@ finish a shift: the first star of 6-4 (none saved before, one or more now) -> th
 
 Grandma closes the shop for the day, and the screen shows how many customers were served and how many more were needed. One tap starts a new shift with new prices. There are no lives and no waiting time. A failed replay never removes stars or locks a stage.
 
-The browser counts fails in a row for each stage. After two, grandma offers a normal shift without a timer, or a longer shift with more patient customers, where patience and shift length are half as long again. Both can earn stars. The help lasts for one shift, and the player can say no. Ulangi, Peta, closing the game or an empty battery do not count as a fail and do not reset the count. Only passing the stage resets it. The count stays on the device, because it does not matter anywhere else.
+The browser counts fails in a row for each stage. After two, grandma offers a normal shift without a timer, or a longer shift with more patient customers, where patience and shift length are half as long again. Both can earn stars. The help lasts for one shift, and the player can say no. Ulangi or Peta in a shift that is not over, closing the game or an empty battery do not count as a fail and do not reset the count. Only passing the stage resets it. The count stays on the device, because it does not matter anywhere else.
 
 ## 5. Accounts
 

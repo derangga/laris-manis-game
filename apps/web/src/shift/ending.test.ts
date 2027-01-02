@@ -26,3 +26,13 @@ test("a failed shift has no report", () => {
   ending.end();
   expect(calls).toEqual(["save", "results"]);
 });
+
+test("a shift saved on the way out is not saved again when it ends", () => {
+  const { calls, ending } = counted(true);
+  ending.save();
+  ending.save();
+  ending.end();
+  // A pause during the report, then "Peta".
+  ending.save();
+  expect(calls).toEqual(["save", "report"]);
+});

@@ -117,7 +117,7 @@ export function ShiftScreen(props: {
   onEnd: () => void;
   // The village could not draw.
   onNoPicture: () => void;
-  // From the pause dialog. Neither one ends the shift with a result.
+  // From the pause dialog. Neither one shows a result, and a shift that is over is saved first.
   onRestart: () => void;
   onMap: () => void;
 }) {
@@ -371,6 +371,14 @@ export function ShiftScreen(props: {
       }
     },
   );
+
+  // "Tanpa batas waktu" can end the shift behind the pause card, where its result never comes due.
+  const leave = (then: () => void) => {
+    if (isOver(state.shift)) {
+      ending.save();
+    }
+    then();
+  };
 
   // What a phone without graphics gets: at the start, or when they do not come back.
   const noPicture = () => {
@@ -1158,8 +1166,8 @@ export function ShiftScreen(props: {
         <PauseDialog
           scale={layout().scale}
           onContinue={count}
-          onRestart={() => props.onRestart()}
-          onMap={() => props.onMap()}
+          onRestart={() => leave(props.onRestart)}
+          onMap={() => leave(props.onMap)}
         />
       </Show>
     </section>

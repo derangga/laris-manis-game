@@ -176,7 +176,7 @@ export function Play(props: {
               onOver={over}
               onEnd={end}
               onNoPicture={() => (props.onNoPicture ?? props.onMap)()}
-              // In the report the shift is saved, so it starts as from the results.
+              // A shift that is over is saved, so it starts as from the results.
               onRestart={() => (finished ? again() : restart())}
               onMap={() => {
                 record({ event: "peta" });
