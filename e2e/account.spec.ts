@@ -62,6 +62,7 @@ const CLEARED = {
   failsInARow: {},
   settings: { timer: true, sound: false, music: false },
   profileId: null,
+  clears: 1,
 };
 // Joined, and the answer is in: the join is written before the stars are sent. SAVE and NEW_CHILD have
 // a child that a new account does not have, so that choice waits until then.
@@ -1255,6 +1256,7 @@ test.describe("signing in", () => {
       await expect(card(page).getByRole("button", { name: "Tutup" })).toBeFocused();
       expect(await savedOf(page)).toEqual({
         ...CLEARED,
+        clears: undefined,
         player: "bimo",
         progress: { "1-2": { stars: 3, gold: true }, "1-3": { stars: 2, gold: false } },
         profileId: expect.any(String),
