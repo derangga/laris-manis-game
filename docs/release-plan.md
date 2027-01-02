@@ -24,9 +24,11 @@ pull request
 merge to master
   -> CI again
   -> apply D1 migrations, then deploy production
-  -> open the game and check the version number in the settings
+  -> open the game and check the version number in the settings, and the commit in the page
 ```
 
+- Before a deploy of something players notice, raise `version` in `apps/web/package.json`, run `bun install` for the lockfile, and commit both. Players see it in the settings. Raise the last number for a fix, the middle one for something new, and the first for a game that is very different.
+- Two deploys may have the same version. `curl -s https://larismanis.rangga.site | grep -o 'name="build"[^>]*'` prints the commit.
 - Only `master` reaches production.
 - Production and previews deploy only through the workflows. A deploy from a laptop would bind the local values of its `.env`.
 - Migrations only add things, so the old Worker keeps working while the new one starts. See [the database design](database-design.md), section 6.
@@ -93,7 +95,7 @@ We watch the server, not the children.
 | D1 and Durable Object use | Cloudflare usage page | 70% of the free plan in one day |
 | The site is down | An outside uptime check on `/` | Two failed checks in a row |
 
-- Errors in the browser are not sent to us in the first version. The settings show the version number, and the playtest finds the rest. If we add error reports later, they hold only the version, the screen and the error name, and the privacy page must say so.
+- Errors in the browser are not sent to us in the first version. The settings show the version number, the page has the commit, and the playtest finds the rest. If we add error reports later, they hold only the version, the screen and the error name, and the privacy page must say so.
 - No analytics, no ads and no code from other companies.
 
 ## 5. Domain, icons and links

@@ -1,2 +1,2 @@
-// The build's version, put in by vite.config.ts.
+// The version in apps/web/package.json, put in by vite.config.ts.
 declare const __VERSION__: string;

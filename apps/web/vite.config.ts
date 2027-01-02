@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { linkPreview } from "./link-preview.ts";
 import { loadingScreen } from "./loading-screen.ts";
+import manifest from "./package.json" with { type: "json" };
 import { serviceWorker } from "./service-worker.ts";
 
 // Lets a phone reach the server through a Cloudflare tunnel.
@@ -32,7 +33,7 @@ const notFoundPage = (): Plugin => ({
 });
 
 // The commit of the build. A shallow checkout has it too, and a copy without git still builds.
-function version() {
+function commit() {
   try {
     return execSync("git rev-parse --short HEAD", { stdio: "pipe" }).toString().trim();
   } catch {
@@ -40,11 +41,19 @@ function version() {
   }
 }
 
+// Two deploys may have the same version, so the page says its commit where no player sees it.
+const buildTag = (): Plugin => ({
+  name: "build-tag",
+  transformIndexHtml: () => [
+    { tag: "meta", attrs: { name: "build", content: commit() }, injectTo: "head" },
+  ],
+});
+
 // The model arrives compressed, so only the size on disk tells how much of it is in.
 const villageBytes = statSync(new URL("src/world/village.glb", import.meta.url)).size;
 
 export default defineConfig({
-  define: { __VERSION__: JSON.stringify(version()), __VILLAGE_BYTES__: villageBytes },
+  define: { __VERSION__: JSON.stringify(manifest.version), __VILLAGE_BYTES__: villageBytes },
   plugins: [
     // Same options as the "messages" script, which typecheck and test run.
     paraglideVitePlugin({
@@ -55,6 +64,7 @@ export default defineConfig({
     }),
     solid(),
     linkPreview(),
+    buildTag(),
     loadingScreen(),
     serviceWorker(),
     notFoundPage(),
