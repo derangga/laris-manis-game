@@ -886,6 +886,7 @@ The save is always written on the device first. The account gets it after a pass
 - Clearing the save removes the child's stars, choice and the rest of [what gets cleared](database-design.md#what-gets-cleared). Sound, music and the timer setting stay.
 - Without internet the game does not sign out, because stars that were not sent would be lost.
 - Only a joined save is sent and cleared. A save that was never added to this account stays on the device.
+- The save counts each time a sign-out or a deletion cleared it, as the sign-in mark cannot tell a new sign-in from the old one. What was asked of the server before the last clear brings nothing back. `GET /api/me` is then asked again, an answer that still waits to be used counts for nothing, and the answer of a `PUT` is ignored.
 
 ### Coming back to an invite
 

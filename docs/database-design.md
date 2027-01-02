@@ -346,6 +346,7 @@ One key, `larismanis.save`, holds the solo save:
 	"settings": { "timer": true, "sound": true, "music": true },
 	"profileId": "pr_4hn7qz",
 	"playerToSend": true,
+	"clears": 1,
 	"seen": ["market"]
 }
 ```
@@ -358,6 +359,7 @@ One key, `larismanis.save`, holds the solo save:
 - `sound` and `music` are on or off, like the switches on the settings screen. The volumes are fixed in the code. `language` is added together with English.
 - `profileId` is `null` for a guest. Otherwise it is the profile that this save is joined to, in [the system design](system-design.md), section 5.
 - `playerToSend` arrives with sign-in. It says that a child chose on this device after the join, and the account does not have it yet. It is missing when nothing waits, so `version` stays 1. A guest needs no such mark, because a guest's choice was never sent.
+- `clears` counts how often a sign-out or a deletion cleared the child's part on this device. It is missing until the first time, and a save without it is good, so `version` stays 1. A tab compares it to ignore an answer that is older than a clear, as in [the system design](system-design.md), section 5.
 - `failsInARow` goes up after a failed shift and back to 0 when the stage is passed. A shift that the child stops changes nothing.
 - If saving fails, the game keeps the progress in memory and shows the message once in each visit.
 - For a signed-in child, the account has the choice too. On a new phone the game reads it from the account, so the opening does not play again.
@@ -382,7 +384,7 @@ Signing out and deleting the account clear these parts of a joined save:
 
 Signing out clears only when the account has every result and the choice. A save with anything more, such as a star that another copy of the game earned during the sign-out, is kept with its `profileId`.
 
-`settings` stay. **Use only the account's** clears the same parts before the save takes the account's. So does a phone that hears that its profile was deleted.
+`settings` stay, and `clears` goes up by one. The same happens on a phone that hears that its profile was deleted. **Use only the account's** clears the same parts before the save takes the account's, and leaves `clears` as it is.
 
 The key `larismanis.save.broken` goes together with the save, on every path that clears the save.
 

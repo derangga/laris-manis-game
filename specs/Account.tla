@@ -16,9 +16,9 @@ CONSTANTS
   ReadBeforeWrite,     \* save.sync: a write goes on top of what another tab saved
   OneMorePass,         \* run: a change during a request makes one more pass afterwards
   PathNamesProfile,    \* profiles.save: the stars go to the profile in the path, and only if it is the parent's
-  \* Three fixes that the code does not have yet. FALSE is the code.
+  ClearOvertakes,      \* ask, pass: what was asked for before any tab cleared the save counts for nothing
+  \* Two fixes that the code does not have yet. FALSE is the code.
   SaveIsOneBatch,      \* profiles.save: the write and the SELECT for its answer are one batch
-  ClearOvertakes,      \* ask: what /api/me said before any tab cleared the save counts for nothing
   KnowsWhatIsWritten,  \* drop: a join is taken back only if none of its stars reached the account
   \* Bounds
   Tabs, PhoneStars, OtherStars, MaxSignIns, MaxFails, MaxReloads, Deletion
@@ -97,11 +97,18 @@ SaveJoin(w, asked, cl) ==  \* save.ts: join()
   LET F(x) == IF ~(asked.stars \subseteq x.stars) \/ x.prof \notin {asked.prof, cl.prof}
                 THEN x ELSE [prof |-> cl.prof, stars |-> x.stars \cup cl.stars]
   IN Write(w, F)
+\* save.ts counts each clear in the save. The model marks what is on its way, or waits, instead.
+Overtaken(x) ==
+  [x EXCEPT !.news = FALSE, !.look.over = TRUE, !.card.over = TRUE, !.req.over = TRUE]
+Clearing(w, F(_), does) ==
+  LET v == Write(w, F) IN
+  IF ClearOvertakes /\ does THEN [v EXCEPT !.counted = TRUE, !.t = Overtaken(@)] ELSE v
 ClearChild(w, cl) ==
-  LET F(x) == IF x.prof = cl.prof /\ (x.stars \subseteq cl.stars \/ ~ClearOnlyIfStored)
-                THEN Guest ELSE x
-  IN Write(w, F)
-ClearDeleted(w, p) == LET F(x) == IF x.prof = p THEN Guest ELSE x IN Write(w, F)
+  LET May(x) == x.prof = cl.prof /\ (x.stars \subseteq cl.stars \/ ~ClearOnlyIfStored)
+      F(x) == IF May(x) THEN Guest ELSE x
+  IN Clearing(w, F, May(w.d))
+ClearDeleted(w, p) ==
+  LET F(x) == IF x.prof = p THEN Guest ELSE x IN Clearing(w, F, w.d.prof = p)
 Unjoin(w, p) == LET F(x) == IF x.prof = p THEN [x EXCEPT !.prof = "guest"] ELSE x IN Write(w, F)
 Replace(w, shown, cl) == LET F(x) == IF x = shown THEN cl ELSE x IN Write(w, F)
 
@@ -183,8 +190,9 @@ PassBegin(w) ==
   ELSE PassOn(a)
 
 \* ask(), once /api/me answered. `known` and `cloud` say what came of it.
+Marked(w, q) == MarkOvertakes /\ q.marked /\ ~w.m  \* the mark went meanwhile
 Heard(w, q) ==
-  IF MarkOvertakes /\ (q.over \/ (q.marked /\ ~w.m)) THEN KnowOut(w)
+  IF Marked(w, q) THEN KnowOut(w)
   ELSE IF q.chg THEN w
   ELSE IF q.r = "in"
     THEN LET a == [w EXCEPT !.m = TRUE] IN
@@ -192,7 +200,9 @@ Heard(w, q) ==
                 THEN [a EXCEPT !.t.cloud = q.ans, !.t.news = TRUE, !.t.checked = FALSE] ELSE a,
               q.ans.prof)
   ELSE IF q.r = "out" THEN Lost(w) ELSE w
-Trouble(w, q) == q.r = "fail" /\ ~q.chg /\ ~q.over /\ ~(q.marked /\ ~w.m)
+Trouble(w, q) == q.r = "fail" /\ ~q.chg /\ ~(q.marked /\ ~w.m)
+\* ask(): an answer that only a clear overtook is too old, and the same slot asks again.
+TooOld(w, q) == q.k = "me" /\ q.over /\ ~q.chg /\ ~Marked(w, q) /\ q.r # "fail"
 SignedIn(w) == w.t.known \in Profiles
 
 \* leave() and erase() wait for a pass and an answer on their way, and go on as soon as those end.
@@ -226,20 +236,16 @@ Tidy(x) ==
   LET Slot(q) == IF q.k = "none" THEN NoReq ELSE q IN
   [x EXCEPT !.req = Slot(@), !.look = Slot(@), !.card = Slot(@),
             !.ret = IF x.lv # "no" \/ x.pc \in {"gone", "goneMe"} THEN @ ELSE "-"]
-Overtaken(x) ==  \* Only for the fix ClearOvertakes.
-  [x EXCEPT !.news = FALSE, !.look.over = TRUE, !.card.over = TRUE, !.req.over = TRUE]
 Do(t, v, gives, moves) ==
   LET w == AfterLeave(Waiting(v)) IN
   /\ dev' = w.d /\ mark' = w.m /\ cookie' = w.c
-  /\ tab' = [x \in Tabs |-> LET y == IF x = t THEN w.t ELSE tab[x] IN
-                IF ClearOvertakes /\ ((mark /\ ~w.m) \/ (dev.prof # "guest" /\ w.d = Guest))
-                  THEN Tidy(Overtaken(y)) ELSE Tidy(y)]
+  /\ tab' = [x \in Tabs |-> Tidy(IF x = t THEN w.t ELSE IF w.counted THEN Overtaken(tab[x]) ELSE tab[x])]
   /\ moved' = moved \cup moves
   /\ given' = given \cup gives
        \* A deletion takes the joined save whole, with what it had not sent yet.
        \cup IF dev.prof \in Profiles /\ acct[dev.prof].st = "deleted" THEN dev.stars \ w.d.stars ELSE {}
   /\ cleared' = cleared \cup IF dev.prof \in Profiles /\ w.d = Guest THEN {dev.prof} ELSE {}
-W(t) == [d |-> dev, m |-> mark, c |-> cookie, t |-> tab[t]]
+W(t) == [d |-> dev, m |-> mark, c |-> cookie, t |-> tab[t], counted |-> FALSE]
 Server == UNCHANGED <<acct, sess, had>>
 Here(t) == ~tab[t].away
 
@@ -336,7 +342,10 @@ AfterGone(w, q, p) ==  \* askGone(), after the answer
 
 LookAnswer(t) ==
   /\ Answered(tab[t].look)
-  /\ LET q == tab[t].look
+  /\ IF TooOld(W(t), tab[t].look)
+     THEN Do(t, [W(t) EXCEPT !.t.look = Ask(W(t), "me", @.p, {})], {}, {})
+     ELSE
+     LET q == tab[t].look
          a == Heard([W(t) EXCEPT !.t.look = NoReq], q)
          p == a.t.doomed
          \* toConfirm(): the last question, only for the account that it was asked about.
@@ -359,18 +368,24 @@ PassAnswer(t) ==
          saved == [Stored(w) EXCEPT !.t.cloud = q.ans, !.t.checked = FALSE]
          left == SignedOutHere([w EXCEPT !.c = 0, !.t.lv = "no", !.t.pc = "idle"])
          gone == IF w.t.cloud = None THEN left ELSE ClearChild(left, w.t.cloud)
+         \* What a PUT said after a clear is of a save that is gone: pass() only ends.
+         said == IF q.over THEN "late" ELSE q.r
      IN Do(t,
-          CASE pc = "put" /\ q.r = "saved" /\ q.over -> End(w, "done")
-            [] pc = "put" /\ q.r = "saved" /\ ~q.over -> End(SaveJoin(saved, w.t.sent, q.ans), "done")
-            [] pc = "put" /\ q.r = "out" -> AskGone(Lost(kept), "signedOut")
-            [] pc = "put" /\ q.r = "notYours" -> AskGone([kept EXCEPT !.t.refused = q.p], "notYours")
-            [] pc = "put" /\ q.r = "fail" -> End(w, "fail")
-            [] pc = "other" -> End([IF q.r = "yes" THEN Drop(w, q.p) ELSE w EXCEPT !.t.again = TRUE], "done")
+          CASE pc = "put" /\ said = "late" -> End(w, "done")
+            [] pc = "put" /\ said = "saved" -> End(SaveJoin(saved, w.t.sent, q.ans), "done")
+            [] pc = "put" /\ said = "out" -> AskGone(Lost(kept), "signedOut")
+            [] pc = "put" /\ said = "notYours" -> AskGone([kept EXCEPT !.t.refused = q.p], "notYours")
+            [] pc = "put" /\ said = "fail" -> End(w, "fail")
+            \* The pass's own clear is of another account than the one that answered: its answer stays news.
+            [] pc = "other" ->
+                 LET d == IF q.r = "yes" THEN [Drop(w, q.p) EXCEPT !.t.news = w.t.news] ELSE w
+                 IN End([d EXCEPT !.t.again = TRUE], "done")
             [] pc = "gone" /\ q.r = "yes" ->
                  LET g == AfterGone(w, q, q.p) IN
                  [g EXCEPT !.t.pc = "goneMe", !.t.req = Ask(g, "me", "-", {})]
             [] pc = "gone" /\ q.r # "yes" -> End(w, w.t.ret)
-            [] pc = "goneMe" -> End(Heard(w, q), w.t.ret)
+            [] pc = "goneMe" /\ TooOld(w, q) -> [w EXCEPT !.t.req = Ask(w, "me", "-", {})]
+            [] pc = "goneMe" /\ ~TooOld(w, q) -> End(Heard(w, q), w.t.ret)
             [] pc = "leave" /\ q.r = "fail" -> [w EXCEPT !.t.lv = "no", !.t.pc = "idle"]
             [] pc = "leave" /\ q.r # "fail" -> IF gone.d.prof = "guest" THEN gone ELSE Know(gone, "ended"),
           {}, {})
@@ -378,7 +393,10 @@ PassAnswer(t) ==
 
 CardAnswer(t) ==
   /\ Answered(tab[t].card)
-  /\ LET q == tab[t].card
+  /\ IF TooOld(W(t), tab[t].card)
+     THEN Do(t, [W(t) EXCEPT !.t.card = Ask(W(t), "me", @.p, {})], {}, {})
+     ELSE
+     LET q == tab[t].card
          an == tab[t].an
          w == [W(t) EXCEPT !.t.card = NoReq, !.t.an = "no", !.t.ask = NoAsk, !.t.why = "-"]
          asked == tab[t].ask

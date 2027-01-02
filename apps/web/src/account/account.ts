@@ -120,6 +120,8 @@ export function createAccount(api: AccountApi, device: Device) {
   // The account's profile as it last answered in this visit, and whether no pass has used that yet.
   let cloud: ReturnType<typeof cloudOf> | undefined;
   let news = false;
+  // The clears of the save when that news was asked for.
+  let heardClears: SaveData["clears"];
   // The answer that "gone" was asked for, about another account's save.
   let checked: typeof cloud;
   // A profile that the Worker refused. Nothing more is sent to it in this visit.
@@ -175,10 +177,13 @@ export function createAccount(api: AccountApi, device: Device) {
 
   const profileId = () => device.save.latest().profileId;
   const signedOut = (): Known => ({ show: profileId() === null ? "signedOut" : "ended" });
-  const heard = (profile: typeof Profile.Type | null) => {
+  const heard = (profile: typeof Profile.Type | null, clears: SaveData["clears"]) => {
     cloud = profile ? cloudOf(profile.id, profile) : undefined;
     news = true;
+    heardClears = clears;
   };
+  // An answer from before the last clear is no news: it would bring back what was cleared.
+  const newsFor = (data: SaveData) => news && heardClears === data.clears;
   // Sets the question, or takes it away. The same sides keep the same question, so that a card does
   // not start over.
   const weigh = (next?: Sides) => {
@@ -227,6 +232,7 @@ export function createAccount(api: AccountApi, device: Device) {
     const before = changes;
     const storedBefore = stored;
     const markedBefore = device.mark.has();
+    const { clears } = device.save.latest();
     const found = await api.me();
     // Gone meanwhile: another tab signed out, and this answer must not bring the save back. Also for
     // an overtaken answer, as the pass that waits for it goes on.
@@ -236,12 +242,17 @@ export function createAccount(api: AccountApi, device: Device) {
     if (before !== changes) {
       return known ?? signedOut();
     }
+    // Cleared meanwhile, where the mark may well be there: what it says is too old, so ask again.
+    const said = found.show === "signedIn" || found.show === "signedOut";
+    if (said && device.save.latest().clears !== clears) {
+      return ask();
+    }
     if (found.show === "signedIn") {
       // Again, for a browser that lost the mark or cannot store it.
       device.mark.set();
       // An older answer still says who is signed in, but not what that account has now.
       if (stored === storedBefore || found.account.profile?.id !== cloud?.profileId) {
-        heard(found.account.profile);
+        heard(found.account.profile, clears);
       }
       return know(signedIn(found.account));
     }
@@ -291,7 +302,7 @@ export function createAccount(api: AccountApi, device: Device) {
       return undefined;
     }
     // A join never goes by an old answer, as stars may have reached the account since.
-    if (!cloud || unagreed() || (data.profileId !== cloud.profileId && !news)) {
+    if (!cloud || unagreed() || (data.profileId !== cloud.profileId && !newsFor(data))) {
       const seen = await lookUp();
       if (seen.show !== "signedIn") {
         if (seen.show === "offline" || seen.show === "unavailable") {
@@ -318,12 +329,17 @@ export function createAccount(api: AccountApi, device: Device) {
     ) {
       checked = account;
       if (await api.gone(data.profileId)) {
+        // This clear is of another account than the one that answered, so its answer stays news.
+        const current = device.save.latest().clears === heardClears;
         drop(data.profileId);
+        if (current) {
+          heardClears = device.save.latest().clears;
+        }
       }
       again = true;
       return undefined;
     }
-    const fresh = news;
+    const fresh = newsFor(data);
     news = false;
     const join = joinOf(data, account);
     if (unagreed()) {
@@ -355,6 +371,10 @@ export function createAccount(api: AccountApi, device: Device) {
     const made = first ? data : joined;
     joined = undefined;
     const sent = await api.save(account.profileId, toSend(data, account));
+    // Cleared meanwhile: the answer is about a save that is gone.
+    if (device.save.latest().clears !== data.clears) {
+      return undefined;
+    }
     if (sent.show === "signedOut" || sent.show === "noConsent" || sent.show === "notYours") {
       joined = made;
     }
@@ -698,9 +718,10 @@ export function createAccount(api: AccountApi, device: Device) {
     // "Setuju".
     agree: () =>
       answer("agree", async () => {
+        const { clears } = device.save.latest();
         const sent = await api.agree();
         if (sent.show === "agreed" && known?.show === "signedIn") {
-          heard(sent.profile);
+          heard(sent.profile, clears);
           know(signedIn({ email: known.email, consentNeeded: false, profile: sent.profile }));
         } else if (sent.show === "signedOut") {
           lost();

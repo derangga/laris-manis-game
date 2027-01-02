@@ -1206,7 +1206,7 @@ describe("sending", () => {
     await settle();
     await it.release();
     await leaving;
-    expect(it.device()).toEqual(fresh());
+    expect(it.device()).toEqual({ ...fresh(), clears: 1 });
     await it.step("inB");
     await it.drain();
     expect(it.accounts.B).toEqual({ player: null, results: {} });
@@ -1243,10 +1243,10 @@ describe("sending", () => {
       await it.release("ok", 1);
       await leaving;
       expect(it.accounts.A.results).toEqual(one);
-      expect(it.device()).toEqual(fresh());
+      expect(it.device()).toEqual({ ...fresh(), clears: 1 });
       await it.release();
       // Never back, and not as a guest's.
-      expect(it.device()).toEqual(fresh());
+      expect(it.device()).toEqual({ ...fresh(), clears: 1 });
       it.check();
     }
 
@@ -1312,7 +1312,7 @@ describe("sending", () => {
     let reads = 0;
     // Between the read of the pass and its own write of the join.
     items.get = (key) => {
-      if (key === KEY && ++reads === 2) {
+      if (key === KEY && ++reads === 3) {
         items.set(KEY, theirs);
       }
       return get(key);
@@ -1334,9 +1334,9 @@ describe("sending", () => {
     await it.release("ok", 1);
     await it.release("ok", 1);
     await leaving;
-    expect(it.device()).toEqual(fresh());
+    expect(it.device()).toEqual({ ...fresh(), clears: 1 });
     await it.release();
-    expect(it.device()).toEqual(fresh());
+    expect(it.device()).toEqual({ ...fresh(), clears: 1 });
     expect(it.storage.items.has(ACCOUNT_KEY)).toBe(false);
     flush();
     expect(it.tab().account.view()).toEqual({ show: "signedOut" });
@@ -1788,7 +1788,7 @@ describe("Keluar", () => {
     expect(it.device().profileId).toBe(IDS.A);
     await it.release();
     expect(await leaving).toBeUndefined();
-    expect(it.device()).toEqual({ ...fresh(), settings: SAVE.settings! });
+    expect(it.device()).toEqual({ ...fresh(), settings: SAVE.settings!, clears: 1 });
     expect([...it.storage.items.keys()]).toEqual([KEY]);
     expect(it.accounts.A).toEqual({ player: "bimo", results: { "1-1": STAR, "1-2": STAR } });
     flush();

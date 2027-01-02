@@ -18,6 +18,8 @@ export type SaveData = {
   readonly profileId: string | null;
   // A child chose here after the join, and the account does not have that choice yet.
   readonly playerToSend?: true;
+  // How often the child's part was cleared here, which makes an older answer of the account too old.
+  readonly clears?: number;
   // The scenes of the story seen to the end or skipped. Absent: none. A newer version's are kept.
   readonly seen?: ReadonlyArray<string>;
 };
@@ -67,6 +69,7 @@ function check(raw: object): SaveData {
     settings,
     profileId,
     playerToSend = false,
+    clears = 0,
     seen = [],
   } = raw as Record<string, unknown>;
   const { timer, sound, music } = object(settings) as Record<string, unknown>;
@@ -83,6 +86,7 @@ function check(raw: object): SaveData {
     return fail("settings");
   }
   const scenes = names(seen);
+  const cleared = count(clears, "clears");
   return {
     player,
     progress: stages(progress, best),
@@ -90,6 +94,7 @@ function check(raw: object): SaveData {
     settings: { timer, sound, music },
     profileId,
     ...(playerToSend && { playerToSend }),
+    ...(cleared > 0 && { clears: cleared }),
     ...(scenes.length > 0 && { seen: scenes }),
   };
 }
@@ -120,9 +125,9 @@ function best(value: unknown): Best {
   return { stars, gold };
 }
 
-function count(value: unknown): number {
+function count(value: unknown, what = "fails"): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    return fail("fails");
+    return fail(what);
   }
   return value;
 }

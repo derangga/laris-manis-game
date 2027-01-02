@@ -415,6 +415,42 @@ test("an answer of the account is added with merge, and never to a save cleared 
   expect(storage.items.get(KEY)).toBe(stored());
 });
 
+test("a save from before the count of clears loads as it is, and a bad count is damage", () => {
+  const old = stored({ profileId: "p", player: "tala" });
+  const storage = fake(old);
+  expect(read(createSave(() => storage))).toEqual({
+    data: { ...fresh(), profileId: "p", player: "tala" },
+    cannotSave: false,
+    damaged: false,
+  });
+  expect(storage.items.get(KEY)).toBe(old);
+  for (const clears of [-1, 1.5, "1", null]) {
+    expect(read(createSave(() => fake(stored({ clears })))).damaged).toBe(true);
+  }
+});
+
+test("each clear is counted, and neither Pakai akun nor a join taken back starts over", () => {
+  const storage = fake(stored({ profileId: "p", clears: 2 }));
+  const save = createSave(() => storage);
+  const cloud = { profileId: "q", player: null, progress: {} };
+  save.replace(save.latest(), cloud);
+  save.unjoin("q");
+  expect(read(createSave(() => storage)).data).toEqual({ ...fresh(), clears: 2 });
+  save.join(save.latest(), cloud);
+  save.clearChild(cloud);
+  expect(read(createSave(() => storage)).data).toEqual({ ...fresh(), clears: 3 });
+});
+
+test("an answer asked before a clear is refused, also where the same stars are back", () => {
+  const joined = { profileId: "p", progress: { "1-1": { stars: 2, gold: false } } } as const;
+  const storage = fake(stored(joined));
+  const save = createSave(() => storage);
+  const asked = save.latest();
+  storage.setItem(KEY, stored({ ...joined, clears: 1 }));
+  save.join(asked, { ...joined, player: "tala" });
+  expect(read(createSave(() => storage)).data).toEqual({ ...fresh(), ...joined, clears: 1 });
+});
+
 test("only a save that the account has all of is cleared, with the damaged copy", () => {
   const best = { "1-1": { stars: 2, gold: false } } as const;
   const text = stored({
@@ -448,6 +484,7 @@ test("only a save that the account has all of is cleared, with the damaged copy"
     version: 1,
     ...fresh(),
     settings: { timer: false, sound: false, music: true },
+    clears: 1,
   });
 });
 
@@ -468,6 +505,7 @@ test("after a clear or a join in another instance, only changes never written go
     ...fresh(),
     progress: { "1-2": { stars: 1, gold: false } },
     failsInARow: { "1-2": 0 },
+    clears: 1,
   });
   expect(guest.latest().profileId).toBe("p");
 
@@ -593,6 +631,7 @@ test("a deleted account takes its own save, whatever the account lacked, and no 
     version: 1,
     ...fresh(),
     settings: { timer: false, sound: false, music: true },
+    clears: 1,
   });
 });
 

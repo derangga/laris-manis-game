@@ -321,6 +321,23 @@ describe("the consent text", () => {
   // Until the store has sent its next request.
   const settle = () => Bun.sleep(0);
 
+  test("a yes that another tab's clear overtook brings no stars back", async () => {
+    const { id } = AGREED.profile;
+    const it = await parent({ profileId: id });
+    const done = it.account.agree();
+    // Another tab hears that the account is deleted, and clears the save.
+    createSave(() => it.storage).clearDeleted(id);
+    it.agree.calls[0]!({
+      ...AGREED,
+      profile: { ...AGREED.profile, results: [{ stageId: "1-2", stars: 3, gold: true }] },
+    });
+    await settle();
+    it.me.calls[1]!({ show: "unavailable" });
+    await done;
+    await settle();
+    expect(it.save.latest()).toMatchObject({ profileId: null, progress: {} });
+  });
+
   test("Setuju shows the parent as one who agreed", async () => {
     const { account, me, agree, mark, untouched } = await parent();
     const both = Promise.all([account.agree(), account.agree()]);

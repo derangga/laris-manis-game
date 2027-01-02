@@ -33,6 +33,13 @@ type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 type Change = (data: SaveData) => SaveData;
 
+// The child's part goes, and the clear is counted.
+const cleared = ({ settings, clears = 0 }: SaveData): SaveData => ({
+  ...fresh(),
+  settings,
+  clears: clears + 1,
+});
+
 // `open` is a function because reading `localStorage` itself can throw. `changed` hears of each passed
 // shift and each choice of a child, for the account.
 export function createSave(
@@ -148,9 +155,11 @@ export function createSave(
     // left as it is.
     join(asked: SaveData, cloud: Cloud) {
       write((data) => {
-        // Cleared, and then the stars that were asked about are gone.
-        const cleared = Object.keys(raises(asked.progress, data.progress)).length > 0;
-        if (cleared || (data.profileId !== asked.profileId && data.profileId !== cloud.profileId)) {
+        // Cleared since, also where the same stars are back.
+        const gone =
+          data.clears !== asked.clears ||
+          Object.keys(raises(asked.progress, data.progress)).length > 0;
+        if (gone || (data.profileId !== asked.profileId && data.profileId !== cloud.profileId)) {
           return data;
         }
         // A save that is not joined yet, a guest's or another account's, never sent its choice there,
@@ -172,26 +181,26 @@ export function createSave(
     // After a sign-out: clears the child's part of a save, only if the account has all of it.
     clearChild(cloud: Cloud) {
       // The last run of the change is the one on the stored save.
-      let cleared = false;
+      let all = false;
       write((data) => {
-        cleared =
+        all =
           data.profileId === cloud.profileId &&
           !data.playerToSend &&
           Object.keys(raises(data.progress, cloud.progress)).length === 0;
-        return cleared ? { ...fresh(), settings: data.settings } : data;
+        return all ? cleared(data) : data;
       });
-      if (cleared) {
+      if (all) {
         dropBroken();
       }
     },
     // The account of this profile is deleted: the child's part goes, whatever it holds.
     clearDeleted(profileId: string) {
-      let cleared = false;
+      let theirs = false;
       write((data) => {
-        cleared = data.profileId === profileId;
-        return cleared ? { ...fresh(), settings: data.settings } : data;
+        theirs = data.profileId === profileId;
+        return theirs ? cleared(data) : data;
       });
-      if (cleared) {
+      if (theirs) {
         dropBroken();
       }
     },
@@ -209,7 +218,14 @@ export function createSave(
         replaced = data.profileId === shown.profileId && sameStars(data.progress, shown.progress);
         const { profileId, player, progress } = cloud;
         return replaced
-          ? { ...fresh(), settings: data.settings, profileId, player, progress }
+          ? {
+              ...fresh(),
+              settings: data.settings,
+              clears: data.clears,
+              profileId,
+              player,
+              progress,
+            }
           : data;
       });
       if (replaced) {
