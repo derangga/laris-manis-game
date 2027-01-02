@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const [base = "http://localhost:5173"] = process.argv.slice(2);
 const pictures = fileURLToPath(new URL("../../../../apps/web/src/title/", import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), "title-"));
-const browser = await chromium.launch({ channel: "chromium" });
+const browser = await chromium.launch({ channel: "chromium", args: ["--mute-audio"] });
 // Higher than a tablet, for a foldable phone. Other screens show less of the top and the bottom. Nobody moves with reduced motion, so this is
 // also the first moment with motion.
 const page = await browser.newPage({

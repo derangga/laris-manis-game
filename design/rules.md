@@ -36,7 +36,7 @@ They are cousins and the two players. Bimo is 8 and Tala is 9, so she is a littl
 - Children tell them apart by hair first: spikes swept back for Bimo, one thick braid for Tala. This still works in grey. Never cover the spikes or the braid.
 - Color comes second: a `corn` yellow shirt for Bimo and a `blue` one for Tala. An avatar has the color of the shirt behind the face, but Tala's is the lighter `tee`, so her braid stands out.
 - Both wear the same `cream` apron with `red` scallops like the warung awning. It was a present from Nenek, so it never changes color. Only in the opening they have no apron yet, because she gives it to them in picture 4. In the ending she gives them a second one, red with cream edges, a scalloped hem and cream words that say "Jagoan Laris Manis!". It is only for the ending, from its fourth scene.
-- Tala keeps a pencil behind her ear. When she writes, it is in her hand.
+- Tala wears two hairpins at the side of her fringe, one red and one yellow.
 - The child chooses one of them right after the opening. The chosen face is a button on every map, and opens ChoosePlayerScreen again.
 - They are never sad. After a failed shift they are `determined`.
 - In a crowd, keep every face visible, and leave free space between the people of a row. Put tall hats and props in the back row. Everyone stands on the ground or on a step, so nobody looks cut in half.

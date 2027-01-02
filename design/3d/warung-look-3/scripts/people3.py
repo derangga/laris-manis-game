@@ -146,8 +146,9 @@ def tala(loc,turn,wave=False):
         for s in(-1,1): ball('braid',(.050*k,.047*k,.060*k),p+Vector((s*.022,0,s*(.014 if i%2 else -.014))),hair,H,rot=(0,s*.6,0),seg=10)
     e=c[-1]; lock('tuft',[e+Vector((0,0,-.05)),e+Vector((-.01,-.01,-.09)),e+Vector((.012,-.005,-.155))],.043,hair,H,1)
     for s in(-1,1): ball('tie',(.040,.018,.026),e+Vector((s*.032,-.022,-.05)),red,H,rot=(0,s*.5,0),seg=10)
-    yl=toon('pencil','#ffcf3f'); q=[Vector((.245,-.13,.10)),Vector((.265,.10,.17))]; tube('pencil',q,.0125,yl,H,seg=6,n=1); d=(q[0]-q[1]).normalized()
-    tube('tip',[q[0],q[0]+d*.035],[.0125,.001],toon('wood-tip','#f3d2a0'),H,seg=6,n=2); tube('rub',[q[1],q[1]-d*.02],.0135,toon('rubber','#ee7f8e'),H,seg=8,n=1)
+    # two hairpins, above the fringe that stands farthest out on her left
+    for mat,z,out in((red,.52,1.31),(toon('pin-yellow','#ffca3a'),.35,1.27)):
+        tube('pin',[on_head(38,z+.08,out),on_head(50,z,out),on_head(62,z-.08,out)],[.008,.013,.013,.008],mat,H,seg=6,n=4)
     return P
 def bimo(loc,turn):
     P=empty('Bimo',loc,turn); sk=skin('skin-bimo','#cf8f5f','bimo'); s2=skin('skin-bimo-b','#cf8f5f')

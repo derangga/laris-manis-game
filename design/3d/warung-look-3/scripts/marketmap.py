@@ -142,7 +142,7 @@ if ONLY!='walk':
 else: sunlight(); far_light(())   # the haze of this distance, or the children look pale
 
 # ---- the children on their way: up the road, along it and down it, to the right and then to the left. Not mirrored: Tala's
-# braid and pencil are on one side ----
+# braid and hairpins are on one side ----
 if ONLY!='map':
     coll('Kids').hide_render=False; kid_camera()
     for name,k in KIDS.items():
