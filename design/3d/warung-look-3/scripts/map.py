@@ -83,7 +83,7 @@ def world():
     for px,py,t,a in HOUSES: p=G(px,py); house(p.x,p.y,t,*a)
     for px,py,h,l in((232,112,3.4,-.5),(492,100,3.5,.4),(838,150,3.0,.35),(16,160,3.2,-.35),(400,20,3.4,.4),(650,8,3.2,-.4),(60,30,3.4,.4)): p=G(px,py); palm(p.x,p.y,h,l)
     for px,py,h in((398,112,1.3),(652,122,1.2)): p=G(px,py); banana_tree(p.x,p.y,h,1)
-    for px,py,r in((264,130,.42),(382,128,.40),(520,124,.42),(628,128,.42),(404,250,.34),(560,334,.38),(720,344,.44),(822,300,.5),(24,318,.5),(66,256,.34),(800,376,.55),(118,378,.42),(380,380,.42)): p=G(px,py); bush('bush',p,r,int(520*r/.4),.075)
+    for px,py,r in((264,130,.42),(382,128,.40),(520,124,.42),(628,128,.42),(452,246,.34),(594,339,.38),(720,344,.44),(822,300,.5),(24,318,.5),(47,269,.34),(800,376,.55),(106,393,.42),(380,380,.42)): p=G(px,py); bush('bush',p,r,int(520*r/.4),.075)
     R=random.Random(4)
     for i in range(58):
         px,py=R.uniform(-30,874),R.choice((R.uniform(60,74),R.uniform(-55,50),R.uniform(-55,50)))
@@ -95,10 +95,10 @@ def world():
     for px,py,c,d in((676,126,'#ef7fae','#fff3da'),(738,112,'#7db8f2','#fff3da'),(800,124,'#ffc53d','#fff3da')): p=G(px,py); umbrella(p.x,p.y,c,d); 
     for px,py,k in((676,136,'tomato'),(738,124,'lime'),(800,136,'mango')): p=G(px,py); crate(p.x,p.y,-8,k)
     into('Props'); a,b=G(664,300),G(770,284); fence(tuple(a),tuple(b)); lamp_at=G(226,190); lamp(lamp_at.x,lamp_at.y)
-    p=G(196,232); pot(p.x,p.y,.8,'#ff7fa6'); p=G(30,232); pot(p.x,p.y,.8,'#ffd84a'); 
+    p=G(242,212); pot(p.x,p.y,.8,'#ff7fa6'); p=G(30,232); pot(p.x,p.y,.8,'#ffd84a'); 
     for b in BIRDS: b.build()
     into('Flowers')
-    for px,py,sx,sy,n_,c in((40,300,.35,.3,34,['#ff9fc0','#ffffff','#ffd84a']),(322,296,.22,.25,30,['#ffffff','#ffd84a','#7db8f2']),(604,326,.5,.25,40,['#ff9fc0','#ffffff']),(716,316,.5,.2,34,['#ffd84a','#ff7fa6']),(640,176,.4,.3,26,['#ffd84a','#ffffff']),(250,372,.6,.2,36,['#7db8f2','#ffffff','#ffd84a']),(520,376,.7,.2,40,['#ff9fc0','#ffd84a'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
+    for px,py,sx,sy,n_,c in((60,306,.11,.2,34,['#ff9fc0','#ffffff','#ffd84a']),(322,302,.2,.2,30,['#ffffff','#ffd84a','#7db8f2']),(632,330,.4,.25,40,['#ff9fc0','#ffffff']),(716,316,.5,.2,34,['#ffd84a','#ff7fa6']),(640,176,.4,.3,26,['#ffd84a','#ffffff']),(250,372,.6,.2,36,['#7db8f2','#ffffff','#ffd84a']),(520,376,.7,.2,40,['#ff9fc0','#ffd84a'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
     def near(x,y): px,py,_=pixel((x,y,0)); a,b=G(388,212),G(506,156); return py>400 or py<100 or (a.x-.2<x<b.x+.2 and a.y-.2<y<b.y+.2) or off_road(x,y)<.45 or math.hypot(x-q.x,y-q.y)<1.5
     grass(near,(-10,10,-4,20),5600)
     skyline()

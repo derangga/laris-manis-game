@@ -95,14 +95,14 @@ def world():
         p=G(px,py); r=R.uniform(.9,1.45); leaves('tree',(p.x,p.y,r*1.2),r,('#3f8a45','#7ab94e'),n=430,size=.22)
     for px,py,h,l in((14,172,3.0,-.3),(316,92,3.2,-.4),(594,90,3.4,.4),(836,196,3.0,.35),(120,24,3.4,.4),(470,18,3.3,-.4)): p=G(px,py); palm(p.x,p.y,h,l)
     into('Green')
-    for a in((-10,336,72,392),(258,356,420,392),(520,356,690,392),(770,300,860,392),(322,292,368,312),(450,238,498,254)): lawn(*a)
+    for a in((-10,336,72,392),(258,356,420,392),(520,356,690,392),(770,300,860,392),(325,311,359,327),(450,238,498,254)): lawn(*a)
     for px,py,r in((28,366,.5),(300,376,.34),(392,382,.3),(548,376,.3),(668,378,.34),(814,336,.5),(806,390,.4)): p=G(px,py); leaves('bush',(p.x,p.y,r*.6),r,n=int(520*r/.4),size=.075)
     # ---- on the pavement: lamps, young trees in planters and benches ----
     into('Props'); p=G(244,166); lamp(p.x,p.y); p=G(570,166); lamp(p.x,p.y)
-    for px,py in((268,166),(56,262),(774,344)):
+    for px,py in((268,166),(39,262),(774,344)):
         p=G(px,py); box('pl',(.6,.6,.28),(p.x,p.y,.14),toon('mmf-purple',MM_PURPLE),.05); leaves('crown',(p.x,p.y,.55),.3,n=200,size=.09)
     into('Flowers')
-    for px,py,sx,sy,n_,c in((36,372,.35,.2,34,['#ff9fc0','#ffffff','#ffd84a']),(340,376,.5,.1,30,['#ffffff','#ffd84a','#7db8f2']),(604,376,.55,.1,34,['#ff9fc0','#ffffff']),(808,366,.25,.3,28,['#ffd84a','#ff7fa6']),(345,302,.14,.07,12,['#ffd84a','#ffffff']),(474,246,.14,.06,12,['#ff9fc0','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16,z=.05)
+    for px,py,sx,sy,n_,c in((36,372,.35,.2,34,['#ff9fc0','#ffffff','#ffd84a']),(340,376,.5,.1,30,['#ffffff','#ffd84a','#7db8f2']),(604,376,.55,.1,34,['#ff9fc0','#ffffff']),(808,366,.25,.3,28,['#ffd84a','#ff7fa6']),(342,320,.12,.06,12,['#ffd84a','#ffffff']),(474,246,.14,.06,12,['#ff9fc0','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16,z=.05)
     skyline()
 
 sunlight(); world(); far_light(('Goods','Cat','Props'))

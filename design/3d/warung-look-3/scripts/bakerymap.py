@@ -106,10 +106,10 @@ def world():
     for a,b in(((240,166),(300,168)),((388,158),(478,156)),((566,158),(624,160))): fence(tuple(G(*a)),tuple(G(*b)))
     # ---- beside the street: a lamp, a bench of pots and flowers everywhere ----
     into('Props'); p=G(250,166); lamp(p.x,p.y)
-    for px,py,c in((58,244,'#ff7fa6'),(212,206,'#ffd84a'),(656,208,'#ffd84a'),(796,252,'#ff7fa6'),(404,162,'#ff7fa6'),(438,162,'#ffd84a'),(160,354,'#ff7fa6'),(540,372,'#ffd84a')): p=G(px,py); pot(p.x,p.y,.9,c)
+    for px,py,c in((58,244,'#ff7fa6'),(212,206,'#ffd84a'),(656,208,'#ffd84a'),(796,252,'#ff7fa6'),(404,162,'#ff7fa6'),(438,162,'#ffd84a'),(132,365,'#ff7fa6'),(540,372,'#ffd84a')): p=G(px,py); pot(p.x,p.y,.9,c)
     for b in BIRDS: b.build()
     into('Flowers')
-    for px,py,sx,sy,n_,c in((60,336,.4,.3,50,['#ff9fc0','#ffffff','#ffd84a']),(236,384,.6,.22,50,['#7db8f2','#ffffff','#ffd84a']),(400,372,.6,.22,54,['#ff9fc0','#ffd84a']),(622,356,.5,.3,54,['#ff9fc0','#ffffff']),(746,290,.45,.3,44,['#ffd84a','#ff7fa6']),(792,348,.4,.3,36,['#ffffff','#7db8f2']),
+    for px,py,sx,sy,n_,c in((60,336,.4,.3,50,['#ff9fc0','#ffffff','#ffd84a']),(236,384,.6,.22,50,['#7db8f2','#ffffff','#ffd84a']),(400,372,.6,.22,54,['#ff9fc0','#ffd84a']),(622,356,.5,.3,54,['#ff9fc0','#ffffff']),(746,297,.45,.27,44,['#ffd84a','#ff7fa6']),(792,348,.4,.3,36,['#ffffff','#7db8f2']),
         (424,208,.4,.2,30,['#ffd84a','#ffffff']),(286,222,.25,.18,22,['#ffffff','#7db8f2']),(560,354,.3,.2,24,['#ffd84a','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16)
     for a,b in(((258,160),(290,162)),((390,152),(470,150)),((576,152),(618,153))):
         for i in range(5): p=G(a[0]+(b[0]-a[0])*i/4,a[1]); flowers(p.x,p.y,.12,.06,9,['#ff7fa6','#f0445e','#ffffff'],h=.3)

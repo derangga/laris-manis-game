@@ -109,7 +109,7 @@ def world():
     # ---- the bus station at the end of the road ----
     into('Props'); built(terminal,714,195,-4,.74); built(bus,712,210,0,.72)
     for px,py,c,turn in((452,152,'#3f8fd6',0),(560,145,'#ffc53d',0),(322,145,'#e0685c',0)): built(lambda c=c:car(c),px,py,turn,.72)
-    for px,py,t in((262,368,12),(578,366,-20)): trolley(px,py,t)
+    for px,py,t in((306,379,12),(606,373,-20)): trolley(px,py,t)
     # ---- the city behind the street ----
     into('Village')
     R_=random.Random(9)
@@ -125,10 +125,10 @@ def world():
     # ---- the park ----
     into('Green')
     for px,py,r in((58,306,.4),(92,340,.34),(442,250,.3),(710,296,.42),(752,334,.36),(792,240,.34),(30,226,.34)): crown(px,py,r)
-    for px,py,r in((24,372,.5),(188,392,.34),(400,382,.3),(526,388,.3),(668,378,.34),(822,344,.5),(806,390,.4)): p=G(px,py); leaves('bush',(p.x,p.y,r*.6),r,n=int(520*r/.4),size=.075)
+    for px,py,r in((24,372,.5),(182,404,.34),(400,382,.3),(526,388,.3),(668,378,.34),(822,344,.5),(806,390,.4)): p=G(px,py); leaves('bush',(p.x,p.y,r*.6),r,n=int(520*r/.4),size=.075)
     into('Props'); p=G(330,178); lamp(p.x,p.y); p=G(600,178); lamp(p.x,p.y)
     into('Flowers')
-    for px,py,sx,sy,n_,c in((36,378,.4,.2,34,['#ff9fc0','#ffffff','#ffd84a']),(330,380,.5,.1,32,['#ffffff','#ffd84a','#7db8f2']),(604,376,.55,.1,34,['#ff9fc0','#ffffff']),(808,366,.25,.3,28,['#ffd84a','#ff7fa6']),(344,296,.2,.1,16,['#ffd84a','#ffffff']),(600,300,.25,.1,16,['#ff9fc0','#ffffff']),(150,268,.14,.08,12,['#ffffff','#ffd84a']),(778,206,.2,.06,12,['#ff9fc0','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16,z=.05)
+    for px,py,sx,sy,n_,c in((36,378,.4,.2,34,['#ff9fc0','#ffffff','#ffd84a']),(330,380,.5,.1,32,['#ffffff','#ffd84a','#7db8f2']),(604,376,.55,.1,34,['#ff9fc0','#ffffff']),(808,366,.25,.3,28,['#ffd84a','#ff7fa6']),(344,314,.14,.1,16,['#ffd84a','#ffffff']),(644,306,.25,.1,16,['#ff9fc0','#ffffff']),(192,252,.14,.08,12,['#ffffff','#ffd84a']),(778,206,.2,.06,12,['#ff9fc0','#ffffff'])): p=G(px,py); flowers(p.x,p.y,sx,sy,n_,c,h=.16,z=.05)
     skyline()
 
 sunlight(); world(); far_light(('Goods','Cat','Props'))

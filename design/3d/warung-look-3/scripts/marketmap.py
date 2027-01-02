@@ -116,7 +116,7 @@ def world():
     for px,py,c in((200,128,'#ef7fae'),(440,124,'#7db8f2'),(668,120,'#ffc53d')): p=G(px,py); umbrella(p.x,p.y,c,'#fff3da',1.6,.8); crate(p.x+.1,p.y-.2,-6,('tomato','lime','orange')[px%3],n=12)
     # crates, baskets and pots beside the road, and a few chickens
     into('Props')
-    for px,py,t,k,sc in((420,238,8,'orange',.62),(446,246,-10,'cabbage',.6),(546,344,8,'tomato',.66),(285,372,-8,'mango',.66),(44,296,14,'orange',.7),(72,310,-6,'cabbage',.68),(790,300,-12,'tomato',.66),(818,318,6,'lime',.66),(706,372,10,'melon',.66),(268,232,6,'eggplant',.55)):
+    for px,py,t,k,sc in((390,221,8,'orange',.62),(416,229,-10,'cabbage',.6),(546,344,8,'tomato',.66),(285,372,-8,'mango',.66),(44,296,14,'orange',.7),(72,310,-6,'cabbage',.68),(790,300,-12,'tomato',.66),(818,318,6,'lime',.66),(706,372,10,'melon',.66),(308,221,6,'eggplant',.55)):
         p=G(px,py); before=set(D); crate(0,0,0,k,n=13,r=.09 if k!='melon' else .13); placed([o for o in D if o not in before],p.x,p.y,t,sc); into('Props')
     for px,py,k in((60,352,'mango'),(424,366,'tomato'),(764,344,'lime'),(228,362,'lime')): p=G(px,py); basket(p.x,p.y,k)
     for px,py,c in((28,226,'#ffd84a'),(196,218,'#ff7fa6'),(664,186,'#ff7fa6'),(822,258,'#ffd84a'),(150,338,'#ff7fa6'),(482,384,'#ffd84a'),(640,374,'#ff7fa6')): p=G(px,py); pot(p.x,p.y,.9,c)
