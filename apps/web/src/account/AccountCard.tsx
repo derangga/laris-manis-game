@@ -1,6 +1,6 @@
 // "Untuk orang tua": sign-in, the terms and the privacy page, who is signed in, the consent text,
 // whose stars these are, and "Hapus akun".
-import { iconClose } from "@laris/art/screen-icons";
+import { iconBack, iconClose } from "@laris/art/screen-icons";
 import type { SignInResult } from "@laris/protocol/api";
 import {
   createEffect,
@@ -15,6 +15,7 @@ import {
 import { Art } from "../art/Art";
 import { reloadIntoNewer } from "../message/MessageCard";
 import { m } from "../paraglide/messages.js";
+import { settingsShown, showSettings } from "../settings/open";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
 import { createScreenScale } from "../ui/screen-scale";
@@ -66,7 +67,11 @@ export function AccountCard(props: {
   let closeCard: (() => void) | undefined;
 
   // "Main sendiri" on Nenek's card closes this one too.
-  const leave = () => closeCard?.();
+  const leave = () => {
+    if (!closed) {
+      closeCard?.();
+    }
+  };
   let closed = false;
   onCleanup(() => {
     closed = true;
@@ -208,10 +213,25 @@ export function AccountCard(props: {
       }}
     >
       {(close) => {
-        closeCard = close;
+        // The settings wait behind this card. Only the arrow and Escape go back to them.
+        const closeAll = () => {
+          showSettings(false);
+          close();
+        };
+        closeCard = closeAll;
         return (
           <>
             <div class="settings-head">
+              <Show when={settingsShown()}>
+                <button
+                  type="button"
+                  class="lm lm-quiet lm-quiet-icon settings-back"
+                  aria-label={m.back_to_settings()}
+                  onClick={press(close)}
+                >
+                  <Art drawings={[iconBack]} style={{ width: "24px", height: "24px" }} />
+                </button>
+              </Show>
               <h2 id={titleId} class="lm-dialog-title">
                 {m.account_parents()}
               </h2>
@@ -224,7 +244,7 @@ export function AccountCard(props: {
                 class="lm lm-quiet lm-quiet-icon settings-close"
                 aria-label={m.close()}
                 ref={(element) => (closeButton = element)}
-                onClick={press(close)}
+                onClick={press(closeAll)}
               >
                 <Art drawings={[iconClose]} style={{ width: "24px", height: "24px" }} />
               </button>

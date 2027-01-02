@@ -711,6 +711,7 @@ button.lm-gate.lm {
 .lm-settings::after,
 .lm-pause-actions .lm-quiet::after,
 .result-buttons .lm-quiet::after,
+.settings-back::after,
 .settings-close::after,
 .settings-link::after {
   content: "";

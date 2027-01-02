@@ -1,7 +1,4 @@
-/* The account cards. The first one is on the values of the settings. */
-.lm.settings.account {
-  width: 480px;
-}
+/* The account cards. The first one has the size of the settings, whose place it takes. */
 .account-body {
   display: flex;
   flex-direction: column;

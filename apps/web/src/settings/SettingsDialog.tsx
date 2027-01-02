@@ -6,6 +6,7 @@ import { Art } from "../art/Art";
 import { m } from "../paraglide/messages.js";
 import { Dialog } from "../ui/Dialog";
 import { tapGuard } from "../ui/guard";
+import { settingsReturned } from "./open";
 import { isIPhone, runsFromHomeScreen } from "./phone";
 import { SettingsSwitches } from "./SettingsSwitches";
 import "./settings.css";
@@ -60,9 +61,11 @@ export function SettingsDialog(props: { scale: number; onClose: () => void }) {
               type="button"
               class="lm lm-quiet settings-link"
               aria-haspopup="dialog"
+              autofocus={settingsReturned()}
               onClick={press(openAccount)}
             >
               <span>{m.account_parents()}</span>
+              <Art drawings={[iconBack]} style={{ width: "20px", height: "20px" }} />
             </button>
           </div>
         </>

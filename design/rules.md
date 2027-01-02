@@ -164,7 +164,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 | Card for one child | 186 x 214, 26 apart, 66 from the top | 214 x 236, 36 apart, 74 from the top |
 | Bimo and Tala in the opening | 86 on the road, 108 to 112 at the counter | 96 and 138 |
 | Nenek in the opening | 140 to 142 | 172 |
-| Stage card, pause, settings, help, story card | 520, 612, 424, 548 and 560 wide. The story card with more than 10 scenes: 624 wide, in three columns | the same |
+| Stage card, pause, settings, help, story card | 520, 612, 480, 548 and 560 wide. The story card with more than 10 scenes: 624 wide, in three columns | the same |
 
 - ProfitReportScreen keeps the number panel, so it looks like the shift: the board at the left, Nenek at the right, and no clock.
 - The board hangs at the left, Nenek stands at the right with her bubble between them, and the buttons lie on the counter under the board.
@@ -180,7 +180,7 @@ Grandstander is the only typeface. The font file ships with this system, so the 
 - The items station shows the quick messages in the panel, because World 1 needs no number pad there. The money station keeps the number pad and opens the messages with a speech button.
 - A price arrives on a PriceSlip on the counter, with a `blue` bar for its 3 seconds. The receipt counts the prices and never repeats them.
 - A sent price has a green circle with an arrow at the corner of its tag.
-- The screen for parents, **Untuk orang tua**, is a cream card on `shade-scrim`, as messages and pauses are.
+- The screen for parents, **Untuk orang tua**, is a cream card on `shade-scrim`, as messages and pauses are. Opened from the settings, it takes their place, with an arrow back to them on the left. One card never lies over another, apart from a message of Nenek's that needs an answer.
 - The gate to a world that is not built yet is a cream SoonGate.
 
 ### Tablet

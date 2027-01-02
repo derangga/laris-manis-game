@@ -91,7 +91,8 @@ test("Kembali ke game leads to the map and the card that the parent left", async
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(parents(page)).toBeVisible();
   await expect(mapOf(page, "Dunia 6: Cabang")).toHaveCount(1);
-  await tapWhenReady(page, parents(page).getByRole("button", { name: "Tutup" }));
+  await expect(settings(page)).toHaveCount(0);
+  await tapWhenReady(page, parents(page).getByRole("button", { name: "Kembali ke pengaturan" }));
   await tapWhenReady(page, settings(page).getByRole("button", { name: "Tutup" }));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(mapOf(page, "Dunia 6: Cabang")).toBeVisible();

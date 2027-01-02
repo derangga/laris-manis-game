@@ -32,7 +32,7 @@ import { present } from "./present";
 import { TestLabel } from "./playtest/TestLabel";
 import { save } from "./save/app";
 import { dropOldEntry } from "./shift/back";
-import { settingsShown, showSettings } from "./settings/open";
+import { putSettingsAside, settingsShown, showSettings } from "./settings/open";
 import { musicOf } from "./sound/screens";
 import { playMusic, setEffects, setMusic } from "./sound/sound";
 import { fetchBimo } from "./shift/view";
@@ -271,6 +271,10 @@ export function App() {
     asked?: Intent | undefined;
     loaded: typeof AccountCardModule;
   }>();
+  createEffect(
+    () => accountShown() !== undefined,
+    (shown) => putSettingsAside(shown),
+  );
   const [accountNote, setAccountNote] = createSignal<{
     told: Told;
     loaded: typeof NoticeModule;

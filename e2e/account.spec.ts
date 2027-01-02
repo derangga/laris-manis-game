@@ -24,7 +24,7 @@ const newName = () => `tester-${crypto.randomUUID().slice(0, 8)}`;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const tap = (page: Page, name: string) => tapWhenReady(page, button(page, name));
 const card = (page: Page) => page.getByRole("dialog", { name: "Untuk orang tua" });
-// With the settings under the card, both have a "Tutup".
+// Closes the settings too, where it came from them.
 const closeCard = (page: Page) =>
   tapWhenReady(page, card(page).getByRole("button", { name: "Tutup" }));
 const says = (page: Page, text: string) => page.getByRole("dialog").getByText(text);
@@ -237,6 +237,47 @@ test.describe("signing in", () => {
     expect(me.status()).toBe(401);
   });
 
+  test("the card takes the place of the settings: back to them, or out of both", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const settings = page.getByRole("dialog", { name: "Pengaturan" });
+    const open = page.locator("dialog[open]");
+    const back = button(page, "Kembali ke pengaturan");
+
+    await tap(page, "Pengaturan");
+    await expect(settings).toBeVisible();
+    await faded(page);
+    const size = (await settings.boundingBox())!;
+    for (const way of ["arrow", "Escape"]) {
+      await tap(page, "Untuk orang tua");
+      await expect(card(page)).toBeVisible();
+      await expect(open).toHaveCount(1);
+      await faded(page);
+      expect((await card(page).boundingBox())!.width).toBeCloseTo(size.width, 0);
+      await (way === "arrow" ? tapWhenReady(page, back) : page.keyboard.press("Escape"));
+      await expect(settings).toBeVisible();
+      await expect(open).toHaveCount(1);
+      await expect(button(page, "Untuk orang tua")).toBeFocused();
+    }
+
+    await tap(page, "Untuk orang tua");
+    await closeCard(page);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(button(page, "Pengaturan")).toBeFocused();
+    // A new visit to the settings starts at its first button, as ever.
+    await tap(page, "Pengaturan");
+    await expect(button(page, "Tutup")).toBeFocused();
+    await tap(page, "Tutup");
+
+    // From the title there is nothing to go back to.
+    await tap(page, "Masuk");
+    await expect(says(page, ABOUT)).toBeVisible();
+    await expect(back).toHaveCount(0);
+    await tap(page, "Tutup");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
   test("an ended session of a joined save: the child plays on, and the parent is told", async ({
     page,
     context,
@@ -252,7 +293,6 @@ test.describe("signing in", () => {
     await expect(says(page, ENDED)).toBeVisible();
     await expect(button(page, "Masuk dengan Google")).toBeVisible();
     await closeCard(page);
-    await tap(page, "Tutup");
     // With a profile the mark stays, so the title has no sign-in button.
     await expect(button(page, "Masuk")).toHaveCount(0);
     await tap(page, "Main");
@@ -383,7 +423,7 @@ test.describe("signing in", () => {
       await expect(says(page, SIGNED_IN)).toBeVisible();
       await tap(page, "Keluar");
       await expect.poll(() => held.length).toBe(sent);
-      await closeCard(page);
+      await tap(page, "Kembali ke pengaturan");
     };
     await page.goto("/");
     await tap(page, "Pengaturan");
@@ -883,7 +923,6 @@ test.describe("signing in", () => {
       expect(await context.cookies()).toEqual([]);
       expect((await page.request.get("/api/me")).status()).toBe(401);
       await closeCard(page);
-      await tap(page, "Tutup");
       await expect(button(page, "Masuk")).toBeVisible();
 
       await devSignIn(page, baseURL!, name, { agreed: false });
@@ -896,7 +935,7 @@ test.describe("signing in", () => {
     }) => {
       await newParent(page, baseURL!);
       await tickAndRead(page);
-      await closeCard(page);
+      await tap(page, "Kembali ke pengaturan");
       await tap(page, "Untuk orang tua");
       await expect(text(page)).toBeVisible();
       await expect(box(page)).not.toBeChecked();
@@ -988,7 +1027,7 @@ test.describe("signing in", () => {
         await expect.poll(() => sent).toEqual([method]);
         await allOff();
         // The state is not the card's: one that is opened again has it too.
-        await closeCard(page);
+        await tap(page, "Kembali ke pengaturan");
         await tap(page, "Untuk orang tua");
         await allOff();
 
@@ -1150,12 +1189,13 @@ test.describe("signing in", () => {
         await expect(text(page)).toBeVisible();
         await page.clock.runFor(1000);
         const controls =
-          ".consent-agree, .consent-buttons button, .account-consent .settings-close";
+          ".consent-agree, .consent-buttons button, .account-consent .settings-head button";
         await expect.poll(() => faultsOf(page, controls)).toEqual([]);
         expect(
           await text(page).evaluate((area) => area.scrollHeight - area.clientHeight),
         ).toBeGreaterThan(50);
         const axe = async () => {
+          await faded(page);
           const { violations } = await new AxeBuilder({ page }).include("dialog.account").analyze();
           expect(violations).toEqual([]);
         };
@@ -1660,8 +1700,6 @@ test.describe("signing in", () => {
       const parent = await signedIn(page, baseURL!, name);
       // From the map, and it ends on the title.
       await closeCard(page);
-      // The settings, which were under it.
-      await tap(page, "Tutup");
       await tap(page, "Main");
       await openCard(page);
       expect(rowsOf(parent)).toMatchObject({ parents: 1, profiles: 1, stars: 1 });
@@ -1899,7 +1937,8 @@ test.describe("signing in", () => {
 
       await same.page.reload();
       await expect.poll(() => savedOf(same.page)).toEqual(CLEARED);
-      expect((await stored(same.page)).mark).toBeNull();
+      // One request after the save, as the game asks again who is signed in.
+      await expect.poll(async () => (await stored(same.page)).mark).toBeNull();
       await expect(button(same.page, "Main")).toBeVisible();
 
       const answered = ended.page.waitForResponse("**/api/profiles/gone");
@@ -1953,7 +1992,6 @@ test.describe("signing in", () => {
         await signedIn(page, baseURL!, name);
         const fits = async () => {
           await page.clock.runFor(1000);
-          // Not cardFaults: the settings are under this card, and come last in the page.
           await expect
             .poll(() => faultsOf(page, "dialog.account button, dialog.account a"))
             .toEqual([]);
@@ -2038,6 +2076,7 @@ test.describe("signing in", () => {
               .map((one) => one.finished),
           ),
         );
+        await faded(page);
         const { violations } = await new AxeBuilder({ page }).analyze();
         // As accessibility.spec.ts: the game has no main landmark.
         expect(
