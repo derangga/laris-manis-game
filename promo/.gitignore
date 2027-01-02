@@ -1,0 +1,9 @@
+/target
+# The scripts make these again.
+/media/*.ttf
+/media/*.wav
+/footage
+/out
+/frames
+*.png
+/media/*.jpg

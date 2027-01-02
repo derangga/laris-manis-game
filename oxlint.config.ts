@@ -12,6 +12,7 @@ export default defineConfig({
     "**/dist-e2e/**",
     "apps/web/src/paraglide/**",
     "design/**",
+    "promo/**",
     "specs/**",
     "docs/**",
     ".alchemy/**",

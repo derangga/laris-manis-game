@@ -51,6 +51,27 @@
                   export SOPS_AGE_KEY_FILE="''${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
                 '';
               };
+              # The promo video in promo/. Rust comes from the host: with the linker of Nix, the macros
+              # of fframes build and then fail to load. Enter with `nix develop .#promo`.
+              promo = pkgs.mkShellNoCC {
+                packages = [
+                  pkgs.bun
+                  pkgs.ffmpeg
+                  pkgs.fluidsynth
+                  pkgs.ninja
+                  pkgs.nasm
+                  pkgs.pkg-config
+                  pkgs.sox
+                  (pkgs.python3.withPackages (ps: [
+                    ps.brotli
+                    ps.fonttools
+                    ps.mido
+                    ps.numpy
+                    ps.scipy
+                  ]))
+                ];
+                SOUNDFONT = "${pkgs.soundfont-fluid}/share/soundfonts/FluidR3_GM2-2.sf2";
+              };
             });
     };
 }
