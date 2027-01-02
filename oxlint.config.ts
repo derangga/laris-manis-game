@@ -58,7 +58,7 @@ export default defineConfig({
     },
     {
       // Tests build saves, clocks and fakes from literals, and keep small helpers beside the case that uses them.
-      files: ["**/*.test.ts", "e2e/**"],
+      files: ["**/*.test.ts", "apps/web/test/**", "e2e/**"],
       rules: {
         "quality/no-chained-type-assertions": "off",
         "quality/no-known-value-widening": "off",
@@ -88,7 +88,7 @@ export default defineConfig({
     },
     {
       // It prints its answer.
-      files: ["scripts/**"],
+      files: ["scripts/**", "apps/web/test/conform.ts"],
       rules: { "no-console": "off" },
     },
     {

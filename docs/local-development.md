@@ -222,7 +222,7 @@ For the phone test, run `bun run phone-test` instead of `dev` or `dev:lan`, then
 
 ## 8. Commands
 
-All commands in this table exist, except `db:seed`, `verify` and `verify:runs`, which come with co-op.
+All commands in this table exist, except `db:seed` and `verify:runs`, which come with co-op.
 
 | Command | Does |
 |---|---|
@@ -235,7 +235,7 @@ All commands in this table exist, except `db:seed`, `verify` and `verify:runs`, 
 | `bun run preview` | Serves the production build of the client, with the service worker |
 | `bun run test` | Runs tests for the rules, Worker and Room |
 | `bun run test:e2e` | Builds the client and plays the game in Chromium and WebKit with Playwright |
-| `bun run verify` | Checks the TLA+ models in `specs/`. Takes about a second and needs no Java. |
+| `bun run verify` | Checks the TLA+ models in `specs/`, and that the account code follows its model. Needs `nix develop`, takes about four minutes. See [formal verification](formal-verification.md). |
 | `bun run verify:runs` | Checks that recorded test runs of the Room match the models. Step 3. |
 | `bun run typecheck` | Checks types |
 | `bun run lint` | Checks code rules and formatting |
@@ -292,7 +292,7 @@ Finished when a star earned in one browser appears in a second one, with no inte
 
 ### Step 3: co-op
 
-- [ ] `specs/` and `bun run verify` in CI, before the Room is written
+- [ ] `everystate test specs/suite.json` in CI, before the Room is written
 - [ ] The room messages in `packages/protocol`
 - [ ] The Room in `bun run dev`
 - [ ] `db:seed`

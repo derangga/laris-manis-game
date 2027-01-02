@@ -1,16 +1,16 @@
 # Laris Manis: formal verification
 
-Draft 3, 1 January 2027. This document explains what we check with TLA+, what we found, and how it fits in the project. The rules come from [the system design](system-design.md).
+Draft 4, 2 January 2027. This document explains what we check with TLA+, what we found, and how it fits in the project. The rules come from [the system design](system-design.md).
 
 ## 1. The idea in short
 
-A test checks the cases we think of. A model checker checks every order of events in a small model of the design. That is what we need for co-op, where phones disconnect, messages get lost and the Room restarts at any moment.
+A test checks the cases we think of. A model checker checks every order of events in a small model of the design. That is what we need for the account, where two tabs, another phone and a slow answer meet in any order, and for co-op, where phones disconnect, messages get lost and the Room restarts at any moment.
 
 | Part | Choice |
 |---|---|
 | Language for the models | TLA+ |
 | Model checker | [everystate](https://github.com/mattzcarey/everystate), version `0.4.14`, pinned |
-| Install | A dev dependency from npm. No Java. |
+| Install | Comes with `nix develop`. No Java. |
 | Where the models live | `specs/` in the repo |
 
 everystate reads normal TLA+ files and follows the output of TLC, the standard checker. It is new: the first version on npm is from November 2026. If we ever doubt a result or the project stops, we can run the same files with TLC.
@@ -20,24 +20,38 @@ everystate reads normal TLA+ files and follows the output of TLC, the standard c
 | Question | Tool |
 |---|---|
 | Can events happen in an order that breaks a promise? | TLA+ and everystate |
-| Does the running Room follow the model? | `everystate conform`, on logs from our tests |
+| Does the real code follow the model? | `everystate conform`, on random runs of the account code, and later on logs from the Room |
 | Are prices, totals, change and boxes right for every seed? | Property tests with `bun test` |
 | Does one function do its job? | Unit tests with `bun test` |
 | Does it work in a real browser? | Playwright |
 
 We do not model the sums, the stars or the open stages. They depend on numbers, not on the order of events, so property tests suit them better. Solo play also needs no model, because nothing else can interrupt it.
 
-## 3. The three models
+## 3. The four models
+
+`Account.tla` checks code that exists. The other three check co-op, which nobody has built yet.
 
 Each model has a few rules that we can switch off. With all rules on, it must pass. With any one rule off, it must fail. This proves that the check can catch the mistake.
 
 | Model | Covers | States checked |
 |---|---|---|
+| `Account.tla` | The save on a phone, two tabs, the accounts, signing out, "Hapus akun" | 9 million |
 | `Room.tla` | Joining, Ready, pausing, Oyen, leaving also during a shift, closing | 153 |
 | `Sync.tla` | One player's taps, lost connections, page reloads | 457 |
 | `Save.tla` | Lost Room memory, the outbox, stars in D1 | 2,400 |
 
-All 12 checks ended as expected: 3 passed with every rule on, and 9 failed with one rule off. Together they take less than a second. The settings for each check are the `.cfg` files in [`specs/`](../specs), and [`suite.json`](../specs/suite.json) lists them.
+All 12 checks of co-op ended as expected: 3 passed with every rule on, and 9 failed with one rule off. Together they take less than a second. [`suite.json`](../specs/suite.json) lists them.
+
+All 18 checks of the account ended as expected too: 4 passed, 8 failed with one rule off, 3 failed on the bugs in section 4, and 3 show that the model reaches the states that matter. They take about four minutes. [`account.json`](../specs/account.json) lists them. The settings for each check are the `.cfg` files in [`specs/`](../specs).
+
+### Promises in Account.tla
+
+| Promise | Meaning |
+|---|---|
+| `NoStarIsLost` | A star stays on the phone or in an account until the parent gives it up |
+| `StarsStayInTheirAccount` | The stars of one account never go to another without a question |
+| `ClearedStaysCleared` | What "Keluar" or a deletion cleared stays away until that parent signs in again |
+| `StarsArrive` | Every star reaches the account without another tap, when requests get answers |
 
 ### Promises in Room.tla
 
@@ -69,6 +83,20 @@ All 12 checks ended as expected: 3 passed with every rule on, and 9 failed with 
 
 ## 4. What we found
 
+### In the code of the account
+
+The code keeps `NoStarIsLost` and `StarsArrive`. It breaks the other two in three rare orders. All three are still in the code. Players cannot sign in yet, so none of them affects the solo release. Tests in `apps/web/test/phone.test.ts` replay each one. The first two are issue #178, and the third is #179.
+
+| What can happen | Why |
+|---|---|
+| A parent signs in, and the Worker writes the child's stars. Before it reads them back for its answer, the parent deletes the account on another phone. The stars stay on this phone as a guest's, and go to the next parent who signs in, without a question. | The write and the read in `profiles.ts` are two steps. The answer "not yours" then sounds as if nothing was written, and `drop()` takes the join back. |
+| The session ends before the first tab has sent its stars. A second tab signs in and sends the same ones. The account is deleted. The first tab keeps the stars as a guest's. | `drop()` only knows what its own tab has sent. |
+| A second tab asks who is signed in, and the answer is slow. Meanwhile the first tab signs out, and someone taps sign in again. The old answer then brings the last child's save back. The same happens when the first tab hears that the account is deleted. | `ask()` notices a sign-out of another tab only by the missing mark, and the tap sets the mark again. After a deletion the mark never went. |
+
+Ideas for a fix, which the model accepts: a tab ignores an `/api/me` that it asked for before any tab cleared the save, and `drop()` takes a join back only if it knows that none of its stars reached the account.
+
+### In the design of co-op
+
 The models showed five gaps in the system design. All five are now fixed there.
 
 | What could happen | Rule we added |
@@ -93,24 +121,31 @@ A pass covers the model, not the code and not the whole game.
 - Time is not measured. A timer can fire at any moment when it is allowed to. The models do not check that 30 seconds is really 30 seconds.
 - `Sync.tla` follows one player. The Room handles one message at a time, so two players cannot change the state at the same moment.
 - `Sync.tla` does not lose the Room's memory. `Save.tla` checks that part. The last action numbers must therefore be saved with every action.
-- Sign-in, consent and D1 queries are not modeled.
+- `Account.tla` has two tabs with one sign-in, or one tab with two sign-ins. Two tabs with two parents need more than 12 GB. It leaves out consent, the choice of Bimo or Tala, a full `localStorage` and being offline.
 - The rules inside a shift, such as patience and two queues, are not modeled yet. See section 8.
 
 ## 6. How to run it
 
 ```sh
-bun run verify            # all models, with every rule on and with each one off
-bunx --bun everystate specs/Room.tla
-bunx --bun everystate -config specs/Room.noOyenNeedsPlayer.cfg specs/Room.tla
+nix develop               # has everystate
+bun run verify            # all models, and random runs of the account code. About four minutes.
+everystate specs/Room.tla
+everystate -config specs/Room.noOyenNeedsPlayer.cfg specs/Room.tla
 ```
 
-`bun run verify` runs `everystate test specs/suite.json`. The suite says how each check must end. A model that should fail but passes also stops CI.
+`bun run verify` runs `suite.json`, `account.json` and `apps/web/test/conform.ts`. The suites say how each check must end. A model that should fail but passes stops the command too. CI does not run it.
+
+For a change to the account, use the skill `verify-account` in `.claude/skills`. It says which code each check covers.
 
 When a check fails, it prints the shortest path to the problem. Read that path as a story first. Then decide if the design is wrong or if the model allows something that cannot happen. Never weaken a promise to make it pass.
 
 ## 7. Check the real code too
 
-A correct design can still be built wrong. In tests, the Room writes one line for each step, with the names from the model:
+A correct design can still be built wrong.
+
+For the account, `apps/web/test/conform.ts` runs the real `account.ts` and `save.ts` in two tabs, 500 times with 50 random steps, and everystate checks that the model allows each run. The Worker in it is written by hand. The tests of the real Worker are in `apps/worker/src`.
+
+For co-op, in tests, the Room writes one line for each step, with the names from the model:
 
 ```json
 {"action":"Disconnect","params":["friend"],"state":{"status":"paused"}}
@@ -129,8 +164,8 @@ Then `everystate conform` checks that the model allows this run. I tried it with
 | Step | Work |
 |---|---|
 | 0 and 1. Renderer and solo | Nothing. Property tests cover the rules. |
-| 2. Sign-in and the cloud save | No model. Tests with `bun test` cover sign-in, consent and the D1 queries. |
-| 3. Co-op, before writing the Room | Add `bun run verify` to CI. The models and their configs are already in `specs/`. |
+| 2. Sign-in and the cloud save | `Account.tla`, before and after a change to the account or the save. Tests with `bun test` cover consent and the D1 queries. |
+| 3. Co-op, before writing the Room | Add `everystate test specs/suite.json` to CI. The models and their configs are already in `specs/`. |
 | 3. Co-op, with the Room | Add `Observe` and `bun run verify:runs` |
 | 3. Co-op, the shared shift | Write `Shift.tla`: two children work on two customers at once, while patience runs out and Oyen takes over |
 | 4. World 4 in co-op | Add the two queues to `Shift.tla`, once we decide who chooses the next customer |

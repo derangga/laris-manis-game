@@ -188,6 +188,23 @@ describe("who may save", () => {
     expect(await again.text()).toContain("NotYourProfileError");
     expect(stored()).toEqual({ players: [], progress: [] });
   });
+
+  // The write and the read for the answer are two steps, as PutWrites and PutAnswers in
+  // specs/Account.tla. The answer then sounds as if nothing was written.
+  test("an account deleted between the write and the read is refused, though it was written", async () => {
+    const { app, put } = await family();
+    let written: number | undefined;
+    app.db.aroundNextBatch({
+      after: () => {
+        written = app.count("progress");
+        app.db.sqlite.run("DELETE FROM parents");
+      },
+    });
+    const response = await put(sent);
+    expect(written).toBe(1);
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain("NotYourProfileError");
+  });
 });
 
 describe("when D1 does not answer", () => {

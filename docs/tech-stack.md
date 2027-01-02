@@ -24,7 +24,7 @@ Draft 11, 1 January 2027. See also [the system design](system-design.md), [the d
 | Offline | A small service worker of our own, and a web app manifest |
 | Tooling | Bun workspaces, Nix dev shell, oxlint, oxfmt |
 | Tests | `bun test` for rules and handlers, Playwright in the browser, also for two-player shifts |
-| Formal verification | TLA+ models of the co-op Room, checked with everystate, exact version pinned |
+| Formal verification | TLA+ models of the account and the co-op Room, checked with everystate, exact version pinned in `flake.nix` |
 
 ## 1. Child safety rules shape the design
 

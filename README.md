@@ -88,10 +88,10 @@ For sign-in, the cloud save and online play, which players cannot use yet:
 | Read | To learn |
 |---|---|
 | [Database design](docs/database-design.md) | What the game will store |
-| [Formal verification](docs/formal-verification.md) | How we check the design of online play for mistakes before we build it |
+| [Formal verification](docs/formal-verification.md) | How we check the cloud save, and the design of online play before we build it |
 
-To check that design, run this command. All 12 checks must pass.
+To run those checks, use this command. It takes about four minutes.
 
 ```sh
-bunx everystate@0.4.14 test specs/suite.json
+nix develop -c bun run verify
 ```
